@@ -23,6 +23,7 @@ import {
 } from '../logic/calculations.ts'
 import { interpretDeathSave, rollD20, rollWithBonus, type RollResult } from '../logic/dice.ts'
 import { remainingSlots } from '../logic/resources.ts'
+import { isLightDomain, isSpellcaster } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { Ability, ActionEconomy, LibrarySpell } from '../types.ts'
 import { ABILITIES, ABILITY_LABELS, CONDITIONS, EXHAUSTION_EFFECTS, SPELL_SLOT_LEVELS } from '../types.ts'
@@ -91,13 +92,13 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-[#d8c7a4]">
           <div className={`h-full ${bar}`} style={{ width: `${Math.max(0, Math.min(100, hpRatio * 100))}%` }} />
         </div>
-        <p className="mt-2 min-h-5 text-sm font-semibold text-[#8a2420]">
-          {state.currentHp === 0
-            ? `${state.identity.name} is at 0 hit points.`
-            : hpRatio <= 0.25
-              ? 'Hit points are low.'
-              : '\u00a0'}
-        </p>
+        {state.currentHp === 0 || hpRatio <= 0.25 ? (
+          <p className="mt-2 text-sm font-semibold text-[#8a2420]">
+            {state.currentHp === 0
+              ? `${state.identity.name} is at 0 hit points.`
+              : 'Hit points are low.'}
+          </p>
+        ) : null}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <Stat label="AC" value={String(effectiveAc(state))} note={<OverrideBadge overridden={state.overrides.ac} />} />
           <Stat label="Speed" value={`${effectiveSpeed(state)} ft`} />
@@ -156,6 +157,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       {dying ? <DeathSavesPanel store={store} onRoll={setLastRoll} /> : null}
 
+      {isSpellcaster(state) || SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max > 0) ? (
       <Panel>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl">Spell slots</h2>
@@ -190,6 +192,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           })}
         </div>
       </Panel>
+      ) : null}
 
       <Panel>
         <h2 className="text-xl">Ability scores</h2>
@@ -237,14 +240,19 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat label="Proficiency" value={formatMod(prof)} />
-        <Stat label="Spell save DC" value={String(effectiveSpellSaveDc(state))} />
-        <Stat label="Spell attack" value={formatMod(effectiveSpellAttack(state))} />
-        <Stat label="Initiative" value={formatMod(effectiveInitiative(state))} />
+        {isSpellcaster(state) ? (
+          <Stat label="Spell save DC" value={String(effectiveSpellSaveDc(state))} />
+        ) : null}
+        {isSpellcaster(state) ? (
+          <Stat label="Spell attack" value={formatMod(effectiveSpellAttack(state))} />
+        ) : null}
         <Stat label="Passive Perception" value={String(passivePerception(state))} />
-        <Stat
-          label="Lightbringer"
-          value={`${formatMod(lightbringerAttackBonus(state))} / ${lightbringer?.damage ?? '1d6'}${formatMod(lightbringerDamageBonus(state))}`}
-        />
+        {lightbringer ? (
+          <Stat
+            label={lightbringer.name}
+            value={`${formatMod(lightbringerAttackBonus(state))} / ${lightbringer.damage}${formatMod(lightbringerDamageBonus(state))}`}
+          />
+        ) : null}
       </div>
       <p className="px-1 text-xs text-[var(--muted)]">
         Passive Perception is 10 + Wisdom modifier
@@ -340,26 +348,47 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       <Panel>
         <h2 className="text-xl">Attacks and armour</h2>
-        <h3 className="mt-1 text-2xl">{lightbringer?.name ?? 'Lightbringer'}</h3>
-        <p className="text-sm">
-          Attack {formatMod(lightbringerAttackBonus(state))} · Damage {lightbringer?.damage ?? '1d6'}
-          {formatMod(lightbringerDamageBonus(state))} {lightbringer?.damageType} · Magical +{lightbringer?.magicalBonus ?? 1}
-        </p>
-        <p className="mt-2 text-sm">{lightbringer?.description}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <BigButton
-            tone="ember"
-            onClick={() => setLastRoll(rollWithBonus(lightbringerAttackBonus(state), 'normal', Math.random, 'Lightbringer'))}
-          >
-            Roll attack
-          </BigButton>
-          <BigButton
-            tone="ink"
-            onClick={() => setLastRoll(rollWithBonus(effectiveSpellAttack(state), 'normal', Math.random, 'Spell attack'))}
-          >
-            Spell attack
-          </BigButton>
-        </div>
+        {lightbringer ? (
+          <>
+            <h3 className="mt-1 text-2xl">{lightbringer.name}</h3>
+            <p className="text-sm">
+              Attack {formatMod(lightbringerAttackBonus(state))} · Damage {lightbringer.damage}
+              {formatMod(lightbringerDamageBonus(state))} {lightbringer.damageType} · Magical +{lightbringer.magicalBonus}
+            </p>
+            <p className="mt-2 text-sm">{lightbringer.description}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <BigButton
+                tone="ember"
+                onClick={() =>
+                  setLastRoll(rollWithBonus(lightbringerAttackBonus(state), 'normal', Math.random, lightbringer.name))
+                }
+              >
+                Roll attack
+              </BigButton>
+              {isLightDomain(state) ? (
+                <BigButton
+                  tone="ink"
+                  onClick={() =>
+                    setLastRoll(rollWithBonus(effectiveSpellAttack(state), 'normal', Math.random, 'Spell attack'))
+                  }
+                >
+                  Spell attack
+                </BigButton>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+        {state.extraWeapons.map((weapon) => (
+          <div key={weapon.id} className="mt-3">
+            <h3 className="text-xl">{weapon.name}</h3>
+            <p className="text-sm">
+              Attack {weapon.attackBonus} · {weapon.damage} {weapon.damageType}
+            </p>
+          </div>
+        ))}
+        {!lightbringer && state.extraWeapons.length === 0 ? (
+          <p className="text-sm panel-muted">No weapons on this sheet yet. Add them on the Character tab.</p>
+        ) : null}
         {dragonguard ? (
           <p className="mt-3 text-sm">
             <strong>{dragonguard.name}</strong> {dragonguard.equipped ? '(equipped)' : '(unequipped)'}. {dragonguard.description}
@@ -372,6 +401,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         ) : null}
       </Panel>
 
+      {cantrips.length || domain.length || prepared.length || isLightDomain(state) ? (
       <Panel>
         <h2 className="text-xl">Prepared spell shortcuts</h2>
         <p className="text-sm panel-muted">
@@ -390,10 +420,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
             </button>
           ))}
         </div>
-        {prepared.length === 0 ? (
+        {prepared.length === 0 && isLightDomain(state) ? (
           <p className="mt-2 text-sm panel-muted">No ordinary prepared spells yet. Choose them on the Spells tab.</p>
         ) : null}
       </Panel>
+      ) : null}
 
       <Collapsible title="This turn">
         <BigButton tone="gold" onClick={store.newTurn}>

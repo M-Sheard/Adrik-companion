@@ -327,7 +327,7 @@ export function useCharacter() {
   )
 
   const acInfo = calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex'))
-  const speedCalc = calculatedSpeed(state.equipment)
+  const speedCalc = calculatedSpeed(state)
 
   return {
     state,

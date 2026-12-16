@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
 import { domainSpellIdsForLevel } from '../data/spellLibrary.ts'
+import { hitDieForClass } from './identity.ts'
+import { domainSpells } from './spellbook.ts'
+import { calculatedSpeed } from './calculations.ts'
 import { ADRIK_LOCAL_ID, LIBRARY_FORMAT, type LocalCharacterLibrary } from '../types.ts'
 import { toBackup } from './validate.ts'
 import {
@@ -32,6 +35,26 @@ describe('Adrik sheet invariants (must survive any later refactor)', () => {
     expect(adrik.spellSlots[1].max).toBe(4)
     expect(adrik.spellSlots[2].max).toBe(3)
     expect(adrik.spellSlots[3].max).toBe(2)
+  })
+
+  it('does not put Adrik’s gear or Light Domain spells on a new fighter', () => {
+    const bram = createBlankCharacter({
+      name: 'Bram Stout',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: 'Champion',
+      level: 3,
+    })
+    expect(bram.equipment).toEqual([])
+    expect(bram.spells).toEqual([])
+    expect(bram.knownCantripIds).toEqual([])
+    expect(bram.wardingFlare.max).toBe(0)
+    expect(bram.hitDice.die).toBe(10)
+    expect(hitDieForClass('Fighter')).toBe(10)
+    expect(domainSpells(bram)).toEqual([])
+    expect(calculatedSpeed(bram)).toBe(30)
+    expect(calculatedSpeed(createDefaultAdrik())).toBe(30)
+    expect(createDefaultAdrik().overrides.speed).toBe(true)
   })
 
   it('keeps cantrips unconfirmed-fourth and domain spells separate', () => {

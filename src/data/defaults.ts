@@ -1,3 +1,4 @@
+import { hitDieForClass } from '../logic/identity.ts'
 import type { CharacterState, Equipment, Identity, Spell } from '../types.ts'
 import {
   DATA_VERSION,
@@ -313,7 +314,7 @@ export function createDefaultAdrik(): CharacterState {
     wardingFlare: { max: 4, used: 0 },
     channelDivinity: { max: 1, used: 0 },
     hitDice: { die: 8, max: 5, used: 0 },
-    equipment,
+    equipment: structuredClone(equipment),
     extraWeapons: [],
     conditions: [],
     conditionNotes: '',
@@ -370,6 +371,7 @@ function emptyIdentity(): Identity {
 /** Empty sheet for a new character. Does not copy Adrik’s personal data. */
 export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
   const level = Math.max(1, Math.min(20, Math.floor(draft.level) || 1))
+  const hitDie = hitDieForClass(draft.className)
   return {
     version: DATA_VERSION,
     identity: {
@@ -382,8 +384,8 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     },
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     abilityModOverrides: {},
-    maxHp: 8,
-    currentHp: 8,
+    maxHp: hitDie,
+    currentHp: hitDie,
     tempHp: 0,
     ac: 10,
     speed: 30,
@@ -413,7 +415,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     spellSlots: emptySpellSlots(),
     wardingFlare: { max: 0, used: 0 },
     channelDivinity: { max: 0, used: 0 },
-    hitDice: { die: 8, max: level, used: 0 },
+    hitDice: { die: hitDie, max: level, used: 0 },
     equipment: [],
     extraWeapons: [],
     conditions: [],

@@ -61,7 +61,7 @@ export function CharactersScreen({
   }
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-4 pb-16">
       <header>
         <h1 className="text-3xl">Characters</h1>
         <p className="text-[var(--muted)]">

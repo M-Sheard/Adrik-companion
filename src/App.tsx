@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useCharacter, type TabId } from './hooks/useCharacter.ts'
 import { CombatScreen } from './screens/CombatScreen.tsx'
 import { SpellsScreen } from './screens/SpellsScreen.tsx'
@@ -28,6 +28,10 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('combat')
   const [pickerOpen, setPickerOpen] = useState(false)
   const characterName = store.state.identity.name
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [store.activeCharacterId, pickerOpen, tab])
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl">
@@ -62,9 +66,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setPickerOpen((open) => !open)}
-              className="max-w-full truncate text-left text-sm font-semibold text-[var(--ink)]"
+              className="mt-1 flex min-h-11 max-w-full items-center rounded-xl bg-[#2a231c] px-3 text-left text-sm font-semibold text-[var(--ink)]"
             >
-              {pickerOpen ? 'Characters' : characterName}
+              {pickerOpen ? 'Close character list' : `${characterName} · Switch`}
             </button>
           </div>
           <p className="shrink-0 text-xs text-[var(--muted)]">{store.saveError ?? formatSaved(store.savedAt)}</p>

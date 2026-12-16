@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
+import { isSpellcaster } from '../logic/identity.ts'
 import {
   effectiveAbilityMod,
   effectiveSpellAttack,
@@ -135,20 +136,24 @@ export function DiceRoller({
 
       <h3 className="mt-4 text-lg">Attacks</h3>
       <div className="mt-2 grid gap-2">
-        <BigButton
-          tone="ember"
-          onClick={() =>
-            onRoll(rollWithBonus(lightbringerAttackBonus(state), mode, Math.random, 'Lightbringer'))
-          }
-        >
-          Lightbringer {formatMod(lightbringerAttackBonus(state))}
-        </BigButton>
-        <BigButton
-          tone="ink"
-          onClick={() => onRoll(rollWithBonus(effectiveSpellAttack(state), mode, Math.random, 'Spell attack'))}
-        >
-          Spell attack {formatMod(effectiveSpellAttack(state))}
-        </BigButton>
+        {state.equipment.some((item) => item.id === 'lightbringer') ? (
+          <BigButton
+            tone="ember"
+            onClick={() =>
+              onRoll(rollWithBonus(lightbringerAttackBonus(state), mode, Math.random, 'Lightbringer'))
+            }
+          >
+            Lightbringer {formatMod(lightbringerAttackBonus(state))}
+          </BigButton>
+        ) : null}
+        {isSpellcaster(state) ? (
+          <BigButton
+            tone="ink"
+            onClick={() => onRoll(rollWithBonus(effectiveSpellAttack(state), mode, Math.random, 'Spell attack'))}
+          >
+            Spell attack {formatMod(effectiveSpellAttack(state))}
+          </BigButton>
+        ) : null}
         {state.extraWeapons.map((weapon) => {
           const parsed = Number(weapon.attackBonus)
           const bonus = Number.isFinite(parsed) ? parsed : 0

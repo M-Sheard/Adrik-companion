@@ -10,6 +10,7 @@ import {
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots } from '../logic/resources.ts'
+import { isCleric, isLightDomain } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
 import { SPELL_SLOT_LEVELS } from '../types.ts'
@@ -69,6 +70,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
   }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, state.knownCantripIds])
 
+  const cleric = isCleric(state)
+  const lightDomain = isLightDomain(state)
+
   const grouped = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({
     level,
     title: level === 0 ? 'Cantrips' : `Level ${level}`,
@@ -89,19 +93,32 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     <div className="space-y-4">
       <header>
         <h1 className="text-3xl">Spellbook</h1>
-        <p className="text-[var(--muted)]">2014 Cleric list · Wisdom spellcasting</p>
+        <p className="text-[var(--muted)]">
+          {cleric ? '2014 Cleric list · Wisdom spellcasting' : 'Spells for this character only. The cleric library stays on cleric sheets.'}
+        </p>
       </header>
 
+      {cleric ? (
       <Panel>
         <p className="font-[Palatino,Georgia,serif] text-2xl">
           Prepared spells: {used} / {limit}
         </p>
         <p className="text-sm">
-          Cantrips: {cantripsUsed} / {cantripMax}. Light Domain spells are always prepared and do not count.
+          Cantrips: {cantripsUsed} / {cantripMax}.
+          {lightDomain ? ' Light Domain spells are always prepared and do not count.' : ''}
         </p>
         {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
       </Panel>
+      ) : (
+        <Panel>
+          <p className="text-sm">
+            This sheet is not a cleric. Add a spell below if this character has any. Nothing here is copied from Adrik.
+          </p>
+          {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
+        </Panel>
+      )}
 
+      {cleric ? (
       <Panel>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Spell slots</p>
         <p className="mb-3 text-sm panel-muted">Preparing a spell does not spend a slot. Tap a pip to spend or restore.</p>
@@ -136,7 +153,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           )
         })}
       </Panel>
+      ) : null}
 
+      {cleric ? (
       <SpellGroup
         title="Prepared spells"
         hint="Pinned until you unprepare them. These use the nine ordinary slots."
@@ -146,7 +165,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         onToggle={quickPrepare}
         empty="None prepared yet. Choose from the library below."
       />
+      ) : null}
 
+      {lightDomain ? (
       <SpellGroup
         title="Always prepared · Light Domain"
         hint="These cannot be removed and never use ordinary preparation slots."
@@ -156,7 +177,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         domain
         empty="No domain spells unlocked."
       />
+      ) : null}
 
+      {cleric ? (
       <SpellGroup
         title="Known cantrips"
         hint="Do not use spell slots or preparation slots. One more cantrip remains unconfirmed."
@@ -166,7 +189,10 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         onToggle={quickPrepare}
         empty="No cantrips chosen."
       />
+      ) : null}
 
+      {cleric ? (
+      <>
       <Panel>
         <h2 className="text-2xl">Filters</h2>
         <TextInput value={query} onChange={setQuery} placeholder="Search spell name" />
@@ -255,6 +281,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       )}
 
       {filtered.length === 0 ? <p className="text-sm text-[var(--muted)]">No spells match these filters.</p> : null}
+      </>
+      ) : null}
 
       <BigButton
         tone="ink"
@@ -265,7 +293,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       >
         Add a spell not in the SRD list
       </BigButton>
-      <p className="text-xs text-[var(--muted)]">{SRD_ATTRIBUTION}</p>
+      {cleric ? <p className="text-xs text-[var(--muted)]">{SRD_ATTRIBUTION}</p> : null}
 
       {state.spells.some((s) => s.kind === 'other') ? (
         <Panel>

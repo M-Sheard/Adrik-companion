@@ -2,6 +2,11 @@
 
 A personal Dungeons & Dragons 5e (2014) companion for **Adrik Frostbeard**, a level 5 Hill Dwarf Light Domain Cleric.
 
+## Two editions
+
+- **Table edition** (`standalone/`): frozen app for real sessions. Multiple characters, local saves only. Published as **adrik-table**. Install that one on your phone for games.
+- **Development** (this folder): continuing work toward campaigns and accounts. Published as **adrik-companion**. Changes here do not update the table edition.
+
 It is built for a phone. Use it at the table to track hit points, spell slots, prepared spells, Light Domain features, equipment, and rests. You can keep more than one character on the same device. Changes save automatically. There is no account and no internet required after the first install.
 
 ## What you can do

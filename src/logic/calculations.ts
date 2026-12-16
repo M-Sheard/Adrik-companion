@@ -153,18 +153,24 @@ export function dwarfBaseSpeed(): number {
   return 25
 }
 
-export function calculatedSpeed(equipment: Equipment[]): number {
-  const boots = equipment.find(
+export function baseSpeedForRace(race: string): number {
+  const key = race.toLowerCase()
+  if (key.includes('dwarf') || key.includes('halfling') || key.includes('gnome')) return 25
+  return 30
+}
+
+export function calculatedSpeed(state: CharacterState): number {
+  const boots = state.equipment.find(
     (e) => e.equipped && e.name.toLowerCase().includes('striding'),
   )
-  const base = dwarfBaseSpeed()
+  const base = baseSpeedForRace(state.identity.race)
   if (boots) return Math.max(30, base)
   return base
 }
 
 export function effectiveSpeed(state: CharacterState): number {
   if (state.overrides.speed) return state.speed
-  return calculatedSpeed(state.equipment)
+  return calculatedSpeed(state)
 }
 
 export function effectiveAc(state: CharacterState): number {

@@ -5,6 +5,7 @@ import {
 } from '../data/spellLibrary.ts'
 import type { CharacterState } from '../types.ts'
 import { clericCantripsKnown, preparedSpellLimit } from './calculations.ts'
+import { isLightDomain } from './identity.ts'
 
 export function ordinaryPreparedIds(state: CharacterState): string[] {
   return (state.preparedSpellIds ?? []).filter((id) => {
@@ -84,6 +85,7 @@ export function toggleCantrip(state: CharacterState, spellId: string): CantripRe
 }
 
 export function domainSpells(state: CharacterState) {
+  if (!isLightDomain(state)) return []
   return domainSpellIdsForLevel(state.identity.level)
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is NonNullable<typeof spell> => Boolean(spell))

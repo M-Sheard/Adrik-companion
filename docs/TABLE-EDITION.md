@@ -1,8 +1,10 @@
-# Table edition freeze
+# Table edition
 
-The playable, self-contained companion with multiple local characters lives in `standalone/`.
+The playable companion for real game nights is a **separate repository**:
 
-That copy is archived from continuing development:
+https://github.com/M-Sheard/Adrik-table
+
+That repository is archived from continuing development:
 
 - No accounts
 - No cloud backend
@@ -10,6 +12,6 @@ That copy is archived from continuing development:
 - Adrik Frostbeard is the first character and keeps his confirmed sheet
 - Other characters on the same phone do not overwrite him
 
-Git tag: `standalone-v1`
+This repository (**Adrik-companion**) is the workbench for the future campaign platform. Do not publish workbench changes into Adrik-table unless Marc asks to refresh the table edition on purpose.
 
-To use it in games, open the **adrik-table** app (not the development **adrik-companion** app). Export a JSON backup from the Character tab after each session.
+Git tag in this repository: `standalone-v1` (freeze point before the split).

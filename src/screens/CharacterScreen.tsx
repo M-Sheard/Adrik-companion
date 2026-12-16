@@ -1,0 +1,617 @@
+import { useRef, useState } from 'react'
+import { BigButton, Collapsible, Field, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
+import type { CharacterStore } from '../hooks/useCharacter.ts'
+import {
+  abilityModifier,
+  calculatedSpellAttack,
+  calculatedSpellSaveDc,
+  effectiveAbilityMod,
+  effectiveProficiency,
+  formatMod,
+  savingThrowBonus,
+  skillBonus,
+} from '../logic/calculations.ts'
+import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
+import type { Ability, Equipment, ExtraWeapon } from '../types.ts'
+
+export function CharacterScreen({ store }: { store: CharacterStore }) {
+  const { state } = store
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [importMessage, setImportMessage] = useState<string | null>(null)
+  const [confirmImport, setConfirmImport] = useState<string | null>(null)
+
+  function downloadBackup() {
+    const blob = new Blob([store.exportText()], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'adrik-frostbeard.json'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="space-y-4 pb-4">
+      <header>
+        <h1 className="text-3xl">Character</h1>
+        <p className="text-[var(--muted)]">{state.identity.concept}</p>
+      </header>
+
+      <Collapsible title="Identity" defaultOpen>
+        <Field label="Name">
+          <TextInput
+            value={state.identity.name}
+            onChange={(name) => store.patch((c) => ({ ...c, identity: { ...c.identity, name } }))}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Race">
+            <TextInput
+              value={state.identity.race}
+              onChange={(race) => store.patch((c) => ({ ...c, identity: { ...c.identity, race } }))}
+            />
+          </Field>
+          <Field label="Class">
+            <TextInput
+              value={state.identity.className}
+              onChange={(className) => store.patch((c) => ({ ...c, identity: { ...c.identity, className } }))}
+            />
+          </Field>
+          <Field label="Subclass">
+            <TextInput
+              value={state.identity.subclass}
+              onChange={(subclass) => store.patch((c) => ({ ...c, identity: { ...c.identity, subclass } }))}
+            />
+          </Field>
+          <Field label="Level">
+            <TextInput
+              type="number"
+              value={state.identity.level}
+              onChange={(v) =>
+                store.patch((c) => ({ ...c, identity: { ...c.identity, level: Number(v) || 1 } }))
+              }
+            />
+          </Field>
+          <Field label="Deity">
+            <TextInput
+              value={state.identity.deity}
+              onChange={(deity) => store.patch((c) => ({ ...c, identity: { ...c.identity, deity } }))}
+            />
+          </Field>
+          <Field label="Campaign">
+            <TextInput
+              value={state.identity.campaign}
+              onChange={(campaign) => store.patch((c) => ({ ...c, identity: { ...c.identity, campaign } }))}
+            />
+          </Field>
+        </div>
+        <Field label="Background" hint="Not yet specified">
+          <TextInput
+            value={state.identity.background}
+            onChange={(background) => store.patch((c) => ({ ...c, identity: { ...c.identity, background } }))}
+            placeholder="Unconfirmed"
+          />
+        </Field>
+        <Field label="Alignment" hint="Not yet specified">
+          <TextInput
+            value={state.identity.alignment}
+            onChange={(alignment) => store.patch((c) => ({ ...c, identity: { ...c.identity, alignment } }))}
+            placeholder="Unconfirmed"
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Age">
+            <TextInput
+              value={state.identity.age}
+              onChange={(age) => store.patch((c) => ({ ...c, identity: { ...c.identity, age } }))}
+              placeholder="Unconfirmed"
+            />
+          </Field>
+          <Field label="Height">
+            <TextInput
+              value={state.identity.height}
+              onChange={(height) => store.patch((c) => ({ ...c, identity: { ...c.identity, height } }))}
+              placeholder="Unconfirmed"
+            />
+          </Field>
+        </div>
+        <Field label="Appearance">
+          {state.identity.appearance ? null : <Unconfirmed />}
+          <TextArea
+            value={state.identity.appearance}
+            onChange={(appearance) => store.patch((c) => ({ ...c, identity: { ...c.identity, appearance } }))}
+            rows={3}
+          />
+        </Field>
+      </Collapsible>
+
+      <Collapsible title="Ability scores" defaultOpen>
+        <div className="grid grid-cols-3 gap-2">
+          {ABILITIES.map((ability) => (
+            <AbilityEditor key={ability} ability={ability} store={store} />
+          ))}
+        </div>
+        <p className="text-sm panel-muted">
+          Proficiency {formatMod(effectiveProficiency(state))}
+          {state.overrides.proficiency ? ' (overridden)' : ' (from level)'}. Spell save DC{' '}
+          {state.overrides.spellSaveDc ? state.spellSaveDcOverride : calculatedSpellSaveDc(state)}. Spell attack{' '}
+          {formatMod(state.overrides.spellAttack && state.spellAttackOverride != null ? state.spellAttackOverride : calculatedSpellAttack(state))}.
+        </p>
+        <DerivedOverride
+          label="Proficiency bonus"
+          overridden={state.overrides.proficiency}
+          value={state.proficiencyOverride ?? effectiveProficiency(state)}
+          calculated={2 + Math.floor((state.identity.level - 1) / 4)}
+          onToggle={(on, value) =>
+            store.patch((c) => ({
+              ...c,
+              overrides: { ...c.overrides, proficiency: on },
+              proficiencyOverride: on ? value : null,
+            }))
+          }
+        />
+        <DerivedOverride
+          label="Spell save DC"
+          overridden={state.overrides.spellSaveDc}
+          value={state.spellSaveDcOverride ?? calculatedSpellSaveDc(state)}
+          calculated={calculatedSpellSaveDc(state)}
+          onToggle={(on, value) =>
+            store.patch((c) => ({
+              ...c,
+              overrides: { ...c.overrides, spellSaveDc: on },
+              spellSaveDcOverride: on ? value : null,
+            }))
+          }
+        />
+        <DerivedOverride
+          label="Spell attack"
+          overridden={state.overrides.spellAttack}
+          value={state.spellAttackOverride ?? calculatedSpellAttack(state)}
+          calculated={calculatedSpellAttack(state)}
+          onToggle={(on, value) =>
+            store.patch((c) => ({
+              ...c,
+              overrides: { ...c.overrides, spellAttack: on },
+              spellAttackOverride: on ? value : null,
+            }))
+          }
+        />
+        <DerivedOverride
+          label="Initiative"
+          overridden={state.overrides.initiative}
+          value={state.initiativeOverride ?? abilityModifier(state.abilities.dex)}
+          calculated={effectiveAbilityMod(state, 'dex')}
+          onToggle={(on, value) =>
+            store.patch((c) => ({
+              ...c,
+              overrides: { ...c.overrides, initiative: on },
+              initiativeOverride: on ? value : null,
+            }))
+          }
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Maximum HP">
+            <TextInput
+              type="number"
+              value={state.maxHp}
+              onChange={(v) => store.patch((c) => ({ ...c, maxHp: Math.max(1, Number(v) || 1) }))}
+            />
+          </Field>
+          <Field label="Current HP">
+            <TextInput
+              type="number"
+              value={state.currentHp}
+              onChange={(v) => store.patch((c) => ({ ...c, currentHp: Math.max(0, Number(v) || 0) }))}
+            />
+          </Field>
+        </div>
+      </Collapsible>
+
+      <Collapsible title="Saving throws">
+        {ABILITIES.map((ability) => (
+          <label key={ability} className="flex min-h-12 items-center justify-between gap-2">
+            <span>
+              <input
+                type="checkbox"
+                className="mr-2"
+                checked={state.savingThrowProficiency[ability]}
+                onChange={(e) =>
+                  store.patch((c) => ({
+                    ...c,
+                    savingThrowProficiency: { ...c.savingThrowProficiency, [ability]: e.target.checked },
+                  }))
+                }
+              />
+              {ABILITY_LABELS[ability]}
+            </span>
+            <strong>{formatMod(savingThrowBonus(state, ability))}</strong>
+          </label>
+        ))}
+      </Collapsible>
+
+      <Collapsible title="Skills" badge="Proficiencies unconfirmed">
+        <p className="text-sm panel-muted">No skill proficiencies are confirmed. Tick any that apply.</p>
+        {SKILLS.map((skill) => (
+          <label key={skill.id} className="flex min-h-12 items-center justify-between gap-2">
+            <span>
+              <input
+                type="checkbox"
+                className="mr-2"
+                checked={Boolean(state.skillProficiency[skill.id])}
+                onChange={(e) =>
+                  store.patch((c) => ({
+                    ...c,
+                    skillProficiency: { ...c.skillProficiency, [skill.id]: e.target.checked },
+                  }))
+                }
+              />
+              {skill.name}{' '}
+              <span className="text-xs panel-muted">({skill.ability.toUpperCase()})</span>
+            </span>
+            <strong>{formatMod(skillBonus(state, skill.id))}</strong>
+          </label>
+        ))}
+      </Collapsible>
+
+      <Collapsible title="Equipment" defaultOpen>
+        <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-3 text-sm">
+          <p>
+            <strong>Confirmed AC is 18</strong> and is currently {state.overrides.ac ? 'locked as an override' : 'using the equipment formula'}.
+          </p>
+          <p className="mt-1">
+            Equipped gear calculates as {store.acInfo.total}: {store.acInfo.breakdown.join('; ')}.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <BigButton
+              tone="gold"
+              onClick={() => store.patch((c) => ({ ...c, overrides: { ...c.overrides, ac: true }, ac: 18 }))}
+            >
+              Keep AC 18
+            </BigButton>
+            <BigButton
+              tone="ink"
+              onClick={() =>
+                store.patch((c) => ({
+                  ...c,
+                  overrides: { ...c.overrides, ac: false },
+                  ac: store.acInfo.total,
+                }))
+              }
+            >
+              Use equipment AC ({store.acInfo.total})
+            </BigButton>
+          </div>
+          <Field label="AC value">
+            <TextInput
+              type="number"
+              value={state.ac}
+              onChange={(v) =>
+                store.patch((c) => ({
+                  ...c,
+                  ac: Number(v) || 0,
+                  overrides: { ...c.overrides, ac: true },
+                }))
+              }
+            />
+          </Field>
+        </div>
+        <DerivedOverride
+          label="Speed"
+          overridden={state.overrides.speed}
+          value={state.speed}
+          calculated={store.speedCalc}
+          onToggle={(on, value) =>
+            store.patch((c) => ({
+              ...c,
+              overrides: { ...c.overrides, speed: on },
+              speed: on ? value : c.speed,
+            }))
+          }
+        />
+        {state.equipment.map((item) => (
+          <EquipmentEditor key={item.id} item={item} store={store} />
+        ))}
+        <BigButton
+          tone="ink"
+          onClick={() =>
+            store.addEquipment({
+              id: crypto.randomUUID(),
+              name: 'New item',
+              description: '',
+              notes: '',
+              equipped: false,
+              magicalBonus: 0,
+              category: 'other',
+              damage: '',
+              damageType: '',
+              attackBonusNote: '',
+            })
+          }
+        >
+          Add equipment
+        </BigButton>
+        <h3 className="pt-2 text-lg">Extra weapons</h3>
+        {state.extraWeapons.map((weapon) => (
+          <WeaponEditor key={weapon.id} weapon={weapon} store={store} />
+        ))}
+        <BigButton
+          tone="ink"
+          onClick={() =>
+            store.addWeapon({
+              id: crypto.randomUUID(),
+              name: 'Weapon',
+              attackBonus: '',
+              damage: '',
+              damageType: '',
+              magicalBonus: 0,
+              notes: '',
+            })
+          }
+        >
+          Add a weapon slot
+        </BigButton>
+      </Collapsible>
+
+      <Collapsible title="Personality">
+        <p className="text-sm italic">“{state.identity.belief}”</p>
+        <p className="text-sm font-semibold">{state.identity.motto}</p>
+        <Field label="Personality">
+          <TextArea
+            value={state.identity.personality}
+            onChange={(personality) => store.patch((c) => ({ ...c, identity: { ...c.identity, personality } }))}
+            rows={6}
+          />
+        </Field>
+        <Field label="Ideals">
+          <TextArea
+            value={state.identity.ideals}
+            onChange={(ideals) => store.patch((c) => ({ ...c, identity: { ...c.identity, ideals } }))}
+          />
+        </Field>
+        <Field label="Bonds">
+          <TextArea
+            value={state.identity.bonds}
+            onChange={(bonds) => store.patch((c) => ({ ...c, identity: { ...c.identity, bonds } }))}
+          />
+        </Field>
+        <Field label="Flaws">
+          <TextArea
+            value={state.identity.flaws}
+            onChange={(flaws) => store.patch((c) => ({ ...c, identity: { ...c.identity, flaws } }))}
+          />
+        </Field>
+      </Collapsible>
+
+      <Collapsible title="Backstory">
+        <TextArea
+          value={state.identity.backstory}
+          onChange={(backstory) => store.patch((c) => ({ ...c, identity: { ...c.identity, backstory } }))}
+          rows={8}
+        />
+      </Collapsible>
+
+      <Collapsible title="Notes">
+        <TextArea
+          value={state.identity.notes}
+          onChange={(notes) => store.patch((c) => ({ ...c, identity: { ...c.identity, notes } }))}
+          rows={6}
+        />
+      </Collapsible>
+
+      <Panel>
+        <h2 className="text-2xl">Backup</h2>
+        <p className="text-sm">
+          Changes save automatically on this phone. Export a JSON file if you change devices or reinstall.
+        </p>
+        <div className="mt-3 grid gap-2">
+          <BigButton onClick={downloadBackup}>Export backup</BigButton>
+          <BigButton tone="ink" onClick={() => fileRef.current?.click()}>
+            Import backup
+          </BigButton>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              const text = await file.text()
+              setConfirmImport(text)
+            }}
+          />
+          {confirmImport ? (
+            <div className="rounded-lg border border-[#c44532] p-3 text-sm">
+              <p>Replace Adrik’s current saved data with this backup? This cannot be undone except by importing again.</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <BigButton
+                  tone="danger"
+                  onClick={() => {
+                    const result = store.importBackup(confirmImport)
+                    setConfirmImport(null)
+                    setImportMessage(result.ok ? 'Backup restored.' : result.errors.join(' '))
+                  }}
+                >
+                  Replace data
+                </BigButton>
+                <BigButton tone="ink" onClick={() => setConfirmImport(null)}>
+                  Cancel
+                </BigButton>
+              </div>
+            </div>
+          ) : null}
+          {importMessage ? <p className="text-sm">{importMessage}</p> : null}
+        </div>
+      </Panel>
+    </div>
+  )
+}
+
+function AbilityEditor({ ability, store }: { ability: Ability; store: CharacterStore }) {
+  const { state } = store
+  const calculated = abilityModifier(state.abilities[ability])
+  const overridden = Boolean(state.overrides.abilityMods[ability])
+  const shown = overridden && state.abilityModOverrides[ability] != null ? state.abilityModOverrides[ability] : calculated
+  return (
+    <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-center">
+      <p className="text-xs font-semibold uppercase">{ABILITY_LABELS[ability]}</p>
+      <TextInput
+        type="number"
+        value={state.abilities[ability]}
+        onChange={(v) =>
+          store.patch((c) => ({
+            ...c,
+            abilities: { ...c.abilities, [ability]: Number(v) || 0 },
+          }))
+        }
+      />
+      <p className="mt-1 text-lg font-semibold">{formatMod(shown ?? 0)}</p>
+      <OverrideBadge
+        overridden={overridden}
+        onReset={() =>
+          store.patch((c) => ({
+            ...c,
+            overrides: { ...c.overrides, abilityMods: { ...c.overrides.abilityMods, [ability]: false } },
+          }))
+        }
+      />
+      <button
+        type="button"
+        className="mt-1 min-h-11 text-sm underline"
+        onClick={() =>
+          store.patch((c) => ({
+            ...c,
+            overrides: { ...c.overrides, abilityMods: { ...c.overrides.abilityMods, [ability]: true } },
+            abilityModOverrides: { ...c.abilityModOverrides, [ability]: shown ?? calculated },
+          }))
+        }
+      >
+        Override modifier
+      </button>
+    </div>
+  )
+}
+
+function DerivedOverride({
+  label,
+  overridden,
+  value,
+  calculated,
+  onToggle,
+}: {
+  label: string
+  overridden: boolean
+  value: number
+  calculated: number
+  onToggle: (on: boolean, value: number) => void
+}) {
+  return (
+    <div className="rounded-lg border border-[#c9b17a] p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold">{label}</span>
+        <OverrideBadge overridden={overridden} onReset={() => onToggle(false, calculated)} />
+      </div>
+      <p className="text-xs panel-muted">Calculated {formatMod(calculated)}</p>
+      <div className="mt-2 flex gap-2">
+        <TextInput
+          type="number"
+          value={value}
+          onChange={(v) => onToggle(true, Number(v) || 0)}
+        />
+      </div>
+    </div>
+  )
+}
+
+function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterStore }) {
+  const update = (patch: Partial<Equipment>) => store.updateEquipment({ ...item, ...patch })
+  return (
+    <details className="rounded-lg border border-[#c9b17a] bg-[#f7efdc]">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3">
+        <span>
+          {item.name} {item.equipped ? '· Equipped' : '· Unequipped'}
+        </span>
+      </summary>
+      <div className="space-y-2 border-t border-[#c9b17a] p-3">
+        <Field label="Name">
+          <TextInput value={item.name} onChange={(name) => update({ name })} />
+        </Field>
+        <label className="flex min-h-12 items-center gap-2">
+          <input type="checkbox" checked={item.equipped} onChange={(e) => update({ equipped: e.target.checked })} />
+          Equipped
+        </label>
+        <Field label="Category">
+          <select
+            className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#fff8ea]"
+            value={item.category}
+            onChange={(e) => update({ category: e.target.value as Equipment['category'] })}
+          >
+            <option value="weapon">Weapon</option>
+            <option value="armor">Armor</option>
+            <option value="shield">Shield</option>
+            <option value="wondrous">Wondrous</option>
+            <option value="other">Other</option>
+          </select>
+        </Field>
+        <Field label="Magical bonus">
+          <TextInput
+            type="number"
+            value={item.magicalBonus}
+            onChange={(v) => update({ magicalBonus: Number(v) || 0 })}
+          />
+        </Field>
+        <Field label="Damage">
+          <TextInput value={item.damage} onChange={(damage) => update({ damage })} />
+        </Field>
+        <Field label="Damage type">
+          <TextInput value={item.damageType} onChange={(damageType) => update({ damageType })} />
+        </Field>
+        <Field label="Description">
+          <TextArea value={item.description} onChange={(description) => update({ description })} />
+        </Field>
+        <Field label="Notes">
+          <TextArea value={item.notes} onChange={(notes) => update({ notes })} rows={2} />
+        </Field>
+        <BigButton tone="danger" onClick={() => store.removeEquipment(item.id)}>
+          Remove
+        </BigButton>
+      </div>
+    </details>
+  )
+}
+
+function WeaponEditor({ weapon, store }: { weapon: ExtraWeapon; store: CharacterStore }) {
+  const update = (patch: Partial<ExtraWeapon>) => store.updateWeapon({ ...weapon, ...patch })
+  return (
+    <div className="space-y-2 rounded-lg border border-[#c9b17a] p-3">
+      <Field label="Name">
+        <TextInput value={weapon.name} onChange={(name) => update({ name })} />
+      </Field>
+      <Field label="Attack bonus">
+        <TextInput value={weapon.attackBonus} onChange={(attackBonus) => update({ attackBonus })} />
+      </Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Damage">
+          <TextInput value={weapon.damage} onChange={(damage) => update({ damage })} />
+        </Field>
+        <Field label="Type">
+          <TextInput value={weapon.damageType} onChange={(damageType) => update({ damageType })} />
+        </Field>
+      </div>
+      <Field label="Magical bonus">
+        <TextInput
+          type="number"
+          value={weapon.magicalBonus}
+          onChange={(v) => update({ magicalBonus: Number(v) || 0 })}
+        />
+      </Field>
+      <Field label="Notes">
+        <TextArea value={weapon.notes} onChange={(notes) => update({ notes })} rows={2} />
+      </Field>
+      <BigButton tone="danger" onClick={() => store.removeWeapon(weapon.id)}>
+        Remove weapon
+      </BigButton>
+    </div>
+  )
+}

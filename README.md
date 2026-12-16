@@ -2,10 +2,11 @@
 
 A personal Dungeons & Dragons 5e (2014) companion for **Adrik Frostbeard**, a level 5 Hill Dwarf Light Domain Cleric.
 
-It is built for a phone. Use it at the table to track hit points, spell slots, prepared spells, Light Domain features, equipment, and rests. Changes save on the device automatically. There is no account and no internet required after the first install.
+It is built for a phone. Use it at the table to track hit points, spell slots, prepared spells, Light Domain features, equipment, and rests. You can keep more than one character on the same device. Changes save automatically. There is no account and no internet required after the first install.
 
 ## What you can do
 
+- Tap the character name at the top to **switch, create, duplicate, archive, or export** characters. Adrik Frostbeard is migrated from the original save and is never overwritten by another sheet.
 - Open **Combat** first: hit points, AC, Lightbringer, ability checks, spell slots, class resources, and prepared-spell shortcuts.
 - Browse the full 2014 SRD Cleric spell list on **Spells**. Prepare up to nine spells. Cantrips 3/4 until you pick the fourth. Light Domain spells stay always prepared.
 - Spend and restore **spell slots** with one tap. Open a spell to read it and cast; concentration warns before replacing another spell.
@@ -65,9 +66,9 @@ GitHub Pages also works if the site is served from the repository root. If it is
 
 Calculations follow **2014** D&D 5e. Spell text that was not supplied is left for you to fill in. Nothing is fetched from the internet.
 
-## Architecture (Phase 1)
+## Architecture
 
-The live app is still one local character. Envelope types for a future character library exist in code but are **not** used by the running app. The Phase 1 plan (assessment, target architecture, proposed database schema, Adrik migration, risks, and tests) is in [docs/PHASE-1-ARCHITECTURE.md](docs/PHASE-1-ARCHITECTURE.md). There is no account system and no cloud backend yet.
+Phase 2 is local multiple characters. Adrik’s original save key `adrik-companion-v1` is still written whenever Adrik is on the device, alongside the new library key. There is no account system and no cloud backend yet. The Phase 1 plan remains in [docs/PHASE-1-ARCHITECTURE.md](docs/PHASE-1-ARCHITECTURE.md).
 
 ## Incomplete on purpose
 

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { createDefaultAdrik } from '../data/defaults.ts'
+import { createDefaultAdrik, type NewCharacterDraft } from '../data/defaults.ts'
 import {
   calculatedEquipmentAc,
   calculatedSpeed,
@@ -27,19 +27,32 @@ import {
 } from '../logic/resources.ts'
 import { applyLevelUp, type LevelUpApply } from '../logic/progression.ts'
 import { toggleCantrip, togglePrepared } from '../logic/spellbook.ts'
-import { exportBackup, loadCharacter, saveCharacter } from '../logic/storage.ts'
+import {
+  addImportedCharacter,
+  archiveCharacter,
+  createCharacter,
+  deleteCharacter,
+  duplicateCharacter,
+  replaceActiveState,
+  restoreCharacter,
+  selectCharacter,
+} from '../logic/characterLibrary.ts'
+import { exportBackup, loadLibrary, saveLibrary } from '../logic/storage.ts'
 import { validateBackup } from '../logic/validate.ts'
 import type {
   ActionEconomy,
+  CharacterRecord,
   CharacterState,
   CombatEffect,
   CustomResource,
   ExtraWeapon,
   JournalSession,
   LibrarySpell,
+  LocalCharacterLibrary,
   Spell,
   SpellSlotLevel,
 } from '../types.ts'
+import { ADRIK_LOCAL_ID } from '../types.ts'
 import { EMPTY_DEATH_SAVES } from '../types.ts'
 import type { DeathSaveOutcome } from '../logic/dice.ts'
 
@@ -47,31 +60,55 @@ const UNDO_LIMIT = 20
 
 export type TabId = 'combat' | 'spells' | 'features' | 'journal' | 'character'
 
+function persistLibrary(
+  next: LocalCharacterLibrary,
+  setSavedAt: (value: string | null) => void,
+  setSaveError: (value: string | null) => void,
+) {
+  try {
+    setSavedAt(saveLibrary(next))
+    setSaveError(null)
+  } catch {
+    setSaveError('Could not save to this device.')
+  }
+}
+
 export function useCharacter() {
-  const initial = useMemo(() => loadCharacter(), [])
-  const [state, setState] = useState<CharacterState>(initial.character)
+  const initial = useMemo(() => loadLibrary(), [])
+  const [library, setLibrary] = useState<LocalCharacterLibrary>(initial.library)
   const [savedAt, setSavedAt] = useState<string | null>(initial.savedAt)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [corrupt, setCorrupt] = useState(initial.corrupt)
   const [undo, setUndo] = useState<CharacterState[]>([])
 
-  const persist = useCallback((next: CharacterState) => {
-    try {
-      setSavedAt(saveCharacter(next))
-      setSaveError(null)
-    } catch {
-      setSaveError('Could not save to this device.')
-    }
+  const activeRecord = library.characters.find((record) => record.id === library.activeCharacterId)
+  const state = activeRecord?.state ?? createDefaultAdrik()
+
+  const persist = useCallback((next: LocalCharacterLibrary) => {
+    persistLibrary(next, setSavedAt, setSaveError)
   }, [])
 
-  const commit = useCallback((next: CharacterState, recordUndo: boolean) => {
-    setCorrupt(false)
-    if (recordUndo) {
-      setUndo((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), state])
-    }
-    setState(next)
-    persist(next)
-  }, [persist, state])
+  const commitLibrary = useCallback(
+    (next: LocalCharacterLibrary) => {
+      setCorrupt(false)
+      setLibrary(next)
+      persist(next)
+    },
+    [persist],
+  )
+
+  const commit = useCallback(
+    (next: CharacterState, recordUndo: boolean) => {
+      if (recordUndo) {
+        setUndo((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), state])
+      }
+      const nextLibrary = replaceActiveState(library, next)
+      setCorrupt(false)
+      setLibrary(nextLibrary)
+      persist(nextLibrary)
+    },
+    [library, persist, state],
+  )
 
   const patch = useCallback(
     (updater: (current: CharacterState) => CharacterState, recordUndo = false) => {
@@ -80,15 +117,26 @@ export function useCharacter() {
     [commit, state],
   )
 
+  const applyLibraryOp = useCallback(
+    (result: { ok: true; library: LocalCharacterLibrary } | { ok: false; reason: string }) => {
+      if (!result.ok) return result
+      setUndo([])
+      commitLibrary(result.library)
+      return result
+    },
+    [commitLibrary],
+  )
+
   const undoLast = useCallback(() => {
     setUndo((stack) => {
       const previous = stack[stack.length - 1]
       if (!previous) return stack
-      setState(previous)
-      persist(previous)
+      const nextLibrary = replaceActiveState(library, previous)
+      setLibrary(nextLibrary)
+      persist(nextLibrary)
       return stack.slice(0, -1)
     })
-  }, [persist])
+  }, [library, persist])
 
   const damage = useCallback(
     (amount: number) => {
@@ -213,27 +261,78 @@ export function useCharacter() {
     return result
   }, [commit])
 
+  const importAsNewCharacter = useCallback((text: string) => {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      return { ok: false as const, errors: ['That file is not valid JSON.'] }
+    }
+    const result = validateBackup(parsed)
+    if (!result.ok) return result
+    const next = addImportedCharacter(library, result.character)
+    setUndo([])
+    setCorrupt(false)
+    setLibrary(next)
+    persist(next)
+    return result
+  }, [library, persist])
+
   const resetDefault = useCallback(() => {
+    if (library.activeCharacterId !== ADRIK_LOCAL_ID) return
     commit(createDefaultAdrik(), true)
-  }, [commit])
+  }, [commit, library.activeCharacterId])
 
   const dismissCorrupt = useCallback(() => {
     setCorrupt(false)
-    persist(state)
-  }, [persist, state])
+    persist(library)
+  }, [library, persist])
 
   const keepCorruptDefault = useCallback(() => {
-    const fresh = createDefaultAdrik()
+    const next = replaceActiveState(library, createDefaultAdrik())
     setCorrupt(false)
-    setState(fresh)
-    persist(fresh)
-  }, [persist])
+    setUndo([])
+    setLibrary(next)
+    persist(next)
+  }, [library, persist])
+
+  const openCharacter = useCallback(
+    (id: string) => applyLibraryOp(selectCharacter(library, id)),
+    [applyLibraryOp, library],
+  )
+  const makeCharacter = useCallback(
+    (draft: NewCharacterDraft) => applyLibraryOp(createCharacter(library, draft)),
+    [applyLibraryOp, library],
+  )
+  const copyCharacter = useCallback(
+    (id: string) => applyLibraryOp(duplicateCharacter(library, id)),
+    [applyLibraryOp, library],
+  )
+  const shelfCharacter = useCallback(
+    (id: string) => applyLibraryOp(archiveCharacter(library, id)),
+    [applyLibraryOp, library],
+  )
+  const unshelfCharacter = useCallback(
+    (id: string) => applyLibraryOp(restoreCharacter(library, id)),
+    [applyLibraryOp, library],
+  )
+  const removeCharacter = useCallback(
+    (id: string) => applyLibraryOp(deleteCharacter(library, id)),
+    [applyLibraryOp, library],
+  )
+
+  const exportCharacterText = useCallback(
+    (record: CharacterRecord) => exportBackup(record.state, record.updatedAt),
+    [],
+  )
 
   const acInfo = calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex'))
   const speedCalc = calculatedSpeed(state.equipment)
 
   return {
     state,
+    library,
+    activeCharacterId: library.activeCharacterId,
     savedAt,
     saveError,
     corrupt,
@@ -351,7 +450,15 @@ export function useCharacter() {
         spellNotes: { ...current.spellNotes, [spellId]: notes },
       })),
     importBackup,
+    importAsNewCharacter,
     exportText: () => exportBackup(state, savedAt ?? new Date().toISOString()),
+    exportCharacterText,
+    openCharacter,
+    makeCharacter,
+    copyCharacter,
+    archiveCharacter: shelfCharacter,
+    restoreCharacter: unshelfCharacter,
+    deleteCharacter: removeCharacter,
     resetDefault,
     dismissCorrupt,
     keepCorruptDefault,

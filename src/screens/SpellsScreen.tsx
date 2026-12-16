@@ -270,7 +270,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {state.spells.some((s) => s.kind === 'other') ? (
         <Panel>
           <h2 className="text-2xl">Historical notes</h2>
-          <p className="text-sm panel-muted">Spells Adrik used earlier. Not a current prepared list.</p>
+          <p className="text-sm panel-muted">Spells used earlier. Not a current prepared list.</p>
           {state.spells
             .filter((s) => s.kind === 'other')
             .map((s) => (

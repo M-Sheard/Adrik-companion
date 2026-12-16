@@ -14,6 +14,7 @@ import {
 } from '../logic/calculations.ts'
 import { previewLevelUp, xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
+import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
 export function CharacterScreen({ store }: { store: CharacterStore }) {
@@ -34,7 +35,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'adrik-frostbeard.json'
+    a.download = characterFileName(store.state)
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -299,7 +300,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
         {preview ? (
           <BigButton onClick={() => setLevelUp(true)}>Level up to {preview.to}</BigButton>
         ) : (
-          <p className="text-sm">Adrik is level 20. No further checklist.</p>
+          <p className="text-sm">{state.identity.name} is level 20. No further checklist.</p>
         )}
         {state.progression.history.length ? (
           <div className="space-y-2 text-sm">
@@ -587,7 +588,10 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
           />
           {confirmImport ? (
             <div className="rounded-lg border border-[#c44532] p-3 text-sm">
-              <p>Replace Adrik’s current saved data with this backup? This cannot be undone except by importing again.</p>
+              <p>
+                Replace {state.identity.name}’s current saved data with this backup? Other characters on this device are
+                not changed. This cannot be undone except by importing again.
+              </p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <BigButton
                   tone="danger"

@@ -52,7 +52,7 @@ export function togglePrepared(state: CharacterState, spellId: string): PrepareR
   if (current.length >= limit) {
     return {
       ok: false,
-      reason: `Adrik can prepare ${limit} cleric spells (level + Wisdom modifier). Deselect one first. Domain spells do not count.`,
+      reason: `${state.identity.name} can prepare ${limit} cleric spells (level + Wisdom modifier). Deselect one first. Domain spells do not count.`,
       preparedSpellIds: current,
     }
   }

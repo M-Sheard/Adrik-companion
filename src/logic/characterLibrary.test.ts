@@ -5,8 +5,12 @@ import { ADRIK_LOCAL_ID, LIBRARY_FORMAT, type LocalCharacterLibrary } from '../t
 import { toBackup } from './validate.ts'
 import {
   activeCharacterState,
+  archiveCharacter,
+  deleteCharacter,
+  duplicateCharacter,
   libraryFromLegacyPayload,
   replaceActiveState,
+  selectCharacter,
   unwrapCharacter,
   wrapCharacter,
 } from './characterLibrary.ts'
@@ -79,6 +83,33 @@ describe('character library envelope (not yet written to localStorage)', () => {
     wrapCharacter(createDefaultAdrik(), { id: ADRIK_LOCAL_ID })
     libraryFromLegacyPayload(toBackup(createDefaultAdrik(), '2026-12-16T00:00:00.000Z'))
     expect(localStorage.length).toBe(0)
+  })
+
+  it('duplicates, archives, and isolates HP between characters', () => {
+    const adrik = wrapCharacter(createDefaultAdrik(), { id: ADRIK_LOCAL_ID })
+    let library: LocalCharacterLibrary = {
+      format: LIBRARY_FORMAT,
+      formatVersion: 1,
+      activeCharacterId: ADRIK_LOCAL_ID,
+      characters: [adrik],
+    }
+    const duplicated = duplicateCharacter(library, ADRIK_LOCAL_ID)
+    expect(duplicated.ok).toBe(true)
+    if (!duplicated.ok) return
+    library = duplicated.library
+    expect(library.characters).toHaveLength(2)
+    const copyId = library.activeCharacterId
+    expect(copyId).not.toBe(ADRIK_LOCAL_ID)
+    library = replaceActiveState(library, { ...createDefaultAdrik(), currentHp: 7 })
+    expect(library.characters.find((c) => c.id === copyId)?.state.currentHp).toBe(7)
+    expect(library.characters.find((c) => c.id === ADRIK_LOCAL_ID)?.state.currentHp).toBe(38)
+    const archived = archiveCharacter(library, copyId)
+    expect(archived.ok).toBe(true)
+    if (!archived.ok) return
+    expect(archived.library.activeCharacterId).toBe(ADRIK_LOCAL_ID)
+    expect(selectCharacter(archived.library, copyId).ok).toBe(false)
+    expect(deleteCharacter(archived.library, ADRIK_LOCAL_ID).ok).toBe(true)
+    expect(deleteCharacter({ ...library, characters: [adrik] }, ADRIK_LOCAL_ID).ok).toBe(false)
   })
 
   it('updating one wrapped character does not clone or clobber a second record', () => {

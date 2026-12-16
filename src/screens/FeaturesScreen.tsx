@@ -21,9 +21,13 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
     <div className="space-y-4">
       <header>
         <h1 className="text-3xl">Features</h1>
-        <p className="text-[var(--muted)]">Cleric 5 · Light Domain · 2014 rules</p>
+        <p className="text-[var(--muted)]">
+          {state.identity.className || 'Class'} {state.identity.level}
+          {state.identity.subclass ? ` · ${state.identity.subclass}` : ''} · 2014 rules
+        </p>
       </header>
 
+      {state.wardingFlare.max > 0 ? (
       <Panel>
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -32,8 +36,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           </div>
         </div>
         <p className="mt-2 text-sm">
-          When attacked by a creature the cleric can see within 30 feet, Adrik can use his reaction to impose disadvantage
-          on the attack roll.
+          When attacked by a creature the cleric can see within 30 feet, {state.identity.name} can use a reaction to impose
+          disadvantage on the attack roll.
         </p>
         <p className="mt-1 text-sm panel-muted">Restores on a long rest. Wisdom modifier uses ({state.wardingFlare.max}).</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -58,7 +62,10 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           </BigButton>
         </div>
       </Panel>
+      ) : null}
 
+      {state.channelDivinity.max > 0 ? (
+      <>
       <Panel>
         <h2 className="text-2xl">Channel Divinity</h2>
         <p className="text-sm font-semibold">
@@ -105,7 +112,10 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           I used Radiance of the Dawn (spend Channel Divinity)
         </BigButton>
       </Panel>
+      </>
+      ) : null}
 
+      {state.identity.className.toLowerCase() === 'cleric' ? (
       <Panel>
         <h2 className="text-2xl">Destroy Undead</h2>
         <p className="text-sm">
@@ -113,6 +123,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           fail the Turn Undead saving throw are destroyed.
         </p>
       </Panel>
+      ) : null}
 
       <Panel>
         <h2 className="text-2xl">Rest</h2>

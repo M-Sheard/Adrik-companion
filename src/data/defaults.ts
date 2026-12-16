@@ -1,4 +1,4 @@
-import type { CharacterState, Equipment, Spell } from '../types.ts'
+import type { CharacterState, Equipment, Identity, Spell } from '../types.ts'
 import {
   DATA_VERSION,
   EMPTY_ACTION_ECONOMY,
@@ -319,6 +319,107 @@ export function createDefaultAdrik(): CharacterState {
     conditionNotes: '',
     preparedSpellIds: [],
     knownCantripIds: ['light', 'sacred-flame', 'thaumaturgy'],
+    customLibrarySpells: [],
+    spellNotes: {},
+    concentration: { ...EMPTY_CONCENTRATION },
+    deathSaves: { ...EMPTY_DEATH_SAVES },
+    exhaustion: 0,
+    actionEconomy: { ...EMPTY_ACTION_ECONOMY },
+    effects: [],
+    currency: { ...EMPTY_CURRENCY },
+    customResources: [],
+    journal: { storySoFar: '', sessions: [] },
+    progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
+  }
+}
+
+export type NewCharacterDraft = {
+  name: string
+  race: string
+  className: string
+  subclass: string
+  level: number
+}
+
+function emptyIdentity(): Identity {
+  return {
+    name: '',
+    race: '',
+    className: '',
+    subclass: '',
+    level: 1,
+    deity: '',
+    campaign: '',
+    background: '',
+    alignment: '',
+    age: '',
+    height: '',
+    appearance: '',
+    personality: '',
+    ideals: '',
+    bonds: '',
+    flaws: '',
+    backstory: '',
+    notes: '',
+    motto: '',
+    belief: '',
+    concept: '',
+  }
+}
+
+/** Empty sheet for a new character. Does not copy Adrik’s personal data. */
+export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
+  const level = Math.max(1, Math.min(20, Math.floor(draft.level) || 1))
+  return {
+    version: DATA_VERSION,
+    identity: {
+      ...emptyIdentity(),
+      name: draft.name.trim() || 'Unnamed character',
+      race: draft.race.trim(),
+      className: draft.className.trim(),
+      subclass: draft.subclass.trim(),
+      level,
+    },
+    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    abilityModOverrides: {},
+    maxHp: 8,
+    currentHp: 8,
+    tempHp: 0,
+    ac: 10,
+    speed: 30,
+    initiativeOverride: null,
+    spellSaveDcOverride: null,
+    spellAttackOverride: null,
+    proficiencyOverride: null,
+    overrides: {
+      ac: false,
+      speed: false,
+      initiative: false,
+      spellSaveDc: false,
+      spellAttack: false,
+      proficiency: false,
+      abilityMods: {},
+    },
+    savingThrowProficiency: {
+      str: false,
+      dex: false,
+      con: false,
+      int: false,
+      wis: false,
+      cha: false,
+    },
+    skillProficiency: skillProficiency(),
+    spells: [],
+    spellSlots: emptySpellSlots(),
+    wardingFlare: { max: 0, used: 0 },
+    channelDivinity: { max: 0, used: 0 },
+    hitDice: { die: 8, max: level, used: 0 },
+    equipment: [],
+    extraWeapons: [],
+    conditions: [],
+    conditionNotes: '',
+    preparedSpellIds: [],
+    knownCantripIds: [],
     customLibrarySpells: [],
     spellNotes: {},
     concentration: { ...EMPTY_CONCENTRATION },

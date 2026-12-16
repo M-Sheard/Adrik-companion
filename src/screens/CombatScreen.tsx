@@ -92,7 +92,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           <div className={`h-full ${bar}`} style={{ width: `${Math.max(0, Math.min(100, hpRatio * 100))}%` }} />
         </div>
         <p className="mt-2 min-h-5 text-sm font-semibold text-[#8a2420]">
-          {state.currentHp === 0 ? 'Adrik is at 0 hit points.' : hpRatio <= 0.25 ? 'Hit points are low.' : '\u00a0'}
+          {state.currentHp === 0
+            ? `${state.identity.name} is at 0 hit points.`
+            : hpRatio <= 0.25
+              ? 'Hit points are low.'
+              : '\u00a0'}
         </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           <Stat label="AC" value={String(effectiveAc(state))} note={<OverrideBadge overridden={state.overrides.ac} />} />
@@ -101,7 +105,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         </div>
         {state.overrides.ac ? (
           <p className="mt-2 text-sm panel-muted">
-            Confirmed AC 18. Gear calculates as {store.acInfo.total} ({store.acInfo.breakdown.join(', ')}).
+            Confirmed AC {state.ac}. Gear calculates as {store.acInfo.total} ({store.acInfo.breakdown.join(', ')}).
           </p>
         ) : null}
 
@@ -253,9 +257,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         </p>
       ) : null}
 
+      {state.wardingFlare.max > 0 || state.channelDivinity.max > 0 ? (
       <Panel>
         <h2 className="text-xl">Class resources</h2>
         <div className="mt-3 grid gap-3">
+          {state.wardingFlare.max > 0 ? (
           <div className="rounded-lg border border-[#c9b17a] p-3">
             <p className="text-lg font-semibold">Warding Flare {flareLeft}/{state.wardingFlare.max}</p>
             <p className="text-sm panel-muted">Reaction · long rest</p>
@@ -268,6 +274,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               </BigButton>
             </div>
           </div>
+          ) : null}
+          {state.channelDivinity.max > 0 ? (
           <div className="rounded-lg border border-[#c9b17a] p-3">
             <p className="text-lg font-semibold">Channel Divinity {channelLeft}/{state.channelDivinity.max}</p>
             <p className="text-sm panel-muted">Short or long rest</p>
@@ -280,8 +288,10 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               </BigButton>
             </div>
           </div>
+          ) : null}
         </div>
       </Panel>
+      ) : null}
 
       <Panel>
         <h2 className="text-xl">Concentration and effects</h2>
@@ -535,8 +545,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
       {feature === 'flare' ? (
         <Modal title="Warding Flare" onClose={() => setFeature(null)}>
           <p className="text-sm">
-            When attacked by a creature the cleric can see within 30 feet, Adrik can use his reaction to impose
-            disadvantage on the attack roll. Restores on a long rest.
+            When attacked by a creature the cleric can see within 30 feet, {state.identity.name} can use a reaction to
+            impose disadvantage on the attack roll. Restores on a long rest.
           </p>
         </Modal>
       ) : null}
@@ -564,7 +574,9 @@ function DeathSavesPanel({
     <Panel>
       <h2 className="text-2xl">Death saves</h2>
       {state.deathSaves.failures >= 3 ? (
-        <p className="text-sm font-semibold text-[#8a2420]">Three failures — Adrik is dead unless something changes this.</p>
+        <p className="text-sm font-semibold text-[#8a2420]">
+          Three failures — {state.identity.name} is dead unless something changes this.
+        </p>
       ) : state.deathSaves.stable ? (
         <p className="text-sm font-semibold">Stable at 0 hit points.</p>
       ) : (

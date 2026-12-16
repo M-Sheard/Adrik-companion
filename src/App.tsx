@@ -4,12 +4,14 @@ import { CombatScreen } from './screens/CombatScreen.tsx'
 import { SpellsScreen } from './screens/SpellsScreen.tsx'
 import { FeaturesScreen } from './screens/FeaturesScreen.tsx'
 import { CharacterScreen } from './screens/CharacterScreen.tsx'
+import { JournalScreen } from './screens/JournalScreen.tsx'
 import { BigButton } from './components/ui.tsx'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'combat', label: 'Combat' },
   { id: 'spells', label: 'Spells' },
   { id: 'features', label: 'Features' },
+  { id: 'journal', label: 'Journal' },
   { id: 'character', label: 'Character' },
 ]
 
@@ -58,10 +60,11 @@ export default function App() {
           {tab === 'combat' ? <CombatScreen store={store} /> : null}
           {tab === 'spells' ? <SpellsScreen store={store} /> : null}
           {tab === 'features' ? <FeaturesScreen store={store} /> : null}
+          {tab === 'journal' ? <JournalScreen store={store} /> : null}
           {tab === 'character' ? <CharacterScreen store={store} /> : null}
         </main>
 
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t border-[var(--line)] bg-[#1a1612]/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-0.5 border-t border-[var(--line)] bg-[#1a1612]/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur md:hidden">
           {TABS.map((item) => (
             <NavButton key={item.id} active={tab === item.id} onClick={() => setTab(item.id)} label={item.label} />
           ))}
@@ -84,7 +87,7 @@ function NavButton({
     <button
       type="button"
       onClick={onClick}
-      className={`nav-btn rounded-xl px-2 text-sm font-semibold ${
+      className={`nav-btn rounded-xl px-1 text-xs font-semibold sm:text-sm ${
         active ? 'bg-[#d4b45a] text-[#24190f]' : 'text-[var(--muted)]'
       }`}
     >

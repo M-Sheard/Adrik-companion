@@ -6,10 +6,13 @@ import {
   effectiveAbilityMod,
 } from '../logic/calculations.ts'
 import {
-  applyDamage,
-  applyHeal,
+  applyDamageToCharacter,
+  applyHealToCharacter,
+  applyHitDieHeal,
   applyLongRest,
   applyShortRest,
+  beginTurn,
+  dropConcentration,
   restoreHitDie,
   restoreSpellSlot,
   restoreUse,
@@ -17,14 +20,30 @@ import {
   spendHitDie,
   spendSpellSlot,
   spendUse,
+  startConcentration,
+  toggleAction,
+  clampExhaustion,
+  applyDeathSave,
 } from '../logic/resources.ts'
+import { applyLevelUp, type LevelUpApply } from '../logic/progression.ts'
 import { exportBackup, loadCharacter, saveCharacter } from '../logic/storage.ts'
 import { validateBackup } from '../logic/validate.ts'
-import type { CharacterState, ExtraWeapon, Spell, SpellSlotLevel } from '../types.ts'
+import type {
+  ActionEconomy,
+  CharacterState,
+  CombatEffect,
+  CustomResource,
+  ExtraWeapon,
+  JournalSession,
+  Spell,
+  SpellSlotLevel,
+} from '../types.ts'
+import { EMPTY_DEATH_SAVES } from '../types.ts'
+import type { DeathSaveOutcome } from '../logic/dice.ts'
 
 const UNDO_LIMIT = 20
 
-export type TabId = 'combat' | 'spells' | 'features' | 'character'
+export type TabId = 'combat' | 'spells' | 'features' | 'journal' | 'character'
 
 export function useCharacter() {
   const initial = useMemo(() => loadCharacter(), [])
@@ -71,31 +90,51 @@ export function useCharacter() {
 
   const damage = useCallback(
     (amount: number) => {
-      patch((current) => {
-        const next = applyDamage(current.currentHp, current.tempHp, amount)
-        return { ...current, currentHp: next.currentHp, tempHp: next.tempHp }
-      }, true)
+      patch((current) => applyDamageToCharacter(current, amount), true)
     },
     [patch],
   )
 
   const heal = useCallback(
     (amount: number) => {
-      patch((current) => ({
-        ...current,
-        currentHp: applyHeal(current.currentHp, current.maxHp, amount),
-      }), true)
+      patch((current) => applyHealToCharacter(current, amount), true)
     },
     [patch],
   )
 
   const fullHeal = useCallback(() => {
-    patch((current) => ({ ...current, currentHp: current.maxHp }), true)
+    patch((current) => applyHealToCharacter(current, current.maxHp), true)
   }, [patch])
 
   const addTempHp = useCallback(
     (amount: number) => {
       patch((current) => ({ ...current, tempHp: setTempHp(amount) }), true)
+    },
+    [patch],
+  )
+
+  const castSpell = useCallback(
+    (
+      level: SpellSlotLevel | null,
+      concentration: { spellId: string; spellName: string; replace: boolean } | null,
+    ) => {
+      patch((current) => {
+        let next = current
+        if (level != null) {
+          next = { ...next, spellSlots: spendSpellSlot(next.spellSlots, level) }
+        }
+        if (concentration) {
+          next = {
+            ...next,
+            concentration: startConcentration(
+              next.concentration,
+              { spellId: concentration.spellId, spellName: concentration.spellName },
+              concentration.replace,
+            ),
+          }
+        }
+        return next
+      }, true)
     },
     [patch],
   )
@@ -155,8 +194,8 @@ export function useCharacter() {
     patch((current) => applyShortRest(current), true)
   }, [patch])
 
-  const longRest = useCallback((restoreHpToMax: boolean) => {
-    patch((current) => applyLongRest(current, restoreHpToMax), true)
+  const longRest = useCallback((restoreHpToMax: boolean, endConcentration = false) => {
+    patch((current) => applyLongRest(current, restoreHpToMax, endConcentration), true)
   }, [patch])
 
   const importBackup = useCallback((text: string) => {
@@ -206,6 +245,7 @@ export function useCharacter() {
     fullHeal,
     addTempHp,
     spendSlot,
+    castSpell,
     restoreSlot,
     spendFlare,
     restoreFlare,
@@ -215,6 +255,75 @@ export function useCharacter() {
     longRest,
     spendHitDie: () => patch(spendHitDie, true),
     restoreHitDie: () => patch(restoreHitDie, true),
+    spendHitDieAndHeal: (roll: number) => patch((current) => applyHitDieHeal(current, roll), true),
+    newTurn: () => patch(beginTurn, true),
+    toggleAction: (key: keyof ActionEconomy) =>
+      patch((current) => ({ ...current, actionEconomy: toggleAction(current.actionEconomy, key) }), true),
+    setExhaustion: (level: number) =>
+      patch((current) => ({ ...current, exhaustion: clampExhaustion(level) }), true),
+    dropConcentration: () => patch((current) => ({ ...current, concentration: dropConcentration() }), true),
+    setConcentration: (spellId: string | null, spellName: string, replace: boolean, notes = '') =>
+      patch(
+        (current) => ({
+          ...current,
+          concentration: startConcentration(current.concentration, { spellId, spellName, notes }, replace),
+        }),
+        true,
+      ),
+    recordDeathSave: (outcome: DeathSaveOutcome) =>
+      patch((current) => {
+        const deathSaves = applyDeathSave(current.deathSaves, outcome)
+        const revived = outcome.kind === 'critical-success'
+        return {
+          ...current,
+          deathSaves,
+          currentHp: revived ? Math.max(1, current.currentHp) : current.currentHp,
+        }
+      }, true),
+    resetDeathSaves: () => patch((current) => ({ ...current, deathSaves: { ...EMPTY_DEATH_SAVES } }), true),
+    addEffect: (effect: CombatEffect) =>
+      patch((current) => ({ ...current, effects: [...current.effects, effect] })),
+    updateEffect: (effect: CombatEffect) =>
+      patch((current) => ({
+        ...current,
+        effects: current.effects.map((item) => (item.id === effect.id ? effect : item)),
+      })),
+    removeEffect: (id: string) =>
+      patch((current) => ({ ...current, effects: current.effects.filter((item) => item.id !== id) })),
+    addResource: (resource: CustomResource) =>
+      patch((current) => ({ ...current, customResources: [...current.customResources, resource] })),
+    updateResource: (resource: CustomResource) =>
+      patch((current) => ({
+        ...current,
+        customResources: current.customResources.map((item) => (item.id === resource.id ? resource : item)),
+      })),
+    removeResource: (id: string) =>
+      patch((current) => ({
+        ...current,
+        customResources: current.customResources.filter((item) => item.id !== id),
+      })),
+    addSession: (session: JournalSession) =>
+      patch((current) => ({
+        ...current,
+        journal: { ...current.journal, sessions: [...current.journal.sessions, session] },
+      })),
+    updateSession: (session: JournalSession) =>
+      patch((current) => ({
+        ...current,
+        journal: {
+          ...current.journal,
+          sessions: current.journal.sessions.map((item) => (item.id === session.id ? session : item)),
+        },
+      })),
+    removeSession: (id: string) =>
+      patch((current) => ({
+        ...current,
+        journal: {
+          ...current.journal,
+          sessions: current.journal.sessions.filter((item) => item.id !== id),
+        },
+      })),
+    confirmLevelUp: (apply: LevelUpApply) => patch((current) => applyLevelUp(current, apply), true),
     importBackup,
     exportText: () => exportBackup(state, savedAt ?? new Date().toISOString()),
     resetDefault,

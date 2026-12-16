@@ -1,9 +1,9 @@
-export const DATA_VERSION = 1 as const
+export const DATA_VERSION = 2 as const
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type Ability = (typeof ABILITIES)[number]
 
-export const SPELL_SLOT_LEVELS = [1, 2, 3] as const
+export const SPELL_SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export type SpellSlotLevel = (typeof SPELL_SLOT_LEVELS)[number]
 
 export type SpellKind = 'cantrip' | 'prepared' | 'domain' | 'other'
@@ -24,7 +24,14 @@ export type Spell = {
   locked: boolean
 }
 
-export type EquipmentCategory = 'weapon' | 'armor' | 'shield' | 'wondrous' | 'other'
+export type EquipmentCategory =
+  | 'weapon'
+  | 'armor'
+  | 'shield'
+  | 'wondrous'
+  | 'consumable'
+  | 'treasure'
+  | 'other'
 
 export type Equipment = {
   id: string
@@ -37,6 +44,11 @@ export type Equipment = {
   damage: string
   damageType: string
   attackBonusNote: string
+  quantity: number
+  charges: number
+  maxCharges: number
+  attunementRequired: boolean
+  attuned: boolean
 }
 
 export type ExtraWeapon = {
@@ -85,6 +97,92 @@ export type Identity = {
   concept: string
 }
 
+export type Concentration = {
+  active: boolean
+  spellId: string | null
+  spellName: string
+  notes: string
+}
+
+export type DeathSaves = {
+  successes: number
+  failures: number
+  stable: boolean
+}
+
+export type ActionEconomy = {
+  action: boolean
+  bonusAction: boolean
+  reaction: boolean
+  movement: boolean
+  objectInteraction: boolean
+}
+
+export type CombatEffect = {
+  id: string
+  name: string
+  notes: string
+  concentration: boolean
+  remainingTurns: number | null
+  expired: boolean
+}
+
+export type Currency = {
+  cp: number
+  sp: number
+  ep: number
+  gp: number
+  pp: number
+}
+
+export type ResourceRecharge = 'short' | 'long' | 'dawn' | 'manual'
+
+export type CustomResource = {
+  id: string
+  name: string
+  max: number
+  used: number
+  recharge: ResourceRecharge
+  notes: string
+}
+
+export type JournalSession = {
+  id: string
+  number: number
+  date: string
+  summary: string
+  npcs: string
+  locations: string
+  quests: string
+  discoveries: string
+  loot: string
+  mysteries: string
+  developments: string
+}
+
+export type Journal = {
+  storySoFar: string
+  sessions: JournalSession[]
+}
+
+export type ProgressionMode = 'xp' | 'milestone'
+
+export type LevelRecord = {
+  level: number
+  date: string
+  hpGained: number
+  notes: string
+  asi: string
+  features: string
+}
+
+export type Progression = {
+  mode: ProgressionMode
+  xp: number
+  milestoneNotes: string
+  history: LevelRecord[]
+}
+
 export type CharacterState = {
   version: typeof DATA_VERSION
   identity: Identity
@@ -111,10 +209,19 @@ export type CharacterState = {
   extraWeapons: ExtraWeapon[]
   conditions: string[]
   conditionNotes: string
+  concentration: Concentration
+  deathSaves: DeathSaves
+  exhaustion: number
+  actionEconomy: ActionEconomy
+  effects: CombatEffect[]
+  currency: Currency
+  customResources: CustomResource[]
+  journal: Journal
+  progression: Progression
 }
 
 export type BackupFile = {
-  version: typeof DATA_VERSION
+  version: number
   savedAt: string
   app: 'adrik-companion'
   character: CharacterState
@@ -166,3 +273,56 @@ export const CONDITIONS = [
   'Stunned',
   'Unconscious',
 ] as const
+
+export const EXHAUSTION_EFFECTS = [
+  'No exhaustion.',
+  'Disadvantage on ability checks.',
+  'Speed halved.',
+  'Disadvantage on attack rolls and saving throws.',
+  'Hit point maximum halved.',
+  'Speed reduced to 0.',
+  'Death.',
+] as const
+
+export const EMPTY_ACTION_ECONOMY: ActionEconomy = {
+  action: true,
+  bonusAction: true,
+  reaction: true,
+  movement: true,
+  objectInteraction: true,
+}
+
+export const EMPTY_CONCENTRATION: Concentration = {
+  active: false,
+  spellId: null,
+  spellName: '',
+  notes: '',
+}
+
+export const EMPTY_DEATH_SAVES: DeathSaves = {
+  successes: 0,
+  failures: 0,
+  stable: false,
+}
+
+export const EMPTY_CURRENCY: Currency = {
+  cp: 0,
+  sp: 0,
+  ep: 0,
+  gp: 0,
+  pp: 0,
+}
+
+export function emptySpellSlots(): SpellSlots {
+  return {
+    1: { max: 0, used: 0 },
+    2: { max: 0, used: 0 },
+    3: { max: 0, used: 0 },
+    4: { max: 0, used: 0 },
+    5: { max: 0, used: 0 },
+    6: { max: 0, used: 0 },
+    7: { max: 0, used: 0 },
+    8: { max: 0, used: 0 },
+    9: { max: 0, used: 0 },
+  }
+}

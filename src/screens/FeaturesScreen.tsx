@@ -1,14 +1,21 @@
 import { useState } from 'react'
-import { BigButton, Modal, Panel, Pip } from '../components/ui.tsx'
+import { BigButton, Modal, Panel, Pip, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
-import { effectiveSpellSaveDc } from '../logic/calculations.ts'
+import { destroyUndeadCr, effectiveAbilityMod, effectiveSpellSaveDc, formatMod } from '../logic/calculations.ts'
+import { rollFormula } from '../logic/dice.ts'
+import { hitDieHealing } from '../logic/resources.ts'
 
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const { state } = store
   const [rest, setRest] = useState<null | 'short' | 'long'>(null)
+  const [endConcentration, setEndConcentration] = useState(false)
+  const [hitDieRoll, setHitDieRoll] = useState(5)
+  const [lastHitDie, setLastHitDie] = useState<string | null>(null)
   const flareLeft = state.wardingFlare.max - state.wardingFlare.used
   const channelLeft = state.channelDivinity.max - state.channelDivinity.used
   const dc = effectiveSpellSaveDc(state)
+  const conMod = effectiveAbilityMod(state, 'con')
+  const diceLeft = state.hitDice.max - state.hitDice.used
 
   return (
     <div className="space-y-4">
@@ -102,7 +109,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       <Panel>
         <h2 className="text-2xl">Destroy Undead</h2>
         <p className="text-sm">
-          At Cleric level 5, undead of CR 1/2 or lower that fail the Turn Undead saving throw are destroyed.
+          At Cleric level {state.identity.level}, undead of CR {destroyUndeadCr(state.identity.level)} or lower that
+          fail the Turn Undead saving throw are destroyed.
         </p>
       </Panel>
 
@@ -119,17 +127,43 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </div>
         <div className="mt-4">
           <p className="text-sm font-semibold">
-            Hit Dice {state.hitDice.max - state.hitDice.used}/{state.hitDice.max} d{state.hitDice.die} remaining
+            Hit Dice {diceLeft}/{state.hitDice.max} d{state.hitDice.die} remaining
           </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <BigButton tone="ink" onClick={store.spendHitDie}>
-              Spend a Hit Die
+          <p className="text-sm panel-muted">
+            Short rest: each spent die heals 1d{state.hitDice.die} {formatMod(conMod)} (Constitution). Average 5
+            {formatMod(conMod)}.
+          </p>
+          <label className="mt-2 block text-sm">
+            Die result (before Constitution)
+            <TextInput type="number" value={hitDieRoll} onChange={(v) => setHitDieRoll(Number(v) || 0)} />
+          </label>
+          {lastHitDie ? <p className="mt-1 text-sm">{lastHitDie}</p> : null}
+          <div className="mt-2 grid grid-cols-1 gap-2">
+            <BigButton
+              tone="ok"
+              disabled={diceLeft <= 0}
+              onClick={() => {
+                const roll = rollFormula(1, state.hitDice.die, 0)
+                store.spendHitDieAndHeal(roll.total)
+                setLastHitDie(`Rolled ${roll.detail}. Healed ${hitDieHealing(roll.total, conMod)} HP.`)
+              }}
+            >
+              Roll 1d{state.hitDice.die}{formatMod(conMod)} and heal
+            </BigButton>
+            <BigButton
+              tone="ink"
+              disabled={diceLeft <= 0}
+              onClick={() => {
+                store.spendHitDieAndHeal(hitDieRoll)
+                setLastHitDie(`Entered ${hitDieRoll}. Healed ${hitDieHealing(hitDieRoll, conMod)} HP.`)
+              }}
+            >
+              Spend die with this result
             </BigButton>
             <BigButton tone="ink" onClick={store.restoreHitDie}>
               Restore a Hit Die
             </BigButton>
           </div>
-          <p className="mt-2 text-sm panel-muted">Update current HP on the Combat screen after rolling.</p>
         </div>
       </Panel>
 
@@ -139,7 +173,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             <li>Restore Channel Divinity</li>
             <li>Do not restore spell slots</li>
             <li>Do not restore Warding Flare</li>
-            <li>Hit Dice and HP stay as you left them unless you change them yourself</li>
+            <li>Hit Dice stay as they are until you spend them below</li>
+            <li>Custom resources that recharge on a short rest are restored</li>
           </ul>
           <BigButton
             onClick={() => {
@@ -161,12 +196,19 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             <li>Temporary HP becomes 0</li>
             <li>Current HP becomes maximum HP</li>
             <li>Regain half of total Hit Dice (minimum 1)</li>
+            <li>Reduce exhaustion by 1</li>
+            <li>Restore custom resources that recharge on a long rest or at dawn</li>
             <li>Prepared spells, equipment and notes stay as they are</li>
+            <li>Concentration is not dropped unless you tick the box</li>
           </ul>
+          <label className="mb-3 flex min-h-12 items-center gap-2 text-sm">
+            <input type="checkbox" checked={endConcentration} onChange={(e) => setEndConcentration(e.target.checked)} />
+            End concentration
+          </label>
           <div className="grid gap-2">
             <BigButton
               onClick={() => {
-                store.longRest(true)
+                store.longRest(true, endConcentration)
                 setRest(null)
               }}
             >
@@ -175,7 +217,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             <BigButton
               tone="ink"
               onClick={() => {
-                store.longRest(false)
+                store.longRest(false, endConcentration)
                 setRest(null)
               }}
             >

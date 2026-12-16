@@ -26,6 +26,46 @@ describe('backup import', () => {
     expect(result.ok).toBe(false)
   })
 
+  it('migrates a version 1 backup and fills new trackers', () => {
+    const v1 = {
+      version: 1,
+      savedAt: '2026-01-01T00:00:00.000Z',
+      app: 'adrik-companion',
+      character: {
+        identity: { name: 'Adrik Frostbeard', level: 5 },
+        abilities: { str: 14, dex: 8, con: 15, int: 10, wis: 18, cha: 12 },
+        maxHp: 38,
+        currentHp: 22,
+        ac: 18,
+        spells: [{ id: 'hist-aid', name: 'Aid', level: 2, kind: 'other' }],
+        spellSlots: { 1: { max: 4, used: 1 }, 2: { max: 3, used: 0 }, 3: { max: 2, used: 0 } },
+      },
+    }
+    const result = validateBackup(v1)
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.character.currentHp).toBe(22)
+      expect(result.character.concentration.active).toBe(false)
+      expect(result.character.deathSaves.successes).toBe(0)
+      expect(result.character.journal.sessions).toEqual([])
+      expect(result.character.currency.gp).toBe(0)
+      expect(result.character.spellSlots[4].max).toBe(0)
+    }
+  })
+
+  it('includes journal and inventory extras in a round-trip backup', () => {
+    const adrik = createDefaultAdrik()
+    adrik.journal.storySoFar = 'Phandelver is done.'
+    adrik.currency.gp = 12
+    const backup = toBackup(adrik, new Date().toISOString())
+    const result = validateBackup(backup)
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.character.journal.storySoFar).toBe('Phandelver is done.')
+      expect(result.character.currency.gp).toBe(12)
+    }
+  })
+
   it('keeps Light Domain spells locked after import', () => {
     const backup = toBackup(createDefaultAdrik(), new Date().toISOString())
     backup.character.spells = backup.character.spells.filter((s) => s.kind !== 'domain')

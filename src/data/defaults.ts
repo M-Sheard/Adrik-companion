@@ -1,5 +1,13 @@
 import type { CharacterState, Equipment, Spell } from '../types.ts'
-import { DATA_VERSION, SKILLS } from '../types.ts'
+import {
+  DATA_VERSION,
+  EMPTY_ACTION_ECONOMY,
+  EMPTY_CONCENTRATION,
+  EMPTY_CURRENCY,
+  EMPTY_DEATH_SAVES,
+  SKILLS,
+  emptySpellSlots,
+} from '../types.ts'
 
 function skillProficiency(): Record<string, boolean> {
   const map: Record<string, boolean> = {}
@@ -27,8 +35,22 @@ function spell(partial: Pick<Spell, 'id' | 'name' | 'level' | 'kind'> & Partial<
   return base
 }
 
+function gear(
+  item: Omit<Equipment, 'quantity' | 'charges' | 'maxCharges' | 'attunementRequired' | 'attuned'> &
+    Partial<Pick<Equipment, 'quantity' | 'charges' | 'maxCharges' | 'attunementRequired' | 'attuned'>>,
+): Equipment {
+  return {
+    quantity: 1,
+    charges: 0,
+    maxCharges: 0,
+    attunementRequired: false,
+    attuned: false,
+    ...item,
+  }
+}
+
 const equipment: Equipment[] = [
-  {
+  gear({
     id: 'lightbringer',
     name: 'Lightbringer',
     category: 'weapon',
@@ -40,8 +62,8 @@ const equipment: Equipment[] = [
     description:
       'Magical +1 mace. Base damage 1d6 bludgeoning. Emits bright light in a 20 ft radius and dim light for an additional 20 ft.',
     notes: '',
-  },
-  {
+  }),
+  gear({
     id: 'dragonguard',
     name: 'Dragonguard',
     category: 'armor',
@@ -53,8 +75,8 @@ const equipment: Equipment[] = [
     description:
       'Magical +1 breastplate. Base breastplate AC 14 + Dexterity modifier (maximum +2). Advantage on saving throws against dragon breath weapons.',
     notes: '',
-  },
-  {
+  }),
+  gear({
     id: 'shield',
     name: 'Shield',
     category: 'shield',
@@ -65,8 +87,8 @@ const equipment: Equipment[] = [
     attackBonusNote: '',
     description: '+2 AC.',
     notes: '',
-  },
-  {
+  }),
+  gear({
     id: 'boots-striding',
     name: 'Boots of Striding and Springing',
     category: 'wondrous',
@@ -78,7 +100,7 @@ const equipment: Equipment[] = [
     description:
       'Walking speed becomes 30 ft if it would otherwise be lower. Jumping distance is tripled.',
     notes: '',
-  },
+  }),
 ]
 
 export const DOMAIN_SPELL_IDS = [
@@ -283,6 +305,7 @@ export function createDefaultAdrik(): CharacterState {
       }),
     ],
     spellSlots: {
+      ...emptySpellSlots(),
       1: { max: 4, used: 0 },
       2: { max: 3, used: 0 },
       3: { max: 2, used: 0 },
@@ -294,5 +317,14 @@ export function createDefaultAdrik(): CharacterState {
     extraWeapons: [],
     conditions: [],
     conditionNotes: '',
+    concentration: { ...EMPTY_CONCENTRATION },
+    deathSaves: { ...EMPTY_DEATH_SAVES },
+    exhaustion: 0,
+    actionEconomy: { ...EMPTY_ACTION_ECONOMY },
+    effects: [],
+    currency: { ...EMPTY_CURRENCY },
+    customResources: [],
+    journal: { storySoFar: '', sessions: [] },
+    progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
   }
 }

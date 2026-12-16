@@ -6,15 +6,18 @@ It is built for a phone. Use it at the table to track hit points, spell slots, p
 
 ## What you can do
 
-- Open **Combat** first: hit points, AC, Lightbringer, conditions.
-- Spend and restore **spell slots** with one tap.
+- Open **Combat** first: hit points, AC, Lightbringer, conditions, turns, concentration, death saves.
+- Spend and restore **spell slots** with one tap. Concentration warns before replacing another spell.
 - Keep **Light Domain** spells separate from prepared cleric spells.
 - Track **Warding Flare** and **Channel Divinity**, including Radiance of the Dawn.
+- Spend **Hit Dice** (5d8) on a short rest with the 2014 Constitution bonus.
 - Take a **short rest** or **long rest** after a confirmation of what will return.
-- Edit any field. Unknown details (background, alignment, skill proficiencies, most spell descriptions) start blank or marked unconfirmed.
+- Keep an **Adventure Journal**, coin, item charges, attunement, and custom resource trackers.
+- Confirm a **level-up** checklist before anything changes.
+- Edit any field. Unknown details (background, alignment, skill proficiencies, most spell descriptions, XP) start blank or marked unconfirmed.
 - Export and import a JSON backup.
 
-Adrik’s confirmed Armour Class is **18**. The listed gear currently adds up to **17**. The app keeps 18 and shows the difference so you can decide.
+Adrik’s confirmed Armour Class is **18**. Medium armour applies his Dexterity modifier of **−1**, so the listed gear currently adds up to **16**. The app keeps 18 until you decide what the missing bonus is.
 
 ## Run it on a computer
 
@@ -67,4 +70,5 @@ Calculations follow **2014** D&D 5e. Spell text that was not supplied is left fo
 - Skill proficiencies, background, alignment, age, height, and appearance are unconfirmed.
 - Prepared spells for level 5 are not confirmed; historical level 3 spells are listed as reference only.
 - Official spell descriptions, ranges, and durations are not filled in unless they appeared in the brief.
-- The AC 18 vs equipment 17 question is left for you, not guessed.
+- The AC 18 vs equipment 16 question is left for you, not guessed.
+- XP total and milestone notes start empty.

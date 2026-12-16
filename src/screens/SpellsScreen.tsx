@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { BigButton, Field, Modal, Panel, Pip, TextArea, TextInput } from '../components/ui.tsx'
 import { preparedSpellCount, preparedSpellLimit } from '../logic/calculations.ts'
-import { remainingSlots } from '../logic/resources.ts'
+import { remainingSlots, wouldReplaceConcentration } from '../logic/resources.ts'
 import type { Spell, SpellKind, SpellSlotLevel } from '../types.ts'
 import { SPELL_SLOT_LEVELS } from '../types.ts'
 
@@ -28,6 +28,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const [editing, setEditing] = useState<Spell | null>(null)
   const [casting, setCasting] = useState<Spell | null>(null)
   const [castLevel, setCastLevel] = useState<SpellSlotLevel>(1)
+  const [concentrate, setConcentrate] = useState(false)
   const limit = preparedSpellLimit(state)
   const usedPrep = preparedSpellCount(state.spells)
 
@@ -56,7 +57,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       <Panel>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Spell slots</p>
         <p className="mb-3 text-sm panel-muted">Tap a filled pip to spend a slot. Tap an empty pip to restore one. Preparing a spell does not spend a slot.</p>
-        {SPELL_SLOT_LEVELS.map((level) => {
+        {SPELL_SLOT_LEVELS.filter((level) => state.spellSlots[level].max > 0).map((level) => {
           const row = state.spellSlots[level]
           const remaining = remainingSlots(state.spellSlots, level)
           return (
@@ -114,7 +115,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
                 onRemove={() => store.removeSpell(spell.id)}
                 onCast={() => {
                   const min = Math.max(1, spell.level) as SpellSlotLevel
-                  setCastLevel((SPELL_SLOT_LEVELS.includes(min) ? min : 1) as SpellSlotLevel)
+                  const available = SPELL_SLOT_LEVELS.filter((level) => state.spellSlots[level].max > 0)
+                  setCastLevel((available.includes(min) ? min : available[0] ?? 1) as SpellSlotLevel)
+                  setConcentrate(spell.concentration === true)
                   setCasting(spell)
                 }}
                 onTogglePrepared={() => {
@@ -151,7 +154,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             <p className="text-sm">This is a cantrip. No slot is required.</p>
           ) : (
             <div className="mb-3 grid grid-cols-3 gap-2">
-              {SPELL_SLOT_LEVELS.filter((level) => level >= Math.max(1, casting.level)).map((level) => (
+              {SPELL_SLOT_LEVELS.filter(
+                (level) => level >= Math.max(1, casting.level) && state.spellSlots[level].max > 0,
+              ).map((level) => (
                 <button
                   key={level}
                   type="button"
@@ -166,21 +171,59 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
               ))}
             </div>
           )}
-          <div className="flex gap-2">
+          <label className="mb-3 flex min-h-12 items-center gap-2 text-sm">
+            <input type="checkbox" checked={concentrate} onChange={(e) => setConcentrate(e.target.checked)} />
+            Concentrate on this spell
+          </label>
+          {concentrate && wouldReplaceConcentration(state, casting.id) ? (
+            <p className="mb-3 rounded-lg border border-[#c44532] p-2 text-sm">
+              You are concentrating on {state.concentration.spellName || 'another spell'}. Casting this will not
+              drop it unless you choose to replace concentration.
+            </p>
+          ) : null}
+          <div className="grid gap-2">
             {casting.level > 0 ? (
               <BigButton
                 tone="ember"
                 disabled={remainingSlots(state.spellSlots, castLevel) <= 0}
                 onClick={() => {
-                  store.spendSlot(castLevel)
+                  store.castSpell(
+                    castLevel,
+                    concentrate ? { spellId: casting.id, spellName: casting.name, replace: true } : null,
+                  )
                   setCasting(null)
                 }}
               >
-                Cast and spend slot
+                {concentrate && wouldReplaceConcentration(state, casting.id)
+                  ? 'Cast, spend slot, replace concentration'
+                  : 'Cast and spend slot'}
               </BigButton>
             ) : (
-              <BigButton onClick={() => setCasting(null)}>Done</BigButton>
+              <BigButton
+                onClick={() => {
+                  if (concentrate) {
+                    store.castSpell(null, { spellId: casting.id, spellName: casting.name, replace: true })
+                  }
+                  setCasting(null)
+                }}
+              >
+                {concentrate && wouldReplaceConcentration(state, casting.id)
+                  ? 'Cast and replace concentration'
+                  : 'Done'}
+              </BigButton>
             )}
+            {concentrate && wouldReplaceConcentration(state, casting.id) ? (
+              <BigButton
+                tone="ink"
+                disabled={casting.level > 0 && remainingSlots(state.spellSlots, castLevel) <= 0}
+                onClick={() => {
+                  store.castSpell(casting.level > 0 ? castLevel : null, null)
+                  setCasting(null)
+                }}
+              >
+                Cast and keep current concentration
+              </BigButton>
+            ) : null}
           </div>
         </Modal>
       ) : null}

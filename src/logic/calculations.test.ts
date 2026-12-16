@@ -6,6 +6,7 @@ import {
   calculatedEquipmentAc,
   calculatedSpellAttack,
   calculatedSpellSaveDc,
+  clericSpellSlotsForLevel,
   formatMod,
   preparedSpellCount,
   preparedSpellLimit,
@@ -54,12 +55,27 @@ describe('Adrik derived combat math', () => {
     expect(preparedSpellCount(adrik.spells)).toBe(0)
   })
 
-  it('equipment AC totals 17 while confirmed AC stays 18', () => {
+  it('equipment AC totals 16 while confirmed AC stays 18', () => {
     const dexMod = abilityModifier(adrik.abilities.dex)
-    expect(breastplateDexContribution(dexMod)).toBe(0)
+    expect(dexMod).toBe(-1)
+    expect(breastplateDexContribution(dexMod)).toBe(-1)
     const { total } = calculatedEquipmentAc(adrik.equipment, dexMod)
-    expect(total).toBe(17)
+    expect(total).toBe(16)
     expect(adrik.ac).toBe(18)
     expect(adrik.overrides.ac).toBe(true)
+  })
+})
+
+describe('cleric spell slot progression', () => {
+  it('level 5 is 4/3/2', () => {
+    const slots = clericSpellSlotsForLevel(5)
+    expect(slots[1].max).toBe(4)
+    expect(slots[2].max).toBe(3)
+    expect(slots[3].max).toBe(2)
+    expect(slots[4].max).toBe(0)
+  })
+
+  it('level 7 gains a 4th-level slot', () => {
+    expect(clericSpellSlotsForLevel(7)[4].max).toBe(1)
   })
 })

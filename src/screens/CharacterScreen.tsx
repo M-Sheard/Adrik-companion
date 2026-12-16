@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { BigButton, Collapsible, Field, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
+import { BigButton, Collapsible, Field, Modal, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
   abilityModifier,
+  attunedCount,
   calculatedSpellAttack,
   calculatedSpellSaveDc,
   effectiveAbilityMod,
@@ -11,14 +12,22 @@ import {
   savingThrowBonus,
   skillBonus,
 } from '../logic/calculations.ts'
+import { previewLevelUp, xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
-import type { Ability, Equipment, ExtraWeapon } from '../types.ts'
+import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
 export function CharacterScreen({ store }: { store: CharacterStore }) {
   const { state } = store
   const fileRef = useRef<HTMLInputElement>(null)
   const [importMessage, setImportMessage] = useState<string | null>(null)
   const [confirmImport, setConfirmImport] = useState<string | null>(null)
+  const [levelUp, setLevelUp] = useState(false)
+  const [hpGained, setHpGained] = useState(8)
+  const [asiNotes, setAsiNotes] = useState('')
+  const [levelNotes, setLevelNotes] = useState('')
+  const preview = previewLevelUp(state)
+  const nextXp = xpToNextLevel(state.identity.level)
+  const attuned = attunedCount(state.equipment)
 
   function downloadBackup() {
     const blob = new Blob([store.exportText()], { type: 'application/json' })
@@ -253,7 +262,106 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
         ))}
       </Collapsible>
 
+      <Collapsible title="Progression">
+        <p className="text-sm panel-muted">XP and milestones start blank. Nothing is assumed beyond the confirmed level 5.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <BigButton
+            tone={state.progression.mode === 'xp' ? 'gold' : 'ink'}
+            onClick={() => store.patch((c) => ({ ...c, progression: { ...c.progression, mode: 'xp' } }))}
+          >
+            XP
+          </BigButton>
+          <BigButton
+            tone={state.progression.mode === 'milestone' ? 'gold' : 'ink'}
+            onClick={() => store.patch((c) => ({ ...c, progression: { ...c.progression, mode: 'milestone' } }))}
+          >
+            Milestone
+          </BigButton>
+        </div>
+        <Field label="Experience points" hint={nextXp == null ? 'Level 20' : `2014: ${nextXp} XP to reach level ${state.identity.level + 1}`}>
+          <TextInput
+            type="number"
+            value={state.progression.xp}
+            onChange={(v) =>
+              store.patch((c) => ({ ...c, progression: { ...c.progression, xp: Math.max(0, Number(v) || 0) } }))
+            }
+          />
+        </Field>
+        <Field label="Milestone notes">
+          <TextArea
+            value={state.progression.milestoneNotes}
+            onChange={(milestoneNotes) =>
+              store.patch((c) => ({ ...c, progression: { ...c.progression, milestoneNotes } }))
+            }
+            rows={3}
+          />
+        </Field>
+        {preview ? (
+          <BigButton onClick={() => setLevelUp(true)}>Level up to {preview.to}</BigButton>
+        ) : (
+          <p className="text-sm">Adrik is level 20. No further checklist.</p>
+        )}
+        {state.progression.history.length ? (
+          <div className="space-y-2 text-sm">
+            <h3 className="text-lg">Historical levels</h3>
+            {state.progression.history.map((record, i) => (
+              <p key={`${record.level}-${i}`}>
+                Level {record.level}
+                {record.date ? ` · ${record.date}` : ''} · +{record.hpGained} HP
+                {record.asi ? ` · ${record.asi}` : ''}
+                {record.notes ? ` · ${record.notes}` : ''}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm panel-muted">No level-up records yet. Level 5 is the starting sheet.</p>
+        )}
+      </Collapsible>
+
+      <Collapsible title="Currency">
+        <p className="text-sm panel-muted">Unconfirmed. Enter coin as you count it.</p>
+        <div className="grid grid-cols-5 gap-2">
+          {(['pp', 'gp', 'ep', 'sp', 'cp'] as const).map((coin) => (
+            <Field key={coin} label={coin.toUpperCase()}>
+              <TextInput
+                type="number"
+                value={state.currency[coin]}
+                onChange={(v) =>
+                  store.patch((c) => ({
+                    ...c,
+                    currency: { ...c.currency, [coin]: Math.max(0, Number(v) || 0) },
+                  }))
+                }
+              />
+            </Field>
+          ))}
+        </div>
+      </Collapsible>
+
+      <Collapsible title="Custom resources">
+        <p className="text-sm panel-muted">Limited-use magic items and extra abilities. Short-rest resources also return on a long rest.</p>
+        {state.customResources.map((resource) => (
+          <ResourceEditor key={resource.id} resource={resource} store={store} />
+        ))}
+        <BigButton
+          tone="ink"
+          onClick={() =>
+            store.addResource({
+              id: crypto.randomUUID(),
+              name: 'New resource',
+              max: 1,
+              used: 0,
+              recharge: 'long',
+              notes: '',
+            })
+          }
+        >
+          Add a resource tracker
+        </BigButton>
+      </Collapsible>
+
       <Collapsible title="Equipment" defaultOpen>
+        <p className="text-sm">Attuned items: {attuned}/3 (2014 limit).</p>
         <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-3 text-sm">
           <p>
             <strong>Confirmed AC is 18</strong> and is currently {state.overrides.ac ? 'locked as an override' : 'using the equipment formula'}.
@@ -325,6 +433,11 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               damage: '',
               damageType: '',
               attackBonusNote: '',
+              quantity: 1,
+              charges: 0,
+              maxCharges: 0,
+              attunementRequired: false,
+              attuned: false,
             })
           }
         >
@@ -397,6 +510,57 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
           rows={6}
         />
       </Collapsible>
+
+      {levelUp && preview ? (
+        <Modal title={`Level up to ${preview.to}`} onClose={() => setLevelUp(false)}>
+          <div className="max-h-[70vh] space-y-3 overflow-y-auto text-sm">
+            <p>Nothing is applied until you confirm.</p>
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Hit Dice become {preview.hitDiceMax}d8</li>
+              <li>Prepared cleric spells: {preview.preparedLimit}</li>
+              <li>Cantrips known: {preview.cantrips}</li>
+              <li>Channel Divinity: {preview.channelMax}/rest</li>
+              <li>Warding Flare: {preview.flareMax} uses</li>
+              <li>Destroy Undead CR {preview.destroyUndead}</li>
+              <li>
+                Spell slots:{' '}
+                {([1, 2, 3, 4, 5, 6, 7, 8, 9] as const)
+                  .filter((level) => preview.spellSlots[level].max > 0)
+                  .map((level) => `L${level} ${preview.spellSlots[level].max}`)
+                  .join(', ')}
+              </li>
+              {preview.asi ? <li>Ability Score Improvement at this level</li> : null}
+              {preview.features.map((feature) => (
+                <li key={feature}>{feature}</li>
+              ))}
+            </ul>
+            <Field label={`HP gained (formula ${preview.hpFormula}; average ${preview.hpAverage})`}>
+              <TextInput type="number" value={hpGained} onChange={(v) => setHpGained(Number(v) || 0)} />
+            </Field>
+            {preview.asi ? (
+              <Field label="Ability score improvement notes">
+                <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} />
+              </Field>
+            ) : null}
+            <Field label="Notes">
+              <TextArea value={levelNotes} onChange={setLevelNotes} rows={2} />
+            </Field>
+            <BigButton
+              onClick={() => {
+                store.confirmLevelUp({
+                  hpGained,
+                  asiNotes,
+                  notes: levelNotes,
+                  date: new Date().toISOString().slice(0, 10),
+                })
+                setLevelUp(false)
+              }}
+            >
+              Confirm level {preview.to}
+            </BigButton>
+          </div>
+        </Modal>
+      ) : null}
 
       <Panel>
         <h2 className="text-2xl">Backup</h2>
@@ -530,7 +694,8 @@ function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterSto
     <details className="rounded-lg border border-[#c9b17a] bg-[#f7efdc]">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3">
         <span>
-          {item.name} {item.equipped ? '· Equipped' : '· Unequipped'}
+          {item.name} · ×{item.quantity} {item.equipped ? '· Equipped' : '· Unequipped'}
+          {item.attuned ? ' · Attuned' : ''}
         </span>
       </summary>
       <div className="space-y-2 border-t border-[#c9b17a] p-3">
@@ -550,10 +715,35 @@ function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterSto
             <option value="weapon">Weapon</option>
             <option value="armor">Armor</option>
             <option value="shield">Shield</option>
-            <option value="wondrous">Wondrous</option>
+            <option value="wondrous">Wondrous / magical</option>
+            <option value="consumable">Consumable</option>
+            <option value="treasure">Treasure</option>
             <option value="other">Other</option>
           </select>
         </Field>
+        <div className="grid grid-cols-3 gap-2">
+          <Field label="Quantity">
+            <TextInput type="number" value={item.quantity} onChange={(v) => update({ quantity: Math.max(0, Number(v) || 0) })} />
+          </Field>
+          <Field label="Charges">
+            <TextInput type="number" value={item.charges} onChange={(v) => update({ charges: Math.max(0, Number(v) || 0) })} />
+          </Field>
+          <Field label="Max charges">
+            <TextInput type="number" value={item.maxCharges} onChange={(v) => update({ maxCharges: Math.max(0, Number(v) || 0) })} />
+          </Field>
+        </div>
+        <label className="flex min-h-12 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={item.attunementRequired}
+            onChange={(e) => update({ attunementRequired: e.target.checked })}
+          />
+          Requires attunement
+        </label>
+        <label className="flex min-h-12 items-center gap-2">
+          <input type="checkbox" checked={item.attuned} onChange={(e) => update({ attuned: e.target.checked })} />
+          Currently attuned
+        </label>
         <Field label="Magical bonus">
           <TextInput
             type="number"
@@ -575,6 +765,63 @@ function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterSto
         </Field>
         <BigButton tone="danger" onClick={() => store.removeEquipment(item.id)}>
           Remove
+        </BigButton>
+      </div>
+    </details>
+  )
+}
+
+function ResourceEditor({ resource, store }: { resource: CustomResource; store: CharacterStore }) {
+  const left = resource.max - resource.used
+  const update = (patch: Partial<CustomResource>) => store.updateResource({ ...resource, ...patch })
+  return (
+    <details className="rounded-lg border border-[#c9b17a] bg-[#f7efdc]">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3">
+        <span>
+          {resource.name} · {left}/{resource.max} · {resource.recharge}
+        </span>
+      </summary>
+      <div className="space-y-2 border-t border-[#c9b17a] p-3">
+        <Field label="Name">
+          <TextInput value={resource.name} onChange={(name) => update({ name })} />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Maximum">
+            <TextInput type="number" value={resource.max} onChange={(v) => update({ max: Math.max(0, Number(v) || 0) })} />
+          </Field>
+          <Field label="Used">
+            <TextInput type="number" value={resource.used} onChange={(v) => update({ used: Math.max(0, Number(v) || 0) })} />
+          </Field>
+        </div>
+        <Field label="Recharge">
+          <select
+            className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#fff8ea]"
+            value={resource.recharge}
+            onChange={(e) => update({ recharge: e.target.value as ResourceRecharge })}
+          >
+            <option value="short">Short rest</option>
+            <option value="long">Long rest</option>
+            <option value="dawn">Dawn</option>
+            <option value="manual">Manual only</option>
+          </select>
+        </Field>
+        <Field label="Notes">
+          <TextArea value={resource.notes} onChange={(notes) => update({ notes })} rows={2} />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <BigButton
+            tone="ember"
+            disabled={left <= 0}
+            onClick={() => update({ used: Math.min(resource.max, resource.used + 1) })}
+          >
+            Spend
+          </BigButton>
+          <BigButton tone="ink" disabled={resource.used <= 0} onClick={() => update({ used: Math.max(0, resource.used - 1) })}>
+            Restore one
+          </BigButton>
+        </div>
+        <BigButton tone="danger" onClick={() => store.removeResource(resource.id)}>
+          Remove tracker
         </BigButton>
       </div>
     </details>

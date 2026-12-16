@@ -1,6 +1,28 @@
 import { createDefaultAdrik, DOMAIN_SPELL_IDS } from '../data/defaults.ts'
-import type { Ability, BackupFile, CharacterState, Spell, SpellKind } from '../types.ts'
-import { ABILITIES, DATA_VERSION, SKILLS, SPELL_SLOT_LEVELS } from '../types.ts'
+import type {
+  Ability,
+  BackupFile,
+  CharacterState,
+  CombatEffect,
+  CustomResource,
+  Equipment,
+  EquipmentCategory,
+  JournalSession,
+  ResourceRecharge,
+  Spell,
+  SpellKind,
+} from '../types.ts'
+import {
+  ABILITIES,
+  DATA_VERSION,
+  EMPTY_ACTION_ECONOMY,
+  EMPTY_CONCENTRATION,
+  EMPTY_CURRENCY,
+  EMPTY_DEATH_SAVES,
+  SKILLS,
+  SPELL_SLOT_LEVELS,
+  emptySpellSlots,
+} from '../types.ts'
 
 export type ValidateResult =
   | { ok: true; character: CharacterState }
@@ -102,10 +124,11 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
   }
 
   const slotsRaw = isRecord(raw.spellSlots) ? raw.spellSlots : {}
-  const spellSlots = { ...fallback.spellSlots }
+  const spellSlots = emptySpellSlots()
   for (const level of SPELL_SLOT_LEVELS) {
+    const fallbackRow = fallback.spellSlots[level] ?? { max: 0, used: 0 }
     const row = isRecord(slotsRaw[level]) ? slotsRaw[level] : {}
-    const max = Math.max(0, Math.floor(asNumber(row.max, spellSlots[level].max)))
+    const max = Math.max(0, Math.floor(asNumber(row.max, fallbackRow.max)))
     const used = Math.min(max, Math.max(0, Math.floor(asNumber(row.used, 0))))
     spellSlots[level] = { max, used }
   }
@@ -138,24 +161,36 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
     }
   }
 
+  const categories: EquipmentCategory[] = [
+    'weapon',
+    'armor',
+    'shield',
+    'wondrous',
+    'consumable',
+    'treasure',
+    'other',
+  ]
   const equipment = Array.isArray(raw.equipment)
     ? raw.equipment
         .filter(isRecord)
-        .map((item, i) => ({
+        .map((item, i): Equipment => ({
           id: asString(item.id, `eq-${i}`),
           name: asString(item.name, 'Unnamed item'),
           description: asString(item.description),
           notes: asString(item.notes),
           equipped: asBool(item.equipped, false),
           magicalBonus: asNumber(item.magicalBonus, 0),
-          category: (['weapon', 'armor', 'shield', 'wondrous', 'other'] as const).includes(
-            item.category as never,
-          )
-            ? (item.category as CharacterState['equipment'][number]['category'])
+          category: categories.includes(item.category as EquipmentCategory)
+            ? (item.category as EquipmentCategory)
             : 'other',
           damage: asString(item.damage),
           damageType: asString(item.damageType),
           attackBonusNote: asString(item.attackBonusNote),
+          quantity: Math.max(0, Math.floor(asNumber(item.quantity, 1))),
+          charges: Math.max(0, Math.floor(asNumber(item.charges, 0))),
+          maxCharges: Math.max(0, Math.floor(asNumber(item.maxCharges, 0))),
+          attunementRequired: asBool(item.attunementRequired, false),
+          attuned: asBool(item.attuned, false),
         }))
     : fallback.equipment
 
@@ -182,6 +217,71 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
   const wardingMax = Math.max(0, Math.floor(asNumber(warding.max, 4)))
   const channelMax = Math.max(0, Math.floor(asNumber(channel.max, 1)))
   const hitMax = Math.max(0, Math.floor(asNumber(hitDiceRaw.max, 5)))
+
+  const concentrationRaw = isRecord(raw.concentration) ? raw.concentration : {}
+  const deathRaw = isRecord(raw.deathSaves) ? raw.deathSaves : {}
+  const actionRaw = isRecord(raw.actionEconomy) ? raw.actionEconomy : {}
+  const currencyRaw = isRecord(raw.currency) ? raw.currency : {}
+  const journalRaw = isRecord(raw.journal) ? raw.journal : {}
+  const progressionRaw = isRecord(raw.progression) ? raw.progression : {}
+  const rechargeTypes: ResourceRecharge[] = ['short', 'long', 'dawn', 'manual']
+
+  const effects: CombatEffect[] = Array.isArray(raw.effects)
+    ? raw.effects.filter(isRecord).map((item, i) => ({
+        id: asString(item.id, `fx-${i}`),
+        name: asString(item.name, 'Effect'),
+        notes: asString(item.notes),
+        concentration: asBool(item.concentration, false),
+        remainingTurns:
+          item.remainingTurns === null || item.remainingTurns === undefined
+            ? null
+            : Math.max(0, Math.floor(asNumber(item.remainingTurns, 0))),
+        expired: asBool(item.expired, false),
+      }))
+    : []
+
+  const customResources: CustomResource[] = Array.isArray(raw.customResources)
+    ? raw.customResources.filter(isRecord).map((item, i) => {
+        const max = Math.max(0, Math.floor(asNumber(item.max, 1)))
+        return {
+          id: asString(item.id, `res-${i}`),
+          name: asString(item.name, 'Resource'),
+          max,
+          used: Math.min(max, Math.max(0, Math.floor(asNumber(item.used, 0)))),
+          recharge: rechargeTypes.includes(item.recharge as ResourceRecharge)
+            ? (item.recharge as ResourceRecharge)
+            : 'manual',
+          notes: asString(item.notes),
+        }
+      })
+    : []
+
+  const sessions: JournalSession[] = Array.isArray(journalRaw.sessions)
+    ? journalRaw.sessions.filter(isRecord).map((item, i) => ({
+        id: asString(item.id, `session-${i}`),
+        number: Math.max(1, Math.floor(asNumber(item.number, i + 1))),
+        date: asString(item.date),
+        summary: asString(item.summary),
+        npcs: asString(item.npcs),
+        locations: asString(item.locations),
+        quests: asString(item.quests),
+        discoveries: asString(item.discoveries),
+        loot: asString(item.loot),
+        mysteries: asString(item.mysteries),
+        developments: asString(item.developments),
+      }))
+    : []
+
+  const history = Array.isArray(progressionRaw.history)
+    ? progressionRaw.history.filter(isRecord).map((item) => ({
+        level: Math.max(1, Math.floor(asNumber(item.level, 1))),
+        date: asString(item.date),
+        hpGained: Math.max(0, Math.floor(asNumber(item.hpGained, 0))),
+        notes: asString(item.notes),
+        asi: asString(item.asi),
+        features: asString(item.features),
+      }))
+    : []
 
   const character: CharacterState = {
     version: DATA_VERSION,
@@ -249,6 +349,44 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
     extraWeapons,
     conditions,
     conditionNotes: asString(raw.conditionNotes),
+    concentration: {
+      active: asBool(concentrationRaw.active, false),
+      spellId: typeof concentrationRaw.spellId === 'string' ? concentrationRaw.spellId : null,
+      spellName: asString(concentrationRaw.spellName),
+      notes: asString(concentrationRaw.notes),
+    },
+    deathSaves: {
+      successes: Math.min(3, Math.max(0, Math.floor(asNumber(deathRaw.successes, 0)))),
+      failures: Math.min(3, Math.max(0, Math.floor(asNumber(deathRaw.failures, 0)))),
+      stable: asBool(deathRaw.stable, false),
+    },
+    exhaustion: Math.min(6, Math.max(0, Math.floor(asNumber(raw.exhaustion, 0)))),
+    actionEconomy: {
+      action: asBool(actionRaw.action, EMPTY_ACTION_ECONOMY.action),
+      bonusAction: asBool(actionRaw.bonusAction, EMPTY_ACTION_ECONOMY.bonusAction),
+      reaction: asBool(actionRaw.reaction, EMPTY_ACTION_ECONOMY.reaction),
+      movement: asBool(actionRaw.movement, EMPTY_ACTION_ECONOMY.movement),
+      objectInteraction: asBool(actionRaw.objectInteraction, EMPTY_ACTION_ECONOMY.objectInteraction),
+    },
+    effects,
+    currency: {
+      cp: Math.max(0, Math.floor(asNumber(currencyRaw.cp, 0))),
+      sp: Math.max(0, Math.floor(asNumber(currencyRaw.sp, 0))),
+      ep: Math.max(0, Math.floor(asNumber(currencyRaw.ep, 0))),
+      gp: Math.max(0, Math.floor(asNumber(currencyRaw.gp, 0))),
+      pp: Math.max(0, Math.floor(asNumber(currencyRaw.pp, 0))),
+    },
+    customResources,
+    journal: {
+      storySoFar: asString(journalRaw.storySoFar),
+      sessions,
+    },
+    progression: {
+      mode: progressionRaw.mode === 'milestone' ? 'milestone' : 'xp',
+      xp: Math.max(0, Math.floor(asNumber(progressionRaw.xp, 0))),
+      milestoneNotes: asString(progressionRaw.milestoneNotes),
+      history,
+    },
   }
 
   return character
@@ -267,8 +405,9 @@ export function validateBackup(raw: unknown): ValidateResult {
   if (raw.app && raw.app !== 'adrik-companion') {
     errors.push('This file does not look like an Adrik Companion backup.')
   }
-  if (raw.version != null && raw.version !== DATA_VERSION && payload.version == null) {
-    errors.push(`Unsupported backup version (${String(raw.version)}).`)
+  const version = typeof raw.version === 'number' ? raw.version : payload.version
+  if (typeof version === 'number' && version > DATA_VERSION) {
+    errors.push(`Unsupported backup version (${String(version)}).`)
   }
 
   const character = parseCharacter(payload, errors)
@@ -288,14 +427,22 @@ export function toBackup(character: CharacterState, savedAt: string): BackupFile
 }
 
 export function migrateCharacter(character: CharacterState): CharacterState {
-  const withDomain = {
+  return {
     ...character,
     version: DATA_VERSION,
+    concentration: character.concentration ?? { ...EMPTY_CONCENTRATION },
+    deathSaves: character.deathSaves ?? { ...EMPTY_DEATH_SAVES },
+    exhaustion: character.exhaustion ?? 0,
+    actionEconomy: character.actionEconomy ?? { ...EMPTY_ACTION_ECONOMY },
+    effects: character.effects ?? [],
+    currency: character.currency ?? { ...EMPTY_CURRENCY },
+    customResources: character.customResources ?? [],
+    journal: character.journal ?? { storySoFar: '', sessions: [] },
+    progression: character.progression ?? { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
     spells: ensureDomainSpells(character.spells).map((s) =>
       DOMAIN_SPELL_IDS.includes(s.id as (typeof DOMAIN_SPELL_IDS)[number])
         ? { ...s, kind: 'domain' as const, locked: true, prepared: true }
         : s,
     ),
   }
-  return withDomain
 }

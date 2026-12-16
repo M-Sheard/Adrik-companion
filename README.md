@@ -6,9 +6,9 @@ It is built for a phone. Use it at the table to track hit points, spell slots, p
 
 ## What you can do
 
-- Open **Combat** first: hit points, AC, Lightbringer, conditions, turns, concentration, death saves.
-- Spend and restore **spell slots** with one tap. Concentration warns before replacing another spell.
-- Keep **Light Domain** spells separate from prepared cleric spells.
+- Open **Combat** first: hit points, AC, Lightbringer, ability checks, spell slots, class resources, and prepared-spell shortcuts.
+- Browse the full 2014 SRD Cleric spell list on **Spells**. Prepare up to nine spells. Cantrips 3/4 until you pick the fourth. Light Domain spells stay always prepared.
+- Spend and restore **spell slots** with one tap. Open a spell to read it and cast; concentration warns before replacing another spell.
 - Track **Warding Flare** and **Channel Divinity**, including Radiance of the Dawn.
 - Spend **Hit Dice** (5d8) on a short rest with the 2014 Constitution bonus.
 - Take a **short rest** or **long rest** after a confirmation of what will return.

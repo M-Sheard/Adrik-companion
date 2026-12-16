@@ -26,6 +26,7 @@ import {
   applyDeathSave,
 } from '../logic/resources.ts'
 import { applyLevelUp, type LevelUpApply } from '../logic/progression.ts'
+import { toggleCantrip, togglePrepared } from '../logic/spellbook.ts'
 import { exportBackup, loadCharacter, saveCharacter } from '../logic/storage.ts'
 import { validateBackup } from '../logic/validate.ts'
 import type {
@@ -35,6 +36,7 @@ import type {
   CustomResource,
   ExtraWeapon,
   JournalSession,
+  LibrarySpell,
   Spell,
   SpellSlotLevel,
 } from '../types.ts'
@@ -324,6 +326,30 @@ export function useCharacter() {
         },
       })),
     confirmLevelUp: (apply: LevelUpApply) => patch((current) => applyLevelUp(current, apply), true),
+    togglePrepared: (spellId: string) => {
+      const result = togglePrepared(state, spellId)
+      if (result.ok) {
+        patch((current) => ({ ...current, preparedSpellIds: result.preparedSpellIds }))
+      }
+      return result
+    },
+    toggleCantrip: (spellId: string) => {
+      const result = toggleCantrip(state, spellId)
+      if (result.ok) {
+        patch((current) => ({ ...current, knownCantripIds: result.knownCantripIds }))
+      }
+      return result
+    },
+    addCustomLibrarySpell: (spell: LibrarySpell) =>
+      patch((current) => ({
+        ...current,
+        customLibrarySpells: [...current.customLibrarySpells, spell],
+      })),
+    setSpellNote: (spellId: string, notes: string) =>
+      patch((current) => ({
+        ...current,
+        spellNotes: { ...current.spellNotes, [spellId]: notes },
+      })),
     importBackup,
     exportText: () => exportBackup(state, savedAt ?? new Date().toISOString()),
     resetDefault,

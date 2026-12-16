@@ -1,3 +1,4 @@
+import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { Ability, CharacterState, Equipment, Spell, SpellSlots } from '../types.ts'
 import { SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
 
@@ -66,8 +67,19 @@ export function preparedSpellLimit(state: CharacterState): number {
   return Math.max(1, state.identity.level + effectiveAbilityMod(state, 'wis'))
 }
 
-export function preparedSpellCount(spells: Spell[]): number {
+export function preparedSpellCountFromList(spells: Spell[]): number {
   return spells.filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0).length
+}
+
+export function preparedSpellCount(state: CharacterState): number {
+  if (Array.isArray(state.preparedSpellIds)) {
+    return state.preparedSpellIds.filter((id) => !isDomainSpellId(id)).length
+  }
+  return preparedSpellCountFromList(state.spells)
+}
+
+export function passivePerception(state: CharacterState): number {
+  return 10 + skillBonus(state, 'perception')
 }
 
 export function savingThrowBonus(state: CharacterState, ability: Ability): number {

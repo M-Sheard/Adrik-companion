@@ -150,7 +150,12 @@ export function Modal({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 sm:items-center">
-      <div role="dialog" aria-modal="true" aria-labelledby="modal-title" className="panel w-full max-w-md p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        className="panel w-full max-w-lg max-h-[88vh] overflow-y-auto p-4"
+      >
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 id="modal-title" className="text-xl">
             {title}

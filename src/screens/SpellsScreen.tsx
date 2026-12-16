@@ -1,62 +1,110 @@
 import { useMemo, useState } from 'react'
-import type { CharacterStore } from '../hooks/useCharacter.ts'
+import { SpellDetail } from '../components/SpellDetail.tsx'
 import { BigButton, Field, Modal, Panel, Pip, TextArea, TextInput } from '../components/ui.tsx'
-import { preparedSpellCount, preparedSpellLimit } from '../logic/calculations.ts'
-import { remainingSlots, wouldReplaceConcentration } from '../logic/resources.ts'
-import type { Spell, SpellKind, SpellSlotLevel } from '../types.ts'
+import {
+  SRD_ATTRIBUTION,
+  allLibrarySpells,
+  emptyLibrarySpell,
+  isDomainSpellId,
+} from '../data/spellLibrary.ts'
+import type { CharacterStore } from '../hooks/useCharacter.ts'
+import { preparedSpellLimit } from '../logic/calculations.ts'
+import { remainingSlots } from '../logic/resources.ts'
+import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
+import type { LibrarySpell } from '../types.ts'
 import { SPELL_SLOT_LEVELS } from '../types.ts'
 
-const emptySpell = (): Spell => ({
-  id: crypto.randomUUID(),
-  name: '',
-  level: 1,
-  kind: 'prepared',
-  description: '',
-  notes: '',
-  concentration: null,
-  ritual: null,
-  castingTime: '',
-  range: '',
-  duration: '',
-  prepared: true,
-  locked: false,
-})
+type LevelFilter = 'all' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+type FlagFilter = 'all' | 'yes' | 'no'
 
 export function SpellsScreen({ store }: { store: CharacterStore }) {
   const { state } = store
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState<Spell | null>(null)
-  const [casting, setCasting] = useState<Spell | null>(null)
-  const [castLevel, setCastLevel] = useState<SpellSlotLevel>(1)
-  const [concentrate, setConcentrate] = useState(false)
+  const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
+  const [preparedFilter, setPreparedFilter] = useState<FlagFilter>('all')
+  const [concentrationFilter, setConcentrationFilter] = useState<FlagFilter>('all')
+  const [ritualFilter, setRitualFilter] = useState<FlagFilter>('all')
+  const [castingFilter, setCastingFilter] = useState('all')
+  const [open, setOpen] = useState<LibrarySpell | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState(() => emptyLibrarySpell({ id: crypto.randomUUID(), name: '' }))
+  const [prepareMessage, setPrepareMessage] = useState<string | null>(null)
+
+  const used = preparedCount(state)
   const limit = preparedSpellLimit(state)
-  const usedPrep = preparedSpellCount(state.spells)
+  const cantripsUsed = cantripCount(state)
+  const cantripMax = cantripLimit(state)
+  const library = allLibrarySpells(state)
+  const domain = domainSpells(state)
+  const prepared = library
+    .filter((spell) => state.preparedSpellIds.includes(spell.id) && !isDomainSpellId(spell.id) && spell.level > 0)
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const cantripsKnown = library
+    .filter((spell) => spell.level === 0 && state.knownCantripIds.includes(spell.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  const castingTimes = useMemo(() => {
+    const set = new Set(library.map((s) => s.castingTime).filter(Boolean))
+    return ['all', ...[...set].sort()]
+  }, [library])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return state.spells.filter((s) => {
-      if (!q) return true
-      return `${s.name} ${s.notes} ${s.description}`.toLowerCase().includes(q)
-    })
-  }, [query, state.spells])
+    return library
+      .filter((spell) => {
+        if (isDomainSpellId(spell.id)) return false
+        if (levelFilter !== 'all' && spell.level !== levelFilter) return false
+        if (q && !`${spell.name} ${spell.description}`.toLowerCase().includes(q)) return false
+        if (concentrationFilter === 'yes' && !spell.concentration) return false
+        if (concentrationFilter === 'no' && spell.concentration) return false
+        if (ritualFilter === 'yes' && !spell.ritual) return false
+        if (ritualFilter === 'no' && spell.ritual) return false
+        if (castingFilter !== 'all' && spell.castingTime !== castingFilter) return false
+        const isPrep = state.preparedSpellIds.includes(spell.id)
+        const isCantripKnown = state.knownCantripIds.includes(spell.id)
+        if (preparedFilter === 'yes' && !(isPrep || isCantripKnown)) return false
+        if (preparedFilter === 'no' && (isPrep || isCantripKnown)) return false
+        return true
+      })
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+  }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, state.knownCantripIds])
 
-  const groups: { title: string; hint: string; kind: SpellKind }[] = [
-    { title: 'Prepared cleric spells', hint: `${usedPrep} of ${limit} preparation slots used. Domain spells do not count.`, kind: 'prepared' },
-    { title: 'Always-prepared domain spells', hint: 'Light Domain. These cannot be removed and do not use preparation slots.', kind: 'domain' },
-    { title: 'Cantrips', hint: 'Do not use spell slots or preparation slots.', kind: 'cantrip' },
-    { title: 'Other spells / historical reference', hint: 'Not a confirmed current prepared list.', kind: 'other' },
-  ]
+  const grouped = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({
+    level,
+    title: level === 0 ? 'Cantrips' : `Level ${level}`,
+    spells: filtered.filter((s) => s.level === level),
+  }))
+
+  function quickPrepare(spell: LibrarySpell) {
+    if (spell.level === 0) {
+      const result = store.toggleCantrip(spell.id)
+      setPrepareMessage(result.ok ? null : result.reason)
+      return
+    }
+    const result = store.togglePrepared(spell.id)
+    setPrepareMessage(result.ok ? null : result.reason)
+  }
 
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-3xl">Spells</h1>
-        <p className="text-[var(--muted)]">Wisdom spellcasting · DC {state.overrides.spellSaveDc ? state.spellSaveDcOverride : 15} is calculated on Combat.</p>
+        <h1 className="text-3xl">Spellbook</h1>
+        <p className="text-[var(--muted)]">2014 Cleric list · Wisdom spellcasting</p>
       </header>
 
       <Panel>
+        <p className="font-[Palatino,Georgia,serif] text-2xl">
+          Prepared spells: {used} / {limit}
+        </p>
+        <p className="text-sm">
+          Cantrips: {cantripsUsed} / {cantripMax}. Light Domain spells are always prepared and do not count.
+        </p>
+        {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
+      </Panel>
+
+      <Panel>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Spell slots</p>
-        <p className="mb-3 text-sm panel-muted">Tap a filled pip to spend a slot. Tap an empty pip to restore one. Preparing a spell does not spend a slot.</p>
+        <p className="mb-3 text-sm panel-muted">Preparing a spell does not spend a slot. Tap a pip to spend or restore.</p>
         {SPELL_SLOT_LEVELS.filter((level) => state.spellSlots[level].max > 0).map((level) => {
           const row = state.spellSlots[level]
           const remaining = remainingSlots(state.spellSlots, level)
@@ -89,141 +137,188 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         })}
       </Panel>
 
-      <TextInput value={query} onChange={setQuery} placeholder="Search spells" />
+      <SpellGroup
+        title="Prepared spells"
+        hint="Pinned until you unprepare them. These use the nine ordinary slots."
+        spells={prepared}
+        store={store}
+        onOpen={setOpen}
+        onToggle={quickPrepare}
+        empty="None prepared yet. Choose from the library below."
+      />
+
+      <SpellGroup
+        title="Always prepared · Light Domain"
+        hint="These cannot be removed and never use ordinary preparation slots."
+        spells={domain}
+        store={store}
+        onOpen={setOpen}
+        domain
+        empty="No domain spells unlocked."
+      />
+
+      <SpellGroup
+        title="Known cantrips"
+        hint="Do not use spell slots or preparation slots. One more cantrip remains unconfirmed."
+        spells={cantripsKnown}
+        store={store}
+        onOpen={setOpen}
+        onToggle={quickPrepare}
+        empty="No cantrips chosen."
+      />
+
+      <Panel>
+        <h2 className="text-2xl">Filters</h2>
+        <TextInput value={query} onChange={setQuery} placeholder="Search spell name" />
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <label>
+            Spell level
+            <select
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              value={String(levelFilter)}
+              onChange={(e) => setLevelFilter(e.target.value === 'all' ? 'all' : (Number(e.target.value) as LevelFilter))}
+            >
+              <option value="all">All levels</option>
+              <option value="0">Cantrips</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                <option key={n} value={n}>
+                  Level {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Prepared
+            <select
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              value={preparedFilter}
+              onChange={(e) => setPreparedFilter(e.target.value as FlagFilter)}
+            >
+              <option value="all">Any</option>
+              <option value="yes">Prepared / known</option>
+              <option value="no">Not prepared</option>
+            </select>
+          </label>
+          <label>
+            Concentration
+            <select
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              value={concentrationFilter}
+              onChange={(e) => setConcentrationFilter(e.target.value as FlagFilter)}
+            >
+              <option value="all">Any</option>
+              <option value="yes">Concentration</option>
+              <option value="no">Not concentration</option>
+            </select>
+          </label>
+          <label>
+            Ritual
+            <select
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              value={ritualFilter}
+              onChange={(e) => setRitualFilter(e.target.value as FlagFilter)}
+            >
+              <option value="all">Any</option>
+              <option value="yes">Ritual</option>
+              <option value="no">Not ritual</option>
+            </select>
+          </label>
+        </div>
+        <label className="mt-2 block text-sm">
+          Casting time
+          <select
+            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+            value={castingFilter}
+            onChange={(e) => setCastingFilter(e.target.value)}
+          >
+            {castingTimes.map((time) => (
+              <option key={time} value={time}>
+                {time === 'all' ? 'Any casting time' : time}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Panel>
+
+      {grouped.map((group) =>
+        group.spells.length ? (
+          <SpellGroup
+            key={group.level}
+            title={group.title}
+            hint={group.level === 0 ? 'Choose up to the cantrip limit.' : group.level > 3 ? 'Listed for reference and future levels. You can still prepare only spells you can currently use.' : ''}
+            spells={group.spells}
+            store={store}
+            onOpen={setOpen}
+            onToggle={quickPrepare}
+          />
+        ) : null,
+      )}
+
+      {filtered.length === 0 ? <p className="text-sm text-[var(--muted)]">No spells match these filters.</p> : null}
 
       <BigButton
+        tone="ink"
         onClick={() => {
-          const spell = emptySpell()
-          setEditing(spell)
+          setDraft(emptyLibrarySpell({ id: crypto.randomUUID(), name: '' }))
+          setAdding(true)
         }}
       >
-        Add a spell
+        Add a spell not in the SRD list
       </BigButton>
+      <p className="text-xs text-[var(--muted)]">{SRD_ATTRIBUTION}</p>
 
-      {groups.map((group) => {
-        const spells = filtered.filter((s) => s.kind === group.kind)
-        return (
-          <div key={group.kind} className="space-y-2">
-            <h2 className="text-2xl text-[var(--ink)]">{group.title}</h2>
-            <p className="text-sm text-[var(--muted)]">{group.hint}</p>
-            {spells.length === 0 ? <p className="text-sm text-[var(--muted)]">None listed.</p> : null}
-            {spells.map((spell) => (
-              <SpellCard
-                key={spell.id}
-                spell={spell}
-                onEdit={() => setEditing({ ...spell })}
-                onRemove={() => store.removeSpell(spell.id)}
-                onCast={() => {
-                  const min = Math.max(1, spell.level) as SpellSlotLevel
-                  const available = SPELL_SLOT_LEVELS.filter((level) => state.spellSlots[level].max > 0)
-                  setCastLevel((available.includes(min) ? min : available[0] ?? 1) as SpellSlotLevel)
-                  setConcentrate(spell.concentration === true)
-                  setCasting(spell)
-                }}
-                onTogglePrepared={() => {
-                  if (spell.locked || spell.kind === 'cantrip') return
-                  store.updateSpell({ ...spell, prepared: !spell.prepared, kind: spell.kind === 'other' && !spell.prepared ? 'prepared' : spell.kind })
-                }}
-              />
+      {state.spells.some((s) => s.kind === 'other') ? (
+        <Panel>
+          <h2 className="text-2xl">Historical notes</h2>
+          <p className="text-sm panel-muted">Spells Adrik used earlier. Not a current prepared list.</p>
+          {state.spells
+            .filter((s) => s.kind === 'other')
+            .map((s) => (
+              <p key={s.id} className="mt-2 text-sm">
+                <strong>{s.name}</strong> (level {s.level}). {s.notes}
+              </p>
             ))}
-          </div>
-        )
-      })}
-
-      {editing ? (
-        <SpellEditor
-          spell={editing}
-          onChange={setEditing}
-          onClose={() => setEditing(null)}
-          onSave={() => {
-            if (!editing.name.trim()) return
-            const exists = state.spells.some((s) => s.id === editing.id)
-            if (exists) store.updateSpell(editing)
-            else store.addSpell(editing)
-            setEditing(null)
-          }}
-        />
+        </Panel>
       ) : null}
 
-      {casting ? (
-        <Modal title={`Cast ${casting.name}`} onClose={() => setCasting(null)}>
-          <p className="mb-3 text-sm">
-            Choose the slot to spend. Opening a spell does not spend a slot. Cantrips do not use slots.
-          </p>
-          {casting.level === 0 ? (
-            <p className="text-sm">This is a cantrip. No slot is required.</p>
-          ) : (
-            <div className="mb-3 grid grid-cols-3 gap-2">
-              {SPELL_SLOT_LEVELS.filter(
-                (level) => level >= Math.max(1, casting.level) && state.spellSlots[level].max > 0,
-              ).map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  onClick={() => setCastLevel(level)}
-                  className={`min-h-12 rounded-xl border ${
-                    castLevel === level ? 'bg-[#d4b45a]' : 'bg-[#f7efdc] border-[#c9b17a]'
-                  }`}
-                >
-                  Level {level}
-                  <span className="block text-xs">{remainingSlots(state.spellSlots, level)} left</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <label className="mb-3 flex min-h-12 items-center gap-2 text-sm">
-            <input type="checkbox" checked={concentrate} onChange={(e) => setConcentrate(e.target.checked)} />
-            Concentrate on this spell
-          </label>
-          {concentrate && wouldReplaceConcentration(state, casting.id) ? (
-            <p className="mb-3 rounded-lg border border-[#c44532] p-2 text-sm">
-              You are concentrating on {state.concentration.spellName || 'another spell'}. Casting this will not
-              drop it unless you choose to replace concentration.
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            {casting.level > 0 ? (
-              <BigButton
-                tone="ember"
-                disabled={remainingSlots(state.spellSlots, castLevel) <= 0}
-                onClick={() => {
-                  store.castSpell(
-                    castLevel,
-                    concentrate ? { spellId: casting.id, spellName: casting.name, replace: true } : null,
-                  )
-                  setCasting(null)
-                }}
-              >
-                {concentrate && wouldReplaceConcentration(state, casting.id)
-                  ? 'Cast, spend slot, replace concentration'
-                  : 'Cast and spend slot'}
-              </BigButton>
-            ) : (
-              <BigButton
-                onClick={() => {
-                  if (concentrate) {
-                    store.castSpell(null, { spellId: casting.id, spellName: casting.name, replace: true })
-                  }
-                  setCasting(null)
-                }}
-              >
-                {concentrate && wouldReplaceConcentration(state, casting.id)
-                  ? 'Cast and replace concentration'
-                  : 'Done'}
-              </BigButton>
-            )}
-            {concentrate && wouldReplaceConcentration(state, casting.id) ? (
-              <BigButton
-                tone="ink"
-                disabled={casting.level > 0 && remainingSlots(state.spellSlots, castLevel) <= 0}
-                onClick={() => {
-                  store.castSpell(casting.level > 0 ? castLevel : null, null)
-                  setCasting(null)
-                }}
-              >
-                Cast and keep current concentration
-              </BigButton>
-            ) : null}
+      {open ? <SpellDetail spell={open} store={store} onClose={() => setOpen(null)} /> : null}
+
+      {adding ? (
+        <Modal title="Manual spell" onClose={() => setAdding(false)}>
+          <div className="space-y-3">
+            <Field label="Name">
+              <TextInput value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+            </Field>
+            <Field label="Level (0 = cantrip)">
+              <TextInput type="number" value={draft.level} onChange={(v) => setDraft({ ...draft, level: Number(v) || 0 })} />
+            </Field>
+            <Field label="School">
+              <TextInput value={draft.school} onChange={(school) => setDraft({ ...draft, school })} />
+            </Field>
+            <Field label="Casting time">
+              <TextInput value={draft.castingTime} onChange={(castingTime) => setDraft({ ...draft, castingTime })} />
+            </Field>
+            <Field label="Range">
+              <TextInput value={draft.range} onChange={(range) => setDraft({ ...draft, range })} />
+            </Field>
+            <Field label="Duration">
+              <TextInput value={draft.duration} onChange={(duration) => setDraft({ ...draft, duration })} />
+            </Field>
+            <Field label="Description (only what you know)">
+              <TextArea value={draft.description} onChange={(description) => setDraft({ ...draft, description })} />
+            </Field>
+            <Field label="At higher levels">
+              <TextArea value={draft.higherLevel} onChange={(higherLevel) => setDraft({ ...draft, higherLevel })} rows={3} />
+            </Field>
+            <BigButton
+              onClick={() => {
+                if (!draft.name.trim()) return
+                store.addCustomLibrarySpell(draft)
+                setAdding(false)
+              }}
+            >
+              Save to library
+            </BigButton>
           </div>
         </Modal>
       ) : null}
@@ -231,161 +326,62 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   )
 }
 
-function SpellCard({
-  spell,
-  onEdit,
-  onRemove,
-  onCast,
-  onTogglePrepared,
+function SpellGroup({
+  title,
+  hint,
+  spells,
+  store,
+  onOpen,
+  onToggle,
+  domain,
+  empty,
 }: {
-  spell: Spell
-  onEdit: () => void
-  onRemove: () => void
-  onCast: () => void
-  onTogglePrepared: () => void
+  title: string
+  hint: string
+  spells: LibrarySpell[]
+  store: CharacterStore
+  onOpen: (spell: LibrarySpell) => void
+  onToggle?: (spell: LibrarySpell) => void
+  domain?: boolean
+  empty?: string
 }) {
+  const { state } = store
   return (
-    <details className="panel overflow-hidden">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3">
-        <span>
-          <span className="block font-[Palatino,Georgia,serif] text-lg">{spell.name}</span>
-          <span className="text-sm panel-muted">
-            {spell.level === 0 ? 'Cantrip' : `Level ${spell.level}`}
-            {spell.kind === 'domain' ? ' · Domain' : ''}
-            {spell.prepared && spell.kind === 'prepared' ? ' · Prepared' : ''}
-            {spell.concentration ? ' · Concentration' : ''}
-            {spell.ritual ? ' · Ritual' : ''}
-          </span>
-        </span>
-      </summary>
-      <div className="space-y-2 border-t border-[#c9b17a] px-4 py-3 text-sm">
-        {spell.castingTime || spell.range || spell.duration ? (
-          <p>
-            {spell.castingTime ? `Casting time: ${spell.castingTime}. ` : ''}
-            {spell.range ? `Range: ${spell.range}. ` : ''}
-            {spell.duration ? `Duration: ${spell.duration}.` : ''}
-          </p>
-        ) : (
-          <p className="italic panel-muted">Casting time, range and duration not filled in.</p>
-        )}
-        {spell.concentration == null && spell.ritual == null ? (
-          <p className="italic panel-muted">Concentration and ritual: not specified.</p>
-        ) : (
-          <p>
-            Concentration: {spell.concentration == null ? 'unconfirmed' : spell.concentration ? 'yes' : 'no'}. Ritual:{' '}
-            {spell.ritual == null ? 'unconfirmed' : spell.ritual ? 'yes' : 'no'}.
-          </p>
-        )}
-        {spell.description ? <p>{spell.description}</p> : <p className="italic panel-muted">No description yet.</p>}
-        {spell.notes ? <p>{spell.notes}</p> : null}
-        <div className="grid grid-cols-2 gap-2 pt-2">
-          <BigButton tone="ember" onClick={onCast}>
-            Cast
-          </BigButton>
-          <BigButton tone="ink" onClick={onEdit}>
-            Edit
-          </BigButton>
-          {spell.kind !== 'cantrip' && !spell.locked ? (
-            <BigButton tone="gold" onClick={onTogglePrepared}>
-              {spell.prepared && spell.kind === 'prepared' ? 'Unprepare' : 'Mark prepared'}
-            </BigButton>
-          ) : null}
-          {spell.locked ? (
-            <p className="col-span-2 text-xs panel-muted">Domain spell — cannot be removed from this list.</p>
-          ) : (
-            <BigButton tone="danger" onClick={onRemove}>
-              Remove
-            </BigButton>
-          )}
-        </div>
-      </div>
-    </details>
-  )
-}
-
-function SpellEditor({
-  spell,
-  onChange,
-  onSave,
-  onClose,
-}: {
-  spell: Spell
-  onChange: (spell: Spell) => void
-  onSave: () => void
-  onClose: () => void
-}) {
-  const lockedKind = spell.locked
-  return (
-    <Modal title={spell.name || 'Spell'} onClose={onClose}>
-      <div className="max-h-[70vh] space-y-3 overflow-y-auto">
-        <Field label="Name">
-          <TextInput value={spell.name} onChange={(name) => onChange({ ...spell, name })} />
-        </Field>
-        <Field label="Level (0 = cantrip)">
-          <TextInput
-            type="number"
-            value={spell.level}
-            onChange={(v) => onChange({ ...spell, level: Number(v) || 0 })}
-          />
-        </Field>
-        {lockedKind ? (
-          <p className="text-sm">This is a Light Domain spell. Category is locked.</p>
-        ) : (
-          <Field label="Category">
-            <select
-              className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
-              value={spell.kind}
-              onChange={(e) => onChange({ ...spell, kind: e.target.value as SpellKind })}
-            >
-              <option value="prepared">Prepared cleric spell</option>
-              <option value="cantrip">Cantrip</option>
-              <option value="other">Other / reference</option>
-            </select>
-          </Field>
-        )}
-        <Field label="Casting time">
-          <TextInput value={spell.castingTime} onChange={(castingTime) => onChange({ ...spell, castingTime })} />
-        </Field>
-        <Field label="Range">
-          <TextInput value={spell.range} onChange={(range) => onChange({ ...spell, range })} />
-        </Field>
-        <Field label="Duration">
-          <TextInput value={spell.duration} onChange={(duration) => onChange({ ...spell, duration })} />
-        </Field>
-        <label className="flex min-h-12 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={spell.concentration === true}
-            onChange={(e) => onChange({ ...spell, concentration: e.target.checked })}
-          />
-          Requires concentration
-        </label>
-        <label className="flex min-h-12 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={spell.ritual === true}
-            onChange={(e) => onChange({ ...spell, ritual: e.target.checked })}
-          />
-          Ritual
-        </label>
-        {!spell.locked && spell.kind !== 'cantrip' ? (
-          <label className="flex min-h-12 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={spell.prepared}
-              onChange={(e) => onChange({ ...spell, prepared: e.target.checked })}
-            />
-            Prepared
-          </label>
-        ) : null}
-        <Field label="Description">
-          <TextArea value={spell.description} onChange={(description) => onChange({ ...spell, description })} />
-        </Field>
-        <Field label="Notes">
-          <TextArea value={spell.notes} onChange={(notes) => onChange({ ...spell, notes })} rows={3} />
-        </Field>
-        <BigButton onClick={onSave}>Save spell</BigButton>
-      </div>
-    </Modal>
+    <div className="space-y-2">
+      <h2 className="text-2xl">{title}</h2>
+      {hint ? <p className="text-sm text-[var(--muted)]">{hint}</p> : null}
+      {spells.length === 0 && empty ? <p className="text-sm text-[var(--muted)]">{empty}</p> : null}
+      {spells.map((spell) => {
+        const prepared = state.preparedSpellIds.includes(spell.id)
+        const known = state.knownCantripIds.includes(spell.id)
+        return (
+          <div key={spell.id} className="panel flex items-stretch gap-2 p-0">
+            <button type="button" onClick={() => onOpen(spell)} className="min-h-14 flex-1 px-4 py-3 text-left">
+              <span className="block font-[Palatino,Georgia,serif] text-lg">{spell.name}</span>
+              <span className="text-sm panel-muted">
+                {spell.level === 0 ? 'Cantrip' : `Level ${spell.level}`}
+                {spell.school ? ` · ${spell.school}` : ''}
+                {spell.concentration ? ' · C' : ''}
+                {spell.ritual ? ' · R' : ''}
+                {domain ? ' · Domain' : ''}
+              </span>
+            </button>
+            {domain ? (
+              <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">Always</span>
+            ) : onToggle ? (
+              <button
+                type="button"
+                onClick={() => onToggle(spell)}
+                className={`min-h-14 min-w-24 px-3 text-sm font-semibold ${
+                  prepared || known ? 'bg-[#d4b45a] text-[#24190f]' : 'text-[#6a563d]'
+                }`}
+              >
+                {spell.level === 0 ? (known ? 'Known' : 'Choose') : prepared ? 'Prepared' : 'Prepare'}
+              </button>
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
   )
 }

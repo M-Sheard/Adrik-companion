@@ -52,7 +52,7 @@ describe('Adrik derived combat math', () => {
   })
 
   it('starts with no prepared cleric spells selected', () => {
-    expect(preparedSpellCount(adrik.spells)).toBe(0)
+    expect(preparedSpellCount(adrik)).toBe(0)
   })
 
   it('equipment AC totals 16 while confirmed AC stays 18', () => {

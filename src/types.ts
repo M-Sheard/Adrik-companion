@@ -1,4 +1,4 @@
-export const DATA_VERSION = 2 as const
+export const DATA_VERSION = 3 as const
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type Ability = (typeof ABILITIES)[number]
@@ -22,6 +22,30 @@ export type Spell = {
   duration: string
   prepared: boolean
   locked: boolean
+}
+
+export type LibrarySpell = {
+  id: string
+  name: string
+  level: number
+  school: string
+  castingTime: string
+  range: string
+  components: string[]
+  material: string
+  duration: string
+  concentration: boolean
+  ritual: boolean
+  description: string
+  higherLevel: string
+  damageType: string
+  attackType: string
+  savingThrow: string
+  saveEffect: string
+  area: string
+  healAtSlot: Record<string, string>
+  damageAtSlot: Record<string, string>
+  damageAtCharacterLevel: Record<string, string>
 }
 
 export type EquipmentCategory =
@@ -201,6 +225,10 @@ export type CharacterState = {
   savingThrowProficiency: Record<Ability, boolean>
   skillProficiency: Record<string, boolean>
   spells: Spell[]
+  preparedSpellIds: string[]
+  knownCantripIds: string[]
+  customLibrarySpells: LibrarySpell[]
+  spellNotes: Record<string, string>
   spellSlots: SpellSlots
   wardingFlare: { max: number; used: number }
   channelDivinity: { max: number; used: number }

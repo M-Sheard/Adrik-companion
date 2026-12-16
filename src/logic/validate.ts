@@ -1,4 +1,5 @@
 import { createDefaultAdrik, DOMAIN_SPELL_IDS } from '../data/defaults.ts'
+import { emptyLibrarySpell, isDomainSpellId, matchLibraryIdByName } from '../data/spellLibrary.ts'
 import type {
   Ability,
   BackupFile,
@@ -8,6 +9,7 @@ import type {
   Equipment,
   EquipmentCategory,
   JournalSession,
+  LibrarySpell,
   ResourceRecharge,
   Spell,
   SpellKind,
@@ -272,6 +274,55 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
       }))
     : []
 
+  const stringList = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : []
+
+  let preparedSpellIds = stringList(raw.preparedSpellIds).filter((id) => !isDomainSpellId(id))
+  let knownCantripIds = stringList(raw.knownCantripIds)
+  if (!Array.isArray(raw.preparedSpellIds)) {
+    preparedSpellIds = spells
+      .filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0)
+      .map((s) => matchLibraryIdByName(s.name) ?? s.id)
+      .filter((id) => !isDomainSpellId(id))
+  }
+  if (!Array.isArray(raw.knownCantripIds)) {
+    const fromSheet = spells.filter((s) => s.kind === 'cantrip').map((s) => matchLibraryIdByName(s.name) ?? s.id)
+    knownCantripIds = fromSheet.length ? fromSheet : fallback.knownCantripIds
+  }
+
+  const customLibrarySpells: LibrarySpell[] = Array.isArray(raw.customLibrarySpells)
+    ? raw.customLibrarySpells.filter(isRecord).map((item, i) =>
+        emptyLibrarySpell({
+          id: asString(item.id, `custom-${i}`),
+          name: asString(item.name, 'Custom spell'),
+          level: Math.max(0, Math.min(9, Math.floor(asNumber(item.level, 1)))),
+          school: asString(item.school),
+          castingTime: asString(item.castingTime),
+          range: asString(item.range),
+          components: Array.isArray(item.components)
+            ? item.components.filter((c): c is string => typeof c === 'string')
+            : [],
+          material: asString(item.material),
+          duration: asString(item.duration),
+          concentration: asBool(item.concentration, false),
+          ritual: asBool(item.ritual, false),
+          description: asString(item.description),
+          higherLevel: asString(item.higherLevel),
+          damageType: asString(item.damageType),
+          attackType: asString(item.attackType),
+          savingThrow: asString(item.savingThrow),
+          saveEffect: asString(item.saveEffect),
+          area: asString(item.area),
+        }),
+      )
+    : []
+
+  const spellNotesRaw = isRecord(raw.spellNotes) ? raw.spellNotes : {}
+  const spellNotes: Record<string, string> = {}
+  for (const [key, value] of Object.entries(spellNotesRaw)) {
+    if (typeof value === 'string') spellNotes[key] = value
+  }
+
   const history = Array.isArray(progressionRaw.history)
     ? progressionRaw.history.filter(isRecord).map((item) => ({
         level: Math.max(1, Math.floor(asNumber(item.level, 1))),
@@ -331,6 +382,10 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
     savingThrowProficiency,
     skillProficiency,
     spells: ensureDomainSpells(spells),
+    preparedSpellIds,
+    knownCantripIds,
+    customLibrarySpells,
+    spellNotes,
     spellSlots,
     wardingFlare: {
       max: wardingMax,
@@ -439,6 +494,10 @@ export function migrateCharacter(character: CharacterState): CharacterState {
     customResources: character.customResources ?? [],
     journal: character.journal ?? { storySoFar: '', sessions: [] },
     progression: character.progression ?? { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
+    preparedSpellIds: character.preparedSpellIds ?? [],
+    knownCantripIds: character.knownCantripIds ?? ['light', 'sacred-flame', 'thaumaturgy'],
+    customLibrarySpells: character.customLibrarySpells ?? [],
+    spellNotes: character.spellNotes ?? {},
     spells: ensureDomainSpells(character.spells).map((s) =>
       DOMAIN_SPELL_IDS.includes(s.id as (typeof DOMAIN_SPELL_IDS)[number])
         ? { ...s, kind: 'domain' as const, locked: true, prepared: true }

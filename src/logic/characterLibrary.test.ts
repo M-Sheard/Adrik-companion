@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { createDefaultAdrik } from '../data/defaults.ts'
+import { domainSpellIdsForLevel } from '../data/spellLibrary.ts'
+import { ADRIK_LOCAL_ID, LIBRARY_FORMAT, type LocalCharacterLibrary } from '../types.ts'
+import { toBackup } from './validate.ts'
+import {
+  activeCharacterState,
+  libraryFromLegacyPayload,
+  replaceActiveState,
+  unwrapCharacter,
+  wrapCharacter,
+} from './characterLibrary.ts'
+
+describe('Adrik sheet invariants (must survive any later refactor)', () => {
+  const adrik = createDefaultAdrik()
+
+  it('keeps confirmed identity and combat numbers', () => {
+    expect(adrik.identity.name).toBe('Adrik Frostbeard')
+    expect(adrik.identity.race).toBe('Hill Dwarf')
+    expect(adrik.identity.className).toBe('Cleric')
+    expect(adrik.identity.subclass).toBe('Light Domain')
+    expect(adrik.identity.level).toBe(5)
+    expect(adrik.maxHp).toBe(38)
+    expect(adrik.currentHp).toBe(38)
+    expect(adrik.ac).toBe(18)
+    expect(adrik.overrides.ac).toBe(true)
+    expect(adrik.abilities.wis).toBe(18)
+    expect(adrik.spellSlots[1].max).toBe(4)
+    expect(adrik.spellSlots[2].max).toBe(3)
+    expect(adrik.spellSlots[3].max).toBe(2)
+  })
+
+  it('keeps cantrips unconfirmed-fourth and domain spells separate', () => {
+    expect(adrik.knownCantripIds).toEqual(['light', 'sacred-flame', 'thaumaturgy'])
+    expect(adrik.preparedSpellIds).toEqual([])
+    expect(domainSpellIdsForLevel(5)).toHaveLength(6)
+  })
+})
+
+describe('character library envelope (not yet written to localStorage)', () => {
+  it('wraps CharacterState without changing sheet fields', () => {
+    const adrik = createDefaultAdrik()
+    adrik.currentHp = 22
+    adrik.preparedSpellIds = ['bless']
+    const record = wrapCharacter(adrik, { id: ADRIK_LOCAL_ID })
+    expect(record.id).toBe(ADRIK_LOCAL_ID)
+    expect(record.ownerUserId).toBeNull()
+    expect(record.ruleset).toBe('dnd-5e-2014')
+    expect(record.archived).toBe(false)
+    expect(unwrapCharacter(record).currentHp).toBe(22)
+    expect(unwrapCharacter(record).preparedSpellIds).toEqual(['bless'])
+    expect(unwrapCharacter(record).identity.name).toBe('Adrik Frostbeard')
+  })
+
+  it('snapshots CharacterState so later edits of the original object do not leak', () => {
+    const adrik = createDefaultAdrik()
+    const record = wrapCharacter(adrik, { id: ADRIK_LOCAL_ID })
+    adrik.currentHp = 1
+    adrik.identity.name = 'Changed'
+    expect(record.state.currentHp).toBe(38)
+    expect(record.state.identity.name).toBe('Adrik Frostbeard')
+  })
+
+  it('migrates a current single-character backup into a one-character library', () => {
+    const backup = toBackup(createDefaultAdrik(), '2026-12-16T00:00:00.000Z')
+    const { library, fromLegacy } = libraryFromLegacyPayload(backup)
+    expect(fromLegacy).toBe(true)
+    expect(library.format).toBe(LIBRARY_FORMAT)
+    expect(library.characters).toHaveLength(1)
+    expect(library.activeCharacterId).toBe(ADRIK_LOCAL_ID)
+    const state = activeCharacterState(library)
+    expect(state?.identity.name).toBe('Adrik Frostbeard')
+    expect(state?.ac).toBe(18)
+    expect(state?.knownCantripIds).toContain('light')
+  })
+
+  it('does not write localStorage while wrapping', () => {
+    localStorage.clear()
+    wrapCharacter(createDefaultAdrik(), { id: ADRIK_LOCAL_ID })
+    libraryFromLegacyPayload(toBackup(createDefaultAdrik(), '2026-12-16T00:00:00.000Z'))
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('updating one wrapped character does not clone or clobber a second record', () => {
+    const adrik = wrapCharacter(createDefaultAdrik(), { id: ADRIK_LOCAL_ID })
+    const otherState = createDefaultAdrik()
+    otherState.identity = { ...otherState.identity, name: 'Other' }
+    otherState.currentHp = 10
+    const other = wrapCharacter(otherState, { id: 'local-other' })
+    let library: LocalCharacterLibrary = {
+      format: LIBRARY_FORMAT,
+      formatVersion: 1,
+      activeCharacterId: ADRIK_LOCAL_ID,
+      characters: [adrik, other],
+    }
+    const nextAdrik = { ...createDefaultAdrik(), currentHp: 5 }
+    library = replaceActiveState(library, nextAdrik)
+    expect(library.characters.find((c) => c.id === ADRIK_LOCAL_ID)?.state.currentHp).toBe(5)
+    expect(library.characters.find((c) => c.id === 'local-other')?.state.currentHp).toBe(10)
+    expect(library.characters.find((c) => c.id === 'local-other')?.state.identity.name).toBe('Other')
+  })
+})

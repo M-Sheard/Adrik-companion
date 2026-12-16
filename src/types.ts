@@ -354,3 +354,33 @@ export function emptySpellSlots(): SpellSlots {
     9: { max: 0, used: 0 },
   }
 }
+
+/** 2014 Player’s Handbook rules. Do not mix with 2024 unless the user picks another ruleset. */
+export const RULESET_2014_5E = 'dnd-5e-2014' as const
+export type RulesetId = typeof RULESET_2014_5E
+
+export const LIBRARY_FORMAT = 'adrik-companion-library' as const
+export const LIBRARY_FORMAT_VERSION = 1 as const
+export const ADRIK_LOCAL_ID = 'local-adrik-frostbeard' as const
+
+/**
+ * Envelope around one CharacterState. Phase 1 defines this so later work can
+ * store many characters without changing the sheet itself.
+ */
+export type CharacterRecord = {
+  id: string
+  ownerUserId: string | null
+  ruleset: RulesetId
+  schemaVersion: number
+  createdAt: string
+  updatedAt: string
+  archived: boolean
+  state: CharacterState
+}
+
+export type LocalCharacterLibrary = {
+  format: typeof LIBRARY_FORMAT
+  formatVersion: typeof LIBRARY_FORMAT_VERSION
+  activeCharacterId: string
+  characters: CharacterRecord[]
+}

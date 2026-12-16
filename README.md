@@ -65,6 +65,10 @@ GitHub Pages also works if the site is served from the repository root. If it is
 
 Calculations follow **2014** D&D 5e. Spell text that was not supplied is left for you to fill in. Nothing is fetched from the internet.
 
+## Architecture (Phase 1)
+
+The live app is still one local character. Envelope types for a future character library exist in code but are **not** used by the running app. The Phase 1 plan (assessment, target architecture, proposed database schema, Adrik migration, risks, and tests) is in [docs/PHASE-1-ARCHITECTURE.md](docs/PHASE-1-ARCHITECTURE.md). There is no account system and no cloud backend yet.
+
 ## Incomplete on purpose
 
 - Skill proficiencies, background, alignment, age, height, and appearance are unconfirmed.

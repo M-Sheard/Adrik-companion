@@ -8,7 +8,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 ## Current milestone
 
-**Milestone 2.4C-A3 — Spell selection policy** (complete, pending review). Documentation only. 2024 Cleric has **not** been implemented. Do not start 2.4C-B until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md).
+**Milestone 2.4C-A3 — Spell selection policy** (complete, pending review; A3a correction in the same report). Documentation only. `PreparationChange` governs replacement only, not whether a class prepares. 2024 Cleric has **not** been implemented. Do not start 2.4C-B until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md).
 
 Previous: **Milestone 2.4C-A2 — Spellcasting architecture clarifications**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md).
 

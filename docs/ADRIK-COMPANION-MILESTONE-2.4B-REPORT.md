@@ -8,7 +8,7 @@ Generic class engine foundations. **Implementation complete.** 2024 Cleric has n
 | Branch | `main` |
 | Starting HEAD | `0bb74b8` (Milestone 2.4A docs) |
 | Implementation commit | `1893a57` |
-| Corrective patch | (this follow-up) |
+| Corrective patch | `510caa1` |
 | Architecture | [Milestone 2.4A report](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md) |
 
 ---

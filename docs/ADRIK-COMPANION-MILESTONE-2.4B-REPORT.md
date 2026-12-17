@@ -9,6 +9,7 @@ Generic class engine foundations. **Implementation complete.** 2024 Cleric has n
 | Starting HEAD | `0bb74b8` (Milestone 2.4A docs) |
 | Implementation commit | `1893a57` |
 | Corrective patch | `510caa1` |
+| Final API boundary patch | (this commit) |
 | Architecture | [Milestone 2.4A report](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md) |
 
 ---
@@ -20,10 +21,10 @@ A reusable, ruleset-aware class engine lives in `src/logic/classEngine/`. It is 
 | Module | Role |
 | --- | --- |
 | `types.ts` | `ClassEngineDefinition`, `EngineSubject`, level rows, features, choices, resources, spellcasting models, mechanic refs |
-| `context.ts` | `matchEngineSubject` — class id and CharacterRecord.ruleset vs definition |
-| `api.ts` | Public engine boundary; rejects mismatched characters |
+| `context.ts` | `matchEngineSubject` — class id and CharacterRecord.ruleset vs definition; `matchLegacyClericResources` for the null-definition resource route |
+| `api.ts` | Public engine boundary; rejects mismatched characters; `selectChoice` / `selectSubclass`; legacy resource gate |
 | `definition.ts` | Lookups, 1–20 row completion, `engineReadiness` (exactly one row per level 1–20) |
-| `resolve.ts` | Feature grants, choice status, subclass selection, choice writes to `classes[].choices` |
+| `resolve.ts` | Feature grants, choice status, unchecked writes used only after the public API validates |
 | `resources.ts` | Derived maxes (proficiency uses `atLevel`), usage persistence, short/long rest policies |
 | `compatibility.ts` | Read/write adapter for dedicated `channelDivinity` / `wardingFlare` |
 | `mechanics.ts` | Closed registered mechanic ids; inspect/reject unregistered or incompatible refs |
@@ -45,6 +46,7 @@ CharacterRecord.ruleset + CharacterState
   → matchEngineSubject vs ClassEngineDefinition
   → resolveFeatures / resolveChoices
   → listClassResources (max derived, used stored)
+  → selectChoice / selectSubclass (typed success/error)
   → inspectMechanics
   → previewEngineProgression / applyEngineProgression
 ```
@@ -61,9 +63,9 @@ Definitions are declarative data. Behaviour that is a number on a table or a gra
 
 **Features.** Automatic features listed on progression rows are granted at that class level. Subclass features require `subclassId` and `level >= subclassLevel`. Choice options may grant further features. Improvement features require the base feature, and a completed required choice when the base is a choice.
 
-**Choices.** Stored only on `classes[].choices` (existing field). Subclass uses `classes[].subclassId`, not a second store. Status kinds: `available`, `required-pending`, `completed`, `invalid`. Prerequisites: class level, granted feature, or another option id.
+**Choices.** Stored only on `classes[].choices` (existing field). Subclass uses `classes[].subclassId`, not a second store. Status kinds: `available`, `required-pending`, `completed`, `invalid`. Prerequisites: class level, granted feature, or another option id. Public `selectChoice` / `selectSubclass` take `EngineSubject` + definition, validate class id and ruleset, and return `{ ok: true, state }` or `{ ok: false, errors }`. Unknown choice ids, invalid option ids, over-picks, ineligible options, and subclass ids not on the definition are refused; state is not silently left unchanged.
 
-**Resources.** Max is derived from the definition (fixed, ability-mod, proficiency, class-level, or table column). Only `used` is persisted, in optional `classResourceUsage`. Recharge: `{ short, long }` each `all | one | none`. Legacy Channel Divinity / Warding Flare are **never** copied into `classResourceUsage`.
+**Resources.** Max is derived from the definition (fixed, ability-mod, proficiency, class-level, or table column). Only `used` is persisted, in optional `classResourceUsage`. Recharge: `{ short, long }` each `all | one | none`. Legacy Channel Divinity / Warding Flare are **never** copied into `classResourceUsage`. The null-definition list/spend/restore route is only for **2014 Cleric** (`ruleset === dnd-5e-2014` and primary `classId === cleric`). A 2024 sheet or a non-Cleric cannot spend or restore those dedicated fields through this API. Adrik’s dedicated fields and live rest/level-up path are unchanged.
 
 **Mechanics.** A feature or option may list `{ mechanicId, params }`. Unregistered ids and missing required params are reported as failed inspections. No Rage/Sneak Attack/heal math is implemented yet.
 
@@ -133,11 +135,11 @@ Commands (17 December 2026), all on this machine:
 
 | Command | Result |
 | --- | --- |
-| `npm test` | **187/187 passed** (17 files). First 2.4B drop was 182. |
+| `npm test` | **194/194 passed** (17 files). First 2.4B drop was 182; corrective patch 187. |
 | `npm run lint` | oxlint pass |
 | `npm run build` | `tsc -b` + Vite production build pass |
 
-Coverage includes the original 2.4B suite plus the corrective patch:
+Coverage includes the original 2.4B suite plus the corrective and final API boundary patches:
 
 - Progression preview/apply; Cleric fixture loop **1→20**
 - Feature grants, subclass timing, improvement-after-choice
@@ -150,6 +152,8 @@ Coverage includes the original 2.4B suite plus the corrective patch:
 - Unregistered / incomplete mechanic refs
 - All six fixtures (plus unimplemented + 2014-shaped Cleric isolation)
 - Existing 2014 Cleric / Adrik tests still green (level-up, rests, backups); Adrik + 2024 fixture is rejected by the engine boundary
+- **Choice mutation gate:** mismatched class/ruleset, unknown choice/option/subclass ids, missing primary class; valid Fighter style / Cleric Divine Order / Blessed Strikes writes
+- **Legacy resource gate:** 2024 Cleric fixture and 2014 Barbarian cannot list/spend/restore dedicated Cleric fields; Adrik 2014 spend/restore of Channel Divinity and Warding Flare still writes only those dedicated fields
 
 ---
 
@@ -164,6 +168,20 @@ Review of the first 2.4B drop found two correctness issues. This patch does not 
 3. **`engineIsReady` / `engineReadiness`.** Implemented definitions must have **exactly one** progression row for each integer level 1–20. Duplicate, missing, and out-of-range levels fail even if `progression.length === 20`.
 
 `DATA_VERSION` remains 3. No schema change. Live 2014 Cleric path still unwired. 2024 Cleric still not implemented.
+
+---
+
+## 7.2 Final API boundary patch (review)
+
+The second review found a remaining consistency gap: choice writes and the null-definition resource route still skipped identity validation.
+
+1. **Choice mutations.** `selectChoice` and `selectSubclass` are no longer exported from `resolve.ts`. Callers use the public API in `api.ts`. Both take `EngineSubject` and `ClassEngineDefinition`, run `matchEngineSubject` (class id, authoritative ruleset, missing primary class), then validate the write. Failures return `{ ok: false, errors }` and do not change state.
+
+2. **Legacy resources.** `listClassResources` / `spendClassResource` / `restoreClassResource` with `definition === null` require `matchLegacyClericResources`. That is the 2014 Cleric compatibility path only. 2024 characters and non-Clerics are rejected. Spend/restore also refuse ids that are not `channel-divinity` or `warding-flare`. Dedicated Adrik fields are still the persistence for that path.
+
+3. **Tests.** Mismatched class and ruleset on choice writes; unknown choice/option/subclass ids; legacy list/spend/restore against a 2024 Cleric fixture sheet and a 2014 Barbarian; valid Adrik 2014 spend/restore of Channel Divinity and Warding Flare; valid fixture choice writes (Fighter style, Rogue expertise, Wizard subclass, Cleric 1–20 loop). Over-pick and ineligible options now fail at the API instead of writing an `invalid` status.
+
+`DATA_VERSION` remains 3. No schema change. No UI. Adrik-table not modified. Do not start 2.4C or 2024 Cleric.
 
 ---
 

@@ -20,6 +20,7 @@ import {
   previewEngineProgression,
   requiredPendingChoices,
   resolveFeatures,
+  restoreClassResource,
   selectChoice,
   selectSubclass,
   spendClassResource,
@@ -32,6 +33,7 @@ import {
   FIXTURE_CLERIC_2014,
   FIXTURE_FIGHTER,
   FIXTURE_UNIMPLEMENTED,
+  FIXTURE_WIZARD,
   sheetForFixture,
 } from './fixtures.ts'
 
@@ -66,6 +68,39 @@ function mustSpend(
 
 function mustRest(state: CharacterState, definition: ClassEngineDefinition, rest: 'short' | 'long') {
   const result = applyResourceRest(subj(state, definition), definition, rest)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.state : state
+}
+
+function mustSelectChoice(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  featureId: string,
+  optionIds: string[],
+) {
+  const result = selectChoice(subj(state, definition), definition, featureId, optionIds)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.state : state
+}
+
+function mustSelectSubclass(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  subclassId: string | null,
+) {
+  const result = selectSubclass(subj(state, definition), definition, subclassId)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.state : state
+}
+
+function mustRestore(
+  state: CharacterState,
+  definition: ClassEngineDefinition | null,
+  resourceId: string,
+  ruleset = RULESET_2014_5E,
+) {
+  const subject = definition ? subj(state, definition) : { state, ruleset }
+  const result = restoreClassResource(subject, definition, resourceId)
   expect(result.ok).toBe(true)
   return result.ok ? result.state : state
 }
@@ -127,10 +162,10 @@ describe('class engine foundations', () => {
       const channel = previewed.preview.resourceChanges.find((row) => row.id === 'fixture-channel')
       if (channel) channelMax[to] = channel.toMax
       if (to === 3) {
-        sheet = selectSubclass(sheet, 'fx-cleric-life')
+        sheet = mustSelectSubclass(sheet, FIXTURE_CLERIC, 'fx-cleric-life')
       }
       if (to === 7) {
-        sheet = selectChoice(sheet, 'fx-cleric-blessed-strikes', ['divine-strike'])
+        sheet = mustSelectChoice(sheet, FIXTURE_CLERIC, 'fx-cleric-blessed-strikes', ['divine-strike'])
       }
       const applied = applyEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, {
         hpGained: 5,
@@ -173,13 +208,14 @@ describe('class engine foundations', () => {
   it('grants Protector training only after that choice', () => {
     const none = sheetForFixture(FIXTURE_CLERIC, { level: 1 })
     expect(featuresOf(none, FIXTURE_CLERIC).map((f) => f.id)).not.toContain('fx-cleric-protector-training')
-    const protector = selectChoice(none, 'fx-cleric-divine-order', ['protector'])
+    const protector = mustSelectChoice(none, FIXTURE_CLERIC, 'fx-cleric-divine-order', ['protector'])
     expect(featuresOf(protector, FIXTURE_CLERIC).map((f) => f.id)).toContain('fx-cleric-protector-training')
   })
 
   it('does not grant subclass features before the subclass level', () => {
-    const sheet = selectSubclass(
+    const sheet = mustSelectSubclass(
       sheetForFixture(FIXTURE_CLERIC, { level: 2, choices: { 'fx-cleric-divine-order': ['thaumaturge'] } }),
+      FIXTURE_CLERIC,
       'fx-cleric-life',
     )
     expect(featuresOf(sheet, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(false)
@@ -196,11 +232,12 @@ describe('class engine foundations', () => {
     expect(preview.ok).toBe(true)
     if (!preview.ok) return
     expect(preview.preview.requiredPendingChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
-    const invalid = selectSubclass(sheet, 'not-a-domain')
-    const invalidPreview = previewEngineProgression(subj(invalid, FIXTURE_CLERIC), FIXTURE_CLERIC, 3)
-    expect(invalidPreview.ok).toBe(true)
-    if (!invalidPreview.ok) return
-    expect(invalidPreview.preview.invalidChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
+    const invalid = selectSubclass(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, 'not-a-domain')
+    expect(invalid.ok).toBe(false)
+    if (!invalid.ok) {
+      expect(invalid.errors.some((error) => error.includes('not-a-domain'))).toBe(true)
+    }
+    expect(sheet.classes[0]?.subclassId).toBeNull()
   })
 
   it('keeps Improved Blessed Strikes locked until the base choice exists', () => {
@@ -212,7 +249,7 @@ describe('class engine foundations', () => {
     expect(featuresOf(sheet, FIXTURE_CLERIC).map((f) => f.id)).not.toContain(
       'fx-cleric-improved-blessed-strikes',
     )
-    const chosen = selectChoice(sheet, 'fx-cleric-blessed-strikes', ['divine-strike'])
+    const chosen = mustSelectChoice(sheet, FIXTURE_CLERIC, 'fx-cleric-blessed-strikes', ['divine-strike'])
     expect(featuresOf(chosen, FIXTURE_CLERIC).map((f) => f.id)).toContain(
       'fx-cleric-improved-blessed-strikes',
     )
@@ -249,6 +286,13 @@ describe('class engine foundations', () => {
     expect(spent.channelDivinity.used).toBe(1)
     expect(spent.classResourceUsage).toBeUndefined()
     expect(spent.wardingFlare).toEqual(adrik.wardingFlare)
+    const restored = mustRestore(spent, null, 'channel-divinity', RULESET_2014_5E)
+    expect(restored.channelDivinity.used).toBe(0)
+    expect(restored.classResourceUsage).toBeUndefined()
+    expect(restored.wardingFlare).toEqual(adrik.wardingFlare)
+    const flare = mustSpend(adrik, null, 'warding-flare', RULESET_2014_5E)
+    expect(flare.wardingFlare.used).toBe(1)
+    expect(flare.channelDivinity).toEqual(adrik.channelDivinity)
   })
 
   it('strips legacy ids if they appear in classResourceUsage JSON', () => {
@@ -461,5 +505,113 @@ describe('Adrik 2014 regression through the engine boundary', () => {
     expect(preview?.preparedLimit).toBe(10)
     const mixed = previewEngineProgression({ state: adrik, ruleset: RULESET_2014_5E }, FIXTURE_CLERIC)
     expect(mixed.ok).toBe(false)
+  })
+})
+
+describe('choice mutation public API', () => {
+  it('rejects a choice write when the class id does not match the definition', () => {
+    const sheet = sheetForFixture(FIXTURE_BARBARIAN, { level: 1 })
+    const result = selectChoice(
+      { state: sheet, ruleset: RULESET_2014_5E },
+      FIXTURE_FIGHTER,
+      'fx-fighter-style',
+      ['defence'],
+    )
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.errors.some((error) => error.includes('does not match definition'))).toBe(true)
+    }
+    expect(sheet.classes[0]?.choices).toEqual({})
+  })
+
+  it('rejects a choice write when the ruleset does not match the definition', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC, {
+      level: 1,
+      choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
+    })
+    const result = selectChoice(
+      { state: sheet, ruleset: RULESET_2014_5E },
+      FIXTURE_CLERIC,
+      'fx-cleric-divine-order',
+      ['protector'],
+    )
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.errors.some((error) => error.includes('ruleset'))).toBe(true)
+    }
+    expect(sheet.classes[0]?.choices['fx-cleric-divine-order']).toEqual(['thaumaturge'])
+  })
+
+  it('rejects unknown choice ids, invalid option ids, and missing primary class', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC, { level: 1 })
+    const unknownChoice = selectChoice(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, 'not-a-choice', [
+      'protector',
+    ])
+    expect(unknownChoice.ok).toBe(false)
+    if (!unknownChoice.ok) expect(unknownChoice.errors[0]).toMatch(/unknown choice/i)
+
+    const unknownOption = selectChoice(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, 'fx-cleric-divine-order', [
+      'not-an-option',
+    ])
+    expect(unknownOption.ok).toBe(false)
+    if (!unknownOption.ok) expect(unknownOption.errors[0]).toMatch(/unknown option/i)
+
+    const noClass = { ...sheet, classes: [] }
+    const missing = selectChoice({ state: noClass, ruleset: RULESET_2024_5E }, FIXTURE_CLERIC, 'fx-cleric-divine-order', [
+      'protector',
+    ])
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) expect(missing.errors[0]).toMatch(/no primary class/i)
+  })
+
+  it('rejects a subclass id that is not on the supplied definition', () => {
+    const sheet = sheetForFixture(FIXTURE_WIZARD, { level: 1, subclassId: null })
+    const result = selectSubclass(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, 'fx-cleric-life')
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors[0]).toMatch(/not on this class definition/i)
+    expect(sheet.classes[0]?.subclassId).toBeNull()
+  })
+
+  it('accepts a valid fixture choice write', () => {
+    const sheet = sheetForFixture(FIXTURE_FIGHTER, { level: 1 })
+    const chosen = mustSelectChoice(sheet, FIXTURE_FIGHTER, 'fx-fighter-style', ['defence'])
+    expect(chosen.classes[0]?.choices['fx-fighter-style']).toEqual(['defence'])
+  })
+})
+
+describe('legacy Cleric resource identity', () => {
+  it('rejects listing, spend, and restore for a 2024 character', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC, {
+      level: 5,
+      choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
+    })
+    sheet.channelDivinity = { max: 2, used: 0 }
+    sheet.wardingFlare = { max: 4, used: 1 }
+    const subject = { state: sheet, ruleset: RULESET_2024_5E }
+    const listed = listClassResources(subject, null)
+    expect(listed.ok).toBe(false)
+    if (!listed.ok) expect(listed.errors[0]).toMatch(/dnd-5e-2014/)
+    const spent = spendClassResource(subject, null, 'channel-divinity')
+    expect(spent.ok).toBe(false)
+    expect(sheet.channelDivinity.used).toBe(0)
+    const restored = restoreClassResource(subject, null, 'warding-flare')
+    expect(restored.ok).toBe(false)
+    expect(sheet.wardingFlare.used).toBe(1)
+  })
+
+  it('rejects listing, spend, and restore for a non-Cleric character', () => {
+    const sheet = sheetForFixture(FIXTURE_BARBARIAN, { level: 1 })
+    sheet.channelDivinity = { max: 1, used: 0 }
+    sheet.wardingFlare = { max: 3, used: 1 }
+    const subject = { state: sheet, ruleset: RULESET_2014_5E }
+    const listed = listClassResources(subject, null)
+    expect(listed.ok).toBe(false)
+    if (!listed.ok) expect(listed.errors[0]).toMatch(/barbarian/)
+    const spent = spendClassResource(subject, null, 'channel-divinity')
+    expect(spent.ok).toBe(false)
+    expect(sheet.channelDivinity.used).toBe(0)
+    const restored = restoreClassResource(subject, null, 'warding-flare')
+    expect(restored.ok).toBe(false)
+    expect(sheet.wardingFlare.used).toBe(1)
   })
 })

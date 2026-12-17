@@ -1,5 +1,6 @@
-import { matchEngineSubject } from './context.ts'
-import { classLevelNumber } from './definition.ts'
+import { isLegacyResourceId } from './compatibility.ts'
+import { matchEngineSubject, matchLegacyClericResources } from './context.ts'
+import { classLevelNumber, subclassOf } from './definition.ts'
 import {
   applyResourceRest as applyResourceRestUnchecked,
   listClassResourcesUnchecked,
@@ -8,11 +9,14 @@ import {
   spendClassResource as spendClassResourceUnchecked,
 } from './resources.ts'
 import {
+  choiceSelectionErrors,
   inspectFeatureMechanicsUnchecked,
   invalidChoices as invalidChoicesUnchecked,
   requiredPendingChoices as requiredPendingChoicesUnchecked,
   resolveChoices,
   resolveFeaturesUnchecked,
+  selectChoiceUnchecked,
+  selectSubclassUnchecked,
 } from './resolve.ts'
 import type { CharacterState } from '../../types.ts'
 import type {
@@ -91,6 +95,8 @@ export function listClassResources(
   atLevel?: number,
 ): EngineListResult<ClassResourceView[]> {
   if (!definition) {
+    const legacy = matchLegacyClericResources(subject)
+    if (!legacy.ok) return legacy
     return { ok: true, value: listClassResourcesUnchecked(subject.state, null, atLevel) }
   }
   return gated(subject, definition, () =>
@@ -118,13 +124,28 @@ export function resourceMaximum(
   )
 }
 
+function legacyResourceMutation(
+  subject: EngineSubject,
+  resourceId: string,
+  run: () => CharacterState,
+): EngineMutateResult {
+  const legacy = matchLegacyClericResources(subject)
+  if (!legacy.ok) return legacy
+  if (!isLegacyResourceId(resourceId)) {
+    return { ok: false, errors: [`"${resourceId}" is not a legacy Cleric resource.`] }
+  }
+  return { ok: true, state: run() }
+}
+
 export function spendClassResource(
   subject: EngineSubject,
   definition: ClassEngineDefinition | null,
   resourceId: string,
 ): EngineMutateResult {
   if (!definition) {
-    return { ok: true, state: spendClassResourceUnchecked(subject.state, null, resourceId) }
+    return legacyResourceMutation(subject, resourceId, () =>
+      spendClassResourceUnchecked(subject.state, null, resourceId),
+    )
   }
   const match = matchEngineSubject(subject, definition)
   if (!match.ok) return match
@@ -137,11 +158,42 @@ export function restoreClassResource(
   resourceId: string,
 ): EngineMutateResult {
   if (!definition) {
-    return { ok: true, state: restoreClassResourceUnchecked(subject.state, null, resourceId) }
+    return legacyResourceMutation(subject, resourceId, () =>
+      restoreClassResourceUnchecked(subject.state, null, resourceId),
+    )
   }
   const match = matchEngineSubject(subject, definition)
   if (!match.ok) return match
   return { ok: true, state: restoreClassResourceUnchecked(subject.state, definition, resourceId) }
+}
+
+export function selectChoice(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  featureId: string,
+  optionIds: string[],
+): EngineMutateResult {
+  const match = matchEngineSubject(subject, definition)
+  if (!match.ok) return match
+  const errors = choiceSelectionErrors(subject.state, definition, featureId, optionIds)
+  if (errors.length) return { ok: false, errors }
+  return { ok: true, state: selectChoiceUnchecked(subject.state, featureId, optionIds) }
+}
+
+export function selectSubclass(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  subclassId: string | null,
+): EngineMutateResult {
+  const match = matchEngineSubject(subject, definition)
+  if (!match.ok) return match
+  if (subclassId !== null && !subclassOf(definition, subclassId)) {
+    return {
+      ok: false,
+      errors: [`Subclass "${subclassId}" is not on this class definition.`],
+    }
+  }
+  return { ok: true, state: selectSubclassUnchecked(subject.state, subclassId) }
 }
 
 export function applyResourceRest(

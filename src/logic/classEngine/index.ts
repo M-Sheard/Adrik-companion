@@ -8,9 +8,12 @@ export {
   resolveFeatures,
   resourceMaximum,
   restoreClassResource,
+  selectChoice,
+  selectSubclass,
   spendClassResource,
 } from './api.ts'
-export { matchEngineSubject } from './context.ts'
+export { matchEngineSubject, matchLegacyClericResources } from './context.ts'
+export type { EngineListResult, EngineMutateResult } from './api.ts'
 export { completeProgression, engineIsReady, engineReadiness, primaryClassLevel } from './definition.ts'
 export {
   ALL_ARCHITECTURE_FIXTURES,
@@ -33,7 +36,6 @@ export {
   mechanicsFromFeatures,
 } from './mechanics.ts'
 export { applyEngineProgression, previewEngineProgression } from './progression.ts'
-export { selectChoice, selectSubclass } from './resolve.ts'
 export { spellcastingDelta, spellcastingSnapshot } from './spellcasting.ts'
 export type {
   ClassEngineDefinition,

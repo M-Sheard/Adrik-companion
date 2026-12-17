@@ -1,3 +1,4 @@
+import { RULESET_2014_5E } from '../../types.ts'
 import { primaryClassLevel } from './definition.ts'
 import type { ClassEngineDefinition, EngineSubject } from './types.ts'
 
@@ -33,4 +34,28 @@ export function withEngineSubject<T>(
   const match = matchEngineSubject(subject, definition)
   if (!match.ok) return match
   return { ok: true, value: run() }
+}
+
+/**
+ * Null-definition resource route: 2014 Cleric dedicated fields only.
+ * 2024 sheets and non-Clerics cannot spend or list those fields this way.
+ */
+export function matchLegacyClericResources(subject: EngineSubject): EngineGate {
+  if (subject.ruleset !== RULESET_2014_5E) {
+    return {
+      ok: false,
+      errors: ['Legacy Cleric resources require ruleset dnd-5e-2014.'],
+    }
+  }
+  const primary = primaryClassLevel(subject.state)
+  if (!primary) {
+    return { ok: false, errors: ['Character has no primary class for the class engine.'] }
+  }
+  if (primary.classId !== 'cleric') {
+    return {
+      ok: false,
+      errors: [`Legacy Cleric resources are not available for class "${primary.classId}".`],
+    }
+  }
+  return { ok: true }
 }

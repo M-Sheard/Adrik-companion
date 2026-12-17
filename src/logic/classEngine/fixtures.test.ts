@@ -49,6 +49,27 @@ function resourcesOf(state: CharacterState, definition: ClassEngineDefinition) {
   return result.ok ? result.value : []
 }
 
+function mustSelectChoice(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  featureId: string,
+  optionIds: string[],
+) {
+  const result = selectChoice(subj(state, definition), definition, featureId, optionIds)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.state : state
+}
+
+function mustSelectSubclass(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  subclassId: string | null,
+) {
+  const result = selectSubclass(subj(state, definition), definition, subclassId)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.state : state
+}
+
 describe('architecture fixtures are not production content', () => {
   it('keeps every fixture origin distinct from the live catalog', () => {
     expect(ALL_ARCHITECTURE_FIXTURES).toHaveLength(6)
@@ -110,14 +131,18 @@ describe('Rogue fixture', () => {
     const pending = choicesOf(sheet, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')
     expect(pending?.pick).toBe(2)
     expect(pending?.kind).toBe('required-pending')
-    const chosen = selectChoice(sheet, 'fx-rogue-expertise', ['stealth', 'perception'])
+    const chosen = mustSelectChoice(sheet, FIXTURE_ROGUE, 'fx-rogue-expertise', ['stealth', 'perception'])
     expect(choicesOf(chosen, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')?.kind).toBe(
       'completed',
     )
-    const tooMany = selectChoice(sheet, 'fx-rogue-expertise', ['stealth', 'perception', 'acrobatics'])
-    expect(choicesOf(tooMany, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')?.kind).toBe(
-      'invalid',
-    )
+    const tooMany = selectChoice(subj(sheet, FIXTURE_ROGUE), FIXTURE_ROGUE, 'fx-rogue-expertise', [
+      'stealth',
+      'perception',
+      'acrobatics',
+    ])
+    expect(tooMany.ok).toBe(false)
+    if (!tooMany.ok) expect(tooMany.errors[0]).toMatch(/at most 2/)
+    expect(sheet.classes[0]?.choices['fx-rogue-expertise']).toBeUndefined()
   })
 })
 
@@ -143,7 +168,7 @@ describe('Wizard fixture', () => {
         date: '2026-12-17',
       }).ok,
     ).toBe(false)
-    const withSubclass = selectSubclass(sheet, 'fx-wizard-evocation')
+    const withSubclass = mustSelectSubclass(sheet, FIXTURE_WIZARD, 'fx-wizard-evocation')
     const applied = applyEngineProgression(subj(withSubclass, FIXTURE_WIZARD), FIXTURE_WIZARD, {
       hpGained: 4,
       asiNotes: '',
@@ -173,10 +198,13 @@ describe('Warlock fixture', () => {
     expect(atFive?.pactSlots).toEqual({ slotLevel: 3, count: 2 })
     const gated = choicesOf(sheet, FIXTURE_WARLOCK).find((row) => row.featureId === 'fx-warlock-invocations')
     expect(gated?.eligibleOptionIds).not.toContain('lifedrinker')
-    const invalid = selectChoice(sheet, 'fx-warlock-invocations', ['agonizing-blast', 'lifedrinker'])
-    expect(choicesOf(invalid, FIXTURE_WARLOCK).find((row) => row.featureId === 'fx-warlock-invocations')?.kind).toBe(
-      'invalid',
-    )
+    const invalid = selectChoice(subj(sheet, FIXTURE_WARLOCK), FIXTURE_WARLOCK, 'fx-warlock-invocations', [
+      'agonizing-blast',
+      'lifedrinker',
+    ])
+    expect(invalid.ok).toBe(false)
+    if (!invalid.ok) expect(invalid.errors[0]).toMatch(/not currently eligible/)
+    expect(sheet.classes[0]?.choices['fx-warlock-invocations']).toEqual(['agonizing-blast', 'devils-sight'])
   })
 })
 
@@ -186,7 +214,7 @@ describe('Fighter fixture', () => {
     expect(choicesOf(base, FIXTURE_FIGHTER).find((row) => row.featureId === 'fx-fighter-style')?.kind).toBe(
       'required-pending',
     )
-    const sheet = selectChoice(base, 'fx-fighter-style', ['defence'])
+    const sheet = mustSelectChoice(base, FIXTURE_FIGHTER, 'fx-fighter-style', ['defence'])
     const resources = resourcesOf(sheet, FIXTURE_FIGHTER)
     expect(resources.find((row) => row.id === 'second-wind')?.max).toBe(1)
     expect(resources.find((row) => row.id === 'action-surge')?.max).toBe(1)

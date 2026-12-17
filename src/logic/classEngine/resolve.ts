@@ -287,7 +287,41 @@ export function invalidChoices(
   return resolveChoices(state, definition, atLevel).filter((row) => row.kind === 'invalid')
 }
 
-export function selectChoice(state: CharacterState, featureId: string, optionIds: string[]): CharacterState {
+export function choiceSelectionErrors(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  featureId: string,
+  optionIds: string[],
+): string[] {
+  const feature = featureById(definition, featureId)
+  if (!feature?.choice) return [`Unknown choice "${featureId}".`]
+  if (feature.source === 'subclass') {
+    const subclassId = primaryClassLevel(state)?.subclassId
+    if (!subclassId || feature.subclassId !== subclassId) {
+      return [`Choice "${featureId}" is not available without subclass ${feature.subclassId}.`]
+    }
+  }
+  const grantedIds = new Set(resolveFeaturesUnchecked(state, definition).map((row) => row.id))
+  const allOptionIds = feature.choice.options.map((option) => option.id)
+  const eligibleOptionIds = feature.choice.options
+    .filter((option) => optionEligible(option, state, grantedIds))
+    .map((option) => option.id)
+  const errors: string[] = []
+  const unknown = optionIds.filter((id) => !allOptionIds.includes(id))
+  if (unknown.length) errors.push(`Unknown option(s): ${unknown.join(', ')}.`)
+  const ineligible = optionIds.filter((id) => allOptionIds.includes(id) && !eligibleOptionIds.includes(id))
+  if (ineligible.length) errors.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
+  if (optionIds.length > feature.choice.pick) {
+    errors.push(`Selected ${optionIds.length}; at most ${feature.choice.pick} allowed.`)
+  }
+  return errors
+}
+
+export function selectChoiceUnchecked(
+  state: CharacterState,
+  featureId: string,
+  optionIds: string[],
+): CharacterState {
   const primary = primaryClassLevel(state)
   if (!primary) return state
   const classes = state.classes.map((row, index) =>
@@ -296,7 +330,10 @@ export function selectChoice(state: CharacterState, featureId: string, optionIds
   return { ...state, classes }
 }
 
-export function selectSubclass(state: CharacterState, subclassId: string | null): CharacterState {
+export function selectSubclassUnchecked(
+  state: CharacterState,
+  subclassId: string | null,
+): CharacterState {
   const primary = primaryClassLevel(state)
   if (!primary) return state
   const classes = state.classes.map((row, index) => (index === 0 ? { ...row, subclassId } : row))

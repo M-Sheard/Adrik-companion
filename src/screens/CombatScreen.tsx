@@ -7,7 +7,6 @@ import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
   concentrationSaveDc,
   effectiveAbilityMod,
-  effectiveAc,
   effectiveInitiative,
   effectiveMaxHp,
   effectiveProficiency,
@@ -23,7 +22,12 @@ import {
 } from '../logic/calculations.ts'
 import { interpretDeathSave, rollD20, rollWithBonus, type RollResult } from '../logic/dice.ts'
 import { remainingSlots } from '../logic/resources.ts'
-import { engineFeatures, engineSpellcastingView, listCharacterResources } from '../logic/classAutomation.ts'
+import {
+  characterEffectiveAc,
+  engineFeatures,
+  engineSpellcastingView,
+  listCharacterResources,
+} from '../logic/classAutomation.ts'
 import { isLightDomain, isSpellcaster } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { Ability, ActionEconomy, LibrarySpell } from '../types.ts'
@@ -118,7 +122,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           </p>
         ) : null}
         <div className="mt-3 grid grid-cols-3 gap-2">
-          <Stat label="AC" value={String(effectiveAc(state))} note={<OverrideBadge overridden={state.overrides.ac} />} />
+          <Stat label="AC" value={String(characterEffectiveAc(state, ruleset))} note={<OverrideBadge overridden={state.overrides.ac} />} />
           <Stat label="Speed" value={`${effectiveSpeed(state)} ft`} />
           <Stat label="Initiative" value={formatMod(effectiveInitiative(state))} />
         </div>
@@ -339,11 +343,22 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           {classResources.map((resource) => (
           <div key={resource.id} className="rounded-lg border border-[#c9b17a] p-3">
             <p className="text-lg font-semibold">
-              {resource.name} {resource.remaining}/{resource.max}
+              {resource.name}{' '}
+              {resource.unlimited ? 'Unlimited' : `${resource.remaining}/${resource.max}`}
             </p>
             <p className="text-sm panel-muted">
-              {resource.recharge.short === 'all' ? 'Short or long rest' : 'Long rest'}
+              {resource.unlimited
+                ? 'No use limit at this level'
+                : resource.recharge.short === 'all'
+                  ? 'Short or long rest'
+                  : 'Long rest'}
             </p>
+            {resource.unlimited ? (
+              <p className="mt-2 text-sm">
+                You can use this freely. The app does not spend a numbered use.
+              </p>
+            ) : (
+              <>
             <div className="mt-2 flex flex-wrap gap-2">
               {Array.from({ length: resource.max }, (_, i) => (
                 <Pip
@@ -369,6 +384,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
                 What it does
               </BigButton>
             </div>
+              </>
+            )}
           </div>
           ))}
         </div>

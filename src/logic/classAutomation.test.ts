@@ -132,21 +132,21 @@ describe('class automation dispatcher', () => {
   })
 
   it('leaves unsupported classes on the manual path', () => {
-    const barbarian = createBlankCharacter({
-      name: 'Bram',
+    const wizard = createBlankCharacter({
+      name: 'Ilyra',
       race: 'Human',
-      className: 'Barbarian',
+      className: 'Wizard',
       subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(barbarian, RULESET_2014_5E).kind).toBe('none')
-    const preview = previewCharacterProgression(barbarian, RULESET_2014_5E)
+    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
+    const preview = previewCharacterProgression(wizard, RULESET_2014_5E)
     expect(preview?.automation).toBe('none')
     expect(preview?.preparedLimit).toBeNull()
     const next = applyCharacterProgression(
-      barbarian,
-      { hpGained: 7, asiNotes: '', notes: '', date: '2026-12-17' },
+      wizard,
+      { hpGained: 5, asiNotes: '', notes: '', date: '2026-12-17' },
       RULESET_2014_5E,
     )
     expect(next.ok).toBe(true)
@@ -171,10 +171,19 @@ describe('class automation dispatcher', () => {
       race: 'Human',
       className: 'Barbarian',
       subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(barbarian, RULESET_2014_5E).kind).toBe('engine')
+    const wizard = createBlankCharacter({
+      name: 'Ilyra',
+      race: 'Human',
+      className: 'Wizard',
+      subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(barbarian, RULESET_2014_5E).kind).toBe('none')
+    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
     const twentyTwentyFour = createBlankCharacter({
       name: 'Cleric 2024',
       race: 'Human',
@@ -905,22 +914,22 @@ describe('2014 Cleric additional cantrips at 4 and 10', () => {
 })
 
 describe('library isolation', () => {
-  it('keeps Adrik engine-backed and a barbarian unautomated in one library', () => {
+  it('keeps Adrik engine-backed and a wizard unautomated in one library', () => {
     const library = emptyAdrikLibrary()
     const adrik = migrateCharacter(library.characters[0]!.state, RULESET_2014_5E)
-    const barbarian = createBlankCharacter({
-      name: 'Bram',
+    const wizard = createBlankCharacter({
+      name: 'Ilyra',
       race: 'Human',
-      className: 'Barbarian',
+      className: 'Wizard',
       subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
     expect(resolveClassAutomation(adrik, RULESET_2014_5E).kind).toBe('engine')
-    expect(resolveClassAutomation(barbarian, RULESET_2014_5E).kind).toBe('none')
-    const wrapped = wrapCharacter(barbarian, { ruleset: RULESET_2014_5E })
+    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
+    const wrapped = wrapCharacter(wizard, { ruleset: RULESET_2014_5E })
     expect(wrapped.ruleset).toBe(RULESET_2014_5E)
-    expect(listCharacterResources(barbarian, RULESET_2014_5E)).toEqual([])
+    expect(listCharacterResources(wizard, RULESET_2014_5E)).toEqual([])
   })
 })
 

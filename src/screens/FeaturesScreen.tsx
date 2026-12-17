@@ -11,8 +11,7 @@ import {
   type ClassResourceView,
 } from '../logic/classAutomation.ts'
 import {
-  destroyUndeadCrAt,
-  sneakAttackDiceAt,
+  scalingReadoutsFromFeatures,
   SUBCLASS_CHOICE_ID,
   superiorityDieAt,
   type ChoiceStatus,
@@ -54,10 +53,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const features = engineFeatures(state, ruleset)
   const choices = engineChoices(state, ruleset)
   const radiance = features.find((feature) => feature.id === 'cleric-light-radiance')
-  const destroyUndead = features.find((feature) => feature.id.startsWith('cleric-destroy-undead'))
-  const destroyCr = destroyUndeadCrAt(state.identity.level)
-  const sneakAttack = features.find((feature) => feature.id === 'rogue-sneak-attack')
-  const sneakDice = sneakAttack ? sneakAttackDiceAt(state.identity.level) : null
+  const scaling = scalingReadoutsFromFeatures(features, state.identity.level)
+  const scalingFeatureIds = new Set(scaling.map((row) => row.id))
   const combatSuperiority = features.find((feature) => feature.id === 'fighter-bm-combat-superiority')
   const superiorityDie = combatSuperiority ? superiorityDieAt(state.identity.level) : null
   const channel = resources.find((row) => row.name === 'Channel Divinity')
@@ -85,14 +82,20 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             <div>
               <h2 className="text-2xl">{resource.name}</h2>
               <p className="text-sm font-semibold">
-                {resource.remaining}/{resource.max} uses left
+                {resource.unlimited ? 'Unlimited' : `${resource.remaining}/${resource.max} uses left`}
               </p>
             </div>
           </div>
-          <p className="mt-1 text-sm panel-muted">{rechargeLabel(resource)}.</p>
+          <p className="mt-1 text-sm panel-muted">
+            {resource.unlimited ? 'No use limit at this level' : rechargeLabel(resource)}.
+          </p>
           {features.find((feature) => feature.name === resource.name)?.description ? (
             <p className="mt-2 text-sm">{features.find((feature) => feature.name === resource.name)?.description}</p>
           ) : null}
+          {resource.unlimited ? (
+            <p className="mt-3 text-sm">You can use this freely. The app does not spend a numbered use.</p>
+          ) : (
+            <>
           <div className="mt-3 flex flex-wrap gap-2">
             {Array.from({ length: resource.max }, (_, i) => (
               <Pip
@@ -122,6 +125,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
               Restore one
             </BigButton>
           </div>
+            </>
+          )}
         </Panel>
       ))}
 
@@ -144,26 +149,14 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
-      {destroyUndead && destroyCr ? (
-        <Panel>
-          <h2 className="text-2xl">{destroyUndead.name}</h2>
-          <p className="text-sm">{destroyUndead.description}</p>
-          <p className="mt-2 text-sm">
-            At Cleric level {state.identity.level}, undead of CR {destroyCr} or lower that fail the Turn Undead saving
-            throw are destroyed.
-          </p>
+      {scaling.map((row) => (
+        <Panel key={`${row.id}:${row.title}`}>
+          <h2 className="text-2xl">{row.title}</h2>
+          <p className="mt-1 text-lg font-semibold">{row.value}</p>
+          {row.description ? <p className="mt-2 text-sm">{row.description}</p> : null}
+          <p className="mt-2 text-sm">{row.note}</p>
         </Panel>
-      ) : null}
-
-      {sneakAttack && sneakDice ? (
-        <Panel>
-          <h2 className="text-2xl">{sneakAttack.name}</h2>
-          <p className="text-sm">{sneakAttack.description}</p>
-          <p className="mt-2 text-sm">
-            At Rogue level {state.identity.level}, Sneak Attack is {sneakDice}. Roll this when the table conditions are met.
-          </p>
-        </Panel>
-      ) : null}
+      ))}
 
       {combatSuperiority && superiorityDie ? (
         <Panel>
@@ -184,8 +177,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             {features
               .filter((feature) => {
                 if (radiance && feature.id === radiance.id) return false
-                if (destroyUndead && feature.id === destroyUndead.id) return false
-                if (sneakAttack && feature.id === sneakAttack.id) return false
+                if (scalingFeatureIds.has(feature.id)) return false
                 if (combatSuperiority && feature.id === combatSuperiority.id) return false
                 if (resources.some((row) => row.name === feature.name)) return false
                 return true

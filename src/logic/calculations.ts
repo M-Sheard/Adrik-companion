@@ -1,6 +1,6 @@
 import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { Ability, ArmorKind, CharacterState, Equipment, RulesetId, Spell, SpellSlots } from '../types.ts'
-import { RULESET_2014_5E, SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
+import { ABILITY_LABELS, RULESET_2014_5E, SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
 import { inferArmorFromName, isPreparedCasterClass } from './classRules.ts'
 import { spellcastingAbility } from './identity.ts'
 
@@ -135,7 +135,16 @@ function resolvedArmor(item: Equipment): { kind: ArmorKind; base: number } | nul
   return inferArmorFromName(item.name)
 }
 
-export function calculatedEquipmentAc(equipment: Equipment[], dexMod: number): {
+export type UnarmouredDefenceBonus = {
+  ability: Ability
+  modifier: number
+}
+
+export function calculatedEquipmentAc(
+  equipment: Equipment[],
+  dexMod: number,
+  unarmouredDefence: UnarmouredDefenceBonus[] = [],
+): {
   total: number
   breakdown: string[]
 } {
@@ -168,6 +177,12 @@ export function calculatedEquipmentAc(equipment: Equipment[], dexMod: number): {
     } else {
       total = 10 + dexMod + (armor.magicalBonus || 0)
       breakdown.push(`${armor.name} (unrecognised armour) magical ${formatMod(armor.magicalBonus || 0)}`)
+    }
+  } else {
+    for (const extra of unarmouredDefence) {
+      if (extra.ability === 'dex') continue
+      total += extra.modifier
+      breakdown.push(`${ABILITY_LABELS[extra.ability]} ${formatMod(extra.modifier)} (Unarmoured Defence)`)
     }
   }
 
@@ -212,9 +227,9 @@ export function effectiveSpeed(state: CharacterState): number {
   return calculatedSpeed(state)
 }
 
-export function effectiveAc(state: CharacterState): number {
+export function effectiveAc(state: CharacterState, unarmouredDefence: UnarmouredDefenceBonus[] = []): number {
   if (state.overrides.ac) return state.ac
-  return calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex')).total
+  return calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex'), unarmouredDefence).total
 }
 
 export function concentrationSaveDc(damage: number): number {

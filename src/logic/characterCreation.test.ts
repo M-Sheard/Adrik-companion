@@ -44,6 +44,8 @@ describe('creation class and race options', () => {
     expect(options.find((row) => row.id === 'fighter')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'rogue')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'cleric')?.implemented).toBe(true)
+    expect(options.find((row) => row.id === 'barbarian')?.implemented).toBe(true)
+    expect(options.find((row) => row.id === 'monk')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'wizard')?.implemented).toBe(false)
     expect(options.find((row) => row.id === CUSTOM_CLASS_ID)?.implemented).toBe(false)
     expect(classSelectLabel(options.find((row) => row.id === 'fighter')!)).toBe('Fighter (automated)')
@@ -68,6 +70,16 @@ describe('creation class and race options', () => {
     expect(fighter.subclasses.find((row) => row.id === 'fighter-battle-master')?.implemented).toBe(true)
     expect(fighter.subclasses.find((row) => row.id === 'fighter-champion')?.implemented).toBe(false)
     expect(cleric.subclasses.find((row) => row.id === 'cleric-light')?.implemented).toBe(true)
+    const barbarian = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'barbarian')!
+    const monk = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'monk')!
+    expect(barbarian.subclasses.find((row) => row.id === 'barbarian-berserker')?.implemented).toBe(true)
+    expect(barbarian.subclasses.find((row) => row.id === 'barbarian-totem')?.implemented).toBe(false)
+    expect(monk.subclasses.find((row) => row.id === 'monk-open-hand')?.implemented).toBe(true)
+    expect(monk.subclasses.find((row) => row.id === 'monk-shadow')?.implemented).toBe(false)
+    expect(monk.subclasses.find((row) => row.id === 'monk-four-elements')?.implemented).toBe(false)
+    expect(subclassRequiredFor('barbarian', 2, RULESET_2014_5E)).toBe(false)
+    expect(subclassRequiredFor('barbarian', 3, RULESET_2014_5E)).toBe(true)
+    expect(subclassRequiredFor('monk', 3, RULESET_2014_5E)).toBe(true)
     expect(subclassSelectLabel(fighter.subclasses.find((row) => row.id === 'fighter-champion')!)).toBe(
       'Champion (not automated)',
     )

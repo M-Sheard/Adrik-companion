@@ -24,6 +24,7 @@ function resourceGranted(
   atLevel: number,
 ): boolean {
   if ((resource.minLevel ?? 1) > atLevel) return false
+  if (resource.maxLevel != null && atLevel > resource.maxLevel) return false
   if (resource.subclassId) {
     const subclassId = state.classes[0]?.subclassId
     if (subclassId !== resource.subclassId) return false
@@ -43,6 +44,7 @@ export function resourceMaximum(
   atLevel = classLevelNumber(state),
 ): number {
   const spec = resource.max
+  if (spec.kind === 'unlimited') return 0
   if (spec.kind === 'fixed') return Math.max(0, spec.value)
   if (spec.kind === 'class-level') return Math.max(0, atLevel)
   if (spec.kind === 'proficiency') return Math.max(0, proficiencyBonus(atLevel))
@@ -88,8 +90,9 @@ export function listClassResourcesUnchecked(
     if (!resourceGranted(resource, state, definition, atLevel)) continue
     if (seen.has(resource.id)) continue
     seen.add(resource.id)
-    const max = resourceMaximum(state, definition, resource, atLevel)
-    const used = usedAmount(state, resource.id, max)
+    const unlimited = resource.max.kind === 'unlimited'
+    const max = unlimited ? 0 : resourceMaximum(state, definition, resource, atLevel)
+    const used = unlimited ? 0 : usedAmount(state, resource.id, max)
     views.push({
       id: resource.id,
       name: resource.name,
@@ -98,6 +101,7 @@ export function listClassResourcesUnchecked(
       remaining: Math.max(0, max - used),
       recharge: resource.recharge,
       legacyDedicated: isLegacyResourceId(resource.id),
+      ...(unlimited ? { unlimited: true } : {}),
     })
   }
   return views
@@ -109,7 +113,7 @@ export function spendClassResource(
   resourceId: string,
 ): CharacterState {
   const view = listClassResourcesUnchecked(state, definition).find((row) => row.id === resourceId)
-  if (!view || view.remaining <= 0) return state
+  if (!view || view.unlimited || view.remaining <= 0) return state
   return writeUsage(state, resourceId, view.used + 1)
 }
 
@@ -119,7 +123,7 @@ export function restoreClassResource(
   resourceId: string,
 ): CharacterState {
   const view = listClassResourcesUnchecked(state, definition).find((row) => row.id === resourceId)
-  if (!view || view.used <= 0) return state
+  if (!view || view.unlimited || view.used <= 0) return state
   return writeUsage(state, resourceId, view.used - 1)
 }
 
@@ -136,6 +140,7 @@ export function applyResourceRest(
 ): CharacterState {
   let next = state
   for (const view of listClassResourcesUnchecked(state, definition)) {
+    if (view.unlimited) continue
     const amount = rest === 'short' ? view.recharge.short : view.recharge.long
     const used = rechargeUsed(view.used, amount)
     if (used === view.used) continue
@@ -157,8 +162,17 @@ export function resourceMaxDeltas(
   for (const to of toViews) {
     const from = fromById.get(to.id)
     const fromMax = from?.max ?? 0
-    if (fromMax === to.max && from) continue
-    deltas.push({ id: to.id, name: to.name, fromMax, toMax: to.max })
+    const fromUnlimited = Boolean(from?.unlimited)
+    const toUnlimited = Boolean(to.unlimited)
+    if (from && fromMax === to.max && fromUnlimited === toUnlimited) continue
+    deltas.push({
+      id: to.id,
+      name: to.name,
+      fromMax,
+      toMax: to.max,
+      ...(fromUnlimited ? { fromUnlimited: true } : {}),
+      ...(toUnlimited ? { toUnlimited: true } : {}),
+    })
   }
   return deltas
 }

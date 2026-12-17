@@ -9,7 +9,7 @@ import { RULESET_2014_5E } from '../types.ts'
  * The reusable class engine (Milestone 2.4B) uses `ClassEngineDefinition` in
  * `src/logic/classEngine/`. This catalog remains the production stub list.
  * `implemented: true` means a production class engine definition is wired.
- * 2014 Cleric, Fighter, and Rogue are engine-backed. Other catalog rows remain stubs.
+ * 2014 Cleric, Fighter, Rogue, Barbarian, and Monk are engine-backed. Other catalog rows remain stubs.
  */
 
 export type SpellcastingProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
@@ -112,11 +112,25 @@ const PHB_2014: ClassDefinition[] = [
     savingThrows: ['str', 'con'],
     subclassLevel: 3,
     spellcasting: null,
-    resources: [{ id: 'rage', name: 'Rage', recharge: 'long', maxFormula: 'table', table: { 1: 2, 3: 3, 6: 4, 12: 5, 17: 6, 20: 99 } }],
-    features: [],
-    subclasses: [stubSubclass('barbarian', 'barbarian-berserker', 'Path of the Berserker'), stubSubclass('barbarian', 'barbarian-totem', 'Path of the Totem Warrior')],
-    implemented: false,
-    notes: 'Rage and Unarmoured Defence are not automated in Milestone 2.',
+    resources: [{ id: 'rage', name: 'Rage', recharge: 'long', maxFormula: 'table', table: { 1: 2, 3: 3, 6: 4, 12: 5, 17: 6 } }],
+    features: [
+      { id: 'barbarian-rage', name: 'Rage', level: 1, choiceCount: 0 },
+      { id: 'barbarian-unarmoured-defence', name: 'Unarmoured Defence', level: 1, choiceCount: 0 },
+    ],
+    subclasses: [
+      {
+        id: 'barbarian-berserker',
+        classId: 'barbarian',
+        name: 'Path of the Berserker',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [],
+        features: [{ id: 'barbarian-berserker-frenzy', name: 'Frenzy', level: 3, subclassId: 'barbarian-berserker', choiceCount: 0 }],
+      },
+      stubSubclass('barbarian', 'barbarian-totem', 'Path of the Totem Warrior'),
+    ],
+    implemented: true,
+    notes: '2014 Barbarian is automated by the production class engine. Path of the Berserker is implemented; Path of the Totem Warrior can be stored. Rage is unlimited at 20th level.',
   },
   {
     id: 'bard',
@@ -228,14 +242,35 @@ const PHB_2014: ClassDefinition[] = [
     subclassLevel: 3,
     spellcasting: null,
     resources: [{ id: 'ki', name: 'Ki', recharge: 'short', maxFormula: 'level' }],
-    features: [],
+    features: [
+      { id: 'monk-martial-arts', name: 'Martial Arts', level: 1, choiceCount: 0 },
+      { id: 'monk-ki', name: 'Ki', level: 2, choiceCount: 0 },
+    ],
     subclasses: [
-      stubSubclass('monk', 'monk-open-hand', 'Way of the Open Hand'),
+      {
+        id: 'monk-open-hand',
+        classId: 'monk',
+        name: 'Way of the Open Hand',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [
+          {
+            id: 'monk-open-hand-wholeness',
+            name: 'Wholeness of Body',
+            recharge: 'long',
+            maxFormula: 'fixed',
+            fixedMax: 1,
+          },
+        ],
+        features: [
+          { id: 'monk-open-hand-technique', name: 'Open Hand Technique', level: 3, subclassId: 'monk-open-hand', choiceCount: 0 },
+        ],
+      },
       stubSubclass('monk', 'monk-shadow', 'Way of Shadow'),
       stubSubclass('monk', 'monk-four-elements', 'Way of the Four Elements'),
     ],
-    implemented: false,
-    notes: 'Ki and Unarmoured Defence are not automated.',
+    implemented: true,
+    notes: '2014 Monk is automated by the production class engine. Way of the Open Hand is implemented; Way of Shadow and Way of the Four Elements can be stored.',
   },
   {
     id: 'paladin',

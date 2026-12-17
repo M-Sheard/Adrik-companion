@@ -7,6 +7,7 @@
  */
 
 import { type CharacterState, type RulesetId } from '../types.ts'
+import { calculatedEquipmentAc, effectiveAbilityMod } from './calculations.ts'
 import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
 import { applyLongRest, applyShortRest } from './resources.ts'
@@ -43,6 +44,7 @@ import {
   type ResolvedFeature,
   type SpellcastingView,
 } from './classEngine/index.ts'
+import { unarmouredDefenceContributions } from './classEngine/unarmouredDefence.ts'
 
 export type ClassAutomation =
   | { kind: 'engine'; definition: ClassEngineDefinition }
@@ -434,6 +436,16 @@ export function listCharacterResources(state: CharacterState, ruleset: RulesetId
     return listed.ok ? listed.value : []
   }
   return []
+}
+
+export function characterEquipmentAc(state: CharacterState, ruleset: RulesetId) {
+  const extras = unarmouredDefenceContributions(engineFeatures(state, ruleset), state)
+  return calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex'), extras)
+}
+
+export function characterEffectiveAc(state: CharacterState, ruleset: RulesetId): number {
+  if (state.overrides.ac) return state.ac
+  return characterEquipmentAc(state, ruleset).total
 }
 
 export function spendCharacterResource(

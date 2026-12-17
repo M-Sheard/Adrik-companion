@@ -115,6 +115,44 @@ describe('armour table', () => {
     ]
     expect(calculatedEquipmentAc(plateShield, 3).total).toBe(21)
   })
+
+  it('adds Unarmoured Defence extras only when no armour is worn', () => {
+    const extras = [{ ability: 'con' as const, modifier: 3 }]
+    expect(calculatedEquipmentAc([], 2, extras).total).toBe(15)
+    const leather = [
+      {
+        id: 'l',
+        name: 'Leather',
+        description: '',
+        notes: '',
+        equipped: true,
+        magicalBonus: 0,
+        category: 'armor' as const,
+        armorKind: 'light' as const,
+        armorBase: 11,
+        damage: '',
+        damageType: '',
+        attackBonusNote: '',
+        quantity: 1,
+        charges: 0,
+        maxCharges: 0,
+        attunementRequired: false,
+        attuned: false,
+      },
+    ]
+    expect(calculatedEquipmentAc(leather, 2, extras).total).toBe(13)
+    const shield = [
+      {
+        ...leather[0]!,
+        id: 's',
+        name: 'Shield',
+        category: 'shield' as const,
+        armorKind: null,
+        armorBase: null,
+      },
+    ]
+    expect(calculatedEquipmentAc(shield, 2, extras).total).toBe(17)
+  })
 })
 
 describe('cleric spell slot progression', () => {

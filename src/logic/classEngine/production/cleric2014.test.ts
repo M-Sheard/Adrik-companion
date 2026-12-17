@@ -96,7 +96,13 @@ describe('production registry', () => {
     expect(engineDefinitionFor('cleric', RULESET_2014_5E)).not.toBe(FIXTURE_CLERIC_2014)
     expect(engineDefinitionFor('cleric', RULESET_2024_5E)).toBeNull()
     expect(engineDefinitionFor('wizard', RULESET_2014_5E)).toBeNull()
-    expect(productionClassDefinitions().map((row) => row.id).sort()).toEqual(['cleric', 'fighter', 'rogue'])
+    expect(productionClassDefinitions().map((row) => row.id).sort()).toEqual([
+      'barbarian',
+      'cleric',
+      'fighter',
+      'monk',
+      'rogue',
+    ])
     expect(productionClassDefinitions()).toContain(CLERIC_2014)
     expect(productionClassDefinitions(RULESET_2024_5E)).toEqual([])
     for (const fixture of ALL_ARCHITECTURE_FIXTURES) {
@@ -110,8 +116,8 @@ describe('production registry', () => {
   it('does not treat catalog stubs as engine production classes', () => {
     expect(classDefinition('cleric', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
-    expect(classDefinition('barbarian', RULESET_2014_5E)?.implemented).toBe(false)
-    expect(engineDefinitionFor('barbarian', RULESET_2014_5E)).toBeNull()
+    expect(classDefinition('wizard', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(engineDefinitionFor('wizard', RULESET_2014_5E)).toBeNull()
   })
 
   it('is engine-ready', () => {

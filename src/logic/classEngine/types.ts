@@ -76,6 +76,7 @@ export type ResourceMaxSpec =
   | { kind: 'proficiency' }
   | { kind: 'class-level' }
   | { kind: 'table'; column: string }
+  | { kind: 'unlimited' }
 
 export type ResourceDefinition = {
   id: string
@@ -84,6 +85,8 @@ export type ResourceDefinition = {
   max: ResourceMaxSpec
   /** Class level at which the resource appears. Default 1. */
   minLevel?: number
+  /** Last class level at which this definition applies. Inclusive. */
+  maxLevel?: number
   /** Only present when this subclass is selected. */
   subclassId?: string
   /** Only present once this feature is granted. */
@@ -267,6 +270,11 @@ export type ClassResourceView = {
   recharge: ResourceRechargePolicy
   /** True when usage lives on CharacterState.channelDivinity / wardingFlare. */
   legacyDedicated: boolean
+  /**
+   * True when the resource has no numerical pool (Barbarian Rage at 20).
+   * `max` is 0; the UI must not invent a large pip count.
+   */
+  unlimited?: boolean
 }
 
 export type SpellcastingSnapshot = {
@@ -347,6 +355,8 @@ export type ResourceMaxDelta = {
   name: string
   fromMax: number
   toMax: number
+  fromUnlimited?: boolean
+  toUnlimited?: boolean
 }
 
 export type EngineProgressionPreview = {

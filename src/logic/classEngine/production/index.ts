@@ -7,11 +7,19 @@
 
 import type { RulesetId } from '../../../types.ts'
 import type { ClassEngineDefinition } from '../types.ts'
+import { BARBARIAN_2014 } from './barbarian2014.ts'
 import { CLERIC_2014 } from './cleric2014.ts'
 import { FIGHTER_2014 } from './fighter2014.ts'
+import { MONK_2014 } from './monk2014.ts'
 import { ROGUE_2014 } from './rogue2014.ts'
 
-const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [CLERIC_2014, FIGHTER_2014, ROGUE_2014]
+const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [
+  BARBARIAN_2014,
+  CLERIC_2014,
+  FIGHTER_2014,
+  MONK_2014,
+  ROGUE_2014,
+]
 
 function isProduction(definition: ClassEngineDefinition): boolean {
   return definition.origin === 'production'
@@ -32,6 +40,14 @@ export function engineDefinitionFor(classId: string, ruleset: RulesetId): ClassE
   return found ?? null
 }
 
+export {
+  BARBARIAN_2014,
+  BARBARIAN_RAGE_ID,
+  BERSERKER_2014,
+  barbarianBrutalCriticalDiceAt,
+  barbarianRageDamageAt,
+  barbarianRageUsesAt,
+} from './barbarian2014.ts'
 export {
   CLERIC_2014,
   CLERIC_CHANNEL_DIVINITY_ID,
@@ -54,6 +70,15 @@ export {
   fighterIndomitableUsesAt,
   superiorityDieAt,
 } from './fighter2014.ts'
+export {
+  MONK_2014,
+  MONK_KI_ID,
+  MONK_WHOLENESS_ID,
+  OPEN_HAND_2014,
+  monkKiMaximumAt,
+  monkMartialArtsDieAt,
+  monkUnarmouredMovementAt,
+} from './monk2014.ts'
 export {
   ROGUE_2014,
   ROGUE_STROKE_OF_LUCK_ID,

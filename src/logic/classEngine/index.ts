@@ -68,8 +68,11 @@ export {
   spellcastingSnapshot,
 } from './spellcasting.ts'
 export {
+  BARBARIAN_2014,
+  BARBARIAN_RAGE_ID,
   BATTLE_MASTER_2014,
   BATTLE_MASTER_MANEUVERS,
+  BERSERKER_2014,
   CLERIC_2014,
   CLERIC_CHANNEL_DIVINITY_ID,
   CLERIC_LIGHT_WARDING_FLARE_ID,
@@ -79,21 +82,35 @@ export {
   FIGHTER_INDOMITABLE_ID,
   FIGHTER_SECOND_WIND_ID,
   LIGHT_DOMAIN_2014,
+  MONK_2014,
+  MONK_KI_ID,
+  MONK_WHOLENESS_ID,
+  OPEN_HAND_2014,
   ROGUE_2014,
   ROGUE_STROKE_OF_LUCK_ID,
   SNEAK_ATTACK_DICE_BY_MIN_LEVEL,
   THIEF_2014,
+  barbarianBrutalCriticalDiceAt,
+  barbarianRageDamageAt,
+  barbarianRageUsesAt,
   battleMasterManeuverCountAt,
   battleMasterSuperiorityDiceAt,
   destroyUndeadCrAt,
   engineDefinitionFor,
   fighterActionSurgeUsesAt,
   fighterIndomitableUsesAt,
+  monkKiMaximumAt,
+  monkMartialArtsDieAt,
+  monkUnarmouredMovementAt,
   productionClassDefinitions,
   rogueExpertisePickAt,
   sneakAttackDiceAt,
   superiorityDieAt,
 } from './production/index.ts'
+export { scalingReadoutsFromFeatures } from './scaling.ts'
+export type { ScalingReadout } from './scaling.ts'
+export { unarmouredDefenceContributions } from './unarmouredDefence.ts'
+export { valueAtMinLevel } from './tables.ts'
 export {
   ordinarySlotsAt,
   padSlotMaxes,

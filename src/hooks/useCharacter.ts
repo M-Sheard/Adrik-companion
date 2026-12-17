@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createBlankCharacter, type NewCharacterDraft } from '../data/defaults.ts'
-import {
-  calculatedEquipmentAc,
-  calculatedSpeed,
-  concentrationSaveDc,
-  effectiveAbilityMod,
-} from '../logic/calculations.ts'
+import { calculatedSpeed, concentrationSaveDc } from '../logic/calculations.ts'
 import {
   applyDamageToCharacter,
   applyHealToCharacter,
@@ -41,6 +36,7 @@ import {
   applySubclassSelection,
   completeCantripSelection,
   completeSpellPreparation,
+  characterEquipmentAc,
   restoreCharacterResource,
   spendCharacterResource,
 } from '../logic/classAutomation.ts'
@@ -593,7 +589,7 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     [],
   )
 
-  const acInfo = calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex'))
+  const acInfo = characterEquipmentAc(state, ruleset)
   const speedCalc = calculatedSpeed(state)
 
   return {

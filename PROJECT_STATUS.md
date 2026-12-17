@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `14b1614` (Milestone 2.7A investigation)
+**HEAD at last update:** *(implementation commit on `main`)*
 
 ## Current milestone
 
-**Milestone 2.7A — Remaining 2014 class architecture investigation** (investigation only; no application code). Recommends 2.7B as 2014 Paladin + Oath of Devotion, with half-caster production table, Paladin spell list, Lay on Hands, and Spells `listId` filtering. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
+**Milestone 2.7B — 2014 Paladin and Druid + initial subclasses**. Production `PALADIN_2014` + Oath of Devotion and `DRUID_2014` + Circle of the Land through the existing class engine. Class-specific spell lists. Half-caster production table. Lay on Hands pool, Wild Shape unlimited at 20, Natural Recovery. No 2024 classes. No multiclassing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
+
+Previous: **Milestone 2.7A — Remaining 2014 class architecture investigation** (investigation only; no application code). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
 
 Previous: **Milestone 2.6B — 2014 Barbarian and Monk implementation**. Production `BARBARIAN_2014` + Path of the Berserker and `MONK_2014` + Way of the Open Hand are wired through the existing class engine. Shared Unarmoured Defence AC. Rage is unlimited at 20, not a numbered pool. 2014 Cleric, Fighter, and Rogue are unchanged. No 2024 versions, no multiclassing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
 
@@ -71,9 +73,9 @@ Library   src/logic/characterLibrary.ts, backup.ts, libraryBackupOperations.ts
 Validate  src/logic/validate.ts      migrateCharacter runs engine resource/slot migration
 Dispatch  src/logic/classAutomation.ts  engine | none
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
-Engine    src/logic/classEngine/     production BARBARIAN_2014, CLERIC_2014, FIGHTER_2014, MONK_2014, ROGUE_2014
+Engine    src/logic/classEngine/     production BARBARIAN_2014, CLERIC_2014, DRUID_2014, FIGHTER_2014, MONK_2014, PALADIN_2014, ROGUE_2014
 Catalog   src/data/classCatalog.ts   (separate from identity)
-Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json
+Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json, srdPaladinSpells.json, srdDruidSpells.json, srdGrantSpells.json
 Types     src/types.ts               DATA_VERSION 3, APP_VERSION 1.2.0
 Ruleset   CharacterRecord.ruleset is authoritative; useCharacter exposes it with state
 ```
@@ -90,7 +92,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()` as a **test/export fixture** only: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. The app does not seed him. Restore is JSON backup. Existing library rows may still use id `local-adrik-frostbeard`. On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.6B): `npm test` **355/355**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.7B): `npm test` **383/383**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
 
 ## Implemented
 
@@ -102,18 +104,18 @@ Checks on 17 Dec 2026 (Milestone 2.6B): `npm test` **355/355**, `npm run lint` p
 - Native Android JSON files via `@capacitor/filesystem` 8.1.6; web adapter unchanged for browser use
 - First-run migration from WebView `localStorage` into native files without deleting the source
 - Core 2014 math for armour types, class spellcasting ability, non-casters, gated by record.ruleset
-- Production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, and Monk + Open Hand engines wired to Features, Combat resource pips, level-up, rest, and required-choice UI
+- Production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, Monk + Open Hand, Paladin + Oath of Devotion, and Druid + Circle of the Land engines wired to Features, Combat resources, Spells `listId` filtering, level-up, rest, and required-choice UI
 - Shared Unarmoured Defence AC from the registered mechanic (Barbarian 10+Dex+Con, Monk 10+Dex+Wis; no armour; Monk extras drop with a shield; AC override still wins)
 - New characters default to 2024; 2014 selectable; unknown rulesets rejected; 2024 catalog still empty and not silently filled from 2014
 - Prompted PWA updates (do not interrupt mid-session)
 - Class catalog + `classes: ClassLevel[]` for later 2024 / multiclass work
-- Class engine (`src/logic/classEngine/`): foundations plus production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, Monk + Open Hand (`engineDefinitionFor`). Architecture fixtures remain tests-only. No 2024 production content.
+- Class engine (`src/logic/classEngine/`): foundations plus production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, Monk + Open Hand, Paladin + Oath of Devotion, Druid + Circle of the Land (`engineDefinitionFor`). Architecture fixtures remain tests-only. No 2024 production content. Class-specific SRD spell lists; `half-caster-2014` is production.
 - Envelope fields `ownerUserId`, `campaignId` (unused)
 - Capacitor 8.7.1 Android shell (`com.adrikcompanion.app`); PWA service worker is not registered in the native WebView
 
 ## Partially implemented
 
-- Class features: catalogued for 12 2014 classes; **live automation is the production engine for 2014 Cleric / Light Domain, Fighter / Battle Master, Rogue / Thief, Barbarian / Berserker, and Monk / Open Hand**. Other classes are `none`. Totem Warrior, Shadow, Four Elements, Champion, Eldritch Knight, Assassin, and Arcane Trickster can be stored.
+- Class features: catalogued for 12 2014 classes; **live automation is the production engine for 2014 Cleric / Light Domain, Fighter / Battle Master, Rogue / Thief, Barbarian / Berserker, Monk / Open Hand, Paladin / Oath of Devotion, and Druid / Circle of the Land**. Other classes are `none`. Totem Warrior, Shadow, Four Elements, Champion, Eldritch Knight, Assassin, Arcane Trickster, Ancients, Vengeance, and Circle of the Moon can be stored.
 - Multiclass: data shape exists (`classes[]`); hit-dice list and pact/multiclass slots are not
 - Envelope fields for future accounts and campaigns — unused
 - Exhaustion 1–3 and 5–6 tracked, not fully applied
@@ -125,10 +127,11 @@ Checks on 17 Dec 2026 (Milestone 2.6B): `npm test` **355/355**, `npm run lint` p
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
 - 2024 PHB class/subclass content
-- Other production classes besides 2014 Cleric, Fighter, Rogue, Barbarian, and Monk
-- Totem Warrior, Way of Shadow, and Way of the Four Elements feature automation
+- Other production classes besides 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, and Druid
+- Totem Warrior, Way of Shadow, Way of the Four Elements, Ancients, Vengeance, and Circle of the Moon feature automation
 - Arcane Trickster spellcasting; Champion / Eldritch Knight / Assassin feature automation
-- Automatic combat resolution for Second Wind healing, Fighting Style bonuses, maneuvers, and Sneak Attack rolls
+- Automatic combat resolution for smites, auras, Wild Shape forms, Fighting Style bonuses, maneuvers, and Sneak Attack rolls
+- Beast-form database for Wild Shape
 - iOS document picker (port exists; plugin is Android-only)
 - SQLite / IndexedDB
 - UI / Playwright tests
@@ -148,13 +151,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Review **2.7A**. Do not start Paladin or other remaining casters until the 2.7B scope is agreed. Adrik remains an ordinary 2014 Light Domain record.
+2. Review **2.7B**. Remaining 2014 casters (Bard, Ranger, Sorcerer, Warlock, Wizard) are still `none`. Adrik remains an ordinary 2014 Light Domain record.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet as an ordinary record).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.7A — remaining 2014 class architecture investigation (docs only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
+- **This commit:** Milestone 2.7B — 2014 Paladin + Oath of Devotion and Druid + Circle of the Land, class-specific spell lists, half-caster production table. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
+- **Previous:** Milestone 2.7A (`14b1614` / SHA pointer `e56e9de`) — remaining 2014 class architecture investigation (docs only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
 - **Previous:** Milestone 2.6B (`7a5ce12`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
 - **Previous:** Milestone 2.5 (`7d7ae83`) — 2014 Fighter + Battle Master and Rogue + Thief production engine definitions, generic choice UI, `pickByMinLevel`, current-level choice gating for subclass at 3. Cleric unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md).
 - **Previous:** Milestone 2.4E (`d524da9`) — retire Adrik-name recovery and 2014 Cleric `live-helpers`. Dispatcher is `engine` | `none`. Parse, storage, and corrupt-reset no longer invent Adrik. Complete JSON restore keeps his id, stats, spells, and equipment.

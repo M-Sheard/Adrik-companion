@@ -47,9 +47,10 @@ export function resourceMaximum(
   if (spec.kind === 'unlimited') return 0
   if (spec.kind === 'fixed') return Math.max(0, spec.value)
   if (spec.kind === 'class-level') return Math.max(0, atLevel)
+  if (spec.kind === 'class-level-times') return Math.max(0, atLevel * spec.multiplier)
   if (spec.kind === 'proficiency') return Math.max(0, proficiencyBonus(atLevel))
   if (spec.kind === 'ability-mod') {
-    const mod = effectiveAbilityMod(state, spec.ability)
+    const mod = effectiveAbilityMod(state, spec.ability) + (spec.bonus ?? 0)
     const min = spec.min ?? 0
     return Math.max(min, mod)
   }
@@ -102,6 +103,7 @@ export function listClassResourcesUnchecked(
       recharge: resource.recharge,
       legacyDedicated: isLegacyResourceId(resource.id),
       ...(unlimited ? { unlimited: true } : {}),
+      ...(resource.presentation ? { presentation: resource.presentation } : {}),
     })
   }
   return views
@@ -111,20 +113,24 @@ export function spendClassResource(
   state: CharacterState,
   definition: ClassEngineDefinition | null,
   resourceId: string,
+  amount = 1,
 ): CharacterState {
+  const spend = Math.max(1, Math.floor(amount) || 1)
   const view = listClassResourcesUnchecked(state, definition).find((row) => row.id === resourceId)
-  if (!view || view.unlimited || view.remaining <= 0) return state
-  return writeUsage(state, resourceId, view.used + 1)
+  if (!view || view.unlimited || view.remaining < spend) return state
+  return writeUsage(state, resourceId, view.used + spend)
 }
 
 export function restoreClassResource(
   state: CharacterState,
   definition: ClassEngineDefinition | null,
   resourceId: string,
+  amount = 1,
 ): CharacterState {
+  const restore = Math.max(1, Math.floor(amount) || 1)
   const view = listClassResourcesUnchecked(state, definition).find((row) => row.id === resourceId)
   if (!view || view.unlimited || view.used <= 0) return state
-  return writeUsage(state, resourceId, view.used - 1)
+  return writeUsage(state, resourceId, Math.max(0, view.used - restore))
 }
 
 function rechargeUsed(used: number, amount: ResourceRechargePolicy['short']): number {

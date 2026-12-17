@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
 import { DiceRoller } from '../components/DiceRoller.tsx'
 import { SpellDetail } from '../components/SpellDetail.tsx'
 import { BigButton, Collapsible, Modal, OverrideBadge, Panel, Pip, TextInput } from '../components/ui.tsx'
@@ -233,7 +234,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl">Spell slots</h2>
           <span className="text-sm">
-            Prepared {preparedCount(state)}/{preparedSpellLimit(state, ruleset)}
+            Prepared {caster ? caster.ordinaryPreparedCount : preparedCount(state)}/
+            {caster?.preparedLimit ?? preparedSpellLimit(state, ruleset)}
           </span>
         </div>
         <div className="mt-3 space-y-3">
@@ -342,50 +344,12 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <div className="mt-3 grid gap-3">
           {classResources.map((resource) => (
           <div key={resource.id} className="rounded-lg border border-[#c9b17a] p-3">
-            <p className="text-lg font-semibold">
-              {resource.name}{' '}
-              {resource.unlimited ? 'Unlimited' : `${resource.remaining}/${resource.max}`}
-            </p>
-            <p className="text-sm panel-muted">
-              {resource.unlimited
-                ? 'No use limit at this level'
-                : resource.recharge.short === 'all'
-                  ? 'Short or long rest'
-                  : 'Long rest'}
-            </p>
-            {resource.unlimited ? (
-              <p className="mt-2 text-sm">
-                You can use this freely. The app does not spend a numbered use.
-              </p>
-            ) : (
-              <>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {Array.from({ length: resource.max }, (_, i) => (
-                <Pip
-                  key={i}
-                  filled={i < resource.remaining}
-                  label={i < resource.remaining ? `Expend ${resource.name}` : `Restore ${resource.name}`}
-                  onClick={() => {
-                    if (i < resource.remaining) store.spendClassResource(resource.id)
-                    else store.restoreClassResource(resource.id)
-                  }}
-                />
-              ))}
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <BigButton
-                tone="ember"
-                disabled={resource.remaining <= 0}
-                onClick={() => store.spendClassResource(resource.id)}
-              >
-                Use
-              </BigButton>
-              <BigButton tone="ink" onClick={() => setFeature(resource.id)}>
-                What it does
-              </BigButton>
-            </div>
-              </>
-            )}
+            <ClassResourceControl
+              store={store}
+              resource={resource}
+              compact
+              onWhatItDoes={() => setFeature(resource.id)}
+            />
           </div>
           ))}
         </div>

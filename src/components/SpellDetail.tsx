@@ -146,7 +146,7 @@ export function SpellDetail({
             Cantrips {cantripsUsed} / {cantripMax}. They do not use preparation slots or spell slots.
           </p>
         ) : isDomain ? (
-          <p>Always prepared. Does not count toward {used} / {limit} prepared cleric spells. Casting still uses a spell slot.</p>
+          <p>Always prepared. Does not count toward {used} / {limit} prepared spells. Casting still uses a spell slot.</p>
         ) : (
           <p>
             Prepared spells: {used} / {limit}
@@ -162,7 +162,7 @@ export function SpellDetail({
               </BigButton>
             ) : (
               <p className="text-sm panel-muted">
-                Ordinary cantrips are locked. You may replace one when you gain a Cleric level.
+                Ordinary cantrips are locked. You may replace one when you gain a class level.
               </p>
             )
           ) : isDomain ? null : canChangePrepared ? (

@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { createBlankCharacter } from './defaults.ts'
+import {
+  allLibrarySpells,
+  isSpellOnList,
+  resolveSpell,
+  SRD_CLERIC_SPELLS,
+  SRD_DRUID_SPELLS,
+  SRD_PALADIN_SPELLS,
+} from './spellLibrary.ts'
+import { RULESET_2014_5E } from '../types.ts'
+
+describe('class spell lists', () => {
+  it('keeps Cleric, Paladin, and Druid lists distinct', () => {
+    expect(isSpellOnList('cleric', 'sacred-flame')).toBe(true)
+    expect(isSpellOnList('paladin', 'sacred-flame')).toBe(false)
+    expect(isSpellOnList('druid', 'sacred-flame')).toBe(false)
+    expect(isSpellOnList('paladin', 'branding-smite')).toBe(true)
+    expect(isSpellOnList('cleric', 'branding-smite')).toBe(false)
+    expect(isSpellOnList('druid', 'branding-smite')).toBe(false)
+    expect(isSpellOnList('druid', 'entangle')).toBe(true)
+    expect(isSpellOnList('cleric', 'entangle')).toBe(false)
+    expect(isSpellOnList('paladin', 'entangle')).toBe(false)
+    expect(SRD_CLERIC_SPELLS.some((spell) => spell.id === 'branding-smite')).toBe(false)
+    expect(SRD_PALADIN_SPELLS.some((spell) => spell.id === 'fireball')).toBe(false)
+    expect(SRD_DRUID_SPELLS.some((spell) => spell.id === 'branding-smite')).toBe(false)
+  })
+
+  it('does not dump the Cleric SRD onto a Paladin or Druid picker', () => {
+    const paladin = createBlankCharacter({
+      name: 'Rowan',
+      race: 'Human',
+      className: 'Paladin',
+      subclass: 'Oath of Devotion',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    const paladinPicker = allLibrarySpells(paladin, 'paladin')
+    expect(paladinPicker.some((spell) => spell.id === 'bless')).toBe(true)
+    expect(paladinPicker.some((spell) => spell.id === 'fireball')).toBe(false)
+    expect(paladinPicker.some((spell) => spell.id === 'sacred-flame')).toBe(false)
+    const druidPicker = allLibrarySpells(paladin, 'druid')
+    expect(druidPicker.some((spell) => spell.id === 'entangle')).toBe(true)
+    expect(druidPicker.some((spell) => spell.id === 'branding-smite')).toBe(false)
+    const clericPicker = allLibrarySpells(paladin, 'cleric')
+    expect(clericPicker.some((spell) => spell.id === 'sacred-flame')).toBe(true)
+    expect(clericPicker.some((spell) => spell.id === 'branding-smite')).toBe(false)
+  })
+
+  it('still finds oath and circle grant spells for display', () => {
+    const sheet = createBlankCharacter({
+      name: 'Ash',
+      race: 'Human',
+      className: 'Druid',
+      subclass: 'Circle of the Land',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveSpell(sheet, 'sanctuary')?.name).toBe('Sanctuary')
+    expect(resolveSpell(sheet, 'misty-step')?.name).toBe('Misty Step')
+    expect(resolveSpell(sheet, 'cone-of-cold')?.name).toBe('Cone of Cold')
+  })
+
+  it('keeps custom spells available on every class list', () => {
+    const sheet = createBlankCharacter({
+      name: 'Mira',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    sheet.customLibrarySpells = [
+      {
+        id: 'homebrew-spark',
+        name: 'Homebrew Spark',
+        level: 1,
+        school: 'Evocation',
+        castingTime: '1 action',
+        range: '30 feet',
+        components: ['V'],
+        material: '',
+        duration: 'Instantaneous',
+        concentration: false,
+        ritual: false,
+        description: 'A custom spark.',
+        higherLevel: '',
+        damageType: '',
+        attackType: '',
+        savingThrow: '',
+        saveEffect: '',
+        area: '',
+        healAtSlot: {},
+        damageAtSlot: {},
+        damageAtCharacterLevel: {},
+      },
+    ]
+    expect(allLibrarySpells(sheet, 'paladin').some((spell) => spell.id === 'homebrew-spark')).toBe(true)
+    expect(allLibrarySpells(sheet, 'cleric').some((spell) => spell.id === 'homebrew-spark')).toBe(true)
+    expect(allLibrarySpells(sheet, null).map((spell) => spell.id)).toEqual(['homebrew-spark'])
+  })
+})

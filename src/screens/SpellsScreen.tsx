@@ -6,6 +6,7 @@ import {
   allLibrarySpells,
   emptyLibrarySpell,
   isDomainSpellId,
+  resolveSpell,
 } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
@@ -15,7 +16,7 @@ import {
   engineSpellcastingView,
   spellPreparationAvailability,
 } from '../logic/classAutomation.ts'
-import { isCleric, isLightDomain } from '../logic/identity.ts'
+import { isLightDomain } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
 import { ABILITY_LABELS, SPELL_SLOT_LEVELS } from '../types.ts'
@@ -45,28 +46,25 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     ? (state.knownCantripIds ?? []).filter((id) => !grantedCantrips.has(id)).length
     : cantripCount(state)
   const cantripMax = caster?.cantripLimit ?? cantripLimit(state, ruleset)
-  const library = allLibrarySpells(state)
+  const library = allLibrarySpells(state, caster?.listId)
   const domainIds = useMemo(
     () => caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id),
     [caster?.alwaysPreparedIds, state, ruleset],
   )
   const domain = domainIds
-    .map((id) => library.find((spell) => spell.id === id))
+    .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
-  const prepared = library
-    .filter(
-      (spell) =>
-        (caster ? caster.ordinaryPreparedIds.includes(spell.id) : state.preparedSpellIds.includes(spell.id)) &&
-        !domainIds.includes(spell.id) &&
-        spell.level > 0,
-    )
+  const prepared = (caster ? caster.ordinaryPreparedIds : state.preparedSpellIds)
+    .map((id) => resolveSpell(state, id))
+    .filter((spell): spell is LibrarySpell => spell != null && !domainIds.includes(spell.id) && spell.level > 0)
     .sort((a, b) => a.name.localeCompare(b.name))
   const knownCantripSet = useMemo(
     () => new Set([...(state.knownCantripIds ?? []), ...(caster?.grantedCantripIds ?? [])]),
     [state.knownCantripIds, caster?.grantedCantripIds],
   )
-  const cantripsKnown = library
-    .filter((spell) => spell.level === 0 && knownCantripSet.has(spell.id))
+  const cantripsKnown = [...knownCantripSet]
+    .map((id) => resolveSpell(state, id))
+    .filter((spell): spell is LibrarySpell => spell != null && spell.level === 0)
     .sort((a, b) => a.name.localeCompare(b.name))
 
   const castingTimes = useMemo(() => {
@@ -95,9 +93,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
   }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, knownCantripSet, domainIds])
 
-  const cleric = Boolean(caster) || isCleric(state, ruleset)
+  const isCaster = Boolean(caster)
+  const showCantrips = Boolean(caster && caster.cantrips !== 'none')
   const lightDomain = domain.length > 0 || isLightDomain(state, ruleset)
   const abilityLabel = caster ? ABILITY_LABELS[caster.ability] : 'Wisdom'
+  const listLabel = caster?.listId ? `${caster.listId} list` : 'class list'
   const preparation = spellPreparationAvailability(state, ruleset)
   const canChangePrepared = preparation !== 'closed'
   const cantripSelection = cantripSelectionAvailability(state, ruleset)
@@ -124,8 +124,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       <header>
         <h1 className="text-3xl">Spellbook</h1>
         <p className="text-[var(--muted)]">
-          {cleric
-            ? `${rulesetLabel} cleric list · ${abilityLabel} spellcasting`
+          {isCaster
+            ? `${rulesetLabel} ${listLabel} · ${abilityLabel} spellcasting`
             : `Spells for this character only · ${rulesetLabel}`}
         </p>
       </header>
@@ -135,15 +135,15 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
-      {cleric ? (
+      {isCaster ? (
       <Panel>
         <p className="font-[Palatino,Georgia,serif] text-2xl">
           Prepared spells: {used} / {limit ?? 0}
         </p>
         <p className="text-sm">
-          Cantrips: {cantripsUsed} / {cantripMax}.
+          {showCantrips ? `Cantrips: ${cantripsUsed} / ${cantripMax}. ` : 'This class has no cantrips. '}
           {caster
-            ? ' Always-prepared domain spells and granted bonus cantrips do not count against these limits.'
+            ? ' Always-prepared subclass spells and granted bonus cantrips do not count against these limits.'
             : lightDomain
               ? ' Light Domain spells are always prepared and do not count.'
               : ''}
@@ -157,7 +157,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         {preparation === 'open' ? (
           <div className="mt-3 space-y-2">
             <p className="text-sm">
-              You may replace your full prepared list now. Always-prepared domain spells stay prepared and do not count.
+              You may replace your full prepared list now. Always-prepared subclass spells stay prepared and do not count.
               Tap Finish preparing when the list is ready.
             </p>
             <BigButton
@@ -174,12 +174,12 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         {preparation === 'closed' ? (
           <p className="mt-2 text-sm">Prepared spells are locked until you finish a long rest.</p>
         ) : null}
-        {cantripSelection === 'open' ? (
+        {showCantrips && cantripSelection === 'open' ? (
           <div className="mt-3 space-y-2">
             <p className="text-sm">
-              Choose your starting cantrips now. The Light Domain bonus cantrip does not use a slot and cannot be
-              dropped. Tap Finish choosing cantrips when the list is ready. After that you may replace one ordinary
-              cantrip when you gain a Cleric level.
+              Choose your starting cantrips now. Granted bonus cantrips do not use a slot and cannot be dropped. Tap
+              Finish choosing cantrips when the list is ready. After that you may replace one ordinary cantrip when you
+              gain a class level.
             </p>
             <BigButton
               tone="gold"
@@ -192,9 +192,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             </BigButton>
           </div>
         ) : null}
-        {cantripSelection === 'closed' ? (
+        {showCantrips && cantripSelection === 'closed' ? (
           <p className="mt-2 text-sm">
-            Ordinary cantrips are locked. You may replace one when you gain a Cleric level.
+            Ordinary cantrips are locked. You may replace one when you gain a class level.
           </p>
         ) : null}
         {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
@@ -202,13 +202,13 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : (
         <Panel>
           <p className="text-sm">
-            This sheet is not a cleric. Add a spell below if this character has any.
+            This sheet is not an automated spellcaster. Add a custom spell below if this character has any.
           </p>
           {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
         </Panel>
       )}
 
-      {cleric ? (
+      {isCaster ? (
       <Panel>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Spell slots</p>
         <p className="mb-3 text-sm panel-muted">Preparing a spell does not spend a slot. Tap a pip to spend or restore.</p>
@@ -245,7 +245,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       </Panel>
       ) : null}
 
-      {cleric ? (
+      {isCaster ? (
       <SpellGroup
         title="Prepared spells"
         hint={
@@ -262,9 +262,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       />
       ) : null}
 
-      {lightDomain ? (
+      {domain.length ? (
       <SpellGroup
-        title="Always prepared · Light Domain"
+        title={lightDomain ? 'Always prepared · Light Domain' : 'Always prepared'}
         hint="These cannot be removed and never use ordinary preparation slots."
         spells={domain}
         store={store}
@@ -274,7 +274,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       />
       ) : null}
 
-      {cleric ? (
+      {showCantrips ? (
           <SpellGroup
             title="Known cantrips"
             hint="Do not use spell slots or preparation slots. Granted bonus cantrips do not use the ordinary cantrip limit."
@@ -288,7 +288,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           />
       ) : null}
 
-      {cleric ? (
+      {isCaster ? (
       <>
       <Panel>
         <h2 className="text-2xl">Filters</h2>
@@ -393,7 +393,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       >
         Add a spell not in the SRD list
       </BigButton>
-      {cleric ? <p className="text-xs text-[var(--muted)]">{SRD_ATTRIBUTION}</p> : null}
+      {isCaster ? <p className="text-xs text-[var(--muted)]">{SRD_ATTRIBUTION}</p> : null}
 
       {state.spells.some((s) => s.kind === 'other') ? (
         <Panel>

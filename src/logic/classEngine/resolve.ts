@@ -151,11 +151,54 @@ export function resolveFeaturesUnchecked(
       grant: feature.grant,
       improvesFeatureId: feature.improvesFeatureId,
       mechanics: featureMechanics(state, feature, grantedIds),
-      alwaysPreparedSpells: feature.alwaysPreparedSpells ?? [],
-      grantedCantrips: feature.grantedCantrips ?? [],
+      alwaysPreparedSpells: grantedAlwaysPrepared(state, feature, grantedIds, level),
+      grantedCantrips: grantedBonusCantrips(state, feature, grantedIds),
       description: feature.description ?? '',
     }
   })
+}
+
+function pickedEligibleOptions(
+  state: CharacterState,
+  feature: FeatureDefinition,
+  grantedIds: Set<string>,
+): ChoiceOption[] {
+  if (!feature.choice) return []
+  const picked = selectedIds(state, feature.id)
+  return feature.choice.options.filter(
+    (option) => picked.includes(option.id) && optionEligible(option, state, grantedIds),
+  )
+}
+
+function grantedAlwaysPrepared(
+  state: CharacterState,
+  feature: FeatureDefinition,
+  grantedIds: Set<string>,
+  atLevel: number,
+): { spellId: string; minClassLevel: number }[] {
+  const grants = [...(feature.alwaysPreparedSpells ?? [])]
+  for (const option of pickedEligibleOptions(state, feature, grantedIds)) {
+    for (const grant of option.alwaysPreparedSpells ?? []) {
+      if (grant.minClassLevel <= atLevel && !grants.some((row) => row.spellId === grant.spellId)) {
+        grants.push(grant)
+      }
+    }
+  }
+  return grants
+}
+
+function grantedBonusCantrips(
+  state: CharacterState,
+  feature: FeatureDefinition,
+  grantedIds: Set<string>,
+): { spellId: string; minClassLevel: number }[] {
+  const grants = [...(feature.grantedCantrips ?? [])]
+  for (const option of pickedEligibleOptions(state, feature, grantedIds)) {
+    for (const grant of option.grantedCantrips ?? []) {
+      if (!grants.some((row) => row.spellId === grant.spellId)) grants.push(grant)
+    }
+  }
+  return grants
 }
 
 function featureMechanics(

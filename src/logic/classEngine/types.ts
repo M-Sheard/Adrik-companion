@@ -72,11 +72,14 @@ export type ResourceRechargePolicy = {
 
 export type ResourceMaxSpec =
   | { kind: 'fixed'; value: number }
-  | { kind: 'ability-mod'; ability: Ability; min?: number }
+  | { kind: 'ability-mod'; ability: Ability; min?: number; bonus?: number }
   | { kind: 'proficiency' }
   | { kind: 'class-level' }
+  | { kind: 'class-level-times'; multiplier: number }
   | { kind: 'table'; column: string }
   | { kind: 'unlimited' }
+
+export type ResourcePresentation = 'pips' | 'pool'
 
 export type ResourceDefinition = {
   id: string
@@ -91,6 +94,8 @@ export type ResourceDefinition = {
   subclassId?: string
   /** Only present once this feature is granted. */
   grantedByFeatureId?: string
+  /** Pool resources (Lay on Hands) use a remaining/max control, not one pip per point. */
+  presentation?: ResourcePresentation
 }
 
 export type MechanicRef = {
@@ -113,6 +118,8 @@ export type ChoiceOption = {
   grantsFeatureIds?: string[]
   resourceIds?: string[]
   requires?: ChoiceRequirement[]
+  alwaysPreparedSpells?: { spellId: string; minClassLevel: number }[]
+  grantedCantrips?: { spellId: string; minClassLevel: number }[]
 }
 
 export type ChoiceDefinition = {
@@ -275,6 +282,7 @@ export type ClassResourceView = {
    * `max` is 0; the UI must not invent a large pip count.
    */
   unlimited?: boolean
+  presentation?: ResourcePresentation
 }
 
 export type SpellcastingSnapshot = {

@@ -267,7 +267,9 @@ export function selectCharacter(library: LocalCharacterLibrary, id: string): Lib
 
 export function createCharacter(library: LocalCharacterLibrary, draft: NewCharacterDraft): LibraryOpResult {
   const ruleset = draft.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
-  const record = wrapCharacter(createBlankCharacter({ ...draft, ruleset }), { ruleset })
+  const record = wrapCharacter(migrateCharacter(createBlankCharacter({ ...draft, ruleset }), ruleset), {
+    ruleset,
+  })
   return {
     ok: true,
     library: {

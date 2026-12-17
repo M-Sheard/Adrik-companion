@@ -17,6 +17,7 @@ import {
   CLERIC_CHANNEL_DIVINITY_ID,
   CLERIC_LIGHT_WARDING_FLARE_ID,
   applyEngineProgression,
+  applyNaturalRecovery,
   applyResourceRest,
   destroyUndeadCrAt,
   engineDefinitionFor,
@@ -36,6 +37,7 @@ import {
   selectSubclass,
   spendClassResource,
   spellcastingView,
+  type SlotRestorePlan,
   type ChoiceStatus,
   type ClassEngineDefinition,
   type ClassResourceView,
@@ -288,7 +290,7 @@ export function previewCharacterProgression(
       cantrips: caster?.cantripLimit ?? null,
       channelMax: channel?.toMax ?? null,
       flareMax: flare?.toMax ?? null,
-      destroyUndead: destroyUndeadCrAt(preview.to),
+      destroyUndead: automation.definition.id === 'cleric' ? destroyUndeadCrAt(preview.to) : null,
       spellSlots: caster ? projectSlotUsage(state.spellSlots, caster.slotMaxes) : null,
       requiredPending: preview.requiredPendingChoices.map((row) => row.prompt),
       upcomingChoices: preview.upcomingRequiredChoices.map((row) => row.prompt),
@@ -344,10 +346,10 @@ export function applyCharacterProgression(
   }
   const additional = additionalOrdinaryCantripsFor(state, ruleset)
   if (apply.cantripLearn && additional <= 0) {
-    return { ok: false, errors: ['This level does not grant an additional Cleric cantrip.'] }
+    return { ok: false, errors: ['This level does not grant an additional cantrip.'] }
   }
   if (additional > 0 && !apply.cantripLearn) {
-    return { ok: false, errors: ['Choose the additional Cleric cantrip this level grants.'] }
+    return { ok: false, errors: ['Choose the additional cantrip this level grants.'] }
   }
   if (!apply.cantripLearn && !apply.cantripReplace) return { ok: true, state: next }
 
@@ -452,11 +454,12 @@ export function spendCharacterResource(
   state: CharacterState,
   ruleset: RulesetId,
   resourceId: string,
+  amount = 1,
 ): CharacterState {
   const automation = resolveClassAutomation(state, ruleset)
   if (automation.kind === 'engine') {
     const migrated = migrateLegacyClassResources(state, ruleset)
-    const result = spendClassResource(engineSubject(migrated, ruleset), automation.definition, resourceId)
+    const result = spendClassResource(engineSubject(migrated, ruleset), automation.definition, resourceId, amount)
     return result.ok ? result.state : migrated
   }
   return state
@@ -466,14 +469,28 @@ export function restoreCharacterResource(
   state: CharacterState,
   ruleset: RulesetId,
   resourceId: string,
+  amount = 1,
 ): CharacterState {
   const automation = resolveClassAutomation(state, ruleset)
   if (automation.kind === 'engine') {
     const migrated = migrateLegacyClassResources(state, ruleset)
-    const result = restoreClassResource(engineSubject(migrated, ruleset), automation.definition, resourceId)
+    const result = restoreClassResource(engineSubject(migrated, ruleset), automation.definition, resourceId, amount)
     return result.ok ? result.state : migrated
   }
   return state
+}
+
+export function applyCharacterNaturalRecovery(
+  state: CharacterState,
+  ruleset: RulesetId,
+  plan: SlotRestorePlan,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return { ok: false, errors: ['Natural Recovery is only available to Circle of the Land Druids.'] }
+  }
+  const migrated = migrateLegacyClassResources(state, ruleset)
+  return applyNaturalRecovery(migrated, automation.definition, plan)
 }
 
 export function applyPreparedSpell(
@@ -526,7 +543,7 @@ export function applyPreparedCantrip(
     return {
       result: {
         ok: false,
-        reason: 'Ordinary cantrips can only be replaced when you gain a Cleric level.',
+        reason: 'Ordinary cantrips can only be replaced when you gain a class level.',
         knownCantripIds: state.knownCantripIds ?? [],
       },
       state,

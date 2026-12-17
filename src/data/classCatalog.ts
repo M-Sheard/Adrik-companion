@@ -9,7 +9,7 @@ import { RULESET_2014_5E } from '../types.ts'
  * The reusable class engine (Milestone 2.4B) uses `ClassEngineDefinition` in
  * `src/logic/classEngine/`. This catalog remains the production stub list.
  * `implemented: true` means a production class engine definition is wired.
- * 2014 Cleric, Fighter, Rogue, Barbarian, and Monk are engine-backed. Other catalog rows remain stubs.
+ * 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, and Druid are engine-backed. Other catalog rows remain stubs.
  */
 
 export type SpellcastingProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
@@ -184,9 +184,20 @@ const PHB_2014: ClassDefinition[] = [
     spellcasting: { ability: 'wis', progression: 'full', preparedStyle: 'prepared' },
     resources: [{ id: 'wild-shape', name: 'Wild Shape', recharge: 'short', maxFormula: 'fixed', fixedMax: 2 }],
     features: [],
-    subclasses: [stubSubclass('druid', 'druid-land', 'Circle of the Land'), stubSubclass('druid', 'druid-moon', 'Circle of the Moon')],
-    implemented: false,
-    notes: 'Wild Shape forms are not automated.',
+    subclasses: [
+      {
+        id: 'druid-land',
+        classId: 'druid',
+        name: 'Circle of the Land',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [{ id: 'druid-land-natural-recovery', name: 'Natural Recovery', recharge: 'long', maxFormula: 'fixed', fixedMax: 1 }],
+        features: [{ id: 'druid-land-natural-recovery', name: 'Natural Recovery', level: 2, subclassId: 'druid-land', choiceCount: 0 }],
+      },
+      stubSubclass('druid', 'druid-moon', 'Circle of the Moon'),
+    ],
+    implemented: true,
+    notes: '2014 Druid is automated by the production class engine. Circle of the Land is implemented; Circle of the Moon can be stored. Wild Shape uses are unlimited at 20th level. Beast forms are not validated.',
   },
   {
     id: 'fighter',
@@ -283,12 +294,20 @@ const PHB_2014: ClassDefinition[] = [
     resources: [{ id: 'channel-divinity', name: 'Channel Divinity', recharge: 'short', maxFormula: 'fixed', fixedMax: 1 }],
     features: [],
     subclasses: [
-      stubSubclass('paladin', 'paladin-devotion', 'Oath of Devotion'),
+      {
+        id: 'paladin-devotion',
+        classId: 'paladin',
+        name: 'Oath of Devotion',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [],
+        features: [{ id: 'paladin-devotion-sacred-weapon', name: 'Sacred Weapon', level: 3, subclassId: 'paladin-devotion', choiceCount: 0 }],
+      },
       stubSubclass('paladin', 'paladin-ancients', 'Oath of the Ancients'),
       stubSubclass('paladin', 'paladin-vengeance', 'Oath of Vengeance'),
     ],
-    implemented: false,
-    notes: 'Half-caster slot tables and Lay on Hands are not automated.',
+    implemented: true,
+    notes: '2014 Paladin is automated by the production class engine. Oath of Devotion is implemented; Ancients and Vengeance can be stored. Half-caster slots begin at 2nd level. 2014 Paladin replaces the whole prepared list after a long rest.',
   },
   {
     id: 'ranger',

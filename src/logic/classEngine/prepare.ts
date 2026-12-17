@@ -1,4 +1,4 @@
-import { resolveSpell } from '../../data/spellLibrary.ts'
+import { isCustomSpellId, isSpellOnList, resolveSpell } from '../../data/spellLibrary.ts'
 import type { CharacterState } from '../../types.ts'
 import { classLevelNumber, engineReadiness } from './definition.ts'
 import { matchEngineSubject } from './context.ts'
@@ -51,6 +51,12 @@ export function selectPrepared(
   if (!spell) return { ok: false, errors: ['That spell is not in the library.'] }
   if (spell.level === 0) {
     return { ok: false, errors: ['Cantrips are chosen separately and do not use preparation slots.'] }
+  }
+  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+    return {
+      ok: false,
+      errors: [`That spell is not on the ${view.listId} list and cannot be prepared as an ordinary spell.`],
+    }
   }
   if (view.alwaysPreparedIds.includes(spellId)) {
     return { ok: false, errors: ['Always-prepared class or domain spells cannot be unprepared.'] }
@@ -124,6 +130,9 @@ export function selectCantrip(
   if (!spell || spell.level !== 0) {
     return { ok: false, errors: ['Only cantrips can be chosen here.'] }
   }
+  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId) && !view.grantedCantripIds.includes(spellId)) {
+    return { ok: false, errors: [`That cantrip is not on the ${view.listId} list.`] }
+  }
 
   const known = [...(state.knownCantripIds ?? [])]
   const granted = view.grantedCantripIds.includes(spellId)
@@ -141,7 +150,7 @@ export function selectCantrip(
     if (view.replaceCantripOnLevelUp && state.cantripSelectionOpen === false) {
       return {
         ok: false,
-        errors: ['Ordinary cantrips can only be replaced when you gain a Cleric level.'],
+        errors: ['Ordinary cantrips can only be replaced when you gain a class level.'],
       }
     }
     return {
@@ -162,7 +171,7 @@ export function selectCantrip(
   if (view.replaceCantripOnLevelUp && state.cantripSelectionOpen === false) {
     return {
       ok: false,
-      errors: ['Ordinary cantrips can only be replaced when you gain a Cleric level.'],
+        errors: ['Ordinary cantrips can only be replaced when you gain a class level.'],
     }
   }
 
@@ -203,6 +212,9 @@ export function replaceKnownCantrip(
   const addSpell = resolveSpell(state, addId)
   if (!removeSpell || removeSpell.level !== 0 || !addSpell || addSpell.level !== 0) {
     return { ok: false, errors: ['Both choices must be cantrips.'] }
+  }
+  if (!isCustomSpellId(state, addId) && !isSpellOnList(view.listId, addId)) {
+    return { ok: false, errors: [`That cantrip is not on the ${view.listId} list.`] }
   }
   if (view.grantedCantripIds.includes(removeId)) {
     return {
@@ -251,6 +263,9 @@ export function learnKnownCantrip(
   const spell = resolveSpell(state, spellId)
   if (!spell || spell.level !== 0) {
     return { ok: false, errors: ['Only cantrips can be chosen here.'] }
+  }
+  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+    return { ok: false, errors: [`That cantrip is not on the ${view.listId} list.`] }
   }
   if (view.grantedCantripIds.includes(spellId)) {
     return {

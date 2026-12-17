@@ -143,30 +143,32 @@ export function spendClassResource(
   subject: EngineSubject,
   definition: ClassEngineDefinition | null,
   resourceId: string,
+  amount = 1,
 ): EngineMutateResult {
   if (!definition) {
     return legacyResourceMutation(subject, resourceId, () =>
-      spendClassResourceUnchecked(subject.state, null, resourceId),
+      spendClassResourceUnchecked(subject.state, null, resourceId, amount),
     )
   }
   const match = matchEngineSubject(subject, definition)
   if (!match.ok) return match
-  return { ok: true, state: spendClassResourceUnchecked(subject.state, definition, resourceId) }
+  return { ok: true, state: spendClassResourceUnchecked(subject.state, definition, resourceId, amount) }
 }
 
 export function restoreClassResource(
   subject: EngineSubject,
   definition: ClassEngineDefinition | null,
   resourceId: string,
+  amount = 1,
 ): EngineMutateResult {
   if (!definition) {
     return legacyResourceMutation(subject, resourceId, () =>
-      restoreClassResourceUnchecked(subject.state, null, resourceId),
+      restoreClassResourceUnchecked(subject.state, null, resourceId, amount),
     )
   }
   const match = matchEngineSubject(subject, definition)
   if (!match.ok) return match
-  return { ok: true, state: restoreClassResourceUnchecked(subject.state, definition, resourceId) }
+  return { ok: true, state: restoreClassResourceUnchecked(subject.state, definition, resourceId, amount) }
 }
 
 export function selectChoice(

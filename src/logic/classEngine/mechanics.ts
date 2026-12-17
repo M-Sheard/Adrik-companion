@@ -21,6 +21,7 @@ export const REGISTERED_MECHANIC_IDS = [
   'cantrip-damage-ability-mod',
   'destroy-undead',
   'divine-intervention',
+  'wild-shape',
 ] as const
 
 export type RegisteredMechanicId = (typeof REGISTERED_MECHANIC_IDS)[number]
@@ -37,6 +38,7 @@ const REQUIRED_PARAM: Partial<Record<RegisteredMechanicId, string>> = {
   'cantrip-damage-ability-mod': 'ability',
   'destroy-undead': 'crByMinLevel',
   'divine-intervention': 'mode',
+  'wild-shape': 'crByMinLevel',
 }
 
 export function isRegisteredMechanic(id: string): id is RegisteredMechanicId {

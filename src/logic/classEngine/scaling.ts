@@ -100,6 +100,22 @@ function readoutForMechanic(
       note: `At class level ${classLevel}, undead of CR ${cr} or lower that fail the Turn Undead saving throw are destroyed.`,
     }
   }
+  if (mechanicId === 'wild-shape') {
+    const table = stringParamTable(params, 'crByMinLevel')
+    const cr = table ? valueAtMinLevel(table, classLevel) : null
+    if (!cr) return null
+    const hours = Math.max(1, Math.floor(classLevel / 2))
+    const swim = classLevel >= 4
+    const fly = classLevel >= 8
+    const movement = fly ? 'swimming or flying' : swim ? 'swimming, but not flying' : 'neither swimming nor flying'
+    return {
+      id: feature.id,
+      title: feature.name,
+      value: `CR ${cr}`,
+      description: feature.description,
+      note: `At class level ${classLevel}, you can assume a beast form of CR ${cr} or lower that has ${movement} speed. The form lasts up to ${hours} hour${hours === 1 ? '' : 's'}. The app tracks uses only; it does not validate or manage individual beast forms.`,
+    }
+  }
   return null
 }
 

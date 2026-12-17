@@ -16,7 +16,7 @@ import {
 import { engineSpellcastingView, previewCharacterProgression } from '../logic/classAutomation.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
-import { allLibrarySpells } from '../data/spellLibrary.ts'
+import { allLibrarySpells, resolveSpell } from '../data/spellLibrary.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
@@ -39,7 +39,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
   const ordinaryCantrips = (state.knownCantripIds ?? []).filter(
     (id) => !(caster?.grantedCantripIds ?? []).includes(id),
   )
-  const replacementCantrips = allLibrarySpells(state).filter(
+  const replacementCantrips = allLibrarySpells(state, caster?.listId).filter(
     (spell) =>
       spell.level === 0 &&
       !ordinaryCantrips.includes(spell.id) &&
@@ -569,7 +569,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               <li>
                 Hit Dice become {preview.hitDiceMax}d{preview.hitDie}
               </li>
-              {preview.preparedLimit != null ? <li>Prepared cleric spells: {preview.preparedLimit}</li> : null}
+              {preview.preparedLimit != null ? <li>Prepared spells: {preview.preparedLimit}</li> : null}
               {preview.cantrips != null ? <li>Cantrips known: {preview.cantrips}</li> : null}
               {preview.channelMax != null ? <li>Channel Divinity: {preview.channelMax}/rest</li> : null}
               {preview.flareMax != null ? <li>Warding Flare: {preview.flareMax} uses</li> : null}
@@ -617,8 +617,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
             {preview.additionalOrdinaryCantrips > 0 ? (
               <div className="space-y-2">
                 <p className="text-sm">
-                  This level grants one additional ordinary Cleric cantrip. Light Domain’s granted Light cantrip does
-                  not use this slot.
+                  This level grants one additional cantrip. Granted bonus cantrips do not use this slot.
                 </p>
                 <Field label="New cantrip this level">
                   <select
@@ -641,8 +640,8 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
             {preview.replaceCantripOnLevelUp && ordinaryCantrips.length ? (
               <div className="space-y-2">
                 <p className="text-sm">
-                  You may also replace one ordinary Cleric cantrip. Light Domain’s granted Light cantrip cannot be
-                  dropped. Leave both blank to keep your current cantrips.
+                  You may also replace one ordinary cantrip. Granted bonus cantrips cannot be dropped. Leave both blank
+                  to keep your current cantrips.
                 </p>
                 <Field label="Cantrip to replace">
                   <select
@@ -652,7 +651,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                   >
                     <option value="">Keep current cantrips</option>
                     {ordinaryCantrips.map((id) => {
-                      const spell = allLibrarySpells(state).find((row) => row.id === id)
+                      const spell = resolveSpell(state, id)
                       return (
                         <option key={id} value={id}>
                           {spell?.name ?? id}
@@ -688,7 +687,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               disabled={preview.requiredPending.length > 0 || preview.invalidChoices.length > 0}
               onClick={() => {
                 if (preview.additionalOrdinaryCantrips > 0 && !learnCantrip) {
-                  setLevelUpError('Choose the additional Cleric cantrip this level grants.')
+                  setLevelUpError('Choose the additional cantrip this level grants.')
                   return
                 }
                 if (dropCantrip && !addCantrip) {

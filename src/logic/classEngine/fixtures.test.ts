@@ -80,6 +80,8 @@ describe('architecture fixtures are not production content', () => {
       expect(classCatalog(fixture.ruleset).some((row) => row.notes === fixture.notes)).toBe(false)
     }
     expect(classDefinition('barbarian', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(classDefinition('paladin', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(classDefinition('druid', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('monk', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('rogue', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('wizard', RULESET_2014_5E)?.implemented).toBe(false)

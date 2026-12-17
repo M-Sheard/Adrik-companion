@@ -1,7 +1,13 @@
-import srd from './srdClericSpells.json'
+import srdCleric from './srdClericSpells.json'
+import srdDruid from './srdDruidSpells.json'
+import srdGrant from './srdGrantSpells.json'
+import srdPaladin from './srdPaladinSpells.json'
 import type { CharacterState, LibrarySpell } from '../types.ts'
 
-export const SRD_CLERIC_SPELLS = srd as LibrarySpell[]
+export const SRD_CLERIC_SPELLS = srdCleric as LibrarySpell[]
+export const SRD_PALADIN_SPELLS = srdPaladin as LibrarySpell[]
+export const SRD_DRUID_SPELLS = srdDruid as LibrarySpell[]
+export const SRD_GRANT_SPELLS = srdGrant as LibrarySpell[]
 
 export const LIGHT_DOMAIN_UNLOCKS: { id: string; minLevel: number }[] = [
   { id: 'burning-hands', minLevel: 1 },
@@ -16,16 +22,47 @@ export const LIGHT_DOMAIN_UNLOCKS: { id: string; minLevel: number }[] = [
   { id: 'scrying', minLevel: 9 },
 ]
 
-const byId = new Map(SRD_CLERIC_SPELLS.map((spell) => [spell.id, spell]))
+const LISTS: Record<string, LibrarySpell[]> = {
+  cleric: SRD_CLERIC_SPELLS,
+  paladin: SRD_PALADIN_SPELLS,
+  druid: SRD_DRUID_SPELLS,
+}
+
+const byId = new Map<string, LibrarySpell>()
+for (const spell of [
+  ...SRD_CLERIC_SPELLS,
+  ...SRD_PALADIN_SPELLS,
+  ...SRD_DRUID_SPELLS,
+  ...SRD_GRANT_SPELLS,
+]) {
+  if (!byId.has(spell.id)) byId.set(spell.id, spell)
+}
+
+export function spellsOnList(listId: string): LibrarySpell[] {
+  return LISTS[listId] ?? []
+}
+
+export function isSpellOnList(listId: string, spellId: string): boolean {
+  return spellsOnList(listId).some((spell) => spell.id === spellId)
+}
+
+export function isCustomSpellId(state: CharacterState, spellId: string): boolean {
+  return (state.customLibrarySpells ?? []).some((spell) => spell.id === spellId)
+}
 
 export function librarySpellById(id: string, extras: LibrarySpell[] = []): LibrarySpell | undefined {
   return byId.get(id) ?? extras.find((spell) => spell.id === id)
 }
 
-export function allLibrarySpells(state: CharacterState): LibrarySpell[] {
+/**
+ * Spells the character may pick from: the engine class list plus custom spells.
+ * `listId` null/undefined is custom spells only — never the Cleric SRD dump.
+ */
+export function allLibrarySpells(state: CharacterState, listId?: string | null): LibrarySpell[] {
   const extras = state.customLibrarySpells ?? []
-  const seen = new Set(SRD_CLERIC_SPELLS.map((s) => s.id))
-  return [...SRD_CLERIC_SPELLS, ...extras.filter((s) => !seen.has(s.id))]
+  const base = listId ? spellsOnList(listId) : []
+  const seen = new Set(base.map((spell) => spell.id))
+  return [...base, ...extras.filter((spell) => !seen.has(spell.id))]
 }
 
 export function resolveSpell(state: CharacterState, id: string): LibrarySpell | undefined {
@@ -47,7 +84,7 @@ export function isDomainUnlocked(id: string, level: number): boolean {
 
 export function matchLibraryIdByName(name: string): string | undefined {
   const needle = name.trim().toLowerCase()
-  return SRD_CLERIC_SPELLS.find((spell) => spell.name.toLowerCase() === needle)?.id
+  return [...byId.values()].find((spell) => spell.name.toLowerCase() === needle)?.id
 }
 
 export function emptyLibrarySpell(partial: Partial<LibrarySpell> & Pick<LibrarySpell, 'id' | 'name'>): LibrarySpell {

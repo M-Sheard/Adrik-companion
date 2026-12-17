@@ -9,15 +9,19 @@ import type { RulesetId } from '../../../types.ts'
 import type { ClassEngineDefinition } from '../types.ts'
 import { BARBARIAN_2014 } from './barbarian2014.ts'
 import { CLERIC_2014 } from './cleric2014.ts'
+import { DRUID_2014 } from './druid2014.ts'
 import { FIGHTER_2014 } from './fighter2014.ts'
 import { MONK_2014 } from './monk2014.ts'
+import { PALADIN_2014 } from './paladin2014.ts'
 import { ROGUE_2014 } from './rogue2014.ts'
 
 const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [
   BARBARIAN_2014,
   CLERIC_2014,
+  DRUID_2014,
   FIGHTER_2014,
   MONK_2014,
+  PALADIN_2014,
   ROGUE_2014,
 ]
 
@@ -56,6 +60,27 @@ export {
   LIGHT_DOMAIN_2014,
   destroyUndeadCrAt,
 } from './cleric2014.ts'
+export {
+  CIRCLE_OF_THE_LAND_2014,
+  DRUID_2014,
+  DRUID_NATURAL_RECOVERY_ID,
+  DRUID_WILD_SHAPE_ID,
+  WILD_SHAPE_CR_BY_MIN_LEVEL,
+  naturalRecoveryBudgetAt,
+  wildShapeCrAt,
+} from './druid2014.ts'
+export {
+  DEVOTION_2014,
+  DEVOTION_OATH_UNLOCKS,
+  PALADIN_2014,
+  PALADIN_CHANNEL_DIVINITY_ID,
+  PALADIN_CLEANSING_TOUCH_ID,
+  PALADIN_DIVINE_SENSE_ID,
+  PALADIN_HOLY_NIMBUS_ID,
+  PALADIN_LAY_ON_HANDS_ID,
+  paladinDivineSenseAt,
+  paladinLayOnHandsAt,
+} from './paladin2014.ts'
 export {
   BATTLE_MASTER_2014,
   BATTLE_MASTER_MANEUVERS,

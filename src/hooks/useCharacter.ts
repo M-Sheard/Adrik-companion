@@ -28,6 +28,7 @@ import {
 } from '../logic/libraryBackupOperations.ts'
 import { getBackupDocuments } from '../platform/backupDocuments.ts'
 import {
+  applyCharacterNaturalRecovery,
   applyCharacterProgression,
   applyCharacterRest,
   applyFeatureChoice,
@@ -364,15 +365,15 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
   )
 
   const spendClassResource = useCallback(
-    (resourceId: string) => {
-      patch((current) => spendCharacterResource(current, ruleset, resourceId), true)
+    (resourceId: string, amount = 1) => {
+      patch((current) => spendCharacterResource(current, ruleset, resourceId, amount), true)
     },
     [patch, ruleset],
   )
 
   const restoreClassResource = useCallback(
-    (resourceId: string) => {
-      patch((current) => restoreCharacterResource(current, ruleset, resourceId), true)
+    (resourceId: string, amount = 1) => {
+      patch((current) => restoreCharacterResource(current, ruleset, resourceId, amount), true)
     },
     [patch, ruleset],
   )
@@ -627,6 +628,11 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     restoreSlot,
     spendClassResource,
     restoreClassResource,
+    applyNaturalRecovery: (plan: Parameters<typeof applyCharacterNaturalRecovery>[2]) => {
+      const result = applyCharacterNaturalRecovery(state, ruleset, plan)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
     shortRest,
     longRest,
     spendHitDie: () => patch(spendHitDie, true),

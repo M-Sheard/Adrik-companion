@@ -99,8 +99,10 @@ describe('production registry', () => {
     expect(productionClassDefinitions().map((row) => row.id).sort()).toEqual([
       'barbarian',
       'cleric',
+      'druid',
       'fighter',
       'monk',
+      'paladin',
       'rogue',
     ])
     expect(productionClassDefinitions()).toContain(CLERIC_2014)

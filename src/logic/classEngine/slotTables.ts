@@ -1,9 +1,10 @@
 /**
  * Authoritative ordinary-slot and Pact Magic tables for the class engine.
  *
- * ClassLevelRow must not duplicate these vectors. The 2014 full-caster table
- * is production math used by the 2014 Cleric definition. Other tables remain
- * architecture-fixture until their production classes exist.
+ * ClassLevelRow must not duplicate these vectors. The 2014 full-caster and
+ * half-caster tables are production math used by 2014 Cleric, Paladin, and
+ * Druid. Other tables remain architecture-fixture until their production
+ * classes exist.
  */
 
 import { RULESET_2014_5E, RULESET_2024_5E, type RulesetId } from '../../types.ts'
@@ -208,7 +209,7 @@ const SLOT_TABLES: Record<string, SlotTableEntry> = {
   'half-caster-2014': {
     id: 'half-caster-2014',
     ruleset: RULESET_2014_5E,
-    origin: 'architecture-fixture',
+    origin: 'production',
     levels: HALF_CASTER_2014,
   },
   'half-caster-2024': {

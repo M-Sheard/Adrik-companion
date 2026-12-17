@@ -46,6 +46,8 @@ describe('creation class and race options', () => {
     expect(options.find((row) => row.id === 'cleric')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'barbarian')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'monk')?.implemented).toBe(true)
+    expect(options.find((row) => row.id === 'paladin')?.implemented).toBe(true)
+    expect(options.find((row) => row.id === 'druid')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'wizard')?.implemented).toBe(false)
     expect(options.find((row) => row.id === CUSTOM_CLASS_ID)?.implemented).toBe(false)
     expect(classSelectLabel(options.find((row) => row.id === 'fighter')!)).toBe('Fighter (automated)')
@@ -77,6 +79,17 @@ describe('creation class and race options', () => {
     expect(monk.subclasses.find((row) => row.id === 'monk-open-hand')?.implemented).toBe(true)
     expect(monk.subclasses.find((row) => row.id === 'monk-shadow')?.implemented).toBe(false)
     expect(monk.subclasses.find((row) => row.id === 'monk-four-elements')?.implemented).toBe(false)
+    const paladin = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'paladin')!
+    const druid = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'druid')!
+    expect(paladin.subclasses.find((row) => row.id === 'paladin-devotion')?.implemented).toBe(true)
+    expect(paladin.subclasses.find((row) => row.id === 'paladin-ancients')?.implemented).toBe(false)
+    expect(paladin.subclasses.find((row) => row.id === 'paladin-vengeance')?.implemented).toBe(false)
+    expect(druid.subclasses.find((row) => row.id === 'druid-land')?.implemented).toBe(true)
+    expect(druid.subclasses.find((row) => row.id === 'druid-moon')?.implemented).toBe(false)
+    expect(subclassRequiredFor('paladin', 2, RULESET_2014_5E)).toBe(false)
+    expect(subclassRequiredFor('paladin', 3, RULESET_2014_5E)).toBe(true)
+    expect(subclassRequiredFor('druid', 1, RULESET_2014_5E)).toBe(false)
+    expect(subclassRequiredFor('druid', 2, RULESET_2014_5E)).toBe(true)
     expect(subclassRequiredFor('barbarian', 2, RULESET_2014_5E)).toBe(false)
     expect(subclassRequiredFor('barbarian', 3, RULESET_2014_5E)).toBe(true)
     expect(subclassRequiredFor('monk', 3, RULESET_2014_5E)).toBe(true)
@@ -120,6 +133,26 @@ describe('buildNewCharacterDraft', () => {
     expect(cleric.draft.classId).toBe('cleric')
     expect(cleric.draft.subclassId).toBe('cleric-light')
     expect(cleric.draft.race).toBe('Hill Dwarf')
+
+    const paladin = buildNewCharacterDraft(
+      form({ name: 'Rowan', raceId: 'human', classId: 'paladin', subclassId: 'paladin-devotion', level: 3 }),
+    )
+    expect(paladin.ok).toBe(true)
+    if (!paladin.ok) return
+    expect(paladin.draft.classId).toBe('paladin')
+    expect(paladin.draft.subclassId).toBe('paladin-devotion')
+    expect(paladin.draft.className).toBe('Paladin')
+    expect(paladin.draft.subclass).toBe('Oath of Devotion')
+
+    const druid = buildNewCharacterDraft(
+      form({ name: 'Ash', raceId: 'human', classId: 'druid', subclassId: 'druid-land', level: 2 }),
+    )
+    expect(druid.ok).toBe(true)
+    if (!druid.ok) return
+    expect(druid.draft.classId).toBe('druid')
+    expect(druid.draft.subclassId).toBe('druid-land')
+    expect(druid.draft.className).toBe('Druid')
+    expect(druid.draft.subclass).toBe('Circle of the Land')
   })
 
   it('defers fighter and rogue subclass below level 3 and requires cleric subclass at 1', () => {
@@ -128,6 +161,22 @@ describe('buildNewCharacterDraft', () => {
     if (!fighter.ok) return
     expect(fighter.draft.subclassId).toBeNull()
     expect(fighter.draft.subclass).toBe('')
+
+    const paladinEarly = buildNewCharacterDraft(form({ name: 'Rowan', raceId: 'human', classId: 'paladin', level: 1 }))
+    expect(paladinEarly.ok).toBe(true)
+    if (!paladinEarly.ok) return
+    expect(paladinEarly.draft.subclassId).toBeNull()
+
+    const missingOath = buildNewCharacterDraft(form({ name: 'Rowan', raceId: 'human', classId: 'paladin', level: 3 }))
+    expect(missingOath.ok).toBe(false)
+
+    const missingCircle = buildNewCharacterDraft(form({ name: 'Ash', raceId: 'human', classId: 'druid', level: 2 }))
+    expect(missingCircle.ok).toBe(false)
+
+    const druidEarly = buildNewCharacterDraft(form({ name: 'Ash', raceId: 'human', classId: 'druid', level: 1 }))
+    expect(druidEarly.ok).toBe(true)
+    if (!druidEarly.ok) return
+    expect(druidEarly.draft.subclassId).toBeNull()
 
     const missingDomain = buildNewCharacterDraft(form({ name: 'Mira', raceId: 'human', classId: 'cleric', level: 1 }))
     expect(missingDomain.ok).toBe(false)
@@ -336,5 +385,26 @@ describe('library, backup, and Adrik compatibility', () => {
     expect(restoredBram?.state.classes[0]?.classId).toBe('fighter')
     expect(restoredBram?.state.classes[0]?.subclassId).toBe('fighter-battle-master')
     expect(restoredBram?.ruleset).toBe(RULESET_2014_5E)
+  })
+
+  it('projects Paladin and Druid spell slots on create without changing Adrik', () => {
+    const paladinDraft = buildNewCharacterDraft(
+      form({ name: 'Rowan', raceId: 'human', classId: 'paladin', subclassId: 'paladin-devotion', level: 5 }),
+    )
+    const druidDraft = buildNewCharacterDraft(
+      form({ name: 'Ash', raceId: 'human', classId: 'druid', subclassId: 'druid-land', level: 3 }),
+    )
+    expect(paladinDraft.ok && druidDraft.ok).toBe(true)
+    if (!paladinDraft.ok || !druidDraft.ok) return
+    const paladin = createCharacter(emptyLibrary(), paladinDraft.draft)
+    const druid = createCharacter(emptyLibrary(), druidDraft.draft)
+    expect(paladin.ok && druid.ok).toBe(true)
+    if (!paladin.ok || !druid.ok) return
+    expect(paladin.library.characters[0]?.state.spellSlots[1].max).toBe(4)
+    expect(paladin.library.characters[0]?.state.spellSlots[2].max).toBe(2)
+    expect(paladin.library.characters[0]?.state.spellPreparationOpen).toBe(true)
+    expect(druid.library.characters[0]?.state.spellSlots[1].max).toBe(4)
+    expect(druid.library.characters[0]?.state.spellSlots[2].max).toBe(2)
+    expect(druid.library.characters[0]?.state.spellPreparationOpen).toBe(true)
   })
 })

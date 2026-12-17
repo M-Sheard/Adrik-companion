@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { BigButton, Modal, Panel, Pip, TextInput } from '../components/ui.tsx'
+import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
+import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { effectiveAbilityMod, formatMod } from '../logic/calculations.ts'
 import {
@@ -8,7 +9,6 @@ import {
   listCharacterResources,
   resolveClassAutomation,
   spellPreparationAvailability,
-  type ClassResourceView,
 } from '../logic/classAutomation.ts'
 import {
   scalingReadoutsFromFeatures,
@@ -28,17 +28,6 @@ function nextChoiceSelection(choice: ChoiceStatus, optionId: string): string[] |
   return [...choice.selected, optionId]
 }
 
-function rechargeLabel(resource: ClassResourceView): string {
-  const short = resource.recharge.short
-  const long = resource.recharge.long
-  if (short === 'all' && long === 'all') return 'Restores on a short or long rest'
-  if (short === 'none' && long === 'all') return 'Restores on a long rest'
-  if (short === 'all') return 'Restores on a short rest'
-  if (long === 'all') return 'Restores on a long rest'
-  if (short === 'one') return 'Regains one use on a short rest'
-  return 'Does not restore automatically'
-}
-
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
   const [rest, setRest] = useState<null | 'short' | 'long'>(null)
@@ -52,7 +41,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const resources = listCharacterResources(state, ruleset)
   const features = engineFeatures(state, ruleset)
   const choices = engineChoices(state, ruleset)
-  const radiance = features.find((feature) => feature.id === 'cleric-light-radiance')
+  const channelOptions = features.filter((feature) => feature.name.startsWith('Channel Divinity:'))
   const scaling = scalingReadoutsFromFeatures(features, state.identity.level)
   const scalingFeatureIds = new Set(scaling.map((row) => row.id))
   const combatSuperiority = features.find((feature) => feature.id === 'fighter-bm-combat-superiority')
@@ -78,62 +67,17 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
 
       {resources.map((resource) => (
         <Panel key={resource.id}>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-2xl">{resource.name}</h2>
-              <p className="text-sm font-semibold">
-                {resource.unlimited ? 'Unlimited' : `${resource.remaining}/${resource.max} uses left`}
-              </p>
-            </div>
-          </div>
-          <p className="mt-1 text-sm panel-muted">
-            {resource.unlimited ? 'No use limit at this level' : rechargeLabel(resource)}.
-          </p>
           {features.find((feature) => feature.name === resource.name)?.description ? (
-            <p className="mt-2 text-sm">{features.find((feature) => feature.name === resource.name)?.description}</p>
+            <p className="mb-2 text-sm">{features.find((feature) => feature.name === resource.name)?.description}</p>
           ) : null}
-          {resource.unlimited ? (
-            <p className="mt-3 text-sm">You can use this freely. The app does not spend a numbered use.</p>
-          ) : (
-            <>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {Array.from({ length: resource.max }, (_, i) => (
-              <Pip
-                key={i}
-                filled={i < resource.remaining}
-                label={i < resource.remaining ? `Expend ${resource.name}` : `Restore ${resource.name}`}
-                onClick={() => {
-                  if (i < resource.remaining) store.spendClassResource(resource.id)
-                  else store.restoreClassResource(resource.id)
-                }}
-              />
-            ))}
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <BigButton
-              tone="ember"
-              disabled={resource.remaining <= 0}
-              onClick={() => store.spendClassResource(resource.id)}
-            >
-              Use
-            </BigButton>
-            <BigButton
-              tone="ink"
-              disabled={resource.used <= 0}
-              onClick={() => store.restoreClassResource(resource.id)}
-            >
-              Restore one
-            </BigButton>
-          </div>
-            </>
-          )}
+          <ClassResourceControl store={store} resource={resource} />
         </Panel>
       ))}
 
-      {radiance ? (
-        <Panel>
-          <h2 className="text-2xl">{radiance.name}</h2>
-          <p className="mt-2 text-sm">{radiance.description}</p>
+      {channelOptions.map((option) => (
+        <Panel key={option.id}>
+          <h2 className="text-2xl">{option.name}</h2>
+          <p className="mt-2 text-sm">{option.description}</p>
           <p className="mt-2 text-sm panel-muted">
             Opening this panel does not spend Channel Divinity. Spend it with the control above when you use the feature.
           </p>
@@ -143,11 +87,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
               disabled={channel.remaining <= 0}
               onClick={() => store.spendClassResource(channel.id)}
             >
-              I used Radiance of the Dawn (spend Channel Divinity)
+              I used {option.name.replace('Channel Divinity: ', '')} (spend Channel Divinity)
             </BigButton>
           ) : null}
         </Panel>
-      ) : null}
+      ))}
 
       {scaling.map((row) => (
         <Panel key={`${row.id}:${row.title}`}>
@@ -176,7 +120,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           <ul className="mt-3 space-y-3">
             {features
               .filter((feature) => {
-                if (radiance && feature.id === radiance.id) return false
+                if (channelOptions.some((option) => option.id === feature.id)) return false
                 if (scalingFeatureIds.has(feature.id)) return false
                 if (combatSuperiority && feature.id === combatSuperiority.id) return false
                 if (resources.some((row) => row.name === feature.name)) return false

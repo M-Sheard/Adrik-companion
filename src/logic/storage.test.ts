@@ -60,9 +60,11 @@ describe('local persistence', () => {
     localStorage.setItem(LIBRARY_STORAGE_KEY, '{not json')
     const loaded = loadLibrary()
     expect(loaded.corrupt).toBe(true)
+    expect(loaded.recoveredFrom).toBe('none')
     expect(loaded.library.characters).toHaveLength(0)
     expect(loaded.corruptRaw).toBe('{not json')
     expect(localStorage.getItem(LIBRARY_CORRUPT_KEY)).toBe('{not json')
+    expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBe('{not json')
   })
 
   it('restores last-good when the primary library is malformed', () => {

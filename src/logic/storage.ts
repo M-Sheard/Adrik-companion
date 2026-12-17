@@ -9,6 +9,12 @@ import {
   parseLibrary,
 } from './characterLibrary.ts'
 import { migrateCharacter, parseCharacter, toBackup } from './validate.ts'
+import {
+  PersistenceError,
+  type LibraryLoadResult,
+  type LibrarySaveOptions,
+  type SaveLibraryResult,
+} from './characterLibraryRepository.ts'
 
 export const STORAGE_KEY = 'adrik-companion-v1'
 export const LIBRARY_STORAGE_KEY = 'adrik-companion-library-v1'
@@ -22,14 +28,7 @@ export type LoadResult = {
   corrupt: boolean
 }
 
-export type LibraryLoadResult = {
-  library: LocalCharacterLibrary
-  savedAt: string | null
-  corrupt: boolean
-  migratedFromLegacy: boolean
-  errors: string[]
-  corruptRaw: string | null
-}
+export type { LibraryLoadResult }
 
 function readItem(key: string): string | null {
   if (typeof localStorage === 'undefined') return null
@@ -38,6 +37,10 @@ function readItem(key: string): string | null {
 
 function writeItem(key: string, value: string) {
   localStorage.setItem(key, value)
+}
+
+function isQuotaError(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)
 }
 
 export function loadCharacter(): LoadResult {
@@ -79,9 +82,14 @@ function dualWriteAdrik(library: LocalCharacterLibrary, savedAt: string) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(toBackup(adrik.state, savedAt, adrik.ruleset)))
 }
 
+function parseRevision(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0
+}
+
 function parseStoredLibrary(raw: string): {
   library: LocalCharacterLibrary | null
   savedAt: string | null
+  revision: number
   errors: string[]
 } {
   const errors: string[] = []
@@ -90,12 +98,18 @@ function parseStoredLibrary(raw: string): {
     const library = parseLibrary(parsed, errors)
     const wrapper = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
     const savedAt = typeof wrapper.savedAt === 'string' ? wrapper.savedAt : null
+    const revision = parseRevision(wrapper.revision)
     if (library && errors.length === 0) {
-      return { library: ensureActive(library), savedAt, errors: [] }
+      return { library: ensureActive(library), savedAt, revision, errors: [] }
     }
-    return { library: null, savedAt, errors: errors.length ? errors : ['The saved library could not be read.'] }
+    return {
+      library: null,
+      savedAt,
+      revision,
+      errors: errors.length ? errors : ['The saved library could not be read.'],
+    }
   } catch {
-    return { library: null, savedAt: null, errors: ['The saved library is not valid JSON.'] }
+    return { library: null, savedAt: null, revision: 0, errors: ['The saved library is not valid JSON.'] }
   }
 }
 
@@ -107,41 +121,124 @@ function stashCorrupt(raw: string) {
   }
 }
 
-export function loadLibrary(): LibraryLoadResult {
+function recoveredResult(
+  parsed: { library: LocalCharacterLibrary; savedAt: string | null; revision: number },
+  recoveredFrom: LibraryLoadResult['recoveredFrom'],
+  corrupt: boolean,
+  errors: string[],
+  corruptRaw: string | null,
+): LibraryLoadResult {
+  return {
+    library: parsed.library,
+    savedAt: parsed.savedAt,
+    revision: parsed.revision,
+    corrupt,
+    migratedFromLegacy: false,
+    errors,
+    corruptRaw,
+    recoveredFrom,
+  }
+}
+
+export function loadLibraryFromStorage(): LibraryLoadResult {
   if (typeof localStorage === 'undefined') {
     return {
       library: emptyLibrary(),
       savedAt: null,
+      revision: 0,
       corrupt: false,
       migratedFromLegacy: false,
       errors: [],
       corruptRaw: null,
+      recoveredFrom: 'none',
     }
   }
 
-  const libraryRaw = readItem(LIBRARY_STORAGE_KEY) ?? readItem(LIBRARY_TMP_KEY)
-  if (libraryRaw) {
-    const parsed = parseStoredLibrary(libraryRaw)
-    if (parsed.library) {
-      return {
-        library: parsed.library,
-        savedAt: parsed.savedAt,
-        corrupt: false,
-        migratedFromLegacy: false,
-        errors: [],
-        corruptRaw: null,
+  const primaryRaw = readItem(LIBRARY_STORAGE_KEY)
+  const tmpRaw = readItem(LIBRARY_TMP_KEY)
+  const lastGoodRaw = readItem(LIBRARY_LAST_GOOD_KEY)
+
+  if (primaryRaw) {
+    const primary = parseStoredLibrary(primaryRaw)
+    if (primary.library) {
+      return recoveredResult(
+        { library: primary.library, savedAt: primary.savedAt, revision: primary.revision },
+        'primary',
+        false,
+        [],
+        null,
+      )
+    }
+    stashCorrupt(primaryRaw)
+    if (tmpRaw) {
+      const tmp = parseStoredLibrary(tmpRaw)
+      if (tmp.library) {
+        return recoveredResult(
+          { library: tmp.library, savedAt: tmp.savedAt, revision: tmp.revision },
+          'tmp',
+          true,
+          primary.errors,
+          primaryRaw,
+        )
       }
     }
-    stashCorrupt(libraryRaw)
-    const lastGoodRaw = readItem(LIBRARY_LAST_GOOD_KEY)
-    const lastGood = lastGoodRaw ? parseStoredLibrary(lastGoodRaw) : { library: null, savedAt: null, errors: [] }
+    if (lastGoodRaw) {
+      const lastGood = parseStoredLibrary(lastGoodRaw)
+      if (lastGood.library) {
+        return recoveredResult(
+          { library: lastGood.library, savedAt: lastGood.savedAt, revision: lastGood.revision },
+          'last-good',
+          true,
+          primary.errors,
+          primaryRaw,
+        )
+      }
+    }
     return {
-      library: lastGood.library ?? emptyLibrary(),
-      savedAt: lastGood.savedAt,
+      library: emptyLibrary(),
+      savedAt: null,
+      revision: 0,
       corrupt: true,
       migratedFromLegacy: false,
-      errors: parsed.errors,
-      corruptRaw: libraryRaw,
+      errors: primary.errors,
+      corruptRaw: primaryRaw,
+      recoveredFrom: 'none',
+    }
+  }
+
+  if (tmpRaw) {
+    const tmp = parseStoredLibrary(tmpRaw)
+    if (tmp.library) {
+      return recoveredResult(
+        { library: tmp.library, savedAt: tmp.savedAt, revision: tmp.revision },
+        'tmp',
+        false,
+        [],
+        null,
+      )
+    }
+    stashCorrupt(tmpRaw)
+    if (lastGoodRaw) {
+      const lastGood = parseStoredLibrary(lastGoodRaw)
+      if (lastGood.library) {
+        return recoveredResult(
+          { library: lastGood.library, savedAt: lastGood.savedAt, revision: lastGood.revision },
+          'last-good',
+          true,
+          tmp.errors,
+          tmpRaw,
+        )
+      }
+    }
+    return {
+      library: emptyLibrary(),
+      savedAt: null,
+      revision: 0,
+      corrupt: true,
+      migratedFromLegacy: false,
+      errors: tmp.errors,
+      corruptRaw: tmpRaw,
+      recoveredFrom: 'none',
     }
   }
 
@@ -150,10 +247,12 @@ export function loadLibrary(): LibraryLoadResult {
     return {
       library: emptyLibrary(),
       savedAt: null,
+      revision: 0,
       corrupt: false,
       migratedFromLegacy: false,
       errors: [],
       corruptRaw: null,
+      recoveredFrom: 'none',
     }
   }
   const payload = readLegacyPayload()
@@ -161,10 +260,12 @@ export function loadLibrary(): LibraryLoadResult {
   return {
     library: migrated.library,
     savedAt: legacy.savedAt,
+    revision: 0,
     corrupt: legacy.corrupt || migrated.errors.length > 0,
     migratedFromLegacy: true,
     errors: migrated.errors,
     corruptRaw: legacy.corrupt ? readItem(STORAGE_KEY) : null,
+    recoveredFrom: 'legacy',
   }
 }
 
@@ -177,11 +278,42 @@ function readLegacyPayload(): unknown {
   }
 }
 
-export function saveLibrary(library: LocalCharacterLibrary): string {
+function readExpectedRevisionFromDisk(): number {
+  const primaryRaw = readItem(LIBRARY_STORAGE_KEY)
+  if (!primaryRaw) return 0
+  return parseStoredLibrary(primaryRaw).revision
+}
+
+export function saveLibraryToStorage(
+  library: LocalCharacterLibrary,
+  options: LibrarySaveOptions,
+): SaveLibraryResult {
+  const primaryRaw = readItem(LIBRARY_STORAGE_KEY)
+  const primary = primaryRaw ? parseStoredLibrary(primaryRaw) : null
+  const primaryValid = Boolean(primary?.library)
+
+  if (primaryValid) {
+    const storedRevision = primary!.revision
+    if (storedRevision !== options.expectedRevision) {
+      throw new PersistenceError(
+        'This library was updated in another tab. Your latest edits were not written over that copy. Export a backup if you need both versions.',
+        'stale',
+      )
+    }
+  } else if (primaryRaw && !options.overwriteUnreadable) {
+    throw new PersistenceError(
+      'The saved library on this device is unreadable. Export it before replacing it.',
+      'unreadable',
+    )
+  }
+
+  const baseRevision = primaryValid ? primary!.revision : options.expectedRevision
+  const revision = baseRevision + 1
   const savedAt = new Date().toISOString()
   const body = JSON.stringify({
     ...ensureActive(library),
     savedAt,
+    revision,
   })
   try {
     writeItem(LIBRARY_TMP_KEY, body)
@@ -190,11 +322,35 @@ export function saveLibrary(library: LocalCharacterLibrary): string {
     localStorage.removeItem(LIBRARY_TMP_KEY)
     dualWriteAdrik(library, savedAt)
   } catch (error) {
-    const quota =
-      error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)
-    throw quota ? new Error('This device is out of storage space. Export a backup before continuing.') : error
+    if (isQuotaError(error)) {
+      throw new PersistenceError(
+        'This device is out of storage space. Export a backup before continuing.',
+        'quota',
+      )
+    }
+    throw toStorageFailure(error)
   }
-  return savedAt
+  return { savedAt, revision }
+}
+
+function toStorageFailure(error: unknown): PersistenceError {
+  if (error instanceof PersistenceError) return error
+  if (error instanceof Error) return new PersistenceError(error.message, 'failed')
+  return new PersistenceError('Could not save to this device.', 'failed')
+}
+
+/** @deprecated Tests and the web adapter should prefer the repository. */
+export function loadLibrary(): LibraryLoadResult {
+  return loadLibraryFromStorage()
+}
+
+/**
+ * Test helper. Reads the current on-disk revision when one is not supplied so
+ * existing one-at-a-time tests keep working.
+ */
+export function saveLibrary(library: LocalCharacterLibrary, expectedRevision?: number): string {
+  const revision = expectedRevision ?? readExpectedRevisionFromDisk()
+  return saveLibraryToStorage(library, { expectedRevision: revision }).savedAt
 }
 
 export function exportBackup(character: CharacterState, savedAt: string, ruleset: RulesetId = RULESET_2014_5E): string {

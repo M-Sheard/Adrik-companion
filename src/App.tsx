@@ -17,9 +17,17 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'character', label: 'Character' },
 ]
 
-function formatSaved(savedAt: string | null): string {
-  if (!savedAt) return 'Not saved yet'
-  const date = new Date(savedAt)
+function formatSaved(store: {
+  savedAt: string | null
+  saveError: string | null
+  persistStatus: string
+  dirty: boolean
+}): string {
+  if (store.saveError) return store.saveError
+  if (store.persistStatus === 'saving') return 'Saving…'
+  if (store.dirty) return 'Not saved'
+  if (!store.savedAt) return 'Not saved yet'
+  const date = new Date(store.savedAt)
   if (Number.isNaN(date.getTime())) return 'Saved'
   return `Saved ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
 }
@@ -74,7 +82,7 @@ export default function App() {
             label={item.label}
           />
         ))}
-        <p className="mt-auto px-2 text-xs text-[var(--muted)]">{formatSaved(store.savedAt)}</p>
+        <p className="mt-auto px-2 text-xs text-[var(--muted)]">{formatSaved(store)}</p>
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -89,7 +97,7 @@ export default function App() {
               {listOpen ? 'Close character list' : `${characterName} · Switch`}
             </button>
           </div>
-          <p className="shrink-0 text-xs text-[var(--muted)]">{store.saveError ?? formatSaved(store.savedAt)}</p>
+          <p className="shrink-0 text-xs text-[var(--muted)]">{formatSaved(store)}</p>
         </div>
 
         {updateReady ? (
@@ -111,12 +119,44 @@ export default function App() {
           </div>
         ) : null}
 
+        {store.storageConflict ? (
+          <div className="m-4 rounded-xl border border-[#a07d2c] bg-[#2a231c] p-4 text-sm">
+            <p>{store.storageConflict}</p>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <BigButton onClick={() => void store.retrySave()}>Retry save</BigButton>
+              <BigButton tone="ink" onClick={() => void store.reloadStoredLibrary()}>
+                Load the version stored on this device
+              </BigButton>
+            </div>
+          </div>
+        ) : null}
+
+        {store.saveError && !store.storageConflict ? (
+          <div className="m-4 rounded-xl border border-[#c44532] bg-[#2a1614] p-4 text-sm">
+            <p>{store.saveError}</p>
+            <p className="mt-2 panel-muted">
+              Your latest edits are still on screen. They have not been written. Export a backup before retrying if this
+              device is low on space.
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <BigButton onClick={() => void store.retrySave()}>Retry save</BigButton>
+            </div>
+          </div>
+        ) : null}
+
         {store.corrupt ? (
           <div className="m-4 rounded-xl border border-[#c44532] bg-[#2a1614] p-4 text-sm">
             <p>
               The saved library on this device could not be read. Nothing has been overwritten yet. Export the unreadable
               file before replacing it. The app will not invent a character for you.
             </p>
+            {store.recoveredFrom === 'none' ? (
+              <p className="mt-2">
+                No last-good copy was found. Starting empty will not happen unless you choose that after exporting.
+              </p>
+            ) : (
+              <p className="mt-2">A recoverable copy was loaded in memory. Saving it will replace the unreadable file.</p>
+            )}
             {store.loadErrors.length ? (
               <ul className="mt-2 list-disc pl-5">
                 {store.loadErrors.map((error) => (
@@ -141,7 +181,13 @@ export default function App() {
               >
                 Export unreadable file
               </BigButton>
-              <BigButton onClick={store.dismissCorrupt}>Keep this recovered library and save</BigButton>
+              {store.recoveredFrom === 'none' ? (
+                <BigButton tone="danger" onClick={store.startEmptyAfterCorrupt}>
+                  Discard unreadable save and start empty
+                </BigButton>
+              ) : (
+                <BigButton onClick={store.dismissCorrupt}>Keep this recovered library and save</BigButton>
+              )}
               {store.hasActive ? (
                 <BigButton tone="danger" onClick={store.keepCorruptDefault}>
                   Replace the open sheet with Adrik’s default

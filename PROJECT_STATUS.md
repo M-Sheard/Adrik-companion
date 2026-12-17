@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `90586e0c5d9c229db5d5ba8998ce7fef96f9bedd` (Milestone 2.2 implementation)
+**HEAD at last update:** (Milestone 2.3B — see git log)
 
 ## Current milestone
 
-**Milestone 2.3A — Native platform architecture investigation** (complete, no code). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3A-PLATFORM-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3A-PLATFORM-ARCHITECTURE-REPORT.md).
+**Milestone 2.3B — Storage foundation** (complete). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3B-REPORT.md).
+
+Previous: **Milestone 2.3A — Native platform architecture investigation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.3A-PLATFORM-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3A-PLATFORM-ARCHITECTURE-REPORT.md).
 
 Previous: **Milestone 2.2 — Ruleset foundation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md).
 
@@ -23,7 +25,9 @@ Mobile-first Vite 8 + React 19 + TypeScript PWA (`vite-plugin-pwa`, `registerTyp
 ```
 UI        src/App.tsx, src/screens/*, src/components/*
 State     src/hooks/useCharacter.ts  (active CharacterRecord from a local library)
-Persist   src/logic/storage.ts       localStorage + tmp/last-good/corrupt
+Port      src/logic/characterLibraryRepository.ts  (async load/save)
+Adapter   src/logic/webCharacterLibraryRepository.ts  (interim localStorage)
+Persist   src/logic/storage.ts       keys + tmp/last-good/corrupt/revision
 Library   src/logic/characterLibrary.ts, backup.ts
 Validate  src/logic/validate.ts
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
@@ -35,21 +39,24 @@ Ruleset   CharacterRecord.ruleset is authoritative; useCharacter exposes it with
 
 Storage:
 
-- Library: `adrik-companion-library-v1` (tmp, last-good, corrupt sidecar keys)
+- Library: `adrik-companion-library-v1` (tmp, last-good, corrupt sidecar keys, `revision` on the wrapper)
+- Port: `CharacterLibraryRepository` — web adapter only; Capacitor not added
 - Legacy Adrik dual-write: `adrik-companion-v1` when Adrik’s stable id is present
 - Fresh install: **empty** library (no Adrik seed)
+- Failed saves stay dirty in memory; stale revisions are refused; unreadable primary is not replaced with empty unless the user confirms
 
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.2): `npm test` **106/106**, `npm run lint` pass, `npm run build` pass.
+Checks on 17 Dec 2026 (Milestone 2.3B): `npm test` **124/124**, `npm run lint` pass, `npm run build` pass.
 
 ## Implemented
 
 - Independent characters: create, list, switch, edit, duplicate (new id), delete with confirmation, empty library
 - Neutral blank creation and parse; Adrik fallbacks only for `looksLikeAdrik`
 - Full-library backup / inspect / restore / merge; single-character import still works
-- Durable localStorage writes; corrupt stash; quota error; no silent library reset
+- Durable localStorage writes behind `CharacterLibraryRepository`; corrupt stash; quota error; no silent library reset
+- Async persist queue; save status only after success; revision-based stale-write protection; tmp used when primary is unreadable
 - Core 2014 math for armour types, class spellcasting ability, non-casters, gated by record.ruleset
 - Cleric (Light Domain) level-up and Adrik combat behaviour preserved on 2014 sheets
 - New characters default to 2024; 2014 selectable; unknown rulesets rejected; 2024 catalog still empty and not silently filled from 2014
@@ -70,7 +77,8 @@ Checks on 17 Dec 2026 (Milestone 2.2): `npm test` **106/106**, `npm run lint` pa
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
 - 2024 PHB class/subclass content
-- IndexedDB
+- Capacitor / native Android storage
+- IndexedDB / SQLite
 - UI / Playwright tests
 
 ## Known bugs and technical debt
@@ -91,7 +99,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.3A — native platform architecture investigation (Capacitor recommended; no code).
+- **This commit:** Milestone 2.3B — storage repository, async persist, web localStorage adapter.
+- **Previous:** Milestone 2.3A — native platform architecture investigation (Capacitor recommended; no code).
 - **Previous:** Milestone 2.2 — ruleset foundation (2024 default, 2014 preserved).
 - **Previous:** first Adrik-companion technical audit (`f748c6c`); table Milestone 1 audit copy (`b0a06c5`); workflow docs (`4d23936`); table edition removed (`a1091e5`).
 

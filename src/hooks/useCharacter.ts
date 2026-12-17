@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createBlankCharacter, createDefaultAdrik, type NewCharacterDraft } from '../data/defaults.ts'
 import {
   calculatedEquipmentAc,
@@ -37,11 +37,19 @@ import {
   createCharacter,
   deleteCharacter,
   duplicateCharacter,
+  emptyLibrary,
   replaceActiveState,
   restoreCharacter,
   selectCharacter,
 } from '../logic/characterLibrary.ts'
-import { exportBackup, loadLibrary, saveLibrary } from '../logic/storage.ts'
+import { exportBackup } from '../logic/storage.ts'
+import {
+  createLibraryPersistSession,
+  emptyLoadResult,
+  type CharacterLibraryRepository,
+  type PersistStatus,
+} from '../logic/characterLibraryRepository.ts'
+import { webCharacterLibraryRepository } from '../logic/webCharacterLibraryRepository.ts'
 import type {
   ActionEconomy,
   CharacterRecord,
@@ -65,28 +73,106 @@ const UNDO_LIMIT = 20
 
 export type TabId = 'combat' | 'spells' | 'features' | 'journal' | 'character'
 
-function persistLibrary(
-  next: LocalCharacterLibrary,
-  setSavedAt: (value: string | null) => void,
-  setSaveError: (value: string | null) => void,
-) {
-  try {
-    setSavedAt(saveLibrary(next))
-    setSaveError(null)
-  } catch (error) {
-    setSaveError(error instanceof Error ? error.message : 'Could not save to this device.')
-  }
-}
-
-export function useCharacter() {
-  const initial = useMemo(() => loadLibrary(), [])
+export function useCharacter(repository: CharacterLibraryRepository = webCharacterLibraryRepository) {
+  const initial = useMemo(
+    () => (repository.loadSync ? repository.loadSync() : emptyLoadResult()),
+    [repository],
+  )
   const [library, setLibrary] = useState<LocalCharacterLibrary>(initial.library)
   const [savedAt, setSavedAt] = useState<string | null>(initial.savedAt)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [persistStatus, setPersistStatus] = useState<PersistStatus>(initial.savedAt ? 'saved' : 'idle')
+  const [dirty, setDirty] = useState(false)
+  const [storageConflict, setStorageConflict] = useState<string | null>(null)
   const [corrupt, setCorrupt] = useState(initial.corrupt)
   const [corruptRaw, setCorruptRaw] = useState<string | null>(initial.corruptRaw)
+  const [recoveredFrom, setRecoveredFrom] = useState(initial.recoveredFrom)
   const [loadErrors, setLoadErrors] = useState<string[]>(initial.errors)
   const [undo, setUndo] = useState<CharacterState[]>([])
+  const dirtyRef = useRef(false)
+  const libraryRef = useRef(library)
+
+  useEffect(() => {
+    libraryRef.current = library
+  }, [library])
+
+  useEffect(() => {
+    dirtyRef.current = dirty
+  }, [dirty])
+
+  const session = useMemo(
+    () =>
+      createLibraryPersistSession(repository, {
+        onSaving() {
+          setPersistStatus('saving')
+        },
+        onSaved(result) {
+          setSavedAt(result.savedAt)
+          setSaveError(null)
+          setDirty(false)
+          setPersistStatus('saved')
+          setStorageConflict(null)
+          setCorrupt(false)
+        },
+        onError(error) {
+          setSaveError(error.message)
+          setPersistStatus('error')
+          setDirty(true)
+          if (error.code === 'stale') {
+            setStorageConflict(error.message)
+          }
+        },
+      }),
+    [repository],
+  )
+
+  useEffect(() => {
+    session.applyLoad(initial)
+  }, [initial, session])
+
+  useEffect(() => {
+    if (repository.loadSync) return
+    let cancelled = false
+    void repository.load().then((result) => {
+      if (cancelled) return
+      session.applyLoad(result)
+      setLibrary(result.library)
+      setSavedAt(result.savedAt)
+      setCorrupt(result.corrupt)
+      setCorruptRaw(result.corruptRaw)
+      setRecoveredFrom(result.recoveredFrom)
+      setLoadErrors(result.errors)
+      setPersistStatus(result.savedAt ? 'saved' : 'idle')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [repository, session])
+
+  useEffect(() => {
+    if (!repository.subscribeToExternalWrites) return
+    return repository.subscribeToExternalWrites(() => {
+      if (dirtyRef.current) {
+        setStorageConflict(
+          'This library was also changed in another tab. Your unsaved edits were not overwritten. Export a backup if you need both versions.',
+        )
+        return
+      }
+      void repository.load().then((result) => {
+        session.applyLoad(result)
+        setLibrary(result.library)
+        setSavedAt(result.savedAt)
+        setCorrupt(result.corrupt)
+        setCorruptRaw(result.corruptRaw)
+        setRecoveredFrom(result.recoveredFrom)
+        setLoadErrors(result.errors)
+        setUndo([])
+        setSaveError(null)
+        setPersistStatus(result.savedAt ? 'saved' : 'idle')
+        setStorageConflict(null)
+      })
+    })
+  }, [repository, session])
 
   const activeRecord = library.characters.find((record) => record.id === library.activeCharacterId)
   const hasActive = Boolean(activeRecord)
@@ -95,13 +181,17 @@ export function useCharacter() {
     activeRecord?.state ??
     createBlankCharacter({ name: '', race: '', className: '', subclass: '', level: 1, ruleset })
 
-  const persist = useCallback((next: LocalCharacterLibrary) => {
-    persistLibrary(next, setSavedAt, setSaveError)
-  }, [])
+  const persist = useCallback(
+    (next: LocalCharacterLibrary, overwriteUnreadable = false) => {
+      setDirty(true)
+      dirtyRef.current = true
+      void session.persist(next, overwriteUnreadable ? { overwriteUnreadable: true } : {})
+    },
+    [session],
+  )
 
   const commitLibrary = useCallback(
     (next: LocalCharacterLibrary) => {
-      setCorrupt(false)
       setLibrary(next)
       persist(next)
     },
@@ -115,7 +205,6 @@ export function useCharacter() {
         setUndo((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), state])
       }
       const nextLibrary = replaceActiveState(library, next)
-      setCorrupt(false)
       setLibrary(nextLibrary)
       persist(nextLibrary)
     },
@@ -278,7 +367,6 @@ export function useCharacter() {
     }
     setUndo((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), state])
     const nextLibrary = replaceActiveState(library, inspected.character, { ruleset: inspected.ruleset })
-    setCorrupt(false)
     setLibrary(nextLibrary)
     persist(nextLibrary)
     return { ok: true as const, character: inspected.character, ruleset: inspected.ruleset }
@@ -292,7 +380,6 @@ export function useCharacter() {
     }
     const next = addImportedCharacter(library, inspected.character, inspected.ruleset)
     setUndo([])
-    setCorrupt(false)
     setLibrary(next)
     persist(next)
     return { ok: true as const, character: inspected.character }
@@ -308,12 +395,13 @@ export function useCharacter() {
     const result = validateLibraryBackup(inspected.backup)
     if (!result.ok) return result
     setUndo([])
-    setCorrupt(false)
     setCorruptRaw(null)
     setLoadErrors([])
-    commitLibrary(result.library)
+    setRecoveredFrom('none')
+    setLibrary(result.library)
+    persist(result.library, true)
     return { ok: true as const, library: result.library }
-  }, [commitLibrary])
+  }, [persist])
 
   const mergeLibraryBackup = useCallback((text: string) => {
     const inspected = inspectBackupText(text)
@@ -324,10 +412,10 @@ export function useCharacter() {
     if (!result.ok) return result
     const next = mergeLibraries(library, result.library)
     setUndo([])
-    setCorrupt(false)
-    commitLibrary(next)
+    setLibrary(next)
+    persist(next, true)
     return { ok: true as const, library: next }
-  }, [commitLibrary, library])
+  }, [library, persist])
 
   const resetDefault = useCallback(() => {
     if (library.activeCharacterId !== ADRIK_LOCAL_ID) return
@@ -335,9 +423,44 @@ export function useCharacter() {
   }, [commit, library.activeCharacterId])
 
   const dismissCorrupt = useCallback(() => {
-    setCorrupt(false)
-    persist(library)
-  }, [library, persist])
+    if (recoveredFrom === 'none' && library.characters.length === 0) {
+      setSaveError('Export the unreadable file first, then start empty if you want to discard it.')
+      setPersistStatus('error')
+      return
+    }
+    persist(library, true)
+  }, [library, persist, recoveredFrom])
+
+  const startEmptyAfterCorrupt = useCallback(() => {
+    const next = emptyLibrary()
+    setLibrary(next)
+    setCorruptRaw(null)
+    setLoadErrors([])
+    setRecoveredFrom('none')
+    setUndo([])
+    persist(next, true)
+  }, [persist])
+
+  const retrySave = useCallback(() => {
+    persist(libraryRef.current, recoveredFrom !== 'primary' && recoveredFrom !== 'none')
+  }, [persist, recoveredFrom])
+
+  const reloadStoredLibrary = useCallback(async () => {
+    const loaded = await repository.load()
+    session.applyLoad(loaded)
+    setLibrary(loaded.library)
+    setSavedAt(loaded.savedAt)
+    setCorrupt(loaded.corrupt)
+    setCorruptRaw(loaded.corruptRaw)
+    setRecoveredFrom(loaded.recoveredFrom)
+    setLoadErrors(loaded.errors)
+    setUndo([])
+    setDirty(false)
+    dirtyRef.current = false
+    setSaveError(null)
+    setStorageConflict(null)
+    setPersistStatus(loaded.savedAt ? 'saved' : 'idle')
+  }, [repository, session])
 
   const keepCorruptDefault = useCallback(() => {
     if (!library.activeCharacterId) {
@@ -347,12 +470,11 @@ export function useCharacter() {
       return
     }
     const next = replaceActiveState(library, createDefaultAdrik(), { ruleset: RULESET_2014_5E })
-    setCorrupt(false)
     setCorruptRaw(null)
     setLoadErrors([])
     setUndo([])
     setLibrary(next)
-    persist(next)
+    persist(next, true)
   }, [library, persist])
 
   const exportCorruptRaw = useCallback(() => corruptRaw, [corruptRaw])
@@ -402,7 +524,11 @@ export function useCharacter() {
     activeCharacterId: library.activeCharacterId,
     savedAt,
     saveError,
+    persistStatus,
+    dirty,
+    storageConflict,
     corrupt,
+    recoveredFrom,
     loadErrors,
     canUndo: undo.length > 0,
     acInfo,
@@ -528,6 +654,9 @@ export function useCharacter() {
     deleteCharacter: removeCharacter,
     resetDefault,
     dismissCorrupt,
+    startEmptyAfterCorrupt,
+    retrySave,
+    reloadStoredLibrary,
     keepCorruptDefault,
     updateSpell: (spell: Spell) =>
       patch((current) => ({

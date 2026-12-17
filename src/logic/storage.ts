@@ -1,4 +1,4 @@
-import { createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter } from '../data/defaults.ts'
 import type { CharacterState, LocalCharacterLibrary, RulesetId } from '../types.ts'
 import { ADRIK_LOCAL_ID, RULESET_2014_5E } from '../types.ts'
 import { parseRulesetField } from './ruleset.ts'
@@ -44,13 +44,24 @@ function isQuotaError(error: unknown): boolean {
   return error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)
 }
 
+function blankSheet(ruleset: RulesetId = RULESET_2014_5E): CharacterState {
+  return createBlankCharacter({
+    name: 'Unnamed character',
+    race: '',
+    className: '',
+    subclass: '',
+    level: 1,
+    ruleset,
+  })
+}
+
 export function loadCharacter(): LoadResult {
   if (typeof localStorage === 'undefined') {
-    return { character: createDefaultAdrik(), savedAt: null, corrupt: false }
+    return { character: blankSheet(), savedAt: null, corrupt: false }
   }
   const raw = localStorage.getItem(STORAGE_KEY)
   if (!raw) {
-    return { character: createDefaultAdrik(), savedAt: null, corrupt: false }
+    return { character: blankSheet(), savedAt: null, corrupt: false }
   }
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -61,12 +72,12 @@ export function loadCharacter(): LoadResult {
     const ruleset = rulesetResult.ok ? rulesetResult.ruleset : RULESET_2014_5E
     const character = parseCharacter(payload, errors, ruleset)
     if (!character || errors.length) {
-      return { character: createDefaultAdrik(), savedAt: null, corrupt: true }
+      return { character: blankSheet(ruleset), savedAt: null, corrupt: true }
     }
     const savedAt = typeof wrapper.savedAt === 'string' ? wrapper.savedAt : null
     return { character: migrateCharacter(character, ruleset), savedAt, corrupt: false }
   } catch {
-    return { character: createDefaultAdrik(), savedAt: null, corrupt: true }
+    return { character: blankSheet(), savedAt: null, corrupt: true }
   }
 }
 
@@ -75,12 +86,6 @@ export function saveCharacter(character: CharacterState): string {
   const body = JSON.stringify(toBackup(character, savedAt, RULESET_2014_5E))
   localStorage.setItem(STORAGE_KEY, body)
   return savedAt
-}
-
-function dualWriteAdrik(library: LocalCharacterLibrary, savedAt: string) {
-  const adrik = library.characters.find((record) => record.id === ADRIK_LOCAL_ID)
-  if (!adrik) return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(toBackup(adrik.state, savedAt, adrik.ruleset)))
 }
 
 function parseRevision(value: unknown): number {
@@ -306,7 +311,7 @@ export function loadLibraryFromStorage(): LibraryLoadResult {
     }
   }
   const payload = readLegacyPayload()
-  const migrated = libraryFromLegacyPayload(payload, legacy.savedAt ?? undefined)
+  const migrated = libraryFromLegacyPayload(payload, legacy.savedAt ?? undefined, { id: ADRIK_LOCAL_ID })
   return {
     library: migrated.library,
     savedAt: legacy.savedAt,
@@ -366,7 +371,6 @@ export function saveLibraryToStorage(
     writeItem(LIBRARY_STORAGE_KEY, body)
     writeItem(LIBRARY_LAST_GOOD_KEY, body)
     localStorage.removeItem(LIBRARY_TMP_KEY)
-    dualWriteAdrik(library, savedAt)
   } catch (error) {
     if (isQuotaError(error)) {
       throw new PersistenceError(

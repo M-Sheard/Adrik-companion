@@ -61,7 +61,7 @@ export function activeCharacterState(library: LocalCharacterLibrary): CharacterS
   return record ? unwrapCharacter(record) : undefined
 }
 
-/** Seeded Adrik library. Used for migration tests and explicit Adrik restores — not a fresh install. */
+/** Test fixture: one wrapped Adrik record. Not a fresh install and not used by the app. */
 export function emptyAdrikLibrary(savedAt?: string): LocalCharacterLibrary {
   const record = wrapCharacter(createDefaultAdrik(), {
     id: ADRIK_LOCAL_ID,
@@ -188,7 +188,11 @@ export function parseLibrary(raw: unknown, errors: string[]): LocalCharacterLibr
 /**
  * Convert a single-character backup into a library without writing storage.
  */
-export function libraryFromLegacyPayload(raw: unknown, savedAt?: string): {
+export function libraryFromLegacyPayload(
+  raw: unknown,
+  savedAt?: string,
+  options?: { id?: string },
+): {
   library: LocalCharacterLibrary
   fromLegacy: boolean
   errors: string[]
@@ -213,7 +217,7 @@ export function libraryFromLegacyPayload(raw: unknown, savedAt?: string): {
   const timestamp =
     typeof wrapper.savedAt === 'string' ? wrapper.savedAt : savedAt ?? new Date().toISOString()
   const record = wrapCharacter(state, {
-    id: ADRIK_LOCAL_ID,
+    id: options?.id,
     ruleset: rulesetResult.ruleset,
     createdAt: timestamp,
     updatedAt: timestamp,

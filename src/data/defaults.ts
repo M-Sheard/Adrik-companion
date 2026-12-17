@@ -119,6 +119,55 @@ export const DOMAIN_SPELL_IDS = [
   'domain-fireball',
 ] as const
 
+const DOMAIN_NOTE = 'Always prepared. Light Domain. Does not count against prepared cleric spells.'
+
+/** Light Domain sheet rows. Class content, not a character template. */
+export const LIGHT_DOMAIN_SHEET_SPELLS: Spell[] = [
+  spell({
+    id: 'domain-burning-hands',
+    name: 'Burning Hands',
+    level: 1,
+    kind: 'domain',
+    notes: DOMAIN_NOTE,
+  }),
+  spell({
+    id: 'domain-faerie-fire',
+    name: 'Faerie Fire',
+    level: 1,
+    kind: 'domain',
+    notes: DOMAIN_NOTE,
+  }),
+  spell({
+    id: 'domain-flaming-sphere',
+    name: 'Flaming Sphere',
+    level: 2,
+    kind: 'domain',
+    notes: DOMAIN_NOTE,
+  }),
+  spell({
+    id: 'domain-scorching-ray',
+    name: 'Scorching Ray',
+    level: 2,
+    kind: 'domain',
+    notes: DOMAIN_NOTE,
+  }),
+  spell({
+    id: 'domain-daylight',
+    name: 'Daylight',
+    level: 3,
+    kind: 'domain',
+    notes: DOMAIN_NOTE,
+  }),
+  spell({
+    id: 'domain-fireball',
+    name: 'Fireball',
+    level: 3,
+    kind: 'domain',
+    notes: DOMAIN_NOTE,
+  }),
+]
+
+/** Confirmed Adrik Frostbeard numbers for tests and complete-export comparison. Not a runtime seed. */
 export function createDefaultAdrik(): CharacterState {
   return {
     version: DATA_VERSION,
@@ -185,48 +234,7 @@ export function createDefaultAdrik(): CharacterState {
       spell({ id: 'cantrip-light', name: 'Light', level: 0, kind: 'cantrip' }),
       spell({ id: 'cantrip-sacred-flame', name: 'Sacred Flame', level: 0, kind: 'cantrip' }),
       spell({ id: 'cantrip-thaumaturgy', name: 'Thaumaturgy', level: 0, kind: 'cantrip' }),
-      spell({
-        id: 'domain-burning-hands',
-        name: 'Burning Hands',
-        level: 1,
-        kind: 'domain',
-        notes: 'Always prepared. Light Domain. Does not count against prepared cleric spells.',
-      }),
-      spell({
-        id: 'domain-faerie-fire',
-        name: 'Faerie Fire',
-        level: 1,
-        kind: 'domain',
-        notes: 'Always prepared. Light Domain. Does not count against prepared cleric spells.',
-      }),
-      spell({
-        id: 'domain-flaming-sphere',
-        name: 'Flaming Sphere',
-        level: 2,
-        kind: 'domain',
-        notes: 'Always prepared. Light Domain. Does not count against prepared cleric spells.',
-      }),
-      spell({
-        id: 'domain-scorching-ray',
-        name: 'Scorching Ray',
-        level: 2,
-        kind: 'domain',
-        notes: 'Always prepared. Light Domain. Does not count against prepared cleric spells.',
-      }),
-      spell({
-        id: 'domain-daylight',
-        name: 'Daylight',
-        level: 3,
-        kind: 'domain',
-        notes: 'Always prepared. Light Domain. Does not count against prepared cleric spells.',
-      }),
-      spell({
-        id: 'domain-fireball',
-        name: 'Fireball',
-        level: 3,
-        kind: 'domain',
-        notes: 'Always prepared. Light Domain. Does not count against prepared cleric spells.',
-      }),
+      ...LIGHT_DOMAIN_SHEET_SPELLS.map((row) => ({ ...row })),
       spell({
         id: 'hist-aid',
         name: 'Aid',

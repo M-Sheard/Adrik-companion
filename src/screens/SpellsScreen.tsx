@@ -202,7 +202,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : (
         <Panel>
           <p className="text-sm">
-            This sheet is not a cleric. Add a spell below if this character has any. Nothing here is copied from Adrik.
+            This sheet is not a cleric. Add a spell below if this character has any.
           </p>
           {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
         </Panel>

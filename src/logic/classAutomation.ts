@@ -1,18 +1,13 @@
 /**
- * Live class-automation dispatcher (Milestone 2.4D-D).
+ * Live class-automation dispatcher.
  *
- * Long-term kinds are `engine` | `none`. `live-helpers` is a temporary shim
- * for 2014 Cleric catalog automation when no ready production definition
- * matches. Fixtures are never returned.
- *
- * Removal condition: production 2014 Cleric remains wired, equivalence tests
- * pass, and no remaining class uses `progression.ts` Cleric helpers. Delete
- * `live-helpers` once that is true and the live Cleric branch in
- * `applyLevelUp` is unused.
+ * Kinds are `engine` | `none`. Fixtures are never returned. A 2014 Cleric
+ * with a matching production definition uses the engine. Everything else,
+ * including every 2024 sheet, is `none`.
  */
 
-import { RULESET_2014_5E, type CharacterState, type RulesetId } from '../types.ts'
-import { isCleric } from './identity.ts'
+import { type CharacterState, type RulesetId } from '../types.ts'
+import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
 import { applyLongRest, applyShortRest } from './resources.ts'
 import type { CantripResult, PrepareResult } from './spellbook.ts'
@@ -51,18 +46,15 @@ import {
 
 export type ClassAutomation =
   | { kind: 'engine'; definition: ClassEngineDefinition }
-  | { kind: 'live-helpers' }
   | { kind: 'none' }
 
 /** Engine 2014 Cleric replace-all-after-long-rest, or unrestricted for everyone else. */
 export type SpellPreparationAvailability = 'open' | 'closed' | 'unrestricted'
 
 function usesReplaceAllOnLongRest(automation: ClassAutomation): boolean {
-  if (automation.kind === 'engine') {
-    const change = automation.definition.spellcasting?.preparationChange
-    return change?.kind === 'replace' && change.trigger === 'long-rest' && change.quantity === 'all'
-  }
-  return automation.kind === 'live-helpers'
+  if (automation.kind !== 'engine') return false
+  const change = automation.definition.spellcasting?.preparationChange
+  return change?.kind === 'replace' && change.trigger === 'long-rest' && change.quantity === 'all'
 }
 
 export function spellPreparationAvailability(
@@ -121,15 +113,12 @@ export function completeCantripSelection(state: CharacterState, ruleset: Ruleset
   return { ...state, cantripSelectionOpen: false }
 }
 
-export const LIVE_HELPERS_REMOVAL_CONDITION =
-  'Delete live-helpers when every 2014 Cleric sheet matches a ready production definition, equivalence tests pass, and progression.ts / dedicated Channel-Flare UI paths are unused.'
-
 export function engineSubject(state: CharacterState, ruleset: RulesetId): EngineSubject {
   return { state, ruleset }
 }
 
 export function resolveClassAutomation(state: CharacterState, ruleset: RulesetId): ClassAutomation {
-  const classId = state.classes[0]?.classId
+  const classId = classIdFor(state, ruleset)
   if (classId) {
     const definition = engineDefinitionFor(classId, ruleset)
     if (
@@ -142,9 +131,6 @@ export function resolveClassAutomation(state: CharacterState, ruleset: RulesetId
       if (match.ok) return { kind: 'engine', definition }
     }
   }
-  if (isCleric(state, ruleset) && ruleset === RULESET_2014_5E) {
-    return { kind: 'live-helpers' }
-  }
   return { kind: 'none' }
 }
 
@@ -152,7 +138,7 @@ export function resolveClassAutomation(state: CharacterState, ruleset: RulesetId
  * One-time dedicated Channel/Flare → classResourceUsage for engine Clerics.
  * Copies dedicated used only when the engine key is absent. Never overwrites
  * existing engine used counts. Zeros dedicated fields so they cannot diverge.
- * No-op for live-helpers / none.
+ * No-op for `none`.
  */
 export function migrateLegacyClassResources(state: CharacterState, ruleset: RulesetId): CharacterState {
   const automation = resolveClassAutomation(state, ruleset)
@@ -435,10 +421,6 @@ export function listCharacterResources(state: CharacterState, ruleset: RulesetId
     const listed = listClassResources(engineSubject(state, ruleset), automation.definition)
     return listed.ok ? listed.value : []
   }
-  if (automation.kind === 'live-helpers') {
-    const listed = listClassResources(engineSubject(state, ruleset), null)
-    return listed.ok ? listed.value : []
-  }
   return []
 }
 
@@ -453,10 +435,6 @@ export function spendCharacterResource(
     const result = spendClassResource(engineSubject(migrated, ruleset), automation.definition, resourceId)
     return result.ok ? result.state : migrated
   }
-  if (automation.kind === 'live-helpers') {
-    const result = spendClassResource(engineSubject(state, ruleset), null, resourceId)
-    return result.ok ? result.state : state
-  }
   return state
 }
 
@@ -470,10 +448,6 @@ export function restoreCharacterResource(
     const migrated = migrateLegacyClassResources(state, ruleset)
     const result = restoreClassResource(engineSubject(migrated, ruleset), automation.definition, resourceId)
     return result.ok ? result.state : migrated
-  }
-  if (automation.kind === 'live-helpers') {
-    const result = restoreClassResource(engineSubject(state, ruleset), null, resourceId)
-    return result.ok ? result.state : state
   }
   return state
 }

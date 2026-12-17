@@ -267,7 +267,7 @@ export default function App() {
               )}
               {store.hasActive ? (
                 <BigButton tone="danger" onClick={store.keepCorruptDefault}>
-                  Replace the open sheet with Adrik’s default
+                  Replace the open sheet with a blank character
                 </BigButton>
               ) : null}
             </div>

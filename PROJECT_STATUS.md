@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `ba40c77` (Milestone 2.4D-D 2014 Cleric additional cantrips at 4 and 10)
+**HEAD at last update:** *(pending this milestone)* (Milestone 2.4E legacy retirement)
 
 ## Current milestone
 
-**Milestone 2.4D-D — Complete 2014 Cleric engine integration** (complete, pending review). Production 2014 Cleric + Light Domain is wired to the five-tab app via `resolveClassAutomation` (`engine` | `live-helpers` | `none`). Restored Adrik is an ordinary engine-backed record. Dedicated Channel/Flare migrate once into `classResourceUsage`. Ordinary prepared spells change only during an open long-rest window. Ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level, plus one additional ordinary cantrip at Cleric 4 and 10. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md).
+**Milestone 2.4E — Legacy retirement and architecture cleanup** (complete, pending review). Dispatcher is `engine` | `none`. Adrik-name/id recovery (`looksLikeAdrik`, parse/storage template fills, dual-write, reset-to-Adrik) is gone. 2014 Cleric live-helpers are gone. Adrik remains an ordinary restorable 2014 Light Domain record. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4E-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4E-REPORT.md).
+
+Previous: **Milestone 2.4D-D — Complete 2014 Cleric engine integration**. Production 2014 Cleric + Light Domain is wired to the five-tab app. Ordinary prepared spells change only during an open long-rest window. Ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level, plus one additional ordinary cantrip at Cleric 4 and 10. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md).
 
 Previous: **Milestone 2.4D-C — Production 2014 Cleric and Light Domain engine definition**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md).
 
@@ -59,7 +61,7 @@ Persist   src/logic/storage.ts       shared parse/serialize/recovery
 Native IO src/logic/nativeCharacterLibraryRepository.ts
 Library   src/logic/characterLibrary.ts, backup.ts, libraryBackupOperations.ts
 Validate  src/logic/validate.ts      migrateCharacter runs engine resource/slot migration
-Dispatch  src/logic/classAutomation.ts  engine | live-helpers | none
+Dispatch  src/logic/classAutomation.ts  engine | none
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
 Engine    src/logic/classEngine/     production CLERIC_2014 wired for 2014 Clerics
 Catalog   src/data/classCatalog.ts   (separate from identity)
@@ -77,15 +79,15 @@ Storage:
 - Native UI does not accept create/edit/delete until `storageReady`
 - Failed saves stay dirty in memory; stale revisions are refused; unreadable primary is not replaced with empty unless the user confirms
 
-Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`). On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
+Adrik’s confirmed numbers live in `createDefaultAdrik()` as a **test/export fixture** only: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. The app does not seed him. Restore is JSON backup. Existing library rows may still use id `local-adrik-frostbeard`. On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.4D-D additional cantrips at 4 and 10): `npm test` **292/292**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.4E): `npm test` **295/295**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
 
 ## Implemented
 
 - Independent characters: create, list, switch, edit, duplicate (new id), delete with confirmation, empty library
-- Neutral blank creation and parse; Adrik fallbacks only for `looksLikeAdrik`
+- Neutral blank creation and parse; no Adrik-name or Adrik-id gameplay fills
 - Full-library backup / inspect / restore / merge; Android SAF export/import with preview, replace confirmation, safety snapshot, and merge reports; web blob/file-input path kept; single-character import still works
 - Durable writes behind `CharacterLibraryRepository`; corrupt stash; quota error; no silent library reset
 - Async persist queue; save status only after success; revision-based stale-write protection
@@ -102,12 +104,11 @@ Checks on 17 Dec 2026 (Milestone 2.4D-D additional cantrips at 4 and 10): `npm t
 
 ## Partially implemented
 
-- Class features: catalogued for 12 2014 classes; **live automation is the production engine for 2014 Cleric / Light Domain only**. Other classes are `none`. `live-helpers` remains as a documented fallback.
+- Class features: catalogued for 12 2014 classes; **live automation is the production engine for 2014 Cleric / Light Domain only**. Other classes are `none`.
 - Multiclass: data shape exists (`classes[]`); hit-dice list and pact/multiclass slots are not
 - Envelope fields for future accounts and campaigns — unused
 - Exhaustion 1–3 and 5–6 tracked, not fully applied
 - Native backups: SAF export/import is implemented; share sheet and iOS picker are not
-- Adrik recovery (`looksLikeAdrik` / `createDefaultAdrik`) retained until an off-device Adrik JSON backup is confirmed
 
 ## Not yet implemented
 
@@ -135,13 +136,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Review **2.4D-D**. Confirm whether a complete Adrik JSON backup exists outside app-private storage before deleting recovery helpers. Do not fill 2024 Cleric in the next slice.
+2. Review **2.4E**. Do not fill 2024 Cleric in the next slice. Adrik recovery helpers are retired; restore from the off-device JSON backup.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet as an ordinary record).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4D-D correction (`ba40c77`) — 2014 Cleric gains one additional ordinary cantrip at levels 4 and 10 in the existing level-up workflow; optional one-for-one replacement remains a separate choice. Light Domain *Light* stays granted and protected. Existing sheets are not given extra cantrips on load or import.
+- **This commit:** Milestone 2.4E — retire Adrik-name recovery and 2014 Cleric `live-helpers`. Dispatcher is `engine` | `none`. Parse, storage, and corrupt-reset no longer invent Adrik. Complete JSON restore keeps his id, stats, spells, and equipment.
+- **Previous:** Milestone 2.4D-D correction (`ba40c77`) — 2014 Cleric gains one additional ordinary cantrip at levels 4 and 10 in the existing level-up workflow; optional one-for-one replacement remains a separate choice. Light Domain *Light* stays granted and protected. Existing sheets are not given extra cantrips on load or import.
 - **Previous:** Milestone 2.4D-D correction (`de179a7`) — 2014 Cleric ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level.
 - **Previous:** Milestone 2.4D-D correction (`916fa69`) — 2014 Cleric ordinary prepared spells change only during an open long-rest preparation period.
 - **Previous:** Milestone 2.4D-D screen polish (`c7d37de`) — generic AC/progression copy, Combat resource pips, granted-cantrip Always tags. Integration remains `7f0ea7f`.

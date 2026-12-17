@@ -99,10 +99,12 @@ describe('character library envelope (not yet written to localStorage)', () => {
     expect(fromLegacy).toBe(true)
     expect(library.format).toBe(LIBRARY_FORMAT)
     expect(library.characters).toHaveLength(1)
-    expect(library.activeCharacterId).toBe(ADRIK_LOCAL_ID)
+    expect(library.activeCharacterId).toBeTruthy()
+    expect(library.activeCharacterId).not.toBe(ADRIK_LOCAL_ID)
     const state = activeCharacterState(library)
     expect(state?.identity.name).toBe('Adrik Frostbeard')
     expect(state?.ac).toBe(18)
+    expect(state?.maxHp).toBe(38)
     expect(state?.knownCantripIds).toContain('light')
   })
 

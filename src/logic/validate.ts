@@ -1,4 +1,4 @@
-import { createBlankCharacter, createDefaultAdrik, DOMAIN_SPELL_IDS } from '../data/defaults.ts'
+import { createBlankCharacter, DOMAIN_SPELL_IDS, LIGHT_DOMAIN_SHEET_SPELLS } from '../data/defaults.ts'
 import { emptyLibrarySpell, isDomainSpellId, matchLibraryIdByName } from '../data/spellLibrary.ts'
 import { inferArmorFromName } from './classRules.ts'
 import { applyEngineSheetMigration } from './classAutomation.ts'
@@ -157,26 +157,16 @@ function parseSpell(raw: unknown, index: number, errors: string[]): Spell | null
 }
 
 function ensureDomainSpells(spells: Spell[]): Spell[] {
-  const defaults = createDefaultAdrik().spells.filter((s) => s.kind === 'domain')
   const byId = new Map(spells.map((s) => [s.id, s]))
   const next = spells.map((s) =>
     s.kind === 'domain' ? { ...s, locked: true, prepared: true } : s,
   )
-  for (const domain of defaults) {
+  for (const domain of LIGHT_DOMAIN_SHEET_SPELLS) {
     if (!byId.has(domain.id) && !next.some((s) => s.kind === 'domain' && s.name === domain.name)) {
-      next.push(domain)
+      next.push({ ...domain })
     }
   }
   return next
-}
-
-/** Original Adrik saves, including incomplete v1 files. Never treat a named other character as Adrik. */
-export function looksLikeAdrik(raw: Record<string, unknown>): boolean {
-  const identity = isRecord(raw.identity) ? raw.identity : {}
-  const name = typeof identity.name === 'string' ? identity.name.trim() : ''
-  if (name === 'Adrik Frostbeard') return true
-  if (name) return false
-  return asNumber(raw.ac, 0) === 18 && asNumber(raw.maxHp, 0) === 38
 }
 
 function parseClassResourceUsage(raw: unknown): Record<string, { used: number }> | undefined {
@@ -233,17 +223,14 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     return null
   }
   const identityRaw = isRecord(raw.identity) ? raw.identity : {}
-  const adrikSheet = looksLikeAdrik(raw)
-  const fallback = adrikSheet
-    ? createDefaultAdrik()
-    : createBlankCharacter({
-        name: asString(identityRaw.name, 'Unnamed character'),
-        race: asString(identityRaw.race),
-        className: asString(identityRaw.className),
-        subclass: asString(identityRaw.subclass),
-        level: Math.max(1, Math.min(20, Math.floor(asNumber(identityRaw.level, 1)))),
-        ruleset,
-      })
+  const fallback = createBlankCharacter({
+    name: asString(identityRaw.name, 'Unnamed character'),
+    race: asString(identityRaw.race),
+    className: asString(identityRaw.className),
+    subclass: asString(identityRaw.subclass),
+    level: Math.max(1, Math.min(20, Math.floor(asNumber(identityRaw.level, 1)))),
+    ruleset,
+  })
   const abilitiesRaw = isRecord(raw.abilities) ? raw.abilities : {}
   const abilities = { ...fallback.abilities }
   for (const ability of ABILITIES) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createBlankCharacter, createDefaultAdrik, type NewCharacterDraft } from '../data/defaults.ts'
+import { createBlankCharacter, type NewCharacterDraft } from '../data/defaults.ts'
 import {
   calculatedEquipmentAc,
   calculatedSpeed,
@@ -44,10 +44,6 @@ import {
   restoreCharacterResource,
   spendCharacterResource,
 } from '../logic/classAutomation.ts'
-import {
-  CLERIC_CHANNEL_DIVINITY_ID,
-  CLERIC_LIGHT_WARDING_FLARE_ID,
-} from '../logic/classEngine/index.ts'
 import type { LevelUpApply } from '../logic/progression.ts'
 import {
   addImportedCharacter,
@@ -83,7 +79,7 @@ import type {
   Spell,
   SpellSlotLevel,
 } from '../types.ts'
-import { ADRIK_LOCAL_ID, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { RULESET_2024_5E } from '../types.ts'
 import { classCatalogReady, rulesetLabel, rulesetLimitationNote } from '../logic/ruleset.ts'
 import { EMPTY_DEATH_SAVES } from '../types.ts'
 import type { DeathSaveOutcome } from '../logic/dice.ts'
@@ -385,22 +381,6 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     [patch, ruleset],
   )
 
-  const spendFlare = useCallback(() => {
-    spendClassResource(CLERIC_LIGHT_WARDING_FLARE_ID)
-  }, [spendClassResource])
-
-  const restoreFlare = useCallback(() => {
-    restoreClassResource(CLERIC_LIGHT_WARDING_FLARE_ID)
-  }, [restoreClassResource])
-
-  const spendChannel = useCallback(() => {
-    spendClassResource(CLERIC_CHANNEL_DIVINITY_ID)
-  }, [spendClassResource])
-
-  const restoreChannel = useCallback(() => {
-    restoreClassResource(CLERIC_CHANNEL_DIVINITY_ID)
-  }, [restoreClassResource])
-
   const shortRest = useCallback(() => {
     patch((current) => applyCharacterRest(current, 'short', ruleset), true)
   }, [patch, ruleset])
@@ -515,11 +495,6 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     }
   }, [session])
 
-  const resetDefault = useCallback(() => {
-    if (library.activeCharacterId !== ADRIK_LOCAL_ID) return
-    commit(createDefaultAdrik(), true)
-  }, [commit, library.activeCharacterId])
-
   const dismissCorrupt = useCallback(() => {
     if (recoveredFrom === 'none' && library.characters.length === 0) {
       setSaveError('Export the unreadable file first, then start empty if you want to discard it.')
@@ -563,13 +538,22 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
   }, [applyLoadedLibrary, repository])
 
   const keepCorruptDefault = useCallback(() => {
-    if (!library.activeCharacterId) {
+    const current = library.characters.find((record) => record.id === library.activeCharacterId)
+    if (!current) {
       setCorrupt(false)
       setCorruptRaw(null)
       setLoadErrors([])
       return
     }
-    const next = replaceActiveState(library, createDefaultAdrik(), { ruleset: RULESET_2014_5E })
+    const blank = createBlankCharacter({
+      name: current.state.identity.name || 'Unnamed character',
+      race: current.state.identity.race,
+      className: current.state.identity.className,
+      subclass: current.state.identity.subclass,
+      level: current.state.identity.level,
+      ruleset: current.ruleset,
+    })
+    const next = replaceActiveState(library, blank, { ruleset: current.ruleset })
     setCorruptRaw(null)
     setLoadErrors([])
     setUndo([])
@@ -647,10 +631,6 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     restoreSlot,
     spendClassResource,
     restoreClassResource,
-    spendFlare,
-    restoreFlare,
-    spendChannel,
-    restoreChannel,
     shortRest,
     longRest,
     spendHitDie: () => patch(spendHitDie, true),
@@ -774,7 +754,6 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     archiveCharacter: shelfCharacter,
     restoreCharacter: unshelfCharacter,
     deleteCharacter: removeCharacter,
-    resetDefault,
     dismissCorrupt,
     startEmptyAfterCorrupt,
     retrySave,

@@ -44,13 +44,39 @@ describe('backup import', () => {
     const result = validateBackup(v1)
     expect(result.ok).toBe(true)
     if (result.ok) {
+      expect(result.character.identity.name).toBe('Adrik Frostbeard')
       expect(result.character.currentHp).toBe(22)
+      expect(result.character.maxHp).toBe(38)
+      expect(result.character.ac).toBe(18)
       expect(result.character.concentration.active).toBe(false)
       expect(result.character.deathSaves.successes).toBe(0)
       expect(result.character.journal.sessions).toEqual([])
       expect(result.character.currency.gp).toBe(0)
       expect(result.character.spellSlots[4].max).toBe(0)
+      expect(result.character.identity.deity).toBe('')
+      expect(result.character.identity.personality).toBe('')
+      expect(result.character.equipment).toEqual([])
     }
+  })
+
+  it('does not treat unnamed AC 18 / HP 38 as Adrik', () => {
+    const result = validateBackup({
+      version: 3,
+      savedAt: '2026-01-01T00:00:00.000Z',
+      app: 'adrik-companion',
+      character: {
+        identity: { name: '', level: 5 },
+        maxHp: 38,
+        currentHp: 38,
+        ac: 18,
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.character.identity.name).toBe('')
+    expect(result.character.identity.deity).toBe('')
+    expect(result.character.equipment).toEqual([])
+    expect(result.character.knownCantripIds).toEqual([])
   })
 
   it('includes journal and inventory extras in a round-trip backup', () => {

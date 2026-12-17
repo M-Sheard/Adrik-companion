@@ -48,12 +48,13 @@ describe('local persistence', () => {
     expect(createDefaultAdrik().version).toBe(3)
   })
 
-  it('recovers from corrupt JSON without throwing', () => {
+  it('recovers from corrupt JSON without throwing or inventing Adrik', () => {
     localStorage.setItem(STORAGE_KEY, '{not json')
     const loaded = loadCharacter()
     expect(loaded.corrupt).toBe(true)
-    expect(loaded.character.identity.name).toBe('Adrik Frostbeard')
-    expect(loaded.character.currentHp).toBe(38)
+    expect(loaded.character.identity.name).toBe('Unnamed character')
+    expect(loaded.character.identity.deity).toBe('')
+    expect(loaded.character.equipment).toEqual([])
   })
 
   it('does not silently replace a corrupt library with Adrik', () => {
@@ -111,7 +112,11 @@ describe('local persistence', () => {
     expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull()
   })
 
-  it('dual-writes Adrik to the old key and does not copy HP onto another character', () => {
+  it('does not copy HP onto another character and does not dual-write the legacy v1 key', () => {
+    const leftover = createDefaultAdrik()
+    leftover.currentHp = 19
+    leftover.identity = { ...leftover.identity, name: 'Legacy slot' }
+    saveCharacter(leftover)
     let library = emptyAdrikLibrary()
     const created = createCharacter(library, {
       name: 'Bram',
@@ -135,8 +140,8 @@ describe('local persistence', () => {
     expect(bram?.state.currentHp).toBe(4)
     expect(adrik?.state.currentHp).toBe(38)
     const legacy = loadCharacter()
-    expect(legacy.character.identity.name).toBe('Adrik Frostbeard')
-    expect(legacy.character.currentHp).toBe(38)
+    expect(legacy.character.identity.name).toBe('Legacy slot')
+    expect(legacy.character.currentHp).toBe(19)
   })
 
   it('importing a backup adds a character instead of wiping Adrik', () => {

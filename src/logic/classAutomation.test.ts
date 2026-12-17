@@ -14,7 +14,6 @@ import {
   engineFeatures,
   engineSpellcastingView,
   listCharacterResources,
-  LIVE_HELPERS_REMOVAL_CONDITION,
   migrateLegacyClassResources,
   previewCharacterProgression,
   resolveClassAutomation,
@@ -154,8 +153,34 @@ describe('class automation dispatcher', () => {
     expect(next.state.classResourceUsage).toBeUndefined()
   })
 
-  it('documents the live-helpers removal condition', () => {
-    expect(LIVE_HELPERS_REMOVAL_CONDITION).toMatch(/Delete live-helpers/)
+  it('dispatches only engine or none', () => {
+    const cleric = createBlankCharacter({
+      name: 'Mira',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(cleric, RULESET_2014_5E).kind).toBe('engine')
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(fighter, RULESET_2014_5E).kind).toBe('none')
+    const twentyTwentyFour = createBlankCharacter({
+      name: 'Cleric 2024',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 5,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(resolveClassAutomation(twentyTwentyFour, RULESET_2024_5E).kind).toBe('none')
   })
 })
 
@@ -890,5 +915,60 @@ describe('library isolation', () => {
     const wrapped = wrapCharacter(fighter, { ruleset: RULESET_2014_5E })
     expect(wrapped.ruleset).toBe(RULESET_2014_5E)
     expect(listCharacterResources(fighter, RULESET_2014_5E)).toEqual([])
+  })
+})
+
+describe('Milestone 2.4E retirement', () => {
+  it('imports a complete Adrik backup with his stats, spells, and equipment intact', () => {
+    const original = createDefaultAdrik()
+    const backup = toBackup(original, '2026-12-17T00:00:00.000Z', RULESET_2014_5E)
+    const parsed = validateBackup(backup)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    const migrated = migrateCharacter(parsed.character, parsed.ruleset)
+    expect(migrated.identity.name).toBe('Adrik Frostbeard')
+    expect(migrated.identity.race).toBe('Hill Dwarf')
+    expect(migrated.identity.className).toBe('Cleric')
+    expect(migrated.identity.subclass).toBe('Light Domain')
+    expect(migrated.maxHp).toBe(38)
+    expect(migrated.ac).toBe(18)
+    expect(migrated.abilities.wis).toBe(18)
+    expect(migrated.knownCantripIds).toEqual(['light', 'sacred-flame', 'thaumaturgy'])
+    expect(migrated.equipment.map((item) => item.name)).toEqual(original.equipment.map((item) => item.name))
+    expect(resolveClassAutomation(migrated, RULESET_2014_5E).kind).toBe('engine')
+    const inspected = inspectBackupText(JSON.stringify(backup))
+    expect(inspected.kind).toBe('character')
+    if (inspected.kind !== 'character') return
+    expect(inspected.character.identity.name).toBe('Adrik Frostbeard')
+    expect(inspected.character.maxHp).toBe(38)
+    expect(inspected.character.knownCantripIds).toEqual(['light', 'sacred-flame', 'thaumaturgy'])
+  })
+
+  it('lets a new 2014 Light Cleric spend and rest engine resources', () => {
+    let state = migrateCharacter(
+      createBlankCharacter({
+        name: 'Mira',
+        race: 'Human',
+        className: 'Cleric',
+        subclass: 'Light Domain',
+        level: 5,
+        ruleset: RULESET_2014_5E,
+      }),
+      RULESET_2014_5E,
+    )
+    expect(state.maxHp).not.toBe(38)
+    expect(resolveClassAutomation(state, RULESET_2014_5E).kind).toBe('engine')
+    const resources = listCharacterResources(state, RULESET_2014_5E)
+    expect(resources.some((row) => row.id === CLERIC_CHANNEL_DIVINITY_ID)).toBe(true)
+    expect(resources.some((row) => row.id === CLERIC_LIGHT_WARDING_FLARE_ID)).toBe(true)
+    state = spendCharacterResource(state, RULESET_2014_5E, CLERIC_CHANNEL_DIVINITY_ID)
+    expect(state.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(1)
+    const short = applyCharacterRest(state, 'short', RULESET_2014_5E)
+    expect(short.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(0)
+    const spentFlare = spendCharacterResource(short, RULESET_2014_5E, CLERIC_LIGHT_WARDING_FLARE_ID)
+    expect(spentFlare.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(1)
+    const long = applyCharacterRest(spentFlare, 'long', RULESET_2014_5E)
+    expect(long.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(0)
+    expect(long.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(0)
   })
 })

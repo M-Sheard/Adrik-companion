@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
 import { ADRIK_LOCAL_ID, RULESET_2014_5E } from '../types.ts'
-import { looksLikeAdrik, parseCharacter } from './validate.ts'
+import { parseCharacter } from './validate.ts'
 import {
   createCharacter,
   deleteCharacter,
@@ -50,7 +50,6 @@ describe('empty arrays stay empty', () => {
     expect(parsed?.identity.name).toBe('Kael')
     expect(parsed?.hitDice.die).toBe(10)
     expect(parsed?.classes[0]?.classId).toBe('fighter')
-    expect(looksLikeAdrik(JSON.parse(JSON.stringify(fighter)) as Record<string, unknown>)).toBe(false)
   })
 
   it('keeps blank optional fields blank after save-shaped JSON', () => {

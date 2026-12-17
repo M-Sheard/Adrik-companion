@@ -1,8 +1,17 @@
 import { useRef, useState } from 'react'
+import { ChoiceList } from '../components/ChoiceList.tsx'
 import { BigButton, Field, Modal, Panel, Select, TextInput } from '../components/ui.tsx'
+import { createBlankCharacter } from '../data/defaults.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
+import {
+  applyCreationFeatureChoice,
+  applyCreationSubclass,
+  canCompleteCreation,
+  creationChoicesFor,
+} from '../logic/choiceCompletion.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
-import type { CharacterRecord, RulesetId } from '../types.ts'
+import { migrateCharacter } from '../logic/validate.ts'
+import type { CharacterRecord, CharacterState, RulesetId } from '../types.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import type { LibraryBackupSummary } from '../logic/backup.ts'
 import {
@@ -59,6 +68,10 @@ export function CharactersScreen({
   const [level, setLevel] = useState('1')
   const [ruleset, setRuleset] = useState<RulesetId>(DEFAULT_NEW_CHARACTER_RULESET)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [creationSheet, setCreationSheet] = useState<CharacterState | null>(null)
+  const [creationRuleset, setCreationRuleset] = useState<RulesetId | null>(null)
+  const [creationMessage, setCreationMessage] = useState<string | null>(null)
+  const [creationGateError, setCreationGateError] = useState<string | null>(null)
   const classOptions = creationClassOptions(ruleset)
   const raceOptions = creationRaceOptions(ruleset)
   const selectedClass = classOptions.find((row) => row.id === classId)
@@ -366,6 +379,16 @@ export function CharactersScreen({
                 setCreateError(built.reason)
                 return
               }
+              const sheet = migrateCharacter(createBlankCharacter(built.draft), built.draft.ruleset)
+              const gate = canCompleteCreation(sheet, built.draft.ruleset)
+              if (!gate.ok) {
+                setCreationSheet(sheet)
+                setCreationRuleset(built.draft.ruleset)
+                setCreationMessage(null)
+                setCreationGateError(null)
+                setCreateError(null)
+                return
+              }
               const result = store.makeCharacter(built.draft)
               if (result && !result.ok) setCreateError(result.reason)
               else {
@@ -440,6 +463,86 @@ export function CharactersScreen({
           </BigButton>
         </div>
       </Panel>
+
+      {creationSheet && creationRuleset ? (
+        <Modal
+          title="Character creation choices"
+          onClose={() => {
+            setCreationSheet(null)
+            setCreationRuleset(null)
+            setCreationMessage(null)
+            setCreationGateError(null)
+          }}
+        >
+          <div className="flex max-h-[70vh] flex-col gap-3 text-sm">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+            <p>
+              {creationSheet.identity.name} still has required level-{creationSheet.identity.level} choices. Creation
+              is not complete until these are chosen. Optional choices can wait.
+            </p>
+            <ChoiceList
+              choices={creationChoicesFor(creationSheet, creationRuleset)}
+              message={creationMessage}
+              onSelect={(featureId, optionIds) => {
+                const result = applyCreationFeatureChoice(creationSheet, creationRuleset, featureId, optionIds)
+                if (result.ok) {
+                  setCreationSheet(result.state)
+                  setCreationGateError(null)
+                }
+                return result
+              }}
+              onSelectSubclass={(subclassId) => {
+                const result = applyCreationSubclass(creationSheet, creationRuleset, subclassId)
+                if (result.ok) {
+                  setCreationSheet(result.state)
+                  setCreationGateError(null)
+                }
+                return result
+              }}
+              onMessage={setCreationMessage}
+            />
+            </div>
+            {creationGateError ? (
+              <p role="alert" className="rounded-lg border border-[#c44532] p-2 text-sm">
+                {creationGateError}
+              </p>
+            ) : null}
+            <BigButton
+              onClick={() => {
+                const gate = canCompleteCreation(creationSheet, creationRuleset)
+                if (!gate.ok) {
+                  setCreationGateError(
+                    `Still required: ${gate.blocking.map((row) => row.prompt).join('; ')}.`,
+                  )
+                  return
+                }
+                const result = store.makeCharacterFromState(creationSheet, creationRuleset)
+                if (result && !result.ok) {
+                  setCreationGateError(result.reason)
+                  return
+                }
+                setCreationSheet(null)
+                setCreationRuleset(null)
+                setCreationMessage(null)
+                setCreationGateError(null)
+                setName('')
+                setRaceId('')
+                setCustomRace('')
+                setClassId('')
+                setCustomClass('')
+                setSubclassId('')
+                setCustomSubclass('')
+                setLevel('1')
+                setRuleset(DEFAULT_NEW_CHARACTER_RULESET)
+                setCreateError(null)
+                onOpen()
+              }}
+            >
+              Finish character
+            </BigButton>
+          </div>
+        </Modal>
+      ) : null}
 
       {libraryPreview ? (
         <Modal

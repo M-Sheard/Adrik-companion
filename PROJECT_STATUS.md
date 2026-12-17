@@ -73,9 +73,9 @@ Library   src/logic/characterLibrary.ts, backup.ts, libraryBackupOperations.ts
 Validate  src/logic/validate.ts      migrateCharacter runs engine resource/slot migration
 Dispatch  src/logic/classAutomation.ts  engine | none
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
-Engine    src/logic/classEngine/     production BARBARIAN_2014, CLERIC_2014, DRUID_2014, FIGHTER_2014, MONK_2014, PALADIN_2014, ROGUE_2014
+Engine    src/logic/classEngine/     production BARBARIAN_2014, BARD_2014, CLERIC_2014, DRUID_2014, FIGHTER_2014, MONK_2014, PALADIN_2014, RANGER_2014, ROGUE_2014
 Catalog   src/data/classCatalog.ts   (separate from identity)
-Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json, srdPaladinSpells.json, srdDruidSpells.json, srdGrantSpells.json
+Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json, srdPaladinSpells.json, srdDruidSpells.json, srdRangerSpells.json, srdBardSpells.json, srdWizardSpells.json, srdSorcererSpells.json, srdWarlockSpells.json, srdGrantSpells.json
 Types     src/types.ts               DATA_VERSION 3, APP_VERSION 1.2.0
 Ruleset   CharacterRecord.ruleset is authoritative; useCharacter exposes it with state
 ```
@@ -92,7 +92,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()` as a **test/export fixture** only: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. The app does not seed him. Restore is JSON backup. Existing library rows may still use id `local-adrik-frostbeard`. On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.7B): `npm test` **383/383**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.7C): `npm test` **413/413**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
 
 ## Implemented
 
@@ -104,18 +104,19 @@ Checks on 17 Dec 2026 (Milestone 2.7B): `npm test` **383/383**, `npm run lint` p
 - Native Android JSON files via `@capacitor/filesystem` 8.1.6; web adapter unchanged for browser use
 - First-run migration from WebView `localStorage` into native files without deleting the source
 - Core 2014 math for armour types, class spellcasting ability, non-casters, gated by record.ruleset
-- Production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, Monk + Open Hand, Paladin + Oath of Devotion, and Druid + Circle of the Land engines wired to Features, Combat resources, Spells `listId` filtering, level-up, rest, and required-choice UI
+- Production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, Monk + Open Hand, Paladin + Oath of Devotion, Druid + Circle of the Land, Ranger + Hunter, and Bard + College of Valor engines wired to Features, Combat resources, Spells `listId` filtering, known-spell lists, level-up, rest, and required-choice UI
+- Generic choice-completion (`choiceCompletion.ts`): creation-time required choices, later-level unlocks, pending-choice banner with count and Features/Spells routes, no class-id notification branches
 - Shared Unarmoured Defence AC from the registered mechanic (Barbarian 10+Dex+Con, Monk 10+Dex+Wis; no armour; Monk extras drop with a shield; AC override still wins)
 - New characters default to 2024; 2014 selectable; unknown rulesets rejected; 2024 catalog still empty and not silently filled from 2014
 - Prompted PWA updates (do not interrupt mid-session)
 - Class catalog + `classes: ClassLevel[]` for later 2024 / multiclass work
-- Class engine (`src/logic/classEngine/`): foundations plus production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, Monk + Open Hand, Paladin + Oath of Devotion, Druid + Circle of the Land (`engineDefinitionFor`). Architecture fixtures remain tests-only. No 2024 production content. Class-specific SRD spell lists; `half-caster-2014` is production.
+- Class engine (`src/logic/classEngine/`): foundations plus production 2014 Cleric + Light Domain, Fighter + Battle Master, Rogue + Thief, Barbarian + Berserker, Monk + Open Hand, Paladin + Oath of Devotion, Druid + Circle of the Land, Ranger + Hunter, Bard + College of Valor (`engineDefinitionFor`). Known vs prepared collections; Magical Secrets any-list picks. Architecture fixtures remain tests-only. No 2024 production content. Class-specific SRD spell lists; `half-caster-2014` is production.
 - Envelope fields `ownerUserId`, `campaignId` (unused)
 - Capacitor 8.7.1 Android shell (`com.adrikcompanion.app`); PWA service worker is not registered in the native WebView
 
 ## Partially implemented
 
-- Class features: catalogued for 12 2014 classes; **live automation is the production engine for 2014 Cleric / Light Domain, Fighter / Battle Master, Rogue / Thief, Barbarian / Berserker, Monk / Open Hand, Paladin / Oath of Devotion, and Druid / Circle of the Land**. Other classes are `none`. Totem Warrior, Shadow, Four Elements, Champion, Eldritch Knight, Assassin, Arcane Trickster, Ancients, Vengeance, and Circle of the Moon can be stored.
+- Class features: catalogued for 12 2014 classes; **live automation is the production engine for 2014 Cleric / Light Domain, Fighter / Battle Master, Rogue / Thief, Barbarian / Berserker, Monk / Open Hand, Paladin / Oath of Devotion, Druid / Circle of the Land, Ranger / Hunter, and Bard / College of Valor**. Sorcerer, Warlock, and Wizard are `none` (their SRD lists exist for Magical Secrets). Totem Warrior, Shadow, Four Elements, Champion, Eldritch Knight, Assassin, Arcane Trickster, Ancients, Vengeance, Circle of the Moon, Beast Master, and College of Lore can be stored.
 - Multiclass: data shape exists (`classes[]`); hit-dice list and pact/multiclass slots are not
 - Envelope fields for future accounts and campaigns — unused
 - Exhaustion 1–3 and 5–6 tracked, not fully applied
@@ -127,7 +128,7 @@ Checks on 17 Dec 2026 (Milestone 2.7B): `npm test` **383/383**, `npm run lint` p
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
 - 2024 PHB class/subclass content
-- Other production classes besides 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, and Druid
+- Other production classes besides 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, Druid, Ranger, and Bard (Sorcerer, Warlock, Wizard remain `none`)
 - Totem Warrior, Way of Shadow, Way of the Four Elements, Ancients, Vengeance, and Circle of the Moon feature automation
 - Arcane Trickster spellcasting; Champion / Eldritch Knight / Assassin feature automation
 - Automatic combat resolution for smites, auras, Wild Shape forms, Fighting Style bonuses, maneuvers, and Sneak Attack rolls
@@ -151,13 +152,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Review **2.7B**. Remaining 2014 casters (Bard, Ranger, Sorcerer, Warlock, Wizard) are still `none`. Adrik remains an ordinary 2014 Light Domain record.
+2. Review **2.7C**. Remaining 2014 casters (Sorcerer, Warlock, Wizard) are still `none`. Adrik remains an ordinary 2014 Light Domain record.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet as an ordinary record).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.7B (`820c159`) — 2014 Paladin + Oath of Devotion and Druid + Circle of the Land, class-specific spell lists, half-caster production table. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
+- **This commit:** Milestone 2.7C — 2014 Ranger + Hunter and Bard + College of Valor, known-spell storage, Magical Secrets, generic choice-completion and pending-choice notifications. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md).
+- **Previous:** Milestone 2.7B (`820c159`) — 2014 Paladin + Oath of Devotion and Druid + Circle of the Land, class-specific spell lists, half-caster production table. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
 - **Previous:** Milestone 2.7A (`14b1614` / SHA pointer `e56e9de`) — remaining 2014 class architecture investigation (docs only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
 - **Previous:** Milestone 2.6B (`7a5ce12`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
 - **Previous:** Milestone 2.5 (`7d7ae83`) — 2014 Fighter + Battle Master and Rogue + Thief production engine definitions, generic choice UI, `pickByMinLevel`, current-level choice gating for subclass at 3. Cleric unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md).

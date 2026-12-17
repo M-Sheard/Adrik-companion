@@ -8,20 +8,24 @@
 import type { RulesetId } from '../../../types.ts'
 import type { ClassEngineDefinition } from '../types.ts'
 import { BARBARIAN_2014 } from './barbarian2014.ts'
+import { BARD_2014 } from './bard2014.ts'
 import { CLERIC_2014 } from './cleric2014.ts'
 import { DRUID_2014 } from './druid2014.ts'
 import { FIGHTER_2014 } from './fighter2014.ts'
 import { MONK_2014 } from './monk2014.ts'
 import { PALADIN_2014 } from './paladin2014.ts'
+import { RANGER_2014 } from './ranger2014.ts'
 import { ROGUE_2014 } from './rogue2014.ts'
 
 const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [
   BARBARIAN_2014,
+  BARD_2014,
   CLERIC_2014,
   DRUID_2014,
   FIGHTER_2014,
   MONK_2014,
   PALADIN_2014,
+  RANGER_2014,
   ROGUE_2014,
 ]
 
@@ -44,6 +48,23 @@ export function engineDefinitionFor(classId: string, ruleset: RulesetId): ClassE
   return found ?? null
 }
 
+export {
+  BARD_2014,
+  BARD_BARDIC_INSPIRATION_ID,
+  BARD_CANTRIPS_KNOWN_BY_LEVEL,
+  BARD_EXPERTISE_PICK_BY_MIN_LEVEL,
+  BARD_MAGICAL_SECRETS_BY_MIN_LEVEL,
+  BARD_SPELLS_KNOWN_BY_LEVEL,
+  BARDIC_INSPIRATION_DIE_BY_MIN_LEVEL,
+  SONG_OF_REST_DIE_BY_MIN_LEVEL,
+  VALOR_2014,
+  bardCantripsKnownAt,
+  bardExpertisePickAt,
+  bardMagicalSecretsAt,
+  bardSpellsKnownAt,
+  bardicInspirationDieAt,
+  songOfRestDieAt,
+} from './bard2014.ts'
 export {
   BARBARIAN_2014,
   BARBARIAN_RAGE_ID,
@@ -106,6 +127,16 @@ export {
   monkMartialArtsDieAt,
   monkUnarmouredMovementAt,
 } from './monk2014.ts'
+export {
+  HUNTER_2014,
+  RANGER_2014,
+  RANGER_FAVORED_ENEMY_PICK_BY_MIN_LEVEL,
+  RANGER_NATURAL_EXPLORER_PICK_BY_MIN_LEVEL,
+  RANGER_SPELLS_KNOWN_BY_LEVEL,
+  rangerFavoredEnemyPickAt,
+  rangerNaturalExplorerPickAt,
+  rangerSpellsKnownAt,
+} from './ranger2014.ts'
 export {
   ROGUE_2014,
   ROGUE_STROKE_OF_LUCK_ID,

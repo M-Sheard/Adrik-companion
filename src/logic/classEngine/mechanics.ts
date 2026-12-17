@@ -22,6 +22,9 @@ export const REGISTERED_MECHANIC_IDS = [
   'destroy-undead',
   'divine-intervention',
   'wild-shape',
+  'bardic-inspiration-die',
+  'song-of-rest-die',
+  'magical-secrets',
 ] as const
 
 export type RegisteredMechanicId = (typeof REGISTERED_MECHANIC_IDS)[number]
@@ -39,6 +42,9 @@ const REQUIRED_PARAM: Partial<Record<RegisteredMechanicId, string>> = {
   'destroy-undead': 'crByMinLevel',
   'divine-intervention': 'mode',
   'wild-shape': 'crByMinLevel',
+  'bardic-inspiration-die': 'dieByMinLevel',
+  'song-of-rest-die': 'dieByMinLevel',
+  'magical-secrets': 'count',
 }
 
 export function isRegisteredMechanic(id: string): id is RegisteredMechanicId {

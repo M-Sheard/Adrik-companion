@@ -98,11 +98,13 @@ describe('production registry', () => {
     expect(engineDefinitionFor('wizard', RULESET_2014_5E)).toBeNull()
     expect(productionClassDefinitions().map((row) => row.id).sort()).toEqual([
       'barbarian',
+      'bard',
       'cleric',
       'druid',
       'fighter',
       'monk',
       'paladin',
+      'ranger',
       'rogue',
     ])
     expect(productionClassDefinitions()).toContain(CLERIC_2014)

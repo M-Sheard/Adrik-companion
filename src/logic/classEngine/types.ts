@@ -49,7 +49,7 @@ export type PreparationLimit =
 
 /**
  * Replacement of spells already on the prepared list. Does not decide whether
- * the class prepares. Known-list replacement is a separate later field.
+ * the class prepares. Known-list replacement is `KnownListChange`.
  */
 export type PreparationChange =
   | { kind: 'none' }
@@ -57,6 +57,18 @@ export type PreparationChange =
       kind: 'replace'
       trigger: 'long-rest' | 'class-level'
       quantity: 'all' | 1
+    }
+
+/**
+ * Replacement of spells on a known list when gaining a class level.
+ * Independent of PreparationChange. Prepared casters leave this as `none`.
+ */
+export type KnownListChange =
+  | { kind: 'none' }
+  | {
+      kind: 'replace'
+      trigger: 'class-level'
+      quantity: 1
     }
 
 export type FeatureGrantKind = 'automatic' | 'choice' | 'improvement'
@@ -166,6 +178,8 @@ export type SpellcastingDefinition = {
   collection: SpellCollection
   preparation: PreparationLimit
   preparationChange: PreparationChange
+  /** Defaults to `{ kind: 'none' }`. */
+  knownChange?: KnownListChange
   listId: string
   cantrips: 'table' | 'none'
   ritual: 'prepared' | 'book' | 'none'
@@ -291,6 +305,7 @@ export type SpellcastingSnapshot = {
   collection: SpellCollection
   preparation: PreparationLimit
   preparationChange: PreparationChange
+  knownChange: KnownListChange
   listId: string
   cantrips: 'table' | 'none'
   cantripsKnown: number | null
@@ -315,9 +330,11 @@ export type SpellcastingViewCaster = {
   collection: SpellCollection
   preparation: PreparationLimit
   preparationChange: PreparationChange
+  knownChange: KnownListChange
   listId: string
   ritual: SpellcastingDefinition['ritual']
   replaceCantripOnLevelUp: boolean
+  replaceKnownSpellOnLevelUp: boolean
   cantrips: 'table' | 'none'
   saveDc: number
   spellAttack: number
@@ -332,8 +349,18 @@ export type SpellcastingViewCaster = {
   preparedLimit: number | null
   /** Null when collection is not `known`. */
   spellsKnownLimit: number | null
+  /**
+   * Ordinary class-list known-spell cap. Null when collection is not `known`.
+   * Magical Secrets that count toward the class table are subtracted here.
+   */
+  ordinaryKnownLimit: number | null
   ordinaryPreparedCount: number
   ordinaryPreparedIds: string[]
+  ordinaryKnownIds: string[]
+  ordinaryKnownCount: number
+  magicalSecretsIds: string[]
+  /** Sum of granted Magical Secrets picks. 0 when the feature is absent. */
+  magicalSecretsLimit: number
   knownCantripIds: string[]
   /** Cantrips granted by features; they do not use the class cantrip table. */
   grantedCantripIds: string[]

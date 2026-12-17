@@ -1,12 +1,22 @@
+import srdBard from './srdBardSpells.json'
 import srdCleric from './srdClericSpells.json'
 import srdDruid from './srdDruidSpells.json'
 import srdGrant from './srdGrantSpells.json'
 import srdPaladin from './srdPaladinSpells.json'
+import srdRanger from './srdRangerSpells.json'
+import srdSorcerer from './srdSorcererSpells.json'
+import srdWarlock from './srdWarlockSpells.json'
+import srdWizard from './srdWizardSpells.json'
 import type { CharacterState, LibrarySpell } from '../types.ts'
 
 export const SRD_CLERIC_SPELLS = srdCleric as LibrarySpell[]
 export const SRD_PALADIN_SPELLS = srdPaladin as LibrarySpell[]
 export const SRD_DRUID_SPELLS = srdDruid as LibrarySpell[]
+export const SRD_RANGER_SPELLS = srdRanger as LibrarySpell[]
+export const SRD_BARD_SPELLS = srdBard as LibrarySpell[]
+export const SRD_WIZARD_SPELLS = srdWizard as LibrarySpell[]
+export const SRD_SORCERER_SPELLS = srdSorcerer as LibrarySpell[]
+export const SRD_WARLOCK_SPELLS = srdWarlock as LibrarySpell[]
 export const SRD_GRANT_SPELLS = srdGrant as LibrarySpell[]
 
 export const LIGHT_DOMAIN_UNLOCKS: { id: string; minLevel: number }[] = [
@@ -26,6 +36,11 @@ const LISTS: Record<string, LibrarySpell[]> = {
   cleric: SRD_CLERIC_SPELLS,
   paladin: SRD_PALADIN_SPELLS,
   druid: SRD_DRUID_SPELLS,
+  ranger: SRD_RANGER_SPELLS,
+  bard: SRD_BARD_SPELLS,
+  wizard: SRD_WIZARD_SPELLS,
+  sorcerer: SRD_SORCERER_SPELLS,
+  warlock: SRD_WARLOCK_SPELLS,
 }
 
 const byId = new Map<string, LibrarySpell>()
@@ -33,9 +48,35 @@ for (const spell of [
   ...SRD_CLERIC_SPELLS,
   ...SRD_PALADIN_SPELLS,
   ...SRD_DRUID_SPELLS,
+  ...SRD_RANGER_SPELLS,
+  ...SRD_BARD_SPELLS,
+  ...SRD_WIZARD_SPELLS,
+  ...SRD_SORCERER_SPELLS,
+  ...SRD_WARLOCK_SPELLS,
   ...SRD_GRANT_SPELLS,
 ]) {
   if (!byId.has(spell.id)) byId.set(spell.id, spell)
+}
+
+export function classListIds(): string[] {
+  return Object.keys(LISTS)
+}
+
+export function allClassListSpells(): LibrarySpell[] {
+  const seen = new Set<string>()
+  const out: LibrarySpell[] = []
+  for (const list of Object.values(LISTS)) {
+    for (const spell of list) {
+      if (seen.has(spell.id)) continue
+      seen.add(spell.id)
+      out.push(spell)
+    }
+  }
+  return out
+}
+
+export function isSpellOnAnyClassList(spellId: string): boolean {
+  return Object.values(LISTS).some((list) => list.some((spell) => spell.id === spellId))
 }
 
 export function spellsOnList(listId: string): LibrarySpell[] {

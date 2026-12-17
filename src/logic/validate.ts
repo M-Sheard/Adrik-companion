@@ -83,6 +83,8 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'spells',
   'preparedSpellIds',
   'knownCantripIds',
+  'knownSpellIds',
+  'magicalSecretsIds',
   'customLibrarySpells',
   'spellNotes',
   'spellSlots',
@@ -103,6 +105,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'classResourceUsage',
   'spellPreparationOpen',
   'cantripSelectionOpen',
+  'knownSpellSelectionOpen',
   'journal',
   'progression',
   'classes',
@@ -418,6 +421,8 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
 
   let preparedSpellIds = stringList(raw.preparedSpellIds).filter((id) => !isDomainSpellId(id))
   let knownCantripIds = stringList(raw.knownCantripIds)
+  const knownSpellIds = Array.isArray(raw.knownSpellIds) ? stringList(raw.knownSpellIds) : undefined
+  const magicalSecretsIds = Array.isArray(raw.magicalSecretsIds) ? stringList(raw.magicalSecretsIds) : undefined
   if (!Array.isArray(raw.preparedSpellIds)) {
     preparedSpellIds = spells
       .filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0)
@@ -529,6 +534,8 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     spells,
     preparedSpellIds,
     knownCantripIds,
+    ...(knownSpellIds ? { knownSpellIds } : {}),
+    ...(magicalSecretsIds ? { magicalSecretsIds } : {}),
     customLibrarySpells,
     spellNotes,
     spellSlots,
@@ -587,6 +594,11 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       ? { cantripSelectionOpen: true }
       : raw.cantripSelectionOpen === false
         ? { cantripSelectionOpen: false }
+        : {}),
+    ...(raw.knownSpellSelectionOpen === true
+      ? { knownSpellSelectionOpen: true }
+      : raw.knownSpellSelectionOpen === false
+        ? { knownSpellSelectionOpen: false }
         : {}),
     journal: {
       storySoFar: asString(journalRaw.storySoFar),

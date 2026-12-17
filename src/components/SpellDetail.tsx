@@ -3,7 +3,11 @@ import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots, wouldReplaceConcentration } from '../logic/resources.ts'
-import { cantripSelectionAvailability, spellPreparationAvailability } from '../logic/classAutomation.ts'
+import {
+  cantripSelectionAvailability,
+  engineSpellcastingView,
+  spellPreparationAvailability,
+} from '../logic/classAutomation.ts'
 import { cantripCount, cantripLimit, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell, SpellSlotLevel } from '../types.ts'
 import { SPELL_SLOT_LEVELS } from '../types.ts'
@@ -21,10 +25,16 @@ export function SpellDetail({
   const { state, ruleset } = store
   const isCantrip = spell.level === 0
   const isDomain = isDomainSpellId(spell.id) && state.identity.level >= domainMinLevel(spell.id)
-  const prepared = state.preparedSpellIds.includes(spell.id)
+  const casterView = engineSpellcastingView(state, ruleset)
+  const caster = casterView?.kind === 'caster' ? casterView : null
+  const isKnownCaster = caster?.collection.kind === 'known'
+  const isSecret = (state.magicalSecretsIds ?? []).includes(spell.id)
+  const prepared = isKnownCaster
+    ? (state.knownSpellIds ?? []).includes(spell.id)
+    : state.preparedSpellIds.includes(spell.id)
   const knownCantrip = state.knownCantripIds.includes(spell.id)
-  const used = preparedCount(state)
-  const limit = preparedSpellLimit(state, ruleset)
+  const used = isKnownCaster ? (caster?.ordinaryKnownCount ?? 0) : preparedCount(state)
+  const limit = isKnownCaster ? (caster?.ordinaryKnownLimit ?? 0) : preparedSpellLimit(state, ruleset)
   const cantripsUsed = cantripCount(state)
   const cantripMax = cantripLimit(state, ruleset)
   const minSlot = Math.max(1, spell.level) as SpellSlotLevel
@@ -37,12 +47,22 @@ export function SpellDetail({
   const notes = state.spellNotes[spell.id] ?? ''
 
   function onPrepare() {
-    if (isCantrip) {
+    if (isCantrip && !isSecret) {
       const result = store.toggleCantrip(spell.id)
       setMessage(result.ok ? null : result.reason)
       return
     }
     if (isDomain) return
+    if (isSecret || (isKnownCaster && caster && caster.magicalSecretsLimit > 0 && (state.magicalSecretsIds ?? []).includes(spell.id))) {
+      const result = store.toggleMagicalSecret(spell.id)
+      setMessage(result.ok ? null : result.reason)
+      return
+    }
+    if (isKnownCaster) {
+      const result = store.toggleKnownSpell(spell.id)
+      setMessage(result.ok ? null : result.reason)
+      return
+    }
     const result = store.togglePrepared(spell.id)
     setMessage(result.ok ? null : result.reason)
   }
@@ -147,10 +167,17 @@ export function SpellDetail({
           </p>
         ) : isDomain ? (
           <p>Always prepared. Does not count toward {used} / {limit} prepared spells. Casting still uses a spell slot.</p>
+        ) : isSecret ? (
+          <p>
+            Magical Secrets: {caster?.magicalSecretsIds.length ?? 0} / {caster?.magicalSecretsLimit ?? 0}. Independent of
+            the ordinary known-spell list.
+          </p>
         ) : (
           <p>
-            Prepared spells: {used} / {limit}
-            {!prepared && used >= limit ? '. Limit reached — deselect a prepared spell first.' : '.'}
+            {isKnownCaster ? 'Known spells' : 'Prepared spells'}: {used} / {limit}
+            {!prepared && used >= limit
+              ? `. Limit reached — deselect a ${isKnownCaster ? 'known' : 'prepared'} spell first.`
+              : '.'}
           </p>
         )}
 
@@ -165,7 +192,15 @@ export function SpellDetail({
                 Ordinary cantrips are locked. You may replace one when you gain a class level.
               </p>
             )
-          ) : isDomain ? null : canChangePrepared ? (
+          ) : isDomain ? null : isSecret ? (
+            <BigButton tone="gold" onClick={onPrepare}>
+              {isSecret ? 'Drop Magical Secret' : 'Learn as Magical Secret'}
+            </BigButton>
+          ) : isKnownCaster ? (
+            <BigButton tone="gold" onClick={onPrepare}>
+              {prepared ? 'Unlearn' : 'Learn'}
+            </BigButton>
+          ) : canChangePrepared ? (
             <BigButton tone="gold" onClick={onPrepare}>
               {prepared ? 'Unprepare' : 'Prepare'}
             </BigButton>

@@ -7,6 +7,7 @@ import type { CantripProgression } from '../classRules.ts'
 import type {
   ClassEngineDefinition,
   EngineSubject,
+  KnownListChange,
   PreparationLimit,
   SpellcastingDefinition,
   SpellcastingDelta,
@@ -89,6 +90,7 @@ export function spellcastingSnapshot(
     collection: spec.collection,
     preparation: spec.preparation,
     preparationChange: spec.preparationChange,
+    knownChange: spec.knownChange ?? { kind: 'none' },
     listId: spec.listId,
     cantrips: spec.cantrips,
     cantripsKnown,
@@ -174,6 +176,34 @@ export function grantedCantripIdsFor(
   return ids
 }
 
+export function knownChangeFromSpec(spec: SpellcastingDefinition): KnownListChange {
+  return spec.knownChange ?? { kind: 'none' }
+}
+
+export function replaceKnownSpellOnLevelUp(spec: SpellcastingDefinition): boolean {
+  const change = knownChangeFromSpec(spec)
+  return change.kind === 'replace' && change.trigger === 'class-level'
+}
+
+export function magicalSecretsBudget(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel: number,
+): { limit: number; tableIncluded: number } {
+  const features = resolveFeaturesUnchecked(state, definition, atLevel)
+  let limit = 0
+  let tableIncluded = 0
+  for (const feature of features) {
+    for (const mechanic of feature.mechanics) {
+      if (mechanic.mechanicId !== 'magical-secrets') continue
+      const count = Math.max(0, Math.floor(Number(mechanic.params?.count) || 0))
+      limit += count
+      if (mechanic.params?.countsTowardKnownTable !== false) tableIncluded += count
+    }
+  }
+  return { limit, tableIncluded }
+}
+
 export function spellcastingViewUnchecked(
   subject: EngineSubject,
   definition: ClassEngineDefinition,
@@ -200,6 +230,16 @@ export function spellcastingViewUnchecked(
   const cantripProgression = cantripProgressionFromSpec(spec, row?.cantripsKnown)
   const cantripLimit = cantripProgression.kind === 'supported' ? cantripProgression.limit : 0
   const spellsKnownLimit = spec.collection.kind === 'known' ? (row?.spellsKnown ?? null) : null
+  const secrets = magicalSecretsBudget(state, definition, level)
+  const ordinaryKnownIds = [...(state.knownSpellIds ?? [])].filter(
+    (id) => !(state.magicalSecretsIds ?? []).includes(id),
+  )
+  const magicalSecretsIds = [...(state.magicalSecretsIds ?? [])]
+  const ordinaryKnownLimit =
+    spec.collection.kind === 'known' && spellsKnownLimit != null
+      ? Math.max(0, spellsKnownLimit - secrets.tableIncluded)
+      : null
+  const knownChange = knownChangeFromSpec(spec)
   const slotMaxes = padSlotMaxes(slotsFrom(definition, level))
   const issues: string[] = []
 
@@ -234,6 +274,16 @@ export function spellcastingViewUnchecked(
   if (spec.slotProgression === 'pact' && !pactFrom(definition, level)) {
     issues.push(`Pact table "${spec.pactTableId ?? ''}" has no row at class level ${level}.`)
   }
+  if (ordinaryKnownLimit != null && ordinaryKnownIds.length > ordinaryKnownLimit) {
+    issues.push(
+      `Ordinary known-spell count ${ordinaryKnownIds.length} exceeds the known limit ${ordinaryKnownLimit}.`,
+    )
+  }
+  if (magicalSecretsIds.length > secrets.limit) {
+    issues.push(
+      `Magical Secrets count ${magicalSecretsIds.length} exceeds the Magical Secrets limit ${secrets.limit}.`,
+    )
+  }
 
   const view: SpellcastingViewCaster = {
     kind: 'caster',
@@ -242,9 +292,11 @@ export function spellcastingViewUnchecked(
     collection: spec.collection,
     preparation: spec.preparation,
     preparationChange: spec.preparationChange,
+    knownChange,
     listId: spec.listId,
     ritual: spec.ritual,
     replaceCantripOnLevelUp: spec.replaceCantripOnLevelUp === true,
+    replaceKnownSpellOnLevelUp: replaceKnownSpellOnLevelUp(spec),
     cantrips: spec.cantrips,
     saveDc: engineSaveDc(state, abilityMod, level),
     spellAttack: engineSpellAttack(state, abilityMod, level),
@@ -252,8 +304,13 @@ export function spellcastingViewUnchecked(
     cantripLimit,
     preparedLimit,
     spellsKnownLimit,
+    ordinaryKnownLimit,
     ordinaryPreparedCount: ordinaryPreparedIds.length,
     ordinaryPreparedIds,
+    ordinaryKnownIds,
+    ordinaryKnownCount: ordinaryKnownIds.length,
+    magicalSecretsIds,
+    magicalSecretsLimit: secrets.limit,
     knownCantripIds,
     grantedCantripIds,
     slotMaxes,

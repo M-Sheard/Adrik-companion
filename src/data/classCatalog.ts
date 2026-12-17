@@ -9,7 +9,8 @@ import { RULESET_2014_5E } from '../types.ts'
  * The reusable class engine (Milestone 2.4B) uses `ClassEngineDefinition` in
  * `src/logic/classEngine/`. This catalog remains the production stub list.
  * `implemented: true` means a production class engine definition is wired.
- * 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, and Druid are engine-backed. Other catalog rows remain stubs.
+ * 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, Druid, Ranger, and Bard
+ * are engine-backed. Other catalog rows remain stubs.
  */
 
 export type SpellcastingProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
@@ -142,9 +143,22 @@ const PHB_2014: ClassDefinition[] = [
     spellcasting: { ability: 'cha', progression: 'full', preparedStyle: 'known' },
     resources: [{ id: 'bardic-inspiration', name: 'Bardic Inspiration', recharge: 'long', maxFormula: 'ability-mod', ability: 'cha' }],
     features: [],
-    subclasses: [stubSubclass('bard', 'bard-lore', 'College of Lore'), stubSubclass('bard', 'bard-valor', 'College of Valor')],
-    implemented: false,
-    notes: 'Known-spell lists and Bardic Inspiration dice are not automated.',
+    subclasses: [
+      stubSubclass('bard', 'bard-lore', 'College of Lore'),
+      {
+        id: 'bard-valor',
+        classId: 'bard',
+        name: 'College of Valor',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [],
+        features: [
+          { id: 'bard-valor-combat-inspiration', name: 'Combat Inspiration', level: 3, subclassId: 'bard-valor', choiceCount: 0 },
+        ],
+      },
+    ],
+    implemented: true,
+    notes: '2014 Bard is automated by the production class engine. College of Valor is implemented; College of Lore can be stored. Known spells and Magical Secrets are tracked separately from prepared casters.',
   },
   {
     id: 'cleric',
@@ -319,9 +333,20 @@ const PHB_2014: ClassDefinition[] = [
     spellcasting: { ability: 'wis', progression: 'half', preparedStyle: 'known' },
     resources: [],
     features: [],
-    subclasses: [stubSubclass('ranger', 'ranger-hunter', 'Hunter'), stubSubclass('ranger', 'ranger-beast-master', 'Beast Master')],
-    implemented: false,
-    notes: 'Half-caster slots and Favoured Enemy are not automated.',
+    subclasses: [
+      {
+        id: 'ranger-hunter',
+        classId: 'ranger',
+        name: 'Hunter',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [],
+        features: [{ id: 'ranger-hunter-prey', name: "Hunter's Prey", level: 3, subclassId: 'ranger-hunter', choiceCount: 1 }],
+      },
+      stubSubclass('ranger', 'ranger-beast-master', 'Beast Master'),
+    ],
+    implemented: true,
+    notes: '2014 Ranger is automated by the production class engine. Hunter is implemented; Beast Master can be stored. Half-caster known spells begin at 2nd level. 2014 Ranger replaces one known spell when gaining a Ranger level.',
   },
   {
     id: 'rogue',

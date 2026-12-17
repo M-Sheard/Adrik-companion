@@ -3,6 +3,7 @@ import { SpellDetail } from '../components/SpellDetail.tsx'
 import { BigButton, Field, Modal, Panel, Pip, TextArea, TextInput } from '../components/ui.tsx'
 import {
   SRD_ATTRIBUTION,
+  allClassListSpells,
   allLibrarySpells,
   emptyLibrarySpell,
   isDomainSpellId,
@@ -14,6 +15,7 @@ import { remainingSlots } from '../logic/resources.ts'
 import {
   cantripSelectionAvailability,
   engineSpellcastingView,
+  knownSpellSelectionAvailability,
   spellPreparationAvailability,
 } from '../logic/classAutomation.ts'
 import { isLightDomain } from '../logic/identity.ts'
@@ -39,8 +41,15 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
 
   const engineView = engineSpellcastingView(state, ruleset)
   const caster = engineView?.kind === 'caster' ? engineView : null
-  const used = caster ? caster.ordinaryPreparedCount : preparedCount(state)
-  const limit = caster?.preparedLimit ?? preparedSpellLimit(state, ruleset)
+  const isKnownCaster = caster?.collection.kind === 'known'
+  const used = isKnownCaster
+    ? (caster?.ordinaryKnownCount ?? 0)
+    : caster
+      ? caster.ordinaryPreparedCount
+      : preparedCount(state)
+  const limit = isKnownCaster
+    ? (caster?.ordinaryKnownLimit ?? 0)
+    : (caster?.preparedLimit ?? preparedSpellLimit(state, ruleset))
   const grantedCantrips = useMemo(() => new Set(caster?.grantedCantripIds ?? []), [caster?.grantedCantripIds])
   const cantripsUsed = caster
     ? (state.knownCantripIds ?? []).filter((id) => !grantedCantrips.has(id)).length
@@ -58,6 +67,26 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => spell != null && !domainIds.includes(spell.id) && spell.level > 0)
     .sort((a, b) => a.name.localeCompare(b.name))
+  const knownSpells = (caster?.ordinaryKnownIds ?? [])
+    .map((id) => resolveSpell(state, id))
+    .filter((spell): spell is LibrarySpell => spell != null && spell.level > 0)
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const secretSpells = (caster?.magicalSecretsIds ?? [])
+    .map((id) => resolveSpell(state, id))
+    .filter((spell): spell is LibrarySpell => Boolean(spell))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const secretPicker = useMemo(() => {
+    if (!caster || caster.magicalSecretsLimit <= 0) return []
+    const custom = state.customLibrarySpells ?? []
+    const seen = new Set<string>()
+    const out: LibrarySpell[] = []
+    for (const spell of [...allClassListSpells(), ...custom]) {
+      if (seen.has(spell.id)) continue
+      seen.add(spell.id)
+      out.push(spell)
+    }
+    return out.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+  }, [caster, state.customLibrarySpells])
   const knownCantripSet = useMemo(
     () => new Set([...(state.knownCantripIds ?? []), ...(caster?.grantedCantripIds ?? [])]),
     [state.knownCantripIds, caster?.grantedCantripIds],
@@ -85,13 +114,14 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         if (ritualFilter === 'no' && spell.ritual) return false
         if (castingFilter !== 'all' && spell.castingTime !== castingFilter) return false
         const isPrep = state.preparedSpellIds.includes(spell.id)
+        const isKnown = (state.knownSpellIds ?? []).includes(spell.id) || (state.magicalSecretsIds ?? []).includes(spell.id)
         const isCantripKnown = knownCantripSet.has(spell.id)
-        if (preparedFilter === 'yes' && !(isPrep || isCantripKnown)) return false
-        if (preparedFilter === 'no' && (isPrep || isCantripKnown)) return false
+        if (preparedFilter === 'yes' && !(isPrep || isKnown || isCantripKnown)) return false
+        if (preparedFilter === 'no' && (isPrep || isKnown || isCantripKnown)) return false
         return true
       })
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, knownCantripSet, domainIds])
+  }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, state.knownSpellIds, state.magicalSecretsIds, knownCantripSet, domainIds])
 
   const isCaster = Boolean(caster)
   const showCantrips = Boolean(caster && caster.cantrips !== 'none')
@@ -99,9 +129,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const abilityLabel = caster ? ABILITY_LABELS[caster.ability] : 'Wisdom'
   const listLabel = caster?.listId ? `${caster.listId} list` : 'class list'
   const preparation = spellPreparationAvailability(state, ruleset)
-  const canChangePrepared = preparation !== 'closed'
+  const canChangePrepared = !isKnownCaster && preparation !== 'closed'
   const cantripSelection = cantripSelectionAvailability(state, ruleset)
   const canChangeCantrips = cantripSelection !== 'closed'
+  const knownSelection = knownSpellSelectionAvailability(state, ruleset)
+  const canChangeKnown = isKnownCaster
 
   const grouped = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({
     level,
@@ -115,7 +147,17 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       setPrepareMessage(result.ok ? null : result.reason)
       return
     }
+    if (isKnownCaster) {
+      const result = store.toggleKnownSpell(spell.id)
+      setPrepareMessage(result.ok ? null : result.reason)
+      return
+    }
     const result = store.togglePrepared(spell.id)
+    setPrepareMessage(result.ok ? null : result.reason)
+  }
+
+  function quickSecret(spell: LibrarySpell) {
+    const result = store.toggleMagicalSecret(spell.id)
     setPrepareMessage(result.ok ? null : result.reason)
   }
 
@@ -138,11 +180,14 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {isCaster ? (
       <Panel>
         <p className="font-[Palatino,Georgia,serif] text-2xl">
-          Prepared spells: {used} / {limit ?? 0}
+          {isKnownCaster ? 'Known spells' : 'Prepared spells'}: {used} / {limit ?? 0}
         </p>
         <p className="text-sm">
           {showCantrips ? `Cantrips: ${cantripsUsed} / ${cantripMax}. ` : 'This class has no cantrips. '}
-          {caster
+          {isKnownCaster && caster && caster.magicalSecretsLimit > 0
+            ? ` Magical Secrets: ${caster.magicalSecretsIds.length} / ${caster.magicalSecretsLimit}.`
+            : ''}
+          {caster && !isKnownCaster
             ? ' Always-prepared subclass spells and granted bonus cantrips do not count against these limits.'
             : lightDomain
               ? ' Light Domain spells are always prepared and do not count.'
@@ -151,7 +196,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         {caster ? (
           <p className="mt-1 text-sm panel-muted">
             Spell save DC {caster.saveDc} · spell attack {caster.spellAttack >= 0 ? '+' : ''}
-            {caster.spellAttack}. Preparation does not spend a slot.
+            {caster.spellAttack}. {isKnownCaster ? 'Learning a spell does not spend a slot.' : 'Preparation does not spend a slot.'}
           </p>
         ) : null}
         {preparation === 'open' ? (
@@ -195,6 +240,29 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         {showCantrips && cantripSelection === 'closed' ? (
           <p className="mt-2 text-sm">
             Ordinary cantrips are locked. You may replace one when you gain a class level.
+          </p>
+        ) : null}
+        {isKnownCaster && knownSelection === 'open' ? (
+          <div className="mt-3 space-y-2">
+            <p className="text-sm">
+              You may add or drop known spells within the class limit now. After you finish, you can still fill new
+              slots when a class level grants them, and you may replace one known spell when you gain a class level.
+            </p>
+            <BigButton
+              tone="gold"
+              onClick={() => {
+                store.finishKnownSpellSelection()
+                setPrepareMessage(null)
+              }}
+            >
+              Finish choosing known spells
+            </BigButton>
+          </div>
+        ) : null}
+        {isKnownCaster && knownSelection === 'closed' ? (
+          <p className="mt-2 text-sm">
+            Known spells can still be filled up to the class limit. Replacing a spell you already know waits until you
+            gain a class level.
           </p>
         ) : null}
         {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
@@ -245,7 +313,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       </Panel>
       ) : null}
 
-      {isCaster ? (
+      {isCaster && !isKnownCaster ? (
       <SpellGroup
         title="Prepared spells"
         hint={
@@ -259,6 +327,34 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         onToggle={quickPrepare}
         allowPreparedChanges={canChangePrepared}
         empty="None prepared yet. Choose from the library below."
+      />
+      ) : null}
+
+      {isKnownCaster ? (
+      <SpellGroup
+        title="Known spells"
+        hint="These are independent of prepared lists. Casting still uses a spell slot."
+        spells={knownSpells}
+        store={store}
+        onOpen={setOpen}
+        onToggle={quickPrepare}
+        allowPreparedChanges={canChangeKnown}
+        knownList
+        empty="No known spells yet. Choose from the class list below."
+      />
+      ) : null}
+
+      {isKnownCaster && caster && caster.magicalSecretsLimit > 0 ? (
+      <SpellGroup
+        title="Magical Secrets"
+        hint="Chosen from any class list. Independent of the ordinary known-spell list."
+        spells={secretSpells}
+        store={store}
+        onOpen={setOpen}
+        onToggle={quickSecret}
+        allowPreparedChanges
+        knownList
+        empty="No Magical Secrets chosen yet."
       />
       ) : null}
 
@@ -373,14 +469,51 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             store={store}
             onOpen={setOpen}
             onToggle={quickPrepare}
-            allowPreparedChanges={canChangePrepared}
+            allowPreparedChanges={isKnownCaster ? canChangeKnown : canChangePrepared}
             allowCantripChanges={canChangeCantrips}
+            knownList={isKnownCaster}
             grantedIds={group.level === 0 ? (caster?.grantedCantripIds ?? []) : undefined}
           />
         ) : null,
       )}
 
       {filtered.length === 0 ? <p className="text-sm text-[var(--muted)]">No spells match these filters.</p> : null}
+
+      {isKnownCaster && caster && caster.magicalSecretsLimit > 0 ? (
+        <Panel>
+          <h2 className="text-2xl">Magical Secrets catalogue</h2>
+          <p className="text-sm panel-muted">
+            Pick from any class list, including cantrips, up to a level you can cast. {caster.magicalSecretsIds.length} /{' '}
+            {caster.magicalSecretsLimit} chosen. Use the search box above to find spells from other class lists.
+          </p>
+          <div className="mt-3 space-y-2">
+            {(query.trim()
+              ? secretPicker.filter((spell) => spell.name.toLowerCase().includes(query.trim().toLowerCase()))
+              : secretSpells
+            ).map((spell) => {
+              const selected = (state.magicalSecretsIds ?? []).includes(spell.id)
+              return (
+                <div key={`secret-${spell.id}`} className="panel flex items-stretch gap-2 p-0">
+                  <button type="button" onClick={() => setOpen(spell)} className="min-h-14 flex-1 px-4 py-3 text-left">
+                    <span className="block font-[Palatino,Georgia,serif] text-lg">{spell.name}</span>
+                    <span className="text-sm panel-muted">
+                      {spell.level === 0 ? 'Cantrip' : `Level ${spell.level}`}
+                      {spell.school ? ` · ${spell.school}` : ''}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => quickSecret(spell)}
+                    className="min-w-24 px-3 text-sm font-semibold"
+                  >
+                    {selected ? 'Drop' : 'Learn'}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </Panel>
+      ) : null}
       </>
       ) : null}
 
@@ -466,6 +599,7 @@ function SpellGroup({
   empty,
   allowPreparedChanges = true,
   allowCantripChanges = true,
+  knownList = false,
 }: {
   title: string
   hint: string
@@ -478,6 +612,7 @@ function SpellGroup({
   empty?: string
   allowPreparedChanges?: boolean
   allowCantripChanges?: boolean
+  knownList?: boolean
 }) {
   const { state } = store
   const granted = new Set(grantedIds ?? [])
@@ -487,7 +622,10 @@ function SpellGroup({
       {hint ? <p className="text-sm text-[var(--muted)]">{hint}</p> : null}
       {spells.length === 0 && empty ? <p className="text-sm text-[var(--muted)]">{empty}</p> : null}
       {spells.map((spell) => {
-        const prepared = state.preparedSpellIds.includes(spell.id)
+        const prepared =
+          state.preparedSpellIds.includes(spell.id) ||
+          (state.knownSpellIds ?? []).includes(spell.id) ||
+          (state.magicalSecretsIds ?? []).includes(spell.id)
         const known = state.knownCantripIds.includes(spell.id) || granted.has(spell.id)
         const alwaysGranted = granted.has(spell.id)
         return (
@@ -507,7 +645,7 @@ function SpellGroup({
               <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">Always</span>
             ) : spell.level > 0 && !allowPreparedChanges ? (
               <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
-                {prepared ? 'Prepared' : 'Locked'}
+                {prepared ? (knownList ? 'Known' : 'Prepared') : 'Locked'}
               </span>
             ) : spell.level === 0 && !allowCantripChanges ? (
               <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
@@ -521,7 +659,17 @@ function SpellGroup({
                   prepared || known ? 'bg-[#d4b45a] text-[#24190f]' : 'text-[#6a563d]'
                 }`}
               >
-                {spell.level === 0 ? (known ? 'Known' : 'Choose') : prepared ? 'Prepared' : 'Prepare'}
+                {spell.level === 0
+                  ? known
+                    ? 'Known'
+                    : 'Choose'
+                  : knownList
+                    ? prepared
+                      ? 'Known'
+                      : 'Learn'
+                    : prepared
+                      ? 'Prepared'
+                      : 'Prepare'}
               </button>
             ) : null}
           </div>

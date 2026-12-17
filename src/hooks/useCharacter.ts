@@ -32,10 +32,13 @@ import {
   applyCharacterProgression,
   applyCharacterRest,
   applyFeatureChoice,
+  applyKnownSpell,
+  applyMagicalSecret,
   applyPreparedCantrip,
   applyPreparedSpell,
   applySubclassSelection,
   completeCantripSelection,
+  completeKnownSpellSelection,
   completeSpellPreparation,
   characterEquipmentAc,
   restoreCharacterResource,
@@ -46,6 +49,7 @@ import {
   addImportedCharacter,
   archiveCharacter,
   createCharacter,
+  createCharacterFromState,
   deleteCharacter,
   duplicateCharacter,
   emptyLibrary,
@@ -568,6 +572,11 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     (draft: NewCharacterDraft) => applyLibraryOp(createCharacter(library, draft)),
     [applyLibraryOp, library],
   )
+  const makeCharacterFromState = useCallback(
+    (next: CharacterState, nextRuleset: RulesetId) =>
+      applyLibraryOp(createCharacterFromState(library, next, nextRuleset)),
+    [applyLibraryOp, library],
+  )
   const copyCharacter = useCallback(
     (id: string) => applyLibraryOp(duplicateCharacter(library, id)),
     [applyLibraryOp, library],
@@ -724,6 +733,19 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     finishCantripSelection: () => {
       patch((current) => completeCantripSelection(current, ruleset), true)
     },
+    finishKnownSpellSelection: () => {
+      patch((current) => completeKnownSpellSelection(current, ruleset), true)
+    },
+    toggleKnownSpell: (spellId: string) => {
+      const { result, state: next } = applyKnownSpell(state, ruleset, spellId)
+      if (result.ok) commit(next, false)
+      return result
+    },
+    toggleMagicalSecret: (spellId: string) => {
+      const { result, state: next } = applyMagicalSecret(state, ruleset, spellId)
+      if (result.ok) commit(next, false)
+      return result
+    },
     toggleCantrip: (spellId: string) => {
       const { result, state: next } = applyPreparedCantrip(state, ruleset, spellId)
       if (result.ok) commit(next, false)
@@ -752,6 +774,7 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     exportCorruptRaw,
     openCharacter,
     makeCharacter,
+    makeCharacterFromState,
     copyCharacter,
     archiveCharacter: shelfCharacter,
     restoreCharacter: unshelfCharacter,

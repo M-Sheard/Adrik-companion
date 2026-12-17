@@ -48,3 +48,16 @@ export function paladinFightingStyles2014(): ChoiceOption[] {
     (PALADIN_FIGHTING_STYLE_IDS as readonly string[]).includes(row.id),
   )
 }
+
+export const RANGER_FIGHTING_STYLE_IDS = [
+  'archery',
+  'defense',
+  'dueling',
+  'two-weapon-fighting',
+] as const
+
+export function rangerFightingStyles2014(): ChoiceOption[] {
+  return FIGHTING_STYLES_2014.filter((row) =>
+    (RANGER_FIGHTING_STYLE_IDS as readonly string[]).includes(row.id),
+  )
+}

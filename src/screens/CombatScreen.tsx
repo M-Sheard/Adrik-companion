@@ -65,7 +65,10 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const engineView = engineSpellcastingView(state, ruleset)
   const caster = engineView?.kind === 'caster' ? engineView : null
   const engineFeatureList = engineFeatures(state, ruleset)
-  const preparedIds = caster?.ordinaryPreparedIds ?? state.preparedSpellIds
+  const isKnownCaster = caster?.collection.kind === 'known'
+  const preparedIds = isKnownCaster
+    ? [...(caster?.ordinaryKnownIds ?? []), ...(caster?.magicalSecretsIds ?? [])]
+    : (caster?.ordinaryPreparedIds ?? state.preparedSpellIds)
   const prepared = preparedIds
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
@@ -76,8 +79,12 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const cantrips = cantripIds
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
-  const preparedCap = caster?.preparedLimit ?? preparedSpellLimit(state, ruleset)
-  const preparedUsed = caster?.ordinaryPreparedCount ?? preparedCount(state)
+  const preparedCap = isKnownCaster
+    ? (caster?.ordinaryKnownLimit ?? 0)
+    : (caster?.preparedLimit ?? preparedSpellLimit(state, ruleset))
+  const preparedUsed = isKnownCaster
+    ? (caster?.ordinaryKnownCount ?? 0)
+    : (caster?.ordinaryPreparedCount ?? preparedCount(state))
   const cantripCap = caster?.cantripLimit ?? cantripLimit(state, ruleset)
   const cantripUsed = caster
     ? (state.knownCantripIds ?? []).filter((id) => !(caster.grantedCantripIds ?? []).includes(id)).length
@@ -234,8 +241,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl">Spell slots</h2>
           <span className="text-sm">
-            Prepared {caster ? caster.ordinaryPreparedCount : preparedCount(state)}/
-            {caster?.preparedLimit ?? preparedSpellLimit(state, ruleset)}
+            {isKnownCaster ? 'Known' : 'Prepared'} {preparedUsed}/{preparedCap ?? 0}
           </span>
         </div>
         <div className="mt-3 space-y-3">
@@ -458,9 +464,12 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       {showSpellShortcuts ? (
       <Panel>
-        <h2 className="text-xl">Prepared spell shortcuts</h2>
+        <h2 className="text-xl">{isKnownCaster ? 'Known spell shortcuts' : 'Prepared spell shortcuts'}</h2>
         <p className="text-sm panel-muted">
-          Prepared {preparedUsed}/{preparedCap ?? 0} · Cantrips {cantripUsed}/{cantripCap}
+          {isKnownCaster ? 'Known' : 'Prepared'} {preparedUsed}/{preparedCap ?? 0} · Cantrips {cantripUsed}/{cantripCap}
+          {isKnownCaster && caster && caster.magicalSecretsLimit > 0
+            ? ` · Magical Secrets ${caster.magicalSecretsIds.length}/${caster.magicalSecretsLimit}`
+            : ''}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {[...cantrips, ...domain, ...prepared].map((spell) => (
@@ -476,7 +485,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           ))}
         </div>
         {prepared.length === 0 && (Boolean(caster) || isLightDomain(state, ruleset)) ? (
-          <p className="mt-2 text-sm panel-muted">No ordinary prepared spells yet. Choose them on the Spells tab.</p>
+          <p className="mt-2 text-sm panel-muted">
+            {isKnownCaster
+              ? 'No ordinary known spells yet. Choose them on the Spells tab.'
+              : 'No ordinary prepared spells yet. Choose them on the Spells tab.'}
+          </p>
         ) : null}
       </Panel>
       ) : null}

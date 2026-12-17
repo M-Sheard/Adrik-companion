@@ -283,7 +283,13 @@ export default function App() {
               {tab === 'spells' ? <SpellsScreen store={store} /> : null}
               {tab === 'features' ? <FeaturesScreen store={store} /> : null}
               {tab === 'journal' ? <JournalScreen store={store} /> : null}
-              {tab === 'character' ? <CharacterScreen store={store} /> : null}
+              {tab === 'character' ? (
+                <CharacterScreen
+                  store={store}
+                  onOpenFeatures={() => setTab('features')}
+                  onOpenSpells={() => setTab('spells')}
+                />
+              ) : null}
             </>
           )}
         </main>

@@ -456,6 +456,8 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     conditionNotes: '',
     preparedSpellIds: [],
     knownCantripIds: [],
+    knownSpellIds: [],
+    magicalSecretsIds: [],
     customLibrarySpells: [],
     spellNotes: {},
     concentration: { ...EMPTY_CONCENTRATION },

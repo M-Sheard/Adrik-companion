@@ -101,6 +101,21 @@ function readoutForMechanic(
       note: `At class level ${classLevel}, undead of CR ${cr} or lower that fail the Turn Undead saving throw are destroyed.`,
     }
   }
+  if (mechanicId === 'bardic-inspiration-die' || mechanicId === 'song-of-rest-die') {
+    const table = stringParamTable(params, 'dieByMinLevel')
+    const die = table ? valueAtMinLevel(table, classLevel) : null
+    if (!die) return null
+    return {
+      id: feature.id,
+      title: mechanicId === 'bardic-inspiration-die' ? 'Bardic Inspiration die' : 'Song of Rest die',
+      value: die,
+      description: feature.description,
+      note:
+        mechanicId === 'bardic-inspiration-die'
+          ? `At class level ${classLevel}, Bardic Inspiration is a ${die}. Hand the die to the creature; the app does not add it to rolls.`
+          : `At class level ${classLevel}, Song of Rest uses a ${die}. The app does not add hit points automatically.`,
+    }
+  }
   if (mechanicId === 'wild-shape') {
     const limits = wildShapeLimitsAt(classLevel)
     if (!limits) return null

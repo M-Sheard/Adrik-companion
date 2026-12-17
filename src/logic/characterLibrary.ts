@@ -280,6 +280,23 @@ export function createCharacter(library: LocalCharacterLibrary, draft: NewCharac
   }
 }
 
+/** Persist a sheet that already includes creation-time feature choices. */
+export function createCharacterFromState(
+  library: LocalCharacterLibrary,
+  state: CharacterState,
+  ruleset: RulesetId,
+): LibraryOpResult {
+  const record = wrapCharacter(migrateCharacter(state, ruleset), { ruleset })
+  return {
+    ok: true,
+    library: {
+      ...library,
+      activeCharacterId: record.id,
+      characters: [...library.characters, record],
+    },
+  }
+}
+
 export function duplicateCharacter(library: LocalCharacterLibrary, id: string): LibraryOpResult {
   const source = library.characters.find((item) => item.id === id)
   if (!source) return { ok: false, reason: 'That character is not on this device.' }

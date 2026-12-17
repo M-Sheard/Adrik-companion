@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { ChoiceList } from '../components/ChoiceList.tsx'
+import { PendingChoicesBanner } from '../components/PendingChoicesBanner.tsx'
 import { BigButton, Collapsible, Field, Modal, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
@@ -11,16 +13,29 @@ import {
   formatMod,
   hasSkillExpertise,
   savingThrowBonus,
-  skillBonus,
 } from '../logic/calculations.ts'
-import { engineSpellcastingView, previewCharacterProgression } from '../logic/classAutomation.ts'
+import { pendingChoiceLabel, pendingChoiceSummary } from '../logic/choiceCompletion.ts'
+import {
+  characterSkillBonus,
+  engineChoices,
+  engineSpellcastingView,
+  previewCharacterProgression,
+} from '../logic/classAutomation.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
 import { allLibrarySpells, resolveSpell } from '../data/spellLibrary.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
-export function CharacterScreen({ store }: { store: CharacterStore }) {
+export function CharacterScreen({
+  store,
+  onOpenFeatures,
+  onOpenSpells,
+}: {
+  store: CharacterStore
+  onOpenFeatures: () => void
+  onOpenSpells: () => void
+}) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
   const fileRef = useRef<HTMLInputElement>(null)
   const [importMessage, setImportMessage] = useState<string | null>(null)
@@ -33,7 +48,16 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
   const [dropCantrip, setDropCantrip] = useState('')
   const [addCantrip, setAddCantrip] = useState('')
   const [learnCantrip, setLearnCantrip] = useState('')
+  const [learnKnown, setLearnKnown] = useState<string[]>([])
+  const [dropKnown, setDropKnown] = useState('')
+  const [addKnown, setAddKnown] = useState('')
+  const [levelUpStep, setLevelUpStep] = useState<'preview' | 'choices'>('preview')
+  const [choiceMessage, setChoiceMessage] = useState<string | null>(null)
   const preview = previewCharacterProgression(state, ruleset)
+  const pending = pendingChoiceSummary(state, ruleset)
+  const levelUpChoices = engineChoices(state, ruleset).filter(
+    (choice) => choice.kind === 'required-pending' || choice.kind === 'invalid' || choice.kind === 'available',
+  )
   const casterView = engineSpellcastingView(state, ruleset)
   const caster = casterView?.kind === 'caster' ? casterView : null
   const ordinaryCantrips = (state.knownCantripIds ?? []).filter(
@@ -44,6 +68,13 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
       spell.level === 0 &&
       !ordinaryCantrips.includes(spell.id) &&
       !(caster?.grantedCantripIds ?? []).includes(spell.id),
+  )
+  const ordinaryKnown = caster?.ordinaryKnownIds ?? []
+  const replacementKnown = allLibrarySpells(state, caster?.listId).filter(
+    (spell) =>
+      spell.level > 0 &&
+      !ordinaryKnown.includes(spell.id) &&
+      !(caster?.magicalSecretsIds ?? []).includes(spell.id),
   )
   const nextXp = xpToNextLevel(state.identity.level)
   const attuned = attunedCount(state.equipment)
@@ -70,6 +101,12 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
           <p className="text-sm">{rulesetLimitation}</p>
         </Panel>
       ) : null}
+
+      <PendingChoicesBanner
+        summary={pending}
+        onOpenFeatures={onOpenFeatures}
+        onOpenSpells={onOpenSpells}
+      />
 
       <Collapsible title="Identity" defaultOpen>
         <p className="text-sm">
@@ -285,10 +322,16 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               {skill.name}{' '}
               <span className="text-xs panel-muted">
                 ({skill.ability.toUpperCase()}
-                {hasSkillExpertise(state, skill.id) ? ' · expertise' : ''})
+                {hasSkillExpertise(state, skill.id)
+                  ? ' · expertise'
+                  : !state.skillProficiency[skill.id] &&
+                      characterSkillBonus(state, ruleset, skill.id) !==
+                        effectiveAbilityMod(state, skill.ability)
+                    ? ' · half proficiency'
+                    : ''})
               </span>
             </span>
-            <strong>{formatMod(skillBonus(state, skill.id))}</strong>
+            <strong>{formatMod(characterSkillBonus(state, ruleset, skill.id))}</strong>
           </label>
         ))}
       </Collapsible>
@@ -327,6 +370,12 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
             rows={3}
           />
         </Field>
+        {pending.outstandingCount ? (
+          <p className="rounded-lg border border-[#c9b17a] bg-[#2a231c] p-3 text-sm">
+            Progression requires attention. {pendingChoiceLabel(pending)} Resolve outstanding
+            choices on Features or Spells before or after the next level.
+          </p>
+        ) : null}
         {preview ? (
           <BigButton
             onClick={() => {
@@ -335,6 +384,11 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               setDropCantrip('')
               setAddCantrip('')
               setLearnCantrip('')
+              setLearnKnown(Array.from({ length: preview.additionalOrdinaryKnown }, () => ''))
+              setDropKnown('')
+              setAddKnown('')
+              setLevelUpStep('preview')
+              setChoiceMessage(null)
               setLevelUp(true)
             }}
           >
@@ -562,7 +616,28 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
       </Collapsible>
 
       {levelUp && preview ? (
-        <Modal title={`Level up to ${preview.to}`} onClose={() => setLevelUp(false)}>
+        <Modal
+          title={levelUpStep === 'choices' ? 'Outstanding choices' : `Level up to ${preview.to}`}
+          onClose={() => setLevelUp(false)}
+        >
+          {levelUpStep === 'choices' ? (
+            <div className="max-h-[70vh] space-y-3 overflow-y-auto text-sm">
+              <p>
+                This level is applied. Complete the required choices now, or finish later from Features. Progress is
+                saved.
+              </p>
+              <ChoiceList
+                choices={levelUpChoices}
+                message={choiceMessage}
+                onSelect={(featureId, optionIds) => store.selectFeatureChoice(featureId, optionIds)}
+                onSelectSubclass={(subclassId) => store.selectSubclass(subclassId)}
+                onMessage={setChoiceMessage}
+              />
+              <BigButton onClick={() => setLevelUp(false)}>
+                {pending.requiredCount ? 'Finish remaining choices later' : 'Done'}
+              </BigButton>
+            </div>
+          ) : (
           <div className="max-h-[70vh] space-y-3 overflow-y-auto text-sm">
             <p>Nothing is applied until you confirm.</p>
             <ul className="list-disc space-y-1 pl-5">
@@ -637,6 +712,81 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                 </Field>
               </div>
             ) : null}
+            {preview.additionalOrdinaryKnown > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  This level grants {preview.additionalOrdinaryKnown} known{' '}
+                  {preview.additionalOrdinaryKnown === 1 ? 'spell' : 'spells'} from the class list.
+                </p>
+                {learnKnown.map((value, index) => (
+                  <Field key={`known-learn-${index}`} label={`New known spell ${index + 1}`}>
+                    <select
+                      className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+                      value={value}
+                      onChange={(e) =>
+                        setLearnKnown((current) => current.map((item, i) => (i === index ? e.target.value : item)))
+                      }
+                    >
+                      <option value="">Choose a spell</option>
+                      {replacementKnown
+                        .filter(
+                          (spell) =>
+                            spell.id === value ||
+                            (!learnKnown.includes(spell.id) && spell.id !== addKnown),
+                        )
+                        .map((spell) => (
+                          <option key={spell.id} value={spell.id}>
+                            {spell.name}
+                          </option>
+                        ))}
+                    </select>
+                  </Field>
+                ))}
+              </div>
+            ) : null}
+            {preview.replaceKnownSpellOnLevelUp && ordinaryKnown.length ? (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  You may also replace one known spell. Magical Secrets cannot be dropped this way. Leave both blank
+                  to keep your current list.
+                </p>
+                <Field label="Known spell to replace">
+                  <select
+                    className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+                    value={dropKnown}
+                    onChange={(e) => setDropKnown(e.target.value)}
+                  >
+                    <option value="">Keep current known spells</option>
+                    {ordinaryKnown.map((id) => {
+                      const spell = resolveSpell(state, id)
+                      return (
+                        <option key={id} value={id}>
+                          {spell?.name ?? id}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </Field>
+                {dropKnown ? (
+                  <Field label="Replacement known spell">
+                    <select
+                      className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+                      value={addKnown}
+                      onChange={(e) => setAddKnown(e.target.value)}
+                    >
+                      <option value="">Choose a spell</option>
+                      {replacementKnown
+                        .filter((spell) => !learnKnown.includes(spell.id))
+                        .map((spell) => (
+                          <option key={spell.id} value={spell.id}>
+                            {spell.name}
+                          </option>
+                        ))}
+                    </select>
+                  </Field>
+                ) : null}
+              </div>
+            ) : null}
             {preview.replaceCantripOnLevelUp && ordinaryCantrips.length ? (
               <div className="space-y-2">
                 <p className="text-sm">
@@ -694,6 +844,16 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                   setLevelUpError('Choose a replacement cantrip, or leave the current list unchanged.')
                   return
                 }
+                if (preview.additionalOrdinaryKnown > 0 && learnKnown.some((id) => !id)) {
+                  setLevelUpError(
+                    `Choose the ${preview.additionalOrdinaryKnown} known spell${preview.additionalOrdinaryKnown === 1 ? '' : 's'} this level grants.`,
+                  )
+                  return
+                }
+                if (dropKnown && !addKnown) {
+                  setLevelUpError('Choose a replacement known spell, or leave the current list unchanged.')
+                  return
+                }
                 const result = store.confirmLevelUp({
                   hpGained,
                   asiNotes,
@@ -703,9 +863,18 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                   ...(dropCantrip && addCantrip
                     ? { cantripReplace: { removeId: dropCantrip, addId: addCantrip } }
                     : {}),
+                  ...(learnKnown.filter(Boolean).length ? { knownLearn: learnKnown.filter(Boolean) } : {}),
+                  ...(dropKnown && addKnown
+                    ? { knownReplace: { removeId: dropKnown, addId: addKnown } }
+                    : {}),
                 })
                 if (!result.ok) {
                   setLevelUpError(result.errors[0] ?? 'Could not apply this level.')
+                  return
+                }
+                const after = pendingChoiceSummary(result.state, ruleset)
+                if (after.items.some((item) => item.kind === 'required' || item.kind === 'invalid')) {
+                  setLevelUpStep('choices')
                   return
                 }
                 setLevelUp(false)
@@ -714,6 +883,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               Confirm level {preview.to}
             </BigButton>
           </div>
+          )}
         </Modal>
       ) : null}
 

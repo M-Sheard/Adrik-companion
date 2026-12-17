@@ -7,7 +7,7 @@
  */
 
 import { type CharacterState, type RulesetId } from '../types.ts'
-import { calculatedEquipmentAc, effectiveAbilityMod } from './calculations.ts'
+import { calculatedEquipmentAc, effectiveAbilityMod, effectiveProficiency, skillBonus } from './calculations.ts'
 import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
 import { applyLongRest, applyShortRest } from './resources.ts'
@@ -31,8 +31,13 @@ import {
   restoreClassResource,
   replaceKnownCantrip,
   learnKnownCantrip,
+  learnKnownSpell,
+  replaceKnownSpell,
+  replaceKnownSpellOnLevelUp,
   selectCantrip,
   selectChoice,
+  selectKnownSpell,
+  selectMagicalSecret,
   selectPrepared,
   selectSubclass,
   spendClassResource,
@@ -115,6 +120,59 @@ export function completeCantripSelection(state: CharacterState, ruleset: Ruleset
   if (cantripSelectionAvailability(state, ruleset) === 'unrestricted') return state
   if (state.cantripSelectionOpen === false) return state
   return { ...state, cantripSelectionOpen: false }
+}
+
+function usesKnownList(automation: ClassAutomation): boolean {
+  if (automation.kind !== 'engine') return false
+  return automation.definition.spellcasting?.collection.kind === 'known'
+}
+
+function usesKnownSpellLevelReplace(automation: ClassAutomation): boolean {
+  if (automation.kind !== 'engine' || !automation.definition.spellcasting) return false
+  return replaceKnownSpellOnLevelUp(automation.definition.spellcasting)
+}
+
+export function knownSpellSelectionAvailability(
+  state: CharacterState,
+  ruleset: RulesetId,
+): SpellPreparationAvailability {
+  if (!usesKnownSpellLevelReplace(resolveClassAutomation(state, ruleset))) return 'unrestricted'
+  return state.knownSpellSelectionOpen === false ? 'closed' : 'open'
+}
+
+function seedKnownSpellSelection(state: CharacterState, ruleset: RulesetId): CharacterState {
+  if (!usesKnownList(resolveClassAutomation(state, ruleset))) return state
+  if (state.knownSpellSelectionOpen !== undefined) return state
+  return { ...state, knownSpellSelectionOpen: true }
+}
+
+export function completeKnownSpellSelection(state: CharacterState, ruleset: RulesetId): CharacterState {
+  if (knownSpellSelectionAvailability(state, ruleset) === 'unrestricted') return state
+  if (state.knownSpellSelectionOpen === false) return state
+  return { ...state, knownSpellSelectionOpen: false }
+}
+
+function additionalOrdinaryKnownFor(state: CharacterState, ruleset: RulesetId): number {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine' || !usesKnownList(automation)) return 0
+  const previewed = previewEngineProgression(engineSubject(state, ruleset), automation.definition)
+  if (!previewed.ok) return 0
+  const from = previewed.preview.spellcasting?.spellsKnown?.from
+  const to = previewed.preview.spellcasting?.spellsKnown?.to
+  if (from == null || to == null) return 0
+  const fromView = spellcastingView(engineSubject(state, ruleset), automation.definition)
+  const toState = {
+    ...state,
+    identity: { ...state.identity, level: previewed.preview.to },
+    classes: state.classes.map((row, index) => (index === 0 ? { ...row, levels: previewed.preview.to } : row)),
+  }
+  const toView = spellcastingView(engineSubject(toState, ruleset), automation.definition)
+  if (!fromView.ok || fromView.value.kind !== 'caster' || !toView.ok || toView.value.kind !== 'caster') {
+    return Math.max(0, to - from)
+  }
+  const fromLimit = fromView.value.ordinaryKnownLimit ?? 0
+  const toLimit = toView.value.ordinaryKnownLimit ?? 0
+  return Math.max(0, toLimit - fromLimit)
 }
 
 export function engineSubject(state: CharacterState, ruleset: RulesetId): EngineSubject {
@@ -204,10 +262,13 @@ export function applyEngineSheetMigration(state: CharacterState, ruleset: Rulese
   const migrated = migrateLegacyClassResources(state, ruleset)
   const automation = resolveClassAutomation(migrated, ruleset)
   if (automation.kind !== 'engine') {
-    return seedCantripSelection(seedSpellPreparation(migrated, ruleset), ruleset)
+    return seedKnownSpellSelection(seedCantripSelection(seedSpellPreparation(migrated, ruleset), ruleset), ruleset)
   }
-  return seedCantripSelection(
-    seedSpellPreparation(projectEngineSlots(migrated, ruleset, automation.definition), ruleset),
+  return seedKnownSpellSelection(
+    seedCantripSelection(
+      seedSpellPreparation(projectEngineSlots(migrated, ruleset, automation.definition), ruleset),
+      ruleset,
+    ),
     ruleset,
   )
 }
@@ -236,6 +297,9 @@ export type CharacterProgressionPreview = {
   replaceCantripOnLevelUp: boolean
   /** Ordinary cantrips granted by the class table on this level-up (2014 Cleric: 1 at 4 and 10). */
   additionalOrdinaryCantrips: number
+  replaceKnownSpellOnLevelUp: boolean
+  /** Ordinary known-spell slots granted by this class level (Ranger 1→2 is 2). */
+  additionalOrdinaryKnown: number
 }
 
 function withHillDwarf(state: CharacterState, hpAverage: number, hpFormula: string): {
@@ -299,6 +363,8 @@ export function previewCharacterProgression(
       enginePreview: preview,
       replaceCantripOnLevelUp: caster?.replaceCantripOnLevelUp === true,
       additionalOrdinaryCantrips: additionalOrdinaryCantripsFor(state, ruleset),
+      replaceKnownSpellOnLevelUp: caster?.replaceKnownSpellOnLevelUp === true,
+      additionalOrdinaryKnown: additionalOrdinaryKnownFor(state, ruleset),
     }
   }
 
@@ -326,6 +392,8 @@ export function previewCharacterProgression(
     enginePreview: null,
     replaceCantripOnLevelUp: false,
     additionalOrdinaryCantrips: 0,
+    replaceKnownSpellOnLevelUp: false,
+    additionalOrdinaryKnown: 0,
   }
 }
 
@@ -351,32 +419,79 @@ export function applyCharacterProgression(
   if (additional > 0 && !apply.cantripLearn) {
     return { ok: false, errors: ['Choose the additional cantrip this level grants.'] }
   }
-  if (!apply.cantripLearn && !apply.cantripReplace) return { ok: true, state: next }
+  const additionalKnown = additionalOrdinaryKnownFor(state, ruleset)
+  const knownLearn = apply.knownLearn ?? []
+  if (knownLearn.length && additionalKnown <= 0) {
+    return { ok: false, errors: ['This level does not grant additional known spells.'] }
+  }
+  if (additionalKnown > 0 && knownLearn.length !== additionalKnown) {
+    return {
+      ok: false,
+      errors: [`Choose the ${additionalKnown} known spell${additionalKnown === 1 ? '' : 's'} this level grants.`],
+    }
+  }
+  if (new Set(knownLearn).size !== knownLearn.length) {
+    return { ok: false, errors: ['Each newly learned spell must be different.'] }
+  }
 
   const after = resolveClassAutomation(next, ruleset)
-  if (after.kind !== 'engine' || !usesCantripLevelReplace(after)) {
-    return { ok: false, errors: ['This character cannot change cantrips when gaining a level.'] }
-  }
-  if (apply.cantripLearn) {
-    if (apply.cantripReplace && apply.cantripLearn === apply.cantripReplace.addId) {
-      return {
-        ok: false,
-        errors: ['The additional cantrip and the replacement must be different spells.'],
-      }
+  if (apply.cantripLearn || apply.cantripReplace) {
+    if (after.kind !== 'engine' || !usesCantripLevelReplace(after)) {
+      return { ok: false, errors: ['This character cannot change cantrips when gaining a level.'] }
     }
-    const learned = learnKnownCantrip(engineSubject(next, ruleset), after.definition, apply.cantripLearn)
-    if (!learned.ok) return learned
-    next = learned.state
+    if (apply.cantripLearn) {
+      if (apply.cantripReplace && apply.cantripLearn === apply.cantripReplace.addId) {
+        return {
+          ok: false,
+          errors: ['The additional cantrip and the replacement must be different spells.'],
+        }
+      }
+      const learned = learnKnownCantrip(engineSubject(next, ruleset), after.definition, apply.cantripLearn)
+      if (!learned.ok) return learned
+      next = learned.state
+    }
+    if (apply.cantripReplace) {
+      const swapped = replaceKnownCantrip(
+        engineSubject(next, ruleset),
+        after.definition,
+        apply.cantripReplace.removeId,
+        apply.cantripReplace.addId,
+      )
+      if (!swapped.ok) return swapped
+      next = swapped.state
+    }
   }
-  if (apply.cantripReplace) {
-    const swapped = replaceKnownCantrip(
-      engineSubject(next, ruleset),
-      after.definition,
-      apply.cantripReplace.removeId,
-      apply.cantripReplace.addId,
-    )
-    if (!swapped.ok) return swapped
-    next = swapped.state
+
+  if (knownLearn.length || apply.knownReplace) {
+    const knownAfter = resolveClassAutomation(next, ruleset)
+    if (knownAfter.kind !== 'engine' || !usesKnownList(knownAfter)) {
+      return { ok: false, errors: ['This character cannot change known spells when gaining a level.'] }
+    }
+    for (const spellId of knownLearn) {
+      if (apply.knownReplace && spellId === apply.knownReplace.addId) {
+        return { ok: false, errors: ['The additional known spell and the replacement must be different spells.'] }
+      }
+      const learned = learnKnownSpell(engineSubject(next, ruleset), knownAfter.definition, spellId)
+      if (!learned.ok) return learned
+      next = learned.state
+    }
+    if (apply.knownReplace) {
+      if (knownAfter.kind !== 'engine' || !usesKnownSpellLevelReplace(knownAfter)) {
+        return { ok: false, errors: ['This character cannot replace a known spell when gaining a level.'] }
+      }
+      const swapped = replaceKnownSpell(
+        engineSubject(next, ruleset),
+        knownAfter.definition,
+        apply.knownReplace.removeId,
+        apply.knownReplace.addId,
+      )
+      if (!swapped.ok) return swapped
+      next = swapped.state
+    }
+  }
+
+  if (usesKnownList(resolveClassAutomation(next, ruleset))) {
+    next = { ...next, knownSpellSelectionOpen: true }
   }
   return { ok: true, state: next }
 }
@@ -600,6 +715,82 @@ export function applyFeatureChoice(
   }
   const migrated = migrateLegacyClassResources(state, ruleset)
   return selectChoice(engineSubject(migrated, ruleset), automation.definition, featureId, optionIds)
+}
+
+export function applyKnownSpell(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { result: PrepareResult; state: CharacterState } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return {
+      result: { ok: false, reason: 'This class does not learn a known-spell list.', preparedSpellIds: state.preparedSpellIds ?? [] },
+      state,
+    }
+  }
+  const migrated = migrateLegacyClassResources(state, ruleset)
+  const next = selectKnownSpell(engineSubject(migrated, ruleset), automation.definition, spellId)
+  if (!next.ok) {
+    return {
+      result: {
+        ok: false,
+        reason: next.errors[0] ?? 'That spell cannot be learned.',
+        preparedSpellIds: migrated.preparedSpellIds ?? [],
+      },
+      state: migrated,
+    }
+  }
+  return {
+    result: { ok: true, preparedSpellIds: next.state.preparedSpellIds ?? [] },
+    state: next.state,
+  }
+}
+
+export function applyMagicalSecret(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { result: PrepareResult; state: CharacterState } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return {
+      result: { ok: false, reason: 'This character has no Magical Secrets.', preparedSpellIds: state.preparedSpellIds ?? [] },
+      state,
+    }
+  }
+  const migrated = migrateLegacyClassResources(state, ruleset)
+  const next = selectMagicalSecret(engineSubject(migrated, ruleset), automation.definition, spellId)
+  if (!next.ok) {
+    return {
+      result: {
+        ok: false,
+        reason: next.errors[0] ?? 'That spell cannot be a Magical Secret.',
+        preparedSpellIds: migrated.preparedSpellIds ?? [],
+      },
+      state: migrated,
+    }
+  }
+  return {
+    result: { ok: true, preparedSpellIds: next.state.preparedSpellIds ?? [] },
+    state: next.state,
+  }
+}
+
+/** Skill bonus plus Jack of All Trades-style half proficiency from granted mechanics. */
+export function characterSkillBonus(state: CharacterState, ruleset: RulesetId, skillId: string): number {
+  const base = skillBonus(state, skillId)
+  if (state.skillProficiency[skillId]) return base
+  const halfProf = engineFeatures(state, ruleset).some((feature) =>
+    feature.mechanics.some(
+      (mechanic) =>
+        mechanic.mechanicId === 'skill-check-bonus' &&
+        mechanic.params?.when === 'not-proficient' &&
+        mechanic.params?.amount === 'half-proficiency',
+    ),
+  )
+  if (!halfProf) return base
+  return base + Math.floor(effectiveProficiency(state) / 2)
 }
 
 export type { ClassResourceView, ResolvedFeature, ChoiceStatus }

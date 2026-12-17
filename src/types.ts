@@ -249,6 +249,16 @@ export type CharacterState = {
   spells: Spell[]
   preparedSpellIds: string[]
   knownCantripIds: string[]
+  /**
+   * Ordinary known 1st-level-and-higher spells for known casters (Ranger, Bard).
+   * Independent of preparedSpellIds. Omitted on prepared casters.
+   */
+  knownSpellIds?: string[]
+  /**
+   * Magical Secrets (and similar any-list grants). Independent of the class
+   * known-spell list. Omitted when unused.
+   */
+  magicalSecretsIds?: string[]
   customLibrarySpells: LibrarySpell[]
   spellNotes: Record<string, string>
   spellSlots: SpellSlots
@@ -288,6 +298,13 @@ export type CharacterState = {
    * Granted bonus cantrips such as Light Domain *light* are never dropped.
    */
   cantripSelectionOpen?: boolean
+  /**
+   * Known-spell selection window for classes with a known list.
+   * true or omitted: ordinary known spells may be chosen (new sheets and
+   * older backups get one initial opportunity). false: locked except for
+   * learning new slots and replacing one spell when gaining a class level.
+   */
+  knownSpellSelectionOpen?: boolean
   journal: Journal
   progression: Progression
   /**

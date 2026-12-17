@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChoiceList } from '../components/ChoiceList.tsx'
 import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
 import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
@@ -10,23 +11,9 @@ import {
   resolveClassAutomation,
   spellPreparationAvailability,
 } from '../logic/classAutomation.ts'
-import {
-  scalingReadoutsFromFeatures,
-  SUBCLASS_CHOICE_ID,
-  superiorityDieAt,
-  type ChoiceStatus,
-} from '../logic/classEngine/index.ts'
+import { scalingReadoutsFromFeatures, superiorityDieAt } from '../logic/classEngine/index.ts'
 import { rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
-
-function nextChoiceSelection(choice: ChoiceStatus, optionId: string): string[] | null {
-  if (choice.selected.includes(optionId)) {
-    return choice.selected.filter((id) => id !== optionId)
-  }
-  if (choice.pick === 1) return [optionId]
-  if (choice.selected.length >= choice.pick) return null
-  return [...choice.selected, optionId]
-}
 
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
@@ -145,82 +132,13 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       {choices.length ? (
         <Panel>
           <h2 className="text-2xl">Choices</h2>
-          {choiceMessage ? (
-            <p className="mb-2 rounded-lg border border-[#c44532] p-2 text-sm">{choiceMessage}</p>
-          ) : null}
-          <ul className="space-y-3 text-sm">
-            {choices.map((choice) => (
-              <li key={`${choice.featureId}:${choice.choiceId}`}>
-                <p className="font-semibold">{choice.prompt}</p>
-                <p className="panel-muted">
-                  {choice.kind === 'completed'
-                    ? 'Complete'
-                    : choice.kind === 'required-pending'
-                      ? 'Required — not yet chosen'
-                      : choice.kind === 'invalid'
-                        ? 'Invalid selection'
-                        : 'Optional'}
-                  {choice.selected.length
-                    ? ` · selected: ${choice.selected.join(', ')}`
-                    : ''}
-                </p>
-                {choice.choiceId === SUBCLASS_CHOICE_ID ? (
-                  choice.kind !== 'completed' ? (
-                    <div className="mt-2 grid gap-2">
-                      {choice.options.map((option) => (
-                        <BigButton
-                          key={option.id}
-                          tone={option.id === choice.selected[0] ? 'gold' : 'ink'}
-                          onClick={() => {
-                            const result = store.selectSubclass(option.id)
-                            setChoiceMessage(result.ok ? null : result.errors[0] ?? 'Could not select that subclass.')
-                          }}
-                        >
-                          {option.name}
-                          {option.description ? ` — ${option.description}` : ''}
-                        </BigButton>
-                      ))}
-                    </div>
-                  ) : null
-                ) : (
-                  <div className="mt-2 grid gap-2">
-                    <p className="panel-muted">
-                      {choice.selected.length}/{choice.pick} selected
-                      {choice.eligibleOptionIds.length === 0
-                        ? ' · no eligible options yet (tick required proficiencies on the Character tab)'
-                        : ''}
-                    </p>
-                    {choice.options.map((option) => {
-                      const selected = choice.selected.includes(option.id)
-                      const eligible = choice.eligibleOptionIds.includes(option.id)
-                      return (
-                        <div key={option.id}>
-                          <BigButton
-                            tone={selected ? 'gold' : 'ink'}
-                            disabled={!selected && !eligible}
-                            onClick={() => {
-                              const next = nextChoiceSelection(choice, option.id)
-                              if (!next) {
-                                setChoiceMessage(`Deselect one option before choosing another (${choice.pick} allowed).`)
-                                return
-                              }
-                              const result = store.selectFeatureChoice(choice.featureId, next)
-                              setChoiceMessage(result.ok ? null : result.errors[0] ?? 'Could not save that choice.')
-                            }}
-                          >
-                            {option.name}
-                            {selected ? ' · selected' : ''}
-                            {!eligible && !selected ? ' · not eligible' : ''}
-                          </BigButton>
-                          {option.description ? <p className="mt-1 text-xs panel-muted">{option.description}</p> : null}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <ChoiceList
+            choices={choices}
+            message={choiceMessage}
+            onSelect={(featureId, optionIds) => store.selectFeatureChoice(featureId, optionIds)}
+            onSelectSubclass={(subclassId) => store.selectSubclass(subclassId)}
+            onMessage={setChoiceMessage}
+          />
         </Panel>
       ) : null}
 

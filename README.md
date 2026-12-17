@@ -45,4 +45,5 @@ Phase 2 is local multiple characters. Adrik’s original save key `adrik-compani
 
 ChatGPT, Cursor, and GitHub working agreement: [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).  
 Current snapshot for review: [PROJECT_STATUS.md](PROJECT_STATUS.md).  
+Adrik-companion first audit (read-only): [docs/ADRIK-COMPANION-FIRST-AUDIT.md](docs/ADRIK-COMPANION-FIRST-AUDIT.md).  
 Adrik-table Milestone 1 audit (read-only): [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md).

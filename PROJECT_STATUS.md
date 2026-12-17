@@ -4,13 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** see GitHub `main` (workflow docs commit after `a1091e5`)
+**HEAD at last update:** see GitHub `main` (first companion audit docs)
 
 ## Current milestone
 
-**Workflow establishment.** ChatGPT / Cursor / GitHub loop documented. No new app features in this milestone.
+**First Adrik-companion technical audit** (read-only). Full findings: [docs/ADRIK-COMPANION-FIRST-AUDIT.md](docs/ADRIK-COMPANION-FIRST-AUDIT.md).
 
-Previous completed application milestone: **Phase 2 local multi-character library**, then **split into two GitHub repositories** (`a1091e5` Separate the table edition into its own repository).
+Previous: workflow establishment; Phase 2 local multi-character library; split into two GitHub repositories (`a1091e5`).
 
 ## Current architecture
 
@@ -36,7 +36,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks at last companion test run this session: `npm test` **65/65 passed** (8 files). Lint/build were not re-run for this documentation-only change.
+Checks on 17 Dec 2026 (first companion audit): `npm test` **65/65**, `npm run lint` pass, `npm run build` pass.
 
 ## Implemented
 
@@ -87,8 +87,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** publish the Adrik-table Milestone 1 audit as [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md) for ChatGPT on GitHub.
-- **Previous:** workflow docs (`4d23936`); table edition removed from this repo (`a1091e5`).
+- **This commit:** first Adrik-companion technical audit — [docs/ADRIK-COMPANION-FIRST-AUDIT.md](docs/ADRIK-COMPANION-FIRST-AUDIT.md).
+- **Previous:** table Milestone 1 audit copy (`b0a06c5`); workflow docs (`4d23936`); table edition removed (`a1091e5`).
 
 ## Frozen sibling (do not develop here)
 

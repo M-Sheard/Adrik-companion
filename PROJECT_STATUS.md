@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `76a747b` (Milestone 2.4C-A2 spellcasting architecture clarifications)
+**HEAD at last update:** (this commit — Milestone 2.4C-A3 spell selection policy)
 
 ## Current milestone
 
-**Milestone 2.4C-A2 — Spellcasting architecture clarifications** (complete, pending review). Documentation only. 2024 Cleric has **not** been implemented. Do not start 2.4C-B until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md).
+**Milestone 2.4C-A3 — Spell selection policy** (complete, pending review). Documentation only. 2024 Cleric has **not** been implemented. Do not start 2.4C-B until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md).
+
+Previous: **Milestone 2.4C-A2 — Spellcasting architecture clarifications**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md).
 
 Previous: **Milestone 2.4C-A — Spellcasting architecture investigation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A-SPELLCASTING-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A-SPELLCASTING-ARCHITECTURE-REPORT.md).
 
@@ -102,7 +104,7 @@ Checks on 17 Dec 2026 (Milestone 2.4B final choice validation correction): `npm 
 - Guided character creator
 - Wiring the class engine into live level-up / rest UI (engine exists; 2014 Cleric still uses `progression.ts`)
 - 2024 PHB class/subclass content (Life Domain SRD fill is after spellcasting foundations)
-- Spellcasting engine implementation (2.4C-A / 2.4C-A2 investigated; 2.4C-B not started)
+- Spellcasting engine implementation (2.4C-A / A2 / A3 investigated; 2.4C-B not started)
 - iOS document picker (port exists; plugin is Android-only)
 - SQLite / IndexedDB
 - UI / Playwright tests
@@ -122,13 +124,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for review of **2.4C-A2** before 2.4C-B (spellcasting engine foundations) or 2024 Cleric implementation.
+2. Wait for review of **2.4C-A3** before 2.4C-B (spellcasting engine foundations) or 2024 Cleric implementation.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4C-A2 — spellcasting architecture clarifications (docs only). Collection vs preparation split; Paladin vs Ranger math; slot registry as sole authority; cantrip fail-open → 0 in 2.4C-B.
+- **This commit:** Milestone 2.4C-A3 — spell selection policy (docs only). Declarative replace-any/one on long rest or class level; 2014 known casters have no prepare workflow.
+- **Previous:** Milestone 2.4C-A2 — spellcasting architecture clarifications (docs only). Collection vs preparation split; Paladin vs Ranger math; slot registry as sole authority; cantrip fail-open → 0 in 2.4C-B.
 - **Previous:** Milestone 2.4C-A — spellcasting architecture investigation (docs only). Report recommends a ruleset-aware engine view on 2.4B; live 2014 Cleric path unchanged; no DATA_VERSION bump.
 - **Previous:** Milestone 2.4B final choice validation correction — duplicate option ids rejected; non-null `selectSubclass` refused before `subclassLevel`; Adrik 2014 dedicated resources unchanged.
 - **Previous:** Milestone 2.4B final API boundary patch — `selectChoice` / `selectSubclass` behind the validated public API; null-definition resources restricted to 2014 Cleric; Adrik dedicated fields unchanged.

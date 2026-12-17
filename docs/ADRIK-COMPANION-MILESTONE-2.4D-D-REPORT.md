@@ -9,6 +9,7 @@ Complete 2014 Cleric engine integration. The live five-tab app uses the producti
 | Starting HEAD | `791ec9a` (Milestone 2.4D-C docs SHA) |
 | Implementation commit | `7f0ea7f` |
 | Screen polish | `c7d37de` |
+| Preparation timing | `916fa69` |
 | Related | [2.4D-C](ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md), [2.4D-A](ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md), [2.4D-A1](ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md), [2.4D-B](ADRIK-COMPANION-MILESTONE-2.4D-B-LEGACY-RETIREMENT-INVESTIGATION.md) |
 
 ---

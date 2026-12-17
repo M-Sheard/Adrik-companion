@@ -7,6 +7,7 @@ Production 2014 Cleric and Light Domain engine definition. **Not** live UI integ
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `c32f92a` (Milestone 2.4D-B docs SHA) |
+| Implementation commit | `822aae7` |
 | Related | [2.4D-B](ADRIK-COMPANION-MILESTONE-2.4D-B-LEGACY-RETIREMENT-INVESTIGATION.md), [2.4D-A](ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md), [2.4C-B](ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md) |
 
 ---

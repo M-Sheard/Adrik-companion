@@ -7,6 +7,7 @@ Investigation only. **No application code, schema, character data, deletions, pr
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `4dd8a2a` (Milestone 2.4D-A1 docs SHA) |
+| Investigation commit | `c052438` |
 | Related | [2.4D-A](ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md) (incl. A1), [2.4C-B](ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md), [2.4B](ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md), [2.4A](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md) |
 
 Method: source inspection of `src/` (screens, hooks, logic, data, types). Application tests were **not** run. Adrik’s personal backup JSON is **not** in this repository and must not be committed.

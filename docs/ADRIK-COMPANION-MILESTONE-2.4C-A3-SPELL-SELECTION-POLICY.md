@@ -9,7 +9,7 @@ Rules reference for 2024 rows: **SRD 5.2.1**, “Gaining Spells / Spell Preparat
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Parent | [2.4C-A2](ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md) |
-| Investigation commit | (this commit) |
+| Investigation commit | `ebea033` |
 
 ---
 

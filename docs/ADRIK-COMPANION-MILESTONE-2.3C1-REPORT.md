@@ -7,6 +7,7 @@ Capacitor Android foundation around the existing React app. **No native JSON sto
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting commit | `1037967641400ea04f690f843f915cbe2ccadbbf` |
+| Implementation commit | `842788e346e299736f107517357ed453526b81a3` |
 | Date | 17 December 2026 |
 | Adrik-table | Untouched |
 | Application ID | `com.adrikcompanion.app` |

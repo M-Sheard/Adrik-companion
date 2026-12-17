@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `7d7ae83` (Milestone 2.5 2014 Fighter and Rogue)
+**HEAD at last update:** `a444c5b` (structured class/race/subclass selection on new-character creation)
 
 ## Current milestone
 
-**Milestone 2.5 — 2014 Fighter and Rogue implementation** (complete, pending review). Production `FIGHTER_2014` + Battle Master and `ROGUE_2014` + Thief are wired through the existing class engine. 2014 Cleric is unchanged. No 2024 versions, no multiclassing, no Arcane Trickster spellcasting. Report: [docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md).
+**Milestone 2.6A — Remaining 2014 class and subclass investigation** (investigation only; no application code). Recommends 2.6B as 2014 Barbarian + Berserker and Monk + Open Hand, with shared Unarmoured Defence AC. Paladin is the next caster (2.6C), not this batch. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.6A-INVESTIGATION.md).
+
+Previous: **Milestone 2.5 — 2014 Fighter and Rogue implementation**. Production `FIGHTER_2014` + Battle Master and `ROGUE_2014` + Thief are wired through the existing class engine. 2014 Cleric is unchanged. No 2024 versions, no multiclassing, no Arcane Trickster spellcasting. Report: [docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md).
 
 Previous: **Milestone 2.4E — Legacy retirement and architecture cleanup**. Dispatcher is `engine` | `none`. Adrik-name/id recovery is gone. 2014 Cleric live-helpers are gone. Adrik remains an ordinary restorable 2014 Light Domain record. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4E-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4E-REPORT.md).
 

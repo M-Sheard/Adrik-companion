@@ -7,7 +7,7 @@ Native Android JSON storage. **No backup export/import UI, file picker, cloud, c
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting commit | `a34095b` (Milestone 2.3C1 docs SHA) |
-| Implementation commit | recorded in `PROJECT_STATUS.md` after this commit lands |
+| Implementation commit | `e28c108` |
 | Date | 17 December 2026 |
 | Adrik-table | Untouched |
 | Application ID | `com.adrikcompanion.app` |

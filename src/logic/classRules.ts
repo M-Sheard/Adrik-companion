@@ -4,34 +4,35 @@ import {
   classIdFromName,
   type ClassDefinition,
 } from '../data/classCatalog.ts'
-import type { Ability } from '../types.ts'
+import type { Ability, RulesetId } from '../types.ts'
 
 export type ArmorKind = 'light' | 'medium' | 'heavy'
 
-export function classRulesFor(className: string): ClassDefinition | null {
-  return classDefinitionForName(className)
+export function classRulesFor(className: string, ruleset: RulesetId): ClassDefinition | null {
+  return classDefinitionForName(className, ruleset)
 }
 
-export function classRulesById(classId: string): ClassDefinition | null {
-  return classDefinition(classId)
+export function classRulesById(classId: string, ruleset: RulesetId): ClassDefinition | null {
+  return classDefinition(classId, ruleset)
 }
 
-export function spellcastingAbilityForClass(className: string): Ability | null {
-  return classDefinitionForName(className)?.spellcasting?.ability ?? null
+export function spellcastingAbilityForClass(className: string, ruleset: RulesetId): Ability | null {
+  return classDefinitionForName(className, ruleset)?.spellcasting?.ability ?? null
 }
 
-export function hitDieForClassName(className: string): number {
-  return classDefinitionForName(className)?.hitDie ?? 8
+export function hitDieForClassName(className: string, ruleset: RulesetId): number {
+  return classDefinitionForName(className, ruleset)?.hitDie ?? 8
 }
 
-export function isPreparedCasterClass(className: string): boolean {
-  return classDefinitionForName(className)?.spellcasting?.preparedStyle === 'prepared'
+export function isPreparedCasterClass(className: string, ruleset: RulesetId): boolean {
+  return classDefinitionForName(className, ruleset)?.spellcasting?.preparedStyle === 'prepared'
 }
 
-export function cantripsKnownForClass(className: string, level: number): number | null {
-  const id = classIdFromName(className)
+export function cantripsKnownForClass(className: string, level: number, ruleset: RulesetId): number | null {
+  const id = classIdFromName(className, ruleset)
   if (!id) return null
-  const row = CANTRIPS_AT[id]
+  if (ruleset !== 'dnd-5e-2014') return null
+  const row = CANTRIPS_AT_2014[id]
   if (!row) return null
   const lvl = Math.max(1, Math.min(20, Math.floor(level) || 1))
   if (lvl >= 10) return row[2]
@@ -39,7 +40,7 @@ export function cantripsKnownForClass(className: string, level: number): number 
   return row[0]
 }
 
-const CANTRIPS_AT: Record<string, [number, number, number]> = {
+const CANTRIPS_AT_2014: Record<string, [number, number, number]> = {
   cleric: [3, 4, 5],
   wizard: [3, 4, 5],
   druid: [2, 3, 4],

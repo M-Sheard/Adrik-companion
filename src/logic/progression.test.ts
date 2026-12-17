@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import { applyLevelUp, previewLevelUp, xpToNextLevel } from './progression.ts'
 
 describe('level-up', () => {
   it('does not mutate until applyLevelUp', () => {
     const adrik = createDefaultAdrik()
-    const preview = previewLevelUp(adrik)
+    const preview = previewLevelUp(adrik, RULESET_2014_5E)
     expect(preview?.to).toBe(6)
     expect(preview?.spellSlots[3].max).toBe(3)
     expect(preview?.hitDiceMax).toBe(6)
@@ -21,7 +22,7 @@ describe('level-up', () => {
       asiNotes: '',
       notes: 'Confirmed',
       date: '2026-12-16',
-    })
+    }, RULESET_2014_5E)
     expect(next.identity.level).toBe(6)
     expect(next.maxHp).toBe(46)
     expect(next.spellSlots[3].max).toBe(3)
@@ -42,10 +43,11 @@ describe('level-up', () => {
       className: 'Rogue',
       subclass: 'Thief',
       level: 4,
+      ruleset: RULESET_2014_5E,
     })
-    const preview = previewLevelUp(rogue)
+    const preview = previewLevelUp(rogue, RULESET_2014_5E)
     expect(preview?.automatedClass).toBe('manual')
-    const next = applyLevelUp(rogue, { hpGained: 6, asiNotes: '', notes: '', date: '2026-12-17' })
+    const next = applyLevelUp(rogue, { hpGained: 6, asiNotes: '', notes: '', date: '2026-12-17' }, RULESET_2014_5E)
     expect(next.identity.level).toBe(5)
     expect(next.classes[0]?.levels).toBe(5)
     expect(next.spellSlots[1].max).toBe(0)

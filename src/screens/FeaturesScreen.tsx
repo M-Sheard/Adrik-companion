@@ -7,14 +7,14 @@ import { hitDieHealing } from '../logic/resources.ts'
 import { isLightDomain } from '../logic/identity.ts'
 
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
-  const { state } = store
+  const { state, ruleset, rulesetLabel, rulesetLimitation } = store
   const [rest, setRest] = useState<null | 'short' | 'long'>(null)
   const [endConcentration, setEndConcentration] = useState(false)
   const [hitDieRoll, setHitDieRoll] = useState(5)
   const [lastHitDie, setLastHitDie] = useState<string | null>(null)
   const flareLeft = state.wardingFlare.max - state.wardingFlare.used
   const channelLeft = state.channelDivinity.max - state.channelDivinity.used
-  const dc = effectiveSpellSaveDc(state)
+  const dc = effectiveSpellSaveDc(state, ruleset)
   const conMod = effectiveAbilityMod(state, 'con')
   const diceLeft = state.hitDice.max - state.hitDice.used
 
@@ -24,9 +24,15 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         <h1 className="text-3xl">Features</h1>
         <p className="text-[var(--muted)]">
           {state.identity.className || 'Class'} {state.identity.level}
-          {state.identity.subclass ? ` · ${state.identity.subclass}` : ''} · 2014 rules
+          {state.identity.subclass ? ` · ${state.identity.subclass}` : ''} · {rulesetLabel}
         </p>
       </header>
+
+      {rulesetLimitation ? (
+        <Panel>
+          <p className="text-sm">{rulesetLimitation}</p>
+        </Panel>
+      ) : null}
 
       {state.wardingFlare.max > 0 ? (
       <Panel>
@@ -92,7 +98,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </div>
       </Panel>
 
-      {isLightDomain(state) ? (
+      {isLightDomain(state, ruleset) ? (
       <Panel>
         <h2 className="text-2xl">Radiance of the Dawn</h2>
         <p className="text-sm font-semibold">Channel Divinity option · Action</p>

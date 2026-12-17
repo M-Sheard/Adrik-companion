@@ -37,7 +37,7 @@ const ACTION_KEYS: { key: keyof ActionEconomy; label: string }[] = [
 ]
 
 export function CombatScreen({ store }: { store: CharacterStore }) {
-  const { state } = store
+  const { state, ruleset, rulesetLabel, rulesetLimitation } = store
   const [amount, setAmount] = useState(1)
   const [tempAmount, setTempAmount] = useState(5)
   const [lastRoll, setLastRoll] = useState<RollResult | null>(null)
@@ -47,7 +47,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const [feature, setFeature] = useState<null | 'flare' | 'channel'>(null)
   const [criticalHit, setCriticalHit] = useState(false)
   const [tempChoice, setTempChoice] = useState(false)
-  const maxHp = effectiveMaxHp(state)
+  const maxHp = effectiveMaxHp(state, ruleset)
   const hpRatio = maxHp > 0 ? state.currentHp / maxHp : 0
   const bar = hpRatio <= 0.25 ? 'hp-low' : hpRatio <= 0.5 ? 'hp-mid' : 'hp-ok'
   const lightbringer = state.equipment.find((e) => e.id === 'lightbringer')
@@ -60,7 +60,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const prepared = state.preparedSpellIds
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
-  const domain = domainSpells(state)
+  const domain = domainSpells(state, ruleset)
   const cantrips = state.knownCantripIds
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
@@ -70,7 +70,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
       <header className="px-1">
         <h1 className="text-3xl text-[var(--ink)]">{state.identity.name}</h1>
         <p className="text-[var(--muted)]">
-          {state.identity.race} · Level {state.identity.level} {state.identity.className} · {state.identity.subclass}
+          {state.identity.race} · Level {state.identity.level} {state.identity.className}
+          {state.identity.subclass ? ` · ${state.identity.subclass}` : ''} · {rulesetLabel}
         </p>
         <p className="text-sm text-[var(--gold)]">Proficiency {formatMod(prof)}</p>
       </header>
@@ -204,12 +205,16 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       {dying ? <DeathSavesPanel store={store} onRoll={setLastRoll} /> : null}
 
-      {isSpellcaster(state) || SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max > 0) ? (
+      {rulesetLimitation ? (
+        <p className="rounded-xl border border-[#a07d2c] bg-[#2a231c] p-3 text-sm">{rulesetLimitation}</p>
+      ) : null}
+
+      {isSpellcaster(state, ruleset) || SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max > 0) ? (
       <Panel>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl">Spell slots</h2>
           <span className="text-sm">
-            Prepared {preparedCount(state)}/{preparedSpellLimit(state)}
+            Prepared {preparedCount(state)}/{preparedSpellLimit(state, ruleset)}
           </span>
         </div>
         <div className="mt-3 space-y-3">
@@ -287,11 +292,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat label="Proficiency" value={formatMod(prof)} />
-        {isSpellcaster(state) ? (
-          <Stat label="Spell save DC" value={String(effectiveSpellSaveDc(state))} />
+        {isSpellcaster(state, ruleset) ? (
+          <Stat label="Spell save DC" value={String(effectiveSpellSaveDc(state, ruleset))} />
         ) : null}
-        {isSpellcaster(state) ? (
-          <Stat label="Spell attack" value={formatMod(effectiveSpellAttack(state))} />
+        {isSpellcaster(state, ruleset) ? (
+          <Stat label="Spell attack" value={formatMod(effectiveSpellAttack(state, ruleset))} />
         ) : null}
         <Stat label="Passive Perception" value={String(passivePerception(state))} />
         {lightbringer ? (
@@ -412,11 +417,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               >
                 Roll attack
               </BigButton>
-              {isLightDomain(state) ? (
+              {isLightDomain(state, ruleset) ? (
                 <BigButton
                   tone="ink"
                   onClick={() =>
-                    setLastRoll(rollWithBonus(effectiveSpellAttack(state), 'normal', Math.random, 'Spell attack'))
+                    setLastRoll(rollWithBonus(effectiveSpellAttack(state, ruleset), 'normal', Math.random, 'Spell attack'))
                   }
                 >
                   Spell attack
@@ -448,11 +453,12 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         ) : null}
       </Panel>
 
-      {cantrips.length || domain.length || prepared.length || isLightDomain(state) ? (
+      {cantrips.length || domain.length || prepared.length || isLightDomain(state, ruleset) ? (
       <Panel>
         <h2 className="text-xl">Prepared spell shortcuts</h2>
         <p className="text-sm panel-muted">
-          Prepared {preparedCount(state)}/{preparedSpellLimit(state)} · Cantrips {cantripCount(state)}/{cantripLimit(state)}
+          Prepared {preparedCount(state)}/{preparedSpellLimit(state, ruleset)} · Cantrips {cantripCount(state)}/
+          {cantripLimit(state, ruleset)}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {[...cantrips, ...domain, ...prepared].map((spell) => (
@@ -467,7 +473,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
             </button>
           ))}
         </div>
-        {prepared.length === 0 && isLightDomain(state) ? (
+        {prepared.length === 0 && isLightDomain(state, ruleset) ? (
           <p className="mt-2 text-sm panel-muted">No ordinary prepared spells yet. Choose them on the Spells tab.</p>
         ) : null}
       </Panel>
@@ -559,7 +565,14 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
       </Collapsible>
 
       <Collapsible title="Exhaustion" badge={`${state.exhaustion}/6`}>
-        <p className="text-sm">{EXHAUSTION_EFFECTS[state.exhaustion]}</p>
+        {ruleset === 'dnd-5e-2014' ? (
+          <p className="text-sm">{EXHAUSTION_EFFECTS[state.exhaustion]}</p>
+        ) : (
+          <p className="text-sm">
+            2024 exhaustion (a −1 penalty per level on d20 tests) is not automated. The tracker still stores a 0–6
+            count.
+          </p>
+        )}
         <div className="mt-2 grid grid-cols-7 gap-1">
           {[0, 1, 2, 3, 4, 5, 6].map((level) => (
             <button

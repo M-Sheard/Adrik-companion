@@ -5,8 +5,8 @@ import {
   LIBRARY_FORMAT,
   LIBRARY_FORMAT_VERSION,
   RULESET_2014_5E,
-  RULESET_2024_5E,
 } from '../types.ts'
+import { DEFAULT_NEW_CHARACTER_RULESET, parseRulesetField } from './ruleset.ts'
 import { migrateCharacter, parseCharacter } from './validate.ts'
 
 export type WrapOptions = {
@@ -29,10 +29,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function cloneState(state: CharacterState): CharacterState {
   return structuredClone(state)
-}
-
-function parseRuleset(value: unknown): RulesetId {
-  return value === RULESET_2024_5E ? RULESET_2024_5E : RULESET_2014_5E
 }
 
 export function wrapCharacter(state: CharacterState, options: WrapOptions = {}): CharacterRecord {
@@ -69,6 +65,7 @@ export function activeCharacterState(library: LocalCharacterLibrary): CharacterS
 export function emptyAdrikLibrary(savedAt?: string): LocalCharacterLibrary {
   const record = wrapCharacter(createDefaultAdrik(), {
     id: ADRIK_LOCAL_ID,
+    ruleset: RULESET_2014_5E,
     createdAt: savedAt,
     updatedAt: savedAt,
   })
@@ -110,20 +107,25 @@ function parseRecord(raw: unknown, errors: string[], index: number): CharacterRe
     errors.push(`Character ${index + 1} is missing an id.`)
     return null
   }
+  const rulesetResult = parseRulesetField(raw.ruleset)
+  if (!rulesetResult.ok) {
+    errors.push(`Character ${index + 1} (${id}): ${rulesetResult.error}`)
+    return null
+  }
   const stateRaw = raw.state ?? raw.character
   const recordErrors: string[] = []
-  const parsed = parseCharacter(stateRaw, recordErrors)
+  const parsed = parseCharacter(stateRaw, recordErrors, rulesetResult.ruleset)
   if (!parsed || recordErrors.length) {
     errors.push(...(recordErrors.length ? recordErrors : [`Character ${index + 1} could not be read.`]))
     return null
   }
-  const state = migrateCharacter(parsed)
+  const state = migrateCharacter(parsed, rulesetResult.ruleset)
   const createdAt = typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString()
   return {
     id,
     ownerUserId: typeof raw.ownerUserId === 'string' ? raw.ownerUserId : null,
     campaignId: typeof raw.campaignId === 'string' ? raw.campaignId : null,
-    ruleset: parseRuleset(raw.ruleset),
+    ruleset: rulesetResult.ruleset,
     schemaVersion: state.version,
     createdAt,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : createdAt,
@@ -198,16 +200,21 @@ export function libraryFromLegacyPayload(raw: unknown, savedAt?: string): {
   }
   errors.length = 0
   const wrapper = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const rulesetResult = parseRulesetField(wrapper.ruleset)
+  if (!rulesetResult.ok) {
+    return { library: emptyLibrary(), fromLegacy: true, errors: [rulesetResult.error] }
+  }
   const payload = wrapper.character ?? raw
-  const character = parseCharacter(payload, errors)
+  const character = parseCharacter(payload, errors, rulesetResult.ruleset)
   if (!character || errors.length) {
     return { library: emptyLibrary(), fromLegacy: true, errors }
   }
-  const state = migrateCharacter(character)
+  const state = migrateCharacter(character, rulesetResult.ruleset)
   const timestamp =
     typeof wrapper.savedAt === 'string' ? wrapper.savedAt : savedAt ?? new Date().toISOString()
   const record = wrapCharacter(state, {
     id: ADRIK_LOCAL_ID,
+    ruleset: rulesetResult.ruleset,
     createdAt: timestamp,
     updatedAt: timestamp,
   })
@@ -226,15 +233,22 @@ export function libraryFromLegacyPayload(raw: unknown, savedAt?: string): {
 export function replaceActiveState(
   library: LocalCharacterLibrary,
   next: CharacterState,
-  updatedAt = new Date().toISOString(),
+  options?: { updatedAt?: string; ruleset?: RulesetId },
 ): LocalCharacterLibrary {
   if (!library.activeCharacterId) return library
   const snapshot = cloneState(next)
+  const updatedAt = options?.updatedAt ?? new Date().toISOString()
   return {
     ...library,
     characters: library.characters.map((record) =>
       record.id === library.activeCharacterId
-        ? { ...record, updatedAt, schemaVersion: snapshot.version, state: snapshot }
+        ? {
+            ...record,
+            updatedAt,
+            schemaVersion: snapshot.version,
+            state: snapshot,
+            ruleset: options?.ruleset ?? record.ruleset,
+          }
         : { ...record, state: cloneState(record.state) },
     ),
   }
@@ -248,7 +262,8 @@ export function selectCharacter(library: LocalCharacterLibrary, id: string): Lib
 }
 
 export function createCharacter(library: LocalCharacterLibrary, draft: NewCharacterDraft): LibraryOpResult {
-  const record = wrapCharacter(createBlankCharacter(draft))
+  const ruleset = draft.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
+  const record = wrapCharacter(createBlankCharacter({ ...draft, ruleset }), { ruleset })
   return {
     ok: true,
     library: {
@@ -308,8 +323,9 @@ export function deleteCharacter(library: LocalCharacterLibrary, id: string): Lib
 export function addImportedCharacter(
   library: LocalCharacterLibrary,
   state: CharacterState,
+  ruleset: RulesetId = RULESET_2014_5E,
 ): LocalCharacterLibrary {
-  const record = wrapCharacter(state)
+  const record = wrapCharacter(state, { ruleset })
   return {
     ...library,
     activeCharacterId: record.id,

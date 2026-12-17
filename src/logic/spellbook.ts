@@ -3,7 +3,7 @@ import {
   isDomainSpellId,
   resolveSpell,
 } from '../data/spellLibrary.ts'
-import type { CharacterState } from '../types.ts'
+import type { CharacterState, RulesetId } from '../types.ts'
 import { preparedSpellLimit } from './calculations.ts'
 import { cantripsKnownForClass } from './classRules.ts'
 import { isLightDomain } from './identity.ts'
@@ -27,8 +27,8 @@ export function cantripCount(state: CharacterState): number {
   }).length
 }
 
-export function cantripLimit(state: CharacterState): number {
-  const known = cantripsKnownForClass(state.identity.className, state.identity.level)
+export function cantripLimit(state: CharacterState, ruleset: RulesetId): number {
+  const known = cantripsKnownForClass(state.identity.className, state.identity.level, ruleset)
   if (known != null) return known
   return 99
 }
@@ -37,7 +37,7 @@ export type PrepareResult =
   | { ok: true; preparedSpellIds: string[] }
   | { ok: false; reason: string; preparedSpellIds: string[] }
 
-export function togglePrepared(state: CharacterState, spellId: string): PrepareResult {
+export function togglePrepared(state: CharacterState, spellId: string, ruleset: RulesetId): PrepareResult {
   const spell = resolveSpell(state, spellId)
   const current = ordinaryPreparedIds(state)
   if (!spell) {
@@ -52,7 +52,7 @@ export function togglePrepared(state: CharacterState, spellId: string): PrepareR
   if (current.includes(spellId)) {
     return { ok: true, preparedSpellIds: current.filter((id) => id !== spellId) }
   }
-  const limit = preparedSpellLimit(state)
+  const limit = preparedSpellLimit(state, ruleset)
   if (current.length >= limit) {
     return {
       ok: false,
@@ -67,7 +67,7 @@ export type CantripResult =
   | { ok: true; knownCantripIds: string[] }
   | { ok: false; reason: string; knownCantripIds: string[] }
 
-export function toggleCantrip(state: CharacterState, spellId: string): CantripResult {
+export function toggleCantrip(state: CharacterState, spellId: string, ruleset: RulesetId): CantripResult {
   const spell = resolveSpell(state, spellId)
   const current = [...(state.knownCantripIds ?? [])]
   if (!spell || spell.level !== 0) {
@@ -76,7 +76,7 @@ export function toggleCantrip(state: CharacterState, spellId: string): CantripRe
   if (current.includes(spellId)) {
     return { ok: true, knownCantripIds: current.filter((id) => id !== spellId) }
   }
-  const limit = cantripLimit(state)
+  const limit = cantripLimit(state, ruleset)
   if (current.length >= limit) {
     return {
       ok: false,
@@ -87,8 +87,8 @@ export function toggleCantrip(state: CharacterState, spellId: string): CantripRe
   return { ok: true, knownCantripIds: [...current, spellId] }
 }
 
-export function domainSpells(state: CharacterState) {
-  if (!isLightDomain(state)) return []
+export function domainSpells(state: CharacterState, ruleset: RulesetId) {
+  if (!isLightDomain(state, ruleset)) return []
   return domainSpellIdsForLevel(state.identity.level)
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is NonNullable<typeof spell> => Boolean(spell))

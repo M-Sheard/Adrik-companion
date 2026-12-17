@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `e93d7ff0b1d4ddc5ce00d0fef524acfe1a3c6a26` (Milestone 2 implementation)
+**HEAD at last update:** Milestone 2.2 (see git log on `main`)
 
 ## Current milestone
 
-**Milestone 2 — Reliable Character Foundation** (complete). Report: [docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md). Class-system shape: [docs/CLASS-SYSTEM.md](docs/CLASS-SYSTEM.md).
+**Milestone 2.2 — Ruleset foundation** (complete). Report: [docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md).
+
+Previous: Milestone 2.1 architecture investigation; Milestone 2 reliable character foundation ([docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md)); class-system shape ([docs/CLASS-SYSTEM.md](docs/CLASS-SYSTEM.md)).
 
 Previous: first companion audit (`f748c6c`); workflow docs; split into two GitHub repositories (`a1091e5`).
 
@@ -25,7 +27,8 @@ Validate  src/logic/validate.ts
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
 Catalog   src/data/classCatalog.ts   (separate from identity)
 Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json
-Types     src/types.ts               DATA_VERSION 3, APP_VERSION 1.1.0
+Types     src/types.ts               DATA_VERSION 3, APP_VERSION 1.2.0
+Ruleset   CharacterRecord.ruleset is authoritative; useCharacter exposes it with state
 ```
 
 Storage:
@@ -37,7 +40,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2): `npm test` **91/91**, `npm run lint` pass, `npm run build` pass.
+Checks on 17 Dec 2026 (Milestone 2.2): `npm test` **106/106**, `npm run lint` pass, `npm run build` pass.
 
 ## Implemented
 
@@ -45,8 +48,9 @@ Checks on 17 Dec 2026 (Milestone 2): `npm test` **91/91**, `npm run lint` pass, 
 - Neutral blank creation and parse; Adrik fallbacks only for `looksLikeAdrik`
 - Full-library backup / inspect / restore / merge; single-character import still works
 - Durable localStorage writes; corrupt stash; quota error; no silent library reset
-- Core 2014 math for armour types, class spellcasting ability, non-casters
-- Cleric (Light Domain) level-up and Adrik combat behaviour preserved
+- Core 2014 math for armour types, class spellcasting ability, non-casters, gated by record.ruleset
+- Cleric (Light Domain) level-up and Adrik combat behaviour preserved on 2014 sheets
+- New characters default to 2024; 2014 selectable; unknown rulesets rejected; 2024 catalog still empty and not silently filled from 2014
 - Prompted PWA updates (do not interrupt mid-session)
 - Class catalog + `classes: ClassLevel[]` for later 2024 / multiclass work
 - Envelope fields `ownerUserId`, `campaignId` (unused)
@@ -85,7 +89,7 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2 — reliable character foundation.
+- **This commit:** Milestone 2.2 — ruleset foundation (2024 default, 2014 preserved).
 - **Previous:** first Adrik-companion technical audit (`f748c6c`); table Milestone 1 audit copy (`b0a06c5`); workflow docs (`4d23936`); table edition removed (`a1091e5`).
 
 ## Frozen sibling (do not develop here)

@@ -12,6 +12,7 @@ import {
   preparedSpellLimit,
   wardingFlareMax,
 } from './calculations.ts'
+import type { RulesetId } from '../types.ts'
 import { hitDieForClass, isCleric, isLightDomain } from './identity.ts'
 
 /** 2014 PHB experience points needed to reach each level. */
@@ -85,15 +86,15 @@ export type LevelUpPreview = {
   automatedClass: 'cleric' | 'manual'
 }
 
-export function previewLevelUp(state: CharacterState, toLevel?: number): LevelUpPreview | null {
+export function previewLevelUp(state: CharacterState, ruleset: RulesetId, toLevel?: number): LevelUpPreview | null {
   const from = state.identity.level
   const to = toLevel ?? from + 1
   if (to <= from || to > 20) return null
   const conMod = effectiveAbilityMod(state, 'con')
   const wisMod = effectiveAbilityMod(state, 'wis')
-  const hitDie = state.hitDice.die || hitDieForClass(state.identity.className)
+  const hitDie = state.hitDice.die || hitDieForClass(state.identity.className, ruleset)
   const hillDwarf = state.identity.race.toLowerCase().includes('hill dwarf')
-  if (!isCleric(state)) {
+  if (!isCleric(state, ruleset)) {
     const averageDie = Math.floor(hitDie / 2) + 1
     return {
       from,
@@ -123,12 +124,12 @@ export function previewLevelUp(state: CharacterState, toLevel?: number): LevelUp
     hitDiceMax: to,
     hitDie,
     channelMax: channelDivinityMax(to),
-    flareMax: isLightDomain(state) ? wardingFlareMax(wisMod) : state.wardingFlare.max,
+    flareMax: isLightDomain(state, ruleset) ? wardingFlareMax(wisMod) : state.wardingFlare.max,
     preparedLimit: to + wisMod,
     cantrips: clericCantripsKnown(to),
     destroyUndead: destroyUndeadCr(to),
     asi: hasAsiAtLevel(to),
-    features: isLightDomain(state)
+    features: isLightDomain(state, ruleset)
       ? featuresGainedAtLevel(to)
       : featuresGainedAtLevel(to).filter(
           (item) => !item.includes('Warding Flare') && !item.includes('Radiance') && !item.includes('Corona'),
@@ -150,8 +151,8 @@ export type LevelUpApply = {
   date: string
 }
 
-export function applyLevelUp(state: CharacterState, apply: LevelUpApply): CharacterState {
-  const preview = previewLevelUp(state)
+export function applyLevelUp(state: CharacterState, apply: LevelUpApply, ruleset: RulesetId): CharacterState {
+  const preview = previewLevelUp(state, ruleset)
   if (!preview) return state
   const hpGained = Math.max(0, Math.floor(apply.hpGained))
   const maxHp = state.maxHp + hpGained

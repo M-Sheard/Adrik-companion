@@ -17,15 +17,15 @@ export function SpellDetail({
   store: CharacterStore
   onClose: () => void
 }) {
-  const { state } = store
+  const { state, ruleset } = store
   const isCantrip = spell.level === 0
   const isDomain = isDomainSpellId(spell.id) && state.identity.level >= domainMinLevel(spell.id)
   const prepared = state.preparedSpellIds.includes(spell.id)
   const knownCantrip = state.knownCantripIds.includes(spell.id)
   const used = preparedCount(state)
-  const limit = preparedSpellLimit(state)
+  const limit = preparedSpellLimit(state, ruleset)
   const cantripsUsed = cantripCount(state)
-  const cantripMax = cantripLimit(state)
+  const cantripMax = cantripLimit(state, ruleset)
   const minSlot = Math.max(1, spell.level) as SpellSlotLevel
   const slotChoices = SPELL_SLOT_LEVELS.filter(
     (level) => level >= minSlot && state.spellSlots[level].max > 0,

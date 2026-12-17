@@ -18,7 +18,7 @@ import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
 export function CharacterScreen({ store }: { store: CharacterStore }) {
-  const { state } = store
+  const { state, ruleset, rulesetLabel, rulesetLimitation } = store
   const fileRef = useRef<HTMLInputElement>(null)
   const [importMessage, setImportMessage] = useState<string | null>(null)
   const [confirmImport, setConfirmImport] = useState<string | null>(null)
@@ -26,7 +26,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
   const [hpGained, setHpGained] = useState(8)
   const [asiNotes, setAsiNotes] = useState('')
   const [levelNotes, setLevelNotes] = useState('')
-  const preview = previewLevelUp(state)
+  const preview = previewLevelUp(state, ruleset)
   const nextXp = xpToNextLevel(state.identity.level)
   const attuned = attunedCount(state.equipment)
 
@@ -44,10 +44,19 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
     <div className="space-y-4 pb-4">
       <header>
         <h1 className="text-3xl">Character</h1>
-        <p className="text-[var(--muted)]">{state.identity.concept}</p>
+        <p className="text-[var(--muted)]">{state.identity.concept || rulesetLabel}</p>
       </header>
 
+      {rulesetLimitation ? (
+        <Panel>
+          <p className="text-sm">{rulesetLimitation}</p>
+        </Panel>
+      ) : null}
+
       <Collapsible title="Identity" defaultOpen>
+        <p className="text-sm">
+          Rules: <strong>{rulesetLabel}</strong>. This cannot be changed on an existing sheet.
+        </p>
         <Field label="Name">
           <TextInput
             value={state.identity.name}
@@ -144,8 +153,8 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
         <p className="text-sm panel-muted">
           Proficiency {formatMod(effectiveProficiency(state))}
           {state.overrides.proficiency ? ' (overridden)' : ' (from level)'}. Spell save DC{' '}
-          {state.overrides.spellSaveDc ? state.spellSaveDcOverride : calculatedSpellSaveDc(state)}. Spell attack{' '}
-          {formatMod(state.overrides.spellAttack && state.spellAttackOverride != null ? state.spellAttackOverride : calculatedSpellAttack(state))}.
+          {state.overrides.spellSaveDc ? state.spellSaveDcOverride : calculatedSpellSaveDc(state, ruleset)}. Spell attack{' '}
+          {formatMod(state.overrides.spellAttack && state.spellAttackOverride != null ? state.spellAttackOverride : calculatedSpellAttack(state, ruleset))}.
         </p>
         <DerivedOverride
           label="Proficiency bonus"
@@ -163,8 +172,8 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
         <DerivedOverride
           label="Spell save DC"
           overridden={state.overrides.spellSaveDc}
-          value={state.spellSaveDcOverride ?? calculatedSpellSaveDc(state)}
-          calculated={calculatedSpellSaveDc(state)}
+          value={state.spellSaveDcOverride ?? calculatedSpellSaveDc(state, ruleset)}
+          calculated={calculatedSpellSaveDc(state, ruleset)}
           onToggle={(on, value) =>
             store.patch((c) => ({
               ...c,
@@ -176,8 +185,8 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
         <DerivedOverride
           label="Spell attack"
           overridden={state.overrides.spellAttack}
-          value={state.spellAttackOverride ?? calculatedSpellAttack(state)}
-          calculated={calculatedSpellAttack(state)}
+          value={state.spellAttackOverride ?? calculatedSpellAttack(state, ruleset)}
+          calculated={calculatedSpellAttack(state, ruleset)}
           onToggle={(on, value) =>
             store.patch((c) => ({
               ...c,
@@ -362,7 +371,9 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
       </Collapsible>
 
       <Collapsible title="Equipment" defaultOpen>
-        <p className="text-sm">Attuned items: {attuned}/3 (2014 limit).</p>
+        <p className="text-sm">
+          Attuned items: {attuned}/3{ruleset === 'dnd-5e-2014' ? ' (2014 limit)' : ''}.
+        </p>
         <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-3 text-sm">
           <p>
             <strong>Confirmed AC is 18</strong> and is currently {state.overrides.ac ? 'locked as an override' : 'using the equipment formula'}.

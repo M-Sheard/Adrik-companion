@@ -4,7 +4,7 @@ import { domainSpellIdsForLevel } from '../data/spellLibrary.ts'
 import { hitDieForClass } from './identity.ts'
 import { domainSpells } from './spellbook.ts'
 import { calculatedSpeed } from './calculations.ts'
-import { ADRIK_LOCAL_ID, LIBRARY_FORMAT, type LocalCharacterLibrary } from '../types.ts'
+import { ADRIK_LOCAL_ID, LIBRARY_FORMAT, RULESET_2014_5E, type LocalCharacterLibrary } from '../types.ts'
 import { toBackup } from './validate.ts'
 import {
   activeCharacterState,
@@ -44,14 +44,15 @@ describe('Adrik sheet invariants (must survive any later refactor)', () => {
       className: 'Fighter',
       subclass: 'Champion',
       level: 3,
+      ruleset: RULESET_2014_5E,
     })
     expect(bram.equipment).toEqual([])
     expect(bram.spells).toEqual([])
     expect(bram.knownCantripIds).toEqual([])
     expect(bram.wardingFlare.max).toBe(0)
     expect(bram.hitDice.die).toBe(10)
-    expect(hitDieForClass('Fighter')).toBe(10)
-    expect(domainSpells(bram)).toEqual([])
+    expect(hitDieForClass('Fighter', RULESET_2014_5E)).toBe(10)
+    expect(domainSpells(bram, RULESET_2014_5E)).toEqual([])
     expect(calculatedSpeed(bram)).toBe(30)
     expect(calculatedSpeed(createDefaultAdrik())).toBe(30)
     expect(createDefaultAdrik().overrides.speed).toBe(true)

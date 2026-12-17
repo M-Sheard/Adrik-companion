@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
-import { ADRIK_LOCAL_ID } from '../types.ts'
+import { ADRIK_LOCAL_ID, RULESET_2014_5E } from '../types.ts'
 import { looksLikeAdrik, parseCharacter } from './validate.ts'
 import {
   createCharacter,
@@ -38,6 +38,7 @@ describe('empty arrays stay empty', () => {
       className: 'Fighter',
       subclass: 'Champion',
       level: 3,
+      ruleset: RULESET_2014_5E,
     })
     const errors: string[] = []
     const parsed = parseCharacter(JSON.parse(JSON.stringify(fighter)) as unknown, errors)
@@ -76,9 +77,9 @@ describe('multi-character lifecycle', () => {
   it('keeps a cleric, rogue and wizard isolated across save, reload, switch and edit', () => {
     let library = emptyLibrary()
     const drafts = [
-      { name: 'Adrik Frostbeard', race: 'Hill Dwarf', className: 'Cleric', subclass: 'Light Domain', level: 5 },
-      { name: 'Nix', race: 'Halfling', className: 'Rogue', subclass: 'Thief', level: 4 },
-      { name: 'Ilyra', race: 'High Elf', className: 'Wizard', subclass: 'Evocation', level: 2 },
+      { name: 'Adrik Frostbeard', race: 'Hill Dwarf', className: 'Cleric', subclass: 'Light Domain', level: 5, ruleset: RULESET_2014_5E },
+      { name: 'Nix', race: 'Halfling', className: 'Rogue', subclass: 'Thief', level: 4, ruleset: RULESET_2014_5E },
+      { name: 'Ilyra', race: 'High Elf', className: 'Wizard', subclass: 'Evocation', level: 2, ruleset: RULESET_2014_5E },
     ]
     for (const draft of drafts) {
       const created = createCharacter(library, draft)
@@ -192,7 +193,7 @@ describe('library backup and restore', () => {
     expect(inspected.kind).toBe('library')
     if (inspected.kind !== 'library') return
     expect(inspected.summary.characterCount).toBe(2)
-    expect(inspected.backup.appVersion).toBe('1.1.0')
+    expect(inspected.backup.appVersion).toBe('1.2.0')
     const restored = validateLibraryBackup(JSON.parse(text))
     expect(restored.ok).toBe(true)
     if (!restored.ok) return
@@ -234,6 +235,7 @@ describe('rules for representative classes', () => {
       className: 'Rogue',
       subclass: 'Thief',
       level: 4,
+      ruleset: RULESET_2014_5E,
     })
     rogue.abilities.dex = 16
     rogue.equipment = [
@@ -263,6 +265,7 @@ describe('rules for representative classes', () => {
       className: 'Wizard',
       subclass: 'Evocation',
       level: 5,
+      ruleset: RULESET_2014_5E,
     })
     wizard.abilities.int = 16
     const fighter = createBlankCharacter({
@@ -271,6 +274,7 @@ describe('rules for representative classes', () => {
       className: 'Fighter',
       subclass: 'Champion',
       level: 5,
+      ruleset: RULESET_2014_5E,
     })
     fighter.abilities.dex = 14
     fighter.equipment = [
@@ -316,9 +320,9 @@ describe('rules for representative classes', () => {
 
     expect(proficiencyBonus(5)).toBe(3)
     expect(proficiencyBonus(4)).toBe(2)
-    expect(calculatedSpellSaveDc(cleric)).toBe(15)
-    expect(calculatedSpellSaveDc(wizard)).toBe(14)
-    expect(calculatedSpellSaveDc(rogue)).toBe(0)
+    expect(calculatedSpellSaveDc(cleric, RULESET_2014_5E)).toBe(15)
+    expect(calculatedSpellSaveDc(wizard, RULESET_2014_5E)).toBe(14)
+    expect(calculatedSpellSaveDc(rogue, RULESET_2014_5E)).toBe(0)
     expect(calculatedEquipmentAc(rogue.equipment, abilityModifier(16)).total).toBe(14)
     expect(calculatedEquipmentAc(fighter.equipment, abilityModifier(14)).total).toBe(18)
     expect(calculatedEquipmentAc(cleric.equipment, abilityModifier(cleric.abilities.dex)).total).toBe(16)
@@ -331,10 +335,11 @@ describe('rules for representative classes', () => {
       className: 'Fighter',
       subclass: 'Champion',
       level: 3,
+      ruleset: RULESET_2014_5E,
     })
-    const preview = previewLevelUp(fighter)
+    const preview = previewLevelUp(fighter, RULESET_2014_5E)
     expect(preview?.automatedClass).toBe('manual')
-    const next = applyLevelUp(fighter, { hpGained: 7, asiNotes: '', notes: '', date: '2026-12-17' })
+    const next = applyLevelUp(fighter, { hpGained: 7, asiNotes: '', notes: '', date: '2026-12-17' }, RULESET_2014_5E)
     expect(next.identity.level).toBe(4)
     expect(next.spellSlots[1].max).toBe(0)
     expect(next.channelDivinity.max).toBe(0)

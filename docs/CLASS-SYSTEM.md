@@ -55,7 +55,7 @@ Adding a 2024 class is a catalog entry. It does not change `CharacterState` or `
 
 ## Ruleset on the record
 
-`CharacterRecord.ruleset` is `dnd-5e-2014` or `dnd-5e-2024`. New characters are 2014. A 2024 value is preserved if present. The app does not mix 2014 and 2024 math on one sheet.
+`CharacterRecord.ruleset` is the authoritative ruleset (`dnd-5e-2014` or `dnd-5e-2024`). New characters default to 2024. 2014 is selectable at creation. Missing values on legacy files are 2014. Unknown values are rejected. The app does not mix 2014 and 2024 math on one sheet.
 
 ## What Milestone 2 actually computes
 

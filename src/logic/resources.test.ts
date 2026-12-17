@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultAdrik } from '../data/defaults.ts'
-import { EMPTY_CONCENTRATION } from '../types.ts'
+import { EMPTY_CONCENTRATION, RULESET_2014_5E } from '../types.ts'
 import {
   applyDamage,
   applyDamageToCharacter,
@@ -89,7 +89,7 @@ describe('class resources and rests', () => {
     spent.channelDivinity.used = 1
     spent.exhaustion = 2
     spent.equipment[0].notes = 'keep this'
-    const rested = applyLongRest(spent, true)
+    const rested = applyLongRest(spent, true, false, RULESET_2014_5E)
     expect(rested.spellSlots[1].used).toBe(0)
     expect(rested.spellSlots[3].used).toBe(0)
     expect(rested.wardingFlare.used).toBe(0)
@@ -104,9 +104,9 @@ describe('class resources and rests', () => {
   it('long rest does not drop concentration unless asked', () => {
     const spent = createDefaultAdrik()
     spent.concentration = { active: true, spellId: 'x', spellName: 'Faerie Fire', notes: '' }
-    const kept = applyLongRest(spent, true, false)
+    const kept = applyLongRest(spent, true, false, RULESET_2014_5E)
     expect(kept.concentration.spellName).toBe('Faerie Fire')
-    const dropped = applyLongRest(spent, true, true)
+    const dropped = applyLongRest(spent, true, true, RULESET_2014_5E)
     expect(dropped.concentration).toEqual(EMPTY_CONCENTRATION)
   })
 })
@@ -120,7 +120,7 @@ describe('hit dice healing', () => {
   it('spends a d8 and heals on a short rest spend', () => {
     const hurt = createDefaultAdrik()
     hurt.currentHp = 20
-    const next = applyHitDieHeal(hurt, 6)
+    const next = applyHitDieHeal(hurt, 6, RULESET_2014_5E)
     expect(next.hitDice.used).toBe(1)
     expect(next.hitDice.max).toBe(5)
     expect(next.currentHp).toBe(28)
@@ -181,7 +181,7 @@ describe('death saves and damage at 0 HP', () => {
     const adrik = createDefaultAdrik()
     adrik.currentHp = 0
     adrik.deathSaves = { successes: 2, failures: 1, stable: false }
-    const next = applyHealToCharacter(adrik, 5)
+    const next = applyHealToCharacter(adrik, 5, RULESET_2014_5E)
     expect(next.currentHp).toBe(5)
     expect(next.deathSaves.successes).toBe(0)
     expect(next.deathSaves.failures).toBe(0)

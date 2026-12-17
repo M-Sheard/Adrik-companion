@@ -2,6 +2,7 @@ import { createBlankCharacter, createDefaultAdrik, DOMAIN_SPELL_IDS } from '../d
 import { emptyLibrarySpell, isDomainSpellId, matchLibraryIdByName } from '../data/spellLibrary.ts'
 import { inferArmorFromName } from './classRules.ts'
 import { classLevelsFromIdentity, hitDieForClass, isLightDomain } from './identity.ts'
+import { parseRulesetField } from './ruleset.ts'
 import type {
   Ability,
   ArmorKind,
@@ -15,6 +16,7 @@ import type {
   JournalSession,
   LibrarySpell,
   ResourceRecharge,
+  RulesetId,
   Spell,
   SpellKind,
 } from '../types.ts'
@@ -25,13 +27,14 @@ import {
   EMPTY_CONCENTRATION,
   EMPTY_CURRENCY,
   EMPTY_DEATH_SAVES,
+  RULESET_2014_5E,
   SKILLS,
   SPELL_SLOT_LEVELS,
   emptySpellSlots,
 } from '../types.ts'
 
 export type ValidateResult =
-  | { ok: true; character: CharacterState }
+  | { ok: true; character: CharacterState; ruleset: RulesetId }
   | { ok: false; errors: string[] }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -172,7 +175,13 @@ export function looksLikeAdrik(raw: Record<string, unknown>): boolean {
   return asNumber(raw.ac, 0) === 18 && asNumber(raw.maxHp, 0) === 38
 }
 
-function parseClassLevels(raw: unknown, className: string, subclass: string, level: number): ClassLevel[] {
+function parseClassLevels(
+  raw: unknown,
+  className: string,
+  subclass: string,
+  level: number,
+  ruleset: RulesetId,
+): ClassLevel[] {
   if (Array.isArray(raw)) {
     const parsed = raw.filter(isRecord).map((row) => {
       const classId = asString(row.classId).trim()
@@ -190,7 +199,7 @@ function parseClassLevels(raw: unknown, className: string, subclass: string, lev
     const levels = parsed.filter((row): row is ClassLevel => row !== null)
     if (levels.length) return levels
   }
-  return classLevelsFromIdentity(className, subclass, level)
+  return classLevelsFromIdentity(className, subclass, level, ruleset)
 }
 
 function parseArmorKind(value: unknown, itemName: string): ArmorKind | null {
@@ -203,7 +212,7 @@ function parseArmorBase(value: unknown, itemName: string): number | null {
   return inferArmorFromName(itemName)?.base ?? null
 }
 
-export function parseCharacter(raw: unknown, errors: string[]): CharacterState | null {
+export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetId = RULESET_2014_5E): CharacterState | null {
   if (!isRecord(raw)) {
     errors.push('Character data is missing.')
     return null
@@ -218,6 +227,7 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
         className: asString(identityRaw.className),
         subclass: asString(identityRaw.subclass),
         level: Math.max(1, Math.min(20, Math.floor(asNumber(identityRaw.level, 1)))),
+        ruleset,
       })
   const abilitiesRaw = isRecord(raw.abilities) ? raw.abilities : {}
   const abilities = { ...fallback.abilities }
@@ -343,7 +353,7 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
   const parsedClass = asString(identityRaw.className, fallback.identity.className)
   const parsedSubclass = asString(identityRaw.subclass, fallback.identity.subclass)
   const hitMax = Math.max(0, Math.floor(asNumber(hitDiceRaw.max, fallback.hitDice.max || parsedLevel)))
-  const hitDie = Math.max(4, Math.floor(asNumber(hitDiceRaw.die, fallback.hitDice.die || hitDieForClass(parsedClass))))
+  const hitDie = Math.max(4, Math.floor(asNumber(hitDiceRaw.die, fallback.hitDice.die || hitDieForClass(parsedClass, ruleset))))
 
   const concentrationRaw = isRecord(raw.concentration) ? raw.concentration : {}
   const deathRaw = isRecord(raw.deathSaves) ? raw.deathSaves : {}
@@ -573,11 +583,11 @@ export function parseCharacter(raw: unknown, errors: string[]): CharacterState |
       milestoneNotes: asString(progressionRaw.milestoneNotes),
       history,
     },
-    classes: parseClassLevels(raw.classes, parsedClass, parsedSubclass, parsedLevel),
+    classes: parseClassLevels(raw.classes, parsedClass, parsedSubclass, parsedLevel, ruleset),
     unrecognized: collectUnrecognized(raw),
   }
 
-  if (isLightDomain(character)) {
+  if (isLightDomain(character, ruleset)) {
     character = { ...character, spells: ensureDomainSpells(character.spells) }
   }
 
@@ -602,23 +612,29 @@ export function validateBackup(raw: unknown): ValidateResult {
     errors.push(`Unsupported backup version (${String(version)}).`)
   }
 
-  const character = parseCharacter(payload, errors)
+  const rulesetResult = parseRulesetField(raw.ruleset)
+  if (!rulesetResult.ok) {
+    return { ok: false, errors: [rulesetResult.error] }
+  }
+  const character = parseCharacter(payload, errors, rulesetResult.ruleset)
   if (!character || errors.length) {
     return { ok: false, errors: errors.length ? errors : ['Could not read the character data.'] }
   }
-  return { ok: true, character }
+  return { ok: true, character, ruleset: rulesetResult.ruleset }
 }
 
-export function toBackup(character: CharacterState, savedAt: string): BackupFile {
+export function toBackup(character: CharacterState, savedAt: string, ruleset: RulesetId = RULESET_2014_5E): BackupFile {
   return {
     version: DATA_VERSION,
     savedAt,
     app: 'adrik-companion',
     character,
+    ruleset,
   }
 }
 
-export function migrateCharacter(character: CharacterState): CharacterState {
+export function migrateCharacter(character: CharacterState, ruleset: RulesetId = RULESET_2014_5E): CharacterState {
+  const light = isLightDomain(character, ruleset)
   const classes =
     character.classes?.length
       ? character.classes
@@ -626,6 +642,7 @@ export function migrateCharacter(character: CharacterState): CharacterState {
           character.identity.className,
           character.identity.subclass,
           character.identity.level,
+          ruleset,
         )
   return {
     ...character,
@@ -642,14 +659,14 @@ export function migrateCharacter(character: CharacterState): CharacterState {
     preparedSpellIds: character.preparedSpellIds ?? [],
     knownCantripIds:
       character.knownCantripIds ??
-      (isLightDomain(character) ? ['light', 'sacred-flame', 'thaumaturgy'] : []),
+      (light ? ['light', 'sacred-flame', 'thaumaturgy'] : []),
     customLibrarySpells: character.customLibrarySpells ?? [],
     spellNotes: character.spellNotes ?? {},
     spellcastingAbilityOverride: character.spellcastingAbilityOverride ?? null,
     classes,
     unrecognized: character.unrecognized ?? {},
-    spells: (isLightDomain(character) ? ensureDomainSpells(character.spells) : character.spells).map((s) =>
-      isLightDomain(character) && DOMAIN_SPELL_IDS.includes(s.id as (typeof DOMAIN_SPELL_IDS)[number])
+    spells: (light ? ensureDomainSpells(character.spells) : character.spells).map((s) =>
+      light && DOMAIN_SPELL_IDS.includes(s.id as (typeof DOMAIN_SPELL_IDS)[number])
         ? { ...s, kind: 'domain' as const, locked: true, prepared: true }
         : s,
     ),

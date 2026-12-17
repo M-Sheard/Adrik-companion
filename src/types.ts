@@ -1,6 +1,6 @@
 export const DATA_VERSION = 3 as const
 /** Application version recorded in library backups. Independent of DATA_VERSION. */
-export const APP_VERSION = '1.1.0'
+export const APP_VERSION = '1.2.0'
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type Ability = (typeof ABILITIES)[number]
@@ -283,6 +283,8 @@ export type BackupFile = {
   savedAt: string
   app: 'adrik-companion'
   character: CharacterState
+  /** Authoritative ruleset. Omitted on pre-Milestone 2.2 files (treated as 2014). */
+  ruleset?: RulesetId
 }
 
 export const ABILITY_LABELS: Record<Ability, string> = {
@@ -387,7 +389,7 @@ export function emptySpellSlots(): SpellSlots {
 
 /** 2014 Player’s Handbook rules. Do not mix with 2024 unless the user picks another ruleset. */
 export const RULESET_2014_5E = 'dnd-5e-2014' as const
-/** Reserved. No 2024 content is loaded in Milestone 2. */
+/** 2024 Player’s Handbook. Default for new characters. Class content is still incomplete. */
 export const RULESET_2024_5E = 'dnd-5e-2024' as const
 export type RulesetId = typeof RULESET_2014_5E | typeof RULESET_2024_5E
 

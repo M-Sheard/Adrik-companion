@@ -12,6 +12,7 @@ import {
   EMPTY_DEATH_SAVES,
   SPELL_SLOT_LEVELS,
 } from '../types.ts'
+import type { RulesetId } from '../types.ts'
 import { effectiveAbilityMod, effectiveMaxHp } from './calculations.ts'
 import type { DeathSaveOutcome } from './dice.ts'
 
@@ -110,10 +111,10 @@ export function hitDieHealing(roll: number, conMod: number): number {
   return Math.max(0, Math.floor(roll) + conMod)
 }
 
-export function applyHitDieHeal(state: CharacterState, roll: number): CharacterState {
+export function applyHitDieHeal(state: CharacterState, roll: number, ruleset: RulesetId): CharacterState {
   if (state.hitDice.used >= state.hitDice.max) return state
   const heal = hitDieHealing(roll, effectiveAbilityMod(state, 'con'))
-  const maxHp = effectiveMaxHp(state)
+  const maxHp = effectiveMaxHp(state, ruleset)
   return {
     ...state,
     hitDice: { ...state.hitDice, used: state.hitDice.used + 1 },
@@ -145,10 +146,11 @@ export function applyShortRest(state: CharacterState): CharacterState {
 export function applyLongRest(
   state: CharacterState,
   restoreHpToMax: boolean,
-  endConcentration = false,
+  endConcentration: boolean,
+  ruleset: RulesetId,
 ): CharacterState {
   const restoredDice = hitDiceRestoredOnLongRest(state.hitDice.max)
-  const cap = effectiveMaxHp(state)
+  const cap = effectiveMaxHp(state, ruleset)
   return {
     ...state,
     currentHp: restoreHpToMax ? cap : Math.min(state.currentHp, cap),
@@ -258,8 +260,8 @@ export function applyDamageToCharacter(
   }
 }
 
-export function applyHealToCharacter(state: CharacterState, amount: number): CharacterState {
-  const currentHp = applyHeal(state.currentHp, effectiveMaxHp(state), amount)
+export function applyHealToCharacter(state: CharacterState, amount: number, ruleset: RulesetId): CharacterState {
+  const currentHp = applyHeal(state.currentHp, effectiveMaxHp(state, ruleset), amount)
   return {
     ...state,
     currentHp,

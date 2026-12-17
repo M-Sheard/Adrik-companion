@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultAdrik } from '../data/defaults.ts'
 import { domainSpellIdsForLevel, librarySpellById } from '../data/spellLibrary.ts'
 import { toBackup, validateBackup } from './validate.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import { preparedCount, toggleCantrip, togglePrepared } from './spellbook.ts'
 
 describe('cleric spellbook', () => {
@@ -14,15 +15,15 @@ describe('cleric spellbook', () => {
 
   it('pins and unpins prepared spells without counting domain spells', () => {
     let state = createDefaultAdrik()
-    const first = togglePrepared(state, 'guiding-bolt')
+    const first = togglePrepared(state, 'guiding-bolt', RULESET_2014_5E)
     expect(first.ok).toBe(true)
     if (first.ok) state = { ...state, preparedSpellIds: first.preparedSpellIds }
     expect(preparedCount(state)).toBe(1)
     expect(state.preparedSpellIds).toContain('guiding-bolt')
-    const domain = togglePrepared(state, 'fireball')
+    const domain = togglePrepared(state, 'fireball', RULESET_2014_5E)
     expect(domain.ok).toBe(false)
     expect(preparedCount(state)).toBe(1)
-    const undone = togglePrepared(state, 'guiding-bolt')
+    const undone = togglePrepared(state, 'guiding-bolt', RULESET_2014_5E)
     expect(undone.ok).toBe(true)
     if (undone.ok) state = { ...state, preparedSpellIds: undone.preparedSpellIds }
     expect(preparedCount(state)).toBe(0)
@@ -42,12 +43,12 @@ describe('cleric spellbook', () => {
       'spirit-guardians',
     ]
     for (const id of picks) {
-      const result = togglePrepared(state, id)
+      const result = togglePrepared(state, id, RULESET_2014_5E)
       expect(result.ok).toBe(true)
       if (result.ok) state = { ...state, preparedSpellIds: result.preparedSpellIds }
     }
     expect(preparedCount(state)).toBe(9)
-    const blocked = togglePrepared(state, 'prayer-of-healing')
+    const blocked = togglePrepared(state, 'prayer-of-healing', RULESET_2014_5E)
     expect(blocked.ok).toBe(false)
     if (!blocked.ok) expect(blocked.reason).toMatch(/Deselect/)
     expect(preparedCount(state)).toBe(9)
@@ -55,7 +56,7 @@ describe('cleric spellbook', () => {
 
   it('does not let cantrips consume preparation slots', () => {
     const state = createDefaultAdrik()
-    const result = togglePrepared(state, 'guidance')
+    const result = togglePrepared(state, 'guidance', RULESET_2014_5E)
     expect(result.ok).toBe(false)
     expect(preparedCount(state)).toBe(0)
   })
@@ -63,11 +64,11 @@ describe('cleric spellbook', () => {
   it('allows a fourth cantrip and blocks a fifth', () => {
     let state = createDefaultAdrik()
     expect(state.knownCantripIds).toHaveLength(3)
-    const fourth = toggleCantrip(state, 'guidance')
+    const fourth = toggleCantrip(state, 'guidance', RULESET_2014_5E)
     expect(fourth.ok).toBe(true)
     if (fourth.ok) state = { ...state, knownCantripIds: fourth.knownCantripIds }
     expect(state.knownCantripIds).toHaveLength(4)
-    const fifth = toggleCantrip(state, 'mending')
+    const fifth = toggleCantrip(state, 'mending', RULESET_2014_5E)
     expect(fifth.ok).toBe(false)
   })
 

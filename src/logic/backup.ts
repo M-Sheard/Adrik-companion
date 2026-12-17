@@ -1,4 +1,4 @@
-import type { CharacterRecord, CharacterState, LocalCharacterLibrary } from '../types.ts'
+import type { CharacterRecord, CharacterState, LocalCharacterLibrary, RulesetId } from '../types.ts'
 import {
   APP_VERSION,
   DATA_VERSION,
@@ -31,7 +31,7 @@ export type LibraryBackupSummary = {
 
 export type InspectResult =
   | { kind: 'library'; backup: LibraryBackupFile; summary: LibraryBackupSummary }
-  | { kind: 'character'; character: CharacterState }
+  | { kind: 'character'; character: CharacterState; ruleset: RulesetId }
   | { kind: 'invalid'; errors: string[] }
 
 export function toLibraryBackup(library: LocalCharacterLibrary, savedAt: string): LibraryBackupFile {
@@ -116,7 +116,7 @@ export function inspectBackupText(text: string): InspectResult {
   }
   const characterResult = validateBackup(parsed)
   if (characterResult.ok) {
-    return { kind: 'character', character: characterResult.character }
+    return { kind: 'character', character: characterResult.character, ruleset: characterResult.ruleset }
   }
   return {
     kind: 'invalid',

@@ -35,9 +35,9 @@ describe('class catalog (Milestone 2 shape for later 2024 / multiclass work)', (
   it('keeps class definitions off the character record', () => {
     const adrik = createDefaultAdrik()
     expect(adrik.classes).toEqual([{ classId: 'cleric', subclassId: 'cleric-light', levels: 5, choices: {} }])
-    expect(classDefinition('cleric')?.hitDie).toBe(8)
-    expect(subclassDefinition('cleric', 'cleric-light')?.implemented).toBe(true)
-    expect(subclassDefinition('cleric', 'cleric-life')?.implemented).toBe(false)
+    expect(classDefinition('cleric', RULESET_2014_5E)?.hitDie).toBe(8)
+    expect(subclassDefinition('cleric', 'cleric-light', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(subclassDefinition('cleric', 'cleric-life', RULESET_2014_5E)?.implemented).toBe(false)
   })
 
   it('can hold two class levels on one character without changing identity fields', () => {
@@ -47,6 +47,7 @@ describe('class catalog (Milestone 2 shape for later 2024 / multiclass work)', (
       className: 'Fighter',
       subclass: 'Champion',
       level: 3,
+      ruleset: RULESET_2014_5E,
     })
     fighter.classes = [
       { classId: 'fighter', subclassId: 'fighter-champion', levels: 3, choices: {} },
@@ -62,9 +63,10 @@ describe('class catalog (Milestone 2 shape for later 2024 / multiclass work)', (
   })
 
   it('resolves free-text class names used on legacy sheets', () => {
-    expect(classIdFromName('Cleric')).toBe('cleric')
-    expect(classIdFromName('Rogue')).toBe('rogue')
-    expect(classIdFromName('')).toBeNull()
+    expect(classIdFromName('Cleric', RULESET_2014_5E)).toBe('cleric')
+    expect(classIdFromName('Rogue', RULESET_2014_5E)).toBe('rogue')
+    expect(classIdFromName('', RULESET_2014_5E)).toBeNull()
+    expect(classIdFromName('Cleric', RULESET_2024_5E)).toBeNull()
   })
 
   it('uses Intelligence for a wizard and no spell DC for a fighter', () => {
@@ -74,6 +76,7 @@ describe('class catalog (Milestone 2 shape for later 2024 / multiclass work)', (
       className: 'Wizard',
       subclass: 'Evocation',
       level: 5,
+      ruleset: RULESET_2014_5E,
     })
     wizard.abilities.int = 16
     const fighter = createBlankCharacter({
@@ -82,12 +85,13 @@ describe('class catalog (Milestone 2 shape for later 2024 / multiclass work)', (
       className: 'Fighter',
       subclass: 'Champion',
       level: 5,
+      ruleset: RULESET_2014_5E,
     })
-    expect(calculatedSpellSaveDc(wizard)).toBe(14)
-    expect(calculatedSpellAttack(wizard)).toBe(6)
-    expect(preparedSpellLimit(wizard)).toBe(8)
-    expect(calculatedSpellSaveDc(fighter)).toBe(0)
-    expect(preparedSpellLimit(fighter)).toBe(0)
-    expect(calculatedSpellSaveDc(createDefaultAdrik())).toBe(15)
+    expect(calculatedSpellSaveDc(wizard, RULESET_2014_5E)).toBe(14)
+    expect(calculatedSpellAttack(wizard, RULESET_2014_5E)).toBe(6)
+    expect(preparedSpellLimit(wizard, RULESET_2014_5E)).toBe(8)
+    expect(calculatedSpellSaveDc(fighter, RULESET_2014_5E)).toBe(0)
+    expect(preparedSpellLimit(fighter, RULESET_2014_5E)).toBe(0)
+    expect(calculatedSpellSaveDc(createDefaultAdrik(), RULESET_2014_5E)).toBe(15)
   })
 })

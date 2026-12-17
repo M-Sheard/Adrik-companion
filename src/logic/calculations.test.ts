@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultAdrik } from '../data/defaults.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import {
   abilityModifier,
   breastplateDexContribution,
@@ -39,16 +40,16 @@ describe('Adrik derived combat math', () => {
   const adrik = createDefaultAdrik()
 
   it('spell save DC is 15', () => {
-    expect(calculatedSpellSaveDc(adrik)).toBe(15)
+    expect(calculatedSpellSaveDc(adrik, RULESET_2014_5E)).toBe(15)
   })
 
   it('spell attack is +7', () => {
-    expect(calculatedSpellAttack(adrik)).toBe(7)
-    expect(formatMod(calculatedSpellAttack(adrik))).toBe('+7')
+    expect(calculatedSpellAttack(adrik, RULESET_2014_5E)).toBe(7)
+    expect(formatMod(calculatedSpellAttack(adrik, RULESET_2014_5E))).toBe('+7')
   })
 
   it('can prepare nine cleric spells at Wis 18 level 5', () => {
-    expect(preparedSpellLimit(adrik)).toBe(9)
+    expect(preparedSpellLimit(adrik, RULESET_2014_5E)).toBe(9)
   })
 
   it('starts with no prepared cleric spells selected', () => {

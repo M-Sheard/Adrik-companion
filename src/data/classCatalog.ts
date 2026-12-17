@@ -319,11 +319,11 @@ const CATALOG: ClassDefinition[] = [...PHB_2014, ...PHB_2024]
 
 export const CLASS_CATALOG_VERSION = 1 as const
 
-export function classCatalog(ruleset: RulesetId = RULESET_2014_5E): ClassDefinition[] {
+export function classCatalog(ruleset: RulesetId): ClassDefinition[] {
   return CATALOG.filter((entry) => entry.ruleset === ruleset)
 }
 
-export function classDefinition(classId: string, ruleset: RulesetId = RULESET_2014_5E): ClassDefinition | null {
+export function classDefinition(classId: string, ruleset: RulesetId): ClassDefinition | null {
   const key = classId.trim().toLowerCase()
   return CATALOG.find((entry) => entry.ruleset === ruleset && entry.id === key) ?? null
 }
@@ -331,21 +331,26 @@ export function classDefinition(classId: string, ruleset: RulesetId = RULESET_20
 export function subclassDefinition(
   classId: string,
   subclassId: string | null,
-  ruleset: RulesetId = RULESET_2014_5E,
+  ruleset: RulesetId,
 ): SubclassDefinition | null {
   if (!subclassId) return null
   const cls = classDefinition(classId, ruleset)
   return cls?.subclasses.find((row) => row.id === subclassId) ?? null
 }
 
-/** Resolve a free-text class name (legacy sheets) to a catalog id. */
-export function classIdFromName(className: string): string | null {
+/**
+ * Resolve a free-text class name to a catalog id for this ruleset only.
+ * Does not fall back to another ruleset’s definitions.
+ */
+export function classIdFromName(className: string, ruleset: RulesetId): string | null {
   const key = className.trim().toLowerCase()
   if (!key) return null
-  return CATALOG.find((entry) => key.includes(entry.id) || key === entry.name.toLowerCase())?.id ?? null
+  return (
+    classCatalog(ruleset).find((entry) => key.includes(entry.id) || key === entry.name.toLowerCase())?.id ?? null
+  )
 }
 
-export function subclassIdFromName(classId: string, subclassName: string, ruleset: RulesetId = RULESET_2014_5E): string | null {
+export function subclassIdFromName(classId: string, subclassName: string, ruleset: RulesetId): string | null {
   const cls = classDefinition(classId, ruleset)
   if (!cls) return null
   const key = subclassName.trim().toLowerCase()
@@ -353,7 +358,7 @@ export function subclassIdFromName(classId: string, subclassName: string, rulese
   return cls.subclasses.find((row) => key.includes(row.name.toLowerCase()) || key === row.id)?.id ?? null
 }
 
-export function classDefinitionForName(className: string, ruleset: RulesetId = RULESET_2014_5E): ClassDefinition | null {
-  const id = classIdFromName(className)
+export function classDefinitionForName(className: string, ruleset: RulesetId): ClassDefinition | null {
+  const id = classIdFromName(className, ruleset)
   return id ? classDefinition(id, ruleset) : null
 }

@@ -1,6 +1,7 @@
 import { createDefaultAdrik } from '../data/defaults.ts'
-import type { CharacterState, LocalCharacterLibrary } from '../types.ts'
-import { ADRIK_LOCAL_ID } from '../types.ts'
+import type { CharacterState, LocalCharacterLibrary, RulesetId } from '../types.ts'
+import { ADRIK_LOCAL_ID, RULESET_2014_5E } from '../types.ts'
+import { parseRulesetField } from './ruleset.ts'
 import {
   emptyLibrary,
   ensureActive,
@@ -52,12 +53,14 @@ export function loadCharacter(): LoadResult {
     const errors: string[] = []
     const wrapper = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
     const payload = wrapper.character ?? parsed
-    const character = parseCharacter(payload, errors)
+    const rulesetResult = parseRulesetField(wrapper.ruleset)
+    const ruleset = rulesetResult.ok ? rulesetResult.ruleset : RULESET_2014_5E
+    const character = parseCharacter(payload, errors, ruleset)
     if (!character || errors.length) {
       return { character: createDefaultAdrik(), savedAt: null, corrupt: true }
     }
     const savedAt = typeof wrapper.savedAt === 'string' ? wrapper.savedAt : null
-    return { character: migrateCharacter(character), savedAt, corrupt: false }
+    return { character: migrateCharacter(character, ruleset), savedAt, corrupt: false }
   } catch {
     return { character: createDefaultAdrik(), savedAt: null, corrupt: true }
   }
@@ -65,7 +68,7 @@ export function loadCharacter(): LoadResult {
 
 export function saveCharacter(character: CharacterState): string {
   const savedAt = new Date().toISOString()
-  const body = JSON.stringify(toBackup(character, savedAt))
+  const body = JSON.stringify(toBackup(character, savedAt, RULESET_2014_5E))
   localStorage.setItem(STORAGE_KEY, body)
   return savedAt
 }
@@ -73,7 +76,7 @@ export function saveCharacter(character: CharacterState): string {
 function dualWriteAdrik(library: LocalCharacterLibrary, savedAt: string) {
   const adrik = library.characters.find((record) => record.id === ADRIK_LOCAL_ID)
   if (!adrik) return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(toBackup(adrik.state, savedAt)))
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(toBackup(adrik.state, savedAt, adrik.ruleset)))
 }
 
 function parseStoredLibrary(raw: string): {
@@ -194,8 +197,8 @@ export function saveLibrary(library: LocalCharacterLibrary): string {
   return savedAt
 }
 
-export function exportBackup(character: CharacterState, savedAt: string): string {
-  return JSON.stringify(toBackup(character, savedAt), null, 2)
+export function exportBackup(character: CharacterState, savedAt: string, ruleset: RulesetId = RULESET_2014_5E): string {
+  return JSON.stringify(toBackup(character, savedAt, ruleset), null, 2)
 }
 
 export function exportCorruptRaw(): string | null {

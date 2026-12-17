@@ -2,8 +2,10 @@ import { useRef, useState } from 'react'
 import { BigButton, Field, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
-import type { CharacterRecord } from '../types.ts'
+import type { CharacterRecord, RulesetId } from '../types.ts'
+import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import type { LibraryBackupSummary } from '../logic/backup.ts'
+import { DEFAULT_NEW_CHARACTER_RULESET, rulesetLabel } from '../logic/ruleset.ts'
 
 function portraitLetter(name: string): string {
   const trimmed = name.trim()
@@ -13,6 +15,7 @@ function portraitLetter(name: string): string {
 function summary(record: CharacterRecord): string {
   const { race, className, subclass, level } = record.state.identity
   const bits = [
+    rulesetLabel(record.ruleset),
     race,
     className ? `Level ${level} ${className}` : `Level ${level}`,
     subclass,
@@ -44,6 +47,7 @@ export function CharactersScreen({
   const [className, setClassName] = useState('')
   const [subclass, setSubclass] = useState('')
   const [level, setLevel] = useState('1')
+  const [ruleset, setRuleset] = useState<RulesetId>(DEFAULT_NEW_CHARACTER_RULESET)
   const [message, setMessage] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const [libraryPreview, setLibraryPreview] = useState<{ text: string; summary: LibraryBackupSummary } | null>(null)
@@ -118,12 +122,35 @@ export function CharactersScreen({
       <Panel>
         <h2 className="text-2xl">New character</h2>
         <p className="text-sm panel-muted">
-          Starts as a blank 2014 sheet. It does not copy Adrik’s spells, gear, or story. A guided creator comes later.
+          New characters use the 2024 Player’s Handbook. Choose 2014 only for older characters. This does not copy
+          Adrik’s spells, gear, or story.
         </p>
         <div className="mt-3 grid gap-2">
           <Field label="Name">
             <TextInput value={name} onChange={setName} placeholder="Character name" />
           </Field>
+          <Field label="Rules" hint="Each character keeps the ruleset you pick. Existing characters are not changed.">
+            <div className="grid grid-cols-2 gap-2">
+              <BigButton
+                tone={ruleset === RULESET_2024_5E ? 'gold' : 'ink'}
+                onClick={() => setRuleset(RULESET_2024_5E)}
+              >
+                D&D 5e 2024
+              </BigButton>
+              <BigButton
+                tone={ruleset === RULESET_2014_5E ? 'gold' : 'ink'}
+                onClick={() => setRuleset(RULESET_2014_5E)}
+              >
+                D&D 5e 2014
+              </BigButton>
+            </div>
+          </Field>
+          {ruleset === RULESET_2024_5E ? (
+            <p className="text-sm panel-muted">
+              2024 class features are not automated in this version. The sheet still stores 2024 so it will not be
+              treated as 2014.
+            </p>
+          ) : null}
           <div className="grid grid-cols-2 gap-2">
             <Field label="Race">
               <TextInput value={race} onChange={setRace} />
@@ -150,6 +177,7 @@ export function CharactersScreen({
                 className,
                 subclass,
                 level: Number(level) || 1,
+                ruleset,
               })
               if (result && !result.ok) fail(result.reason)
               else {
@@ -158,6 +186,7 @@ export function CharactersScreen({
                 setClassName('')
                 setSubclass('')
                 setLevel('1')
+                setRuleset(DEFAULT_NEW_CHARACTER_RULESET)
                 onOpen()
               }
             }}

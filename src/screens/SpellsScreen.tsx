@@ -19,7 +19,7 @@ type LevelFilter = 'all' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 type FlagFilter = 'all' | 'yes' | 'no'
 
 export function SpellsScreen({ store }: { store: CharacterStore }) {
-  const { state } = store
+  const { state, ruleset, rulesetLabel, rulesetLimitation } = store
   const [query, setQuery] = useState('')
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
   const [preparedFilter, setPreparedFilter] = useState<FlagFilter>('all')
@@ -32,11 +32,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const [prepareMessage, setPrepareMessage] = useState<string | null>(null)
 
   const used = preparedCount(state)
-  const limit = preparedSpellLimit(state)
+  const limit = preparedSpellLimit(state, ruleset)
   const cantripsUsed = cantripCount(state)
-  const cantripMax = cantripLimit(state)
+  const cantripMax = cantripLimit(state, ruleset)
   const library = allLibrarySpells(state)
-  const domain = domainSpells(state)
+  const domain = domainSpells(state, ruleset)
   const prepared = library
     .filter((spell) => state.preparedSpellIds.includes(spell.id) && !isDomainSpellId(spell.id) && spell.level > 0)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -70,8 +70,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
   }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, state.knownCantripIds])
 
-  const cleric = isCleric(state)
-  const lightDomain = isLightDomain(state)
+  const cleric = isCleric(state, ruleset)
+  const lightDomain = isLightDomain(state, ruleset)
 
   const grouped = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({
     level,
@@ -94,9 +94,16 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       <header>
         <h1 className="text-3xl">Spellbook</h1>
         <p className="text-[var(--muted)]">
-          {cleric ? '2014 Cleric list · Wisdom spellcasting' : 'Spells for this character only. The cleric library stays on cleric sheets.'}
+          {cleric
+            ? `${rulesetLabel} cleric list · Wisdom spellcasting`
+            : `Spells for this character only · ${rulesetLabel}`}
         </p>
       </header>
+      {rulesetLimitation ? (
+        <Panel>
+          <p className="text-sm">{rulesetLimitation} Spell text is from the 2014 SRD until 2024 lists are loaded.</p>
+        </Panel>
+      ) : null}
 
       {cleric ? (
       <Panel>

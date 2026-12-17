@@ -1,5 +1,7 @@
 import { classLevelsFromIdentity, hitDieForClass } from '../logic/identity.ts'
-import type { CharacterState, Equipment, Identity, Spell } from '../types.ts'
+import { DEFAULT_NEW_CHARACTER_RULESET } from '../logic/ruleset.ts'
+import type { CharacterState, Equipment, Identity, RulesetId, Spell } from '../types.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import {
   DATA_VERSION,
   EMPTY_ACTION_ECONOMY,
@@ -336,7 +338,7 @@ export function createDefaultAdrik(): CharacterState {
     customResources: [],
     journal: { storySoFar: '', sessions: [] },
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
-    classes: classLevelsFromIdentity('Cleric', 'Light Domain', 5),
+    classes: classLevelsFromIdentity('Cleric', 'Light Domain', 5, RULESET_2014_5E),
     unrecognized: {},
   }
 }
@@ -347,6 +349,8 @@ export type NewCharacterDraft = {
   className: string
   subclass: string
   level: number
+  /** Defaults to 2024 when omitted. */
+  ruleset?: RulesetId
 }
 
 function emptyIdentity(): Identity {
@@ -378,7 +382,8 @@ function emptyIdentity(): Identity {
 /** Empty sheet for a new character. Does not copy Adrik’s personal data. */
 export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
   const level = Math.max(1, Math.min(20, Math.floor(draft.level) || 1))
-  const hitDie = hitDieForClass(draft.className)
+  const ruleset = draft.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
+  const hitDie = hitDieForClass(draft.className, ruleset)
   return {
     version: DATA_VERSION,
     identity: {
@@ -441,7 +446,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     customResources: [],
     journal: { storySoFar: '', sessions: [] },
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
-    classes: classLevelsFromIdentity(draft.className, draft.subclass, level),
+    classes: classLevelsFromIdentity(draft.className, draft.subclass, level, ruleset),
     unrecognized: {},
   }
 }

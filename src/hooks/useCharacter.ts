@@ -52,10 +52,12 @@ import type {
   JournalSession,
   LibrarySpell,
   LocalCharacterLibrary,
+  RulesetId,
   Spell,
   SpellSlotLevel,
 } from '../types.ts'
-import { ADRIK_LOCAL_ID } from '../types.ts'
+import { ADRIK_LOCAL_ID, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { classCatalogReady, rulesetLabel, rulesetLimitationNote } from '../logic/ruleset.ts'
 import { EMPTY_DEATH_SAVES } from '../types.ts'
 import type { DeathSaveOutcome } from '../logic/dice.ts'
 
@@ -88,9 +90,10 @@ export function useCharacter() {
 
   const activeRecord = library.characters.find((record) => record.id === library.activeCharacterId)
   const hasActive = Boolean(activeRecord)
+  const ruleset: RulesetId = activeRecord?.ruleset ?? RULESET_2024_5E
   const state =
     activeRecord?.state ??
-    createBlankCharacter({ name: '', race: '', className: '', subclass: '', level: 1 })
+    createBlankCharacter({ name: '', race: '', className: '', subclass: '', level: 1, ruleset })
 
   const persist = useCallback((next: LocalCharacterLibrary) => {
     persistLibrary(next, setSavedAt, setSaveError)
@@ -163,14 +166,14 @@ export function useCharacter() {
 
   const heal = useCallback(
     (amount: number) => {
-      patch((current) => applyHealToCharacter(current, amount), true)
+      patch((current) => applyHealToCharacter(current, amount, ruleset), true)
     },
-    [patch],
+    [patch, ruleset],
   )
 
   const fullHeal = useCallback(() => {
-    patch((current) => applyHealToCharacter(current, current.maxHp), true)
-  }, [patch])
+    patch((current) => applyHealToCharacter(current, current.maxHp, ruleset), true)
+  }, [patch, ruleset])
 
   const addTempHp = useCallback(
     (amount: number, choice: TempHpChoice = 'replace') => {
@@ -261,8 +264,8 @@ export function useCharacter() {
   }, [patch])
 
   const longRest = useCallback((restoreHpToMax: boolean, endConcentration = false) => {
-    patch((current) => applyLongRest(current, restoreHpToMax, endConcentration), true)
-  }, [patch])
+    patch((current) => applyLongRest(current, restoreHpToMax, endConcentration, ruleset), true)
+  }, [patch, ruleset])
 
   const importBackup = useCallback((text: string) => {
     const inspected = inspectBackupText(text)
@@ -270,9 +273,16 @@ export function useCharacter() {
     if (inspected.kind === 'library') {
       return { ok: false as const, errors: ['That file is a full library backup. Import it from the character list.'] }
     }
-    commit(inspected.character, true)
-    return { ok: true as const, character: inspected.character }
-  }, [commit])
+    if (!library.activeCharacterId) {
+      return { ok: false as const, errors: ['Open a character before replacing its sheet.'] }
+    }
+    setUndo((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), state])
+    const nextLibrary = replaceActiveState(library, inspected.character, { ruleset: inspected.ruleset })
+    setCorrupt(false)
+    setLibrary(nextLibrary)
+    persist(nextLibrary)
+    return { ok: true as const, character: inspected.character, ruleset: inspected.ruleset }
+  }, [library, persist, state])
 
   const importAsNewCharacter = useCallback((text: string) => {
     const inspected = inspectBackupText(text)
@@ -280,7 +290,7 @@ export function useCharacter() {
     if (inspected.kind === 'library') {
       return { ok: false as const, errors: ['That file is a full library backup. Use Restore library on this screen.'] }
     }
-    const next = addImportedCharacter(library, inspected.character)
+    const next = addImportedCharacter(library, inspected.character, inspected.ruleset)
     setUndo([])
     setCorrupt(false)
     setLibrary(next)
@@ -336,7 +346,7 @@ export function useCharacter() {
       setLoadErrors([])
       return
     }
-    const next = replaceActiveState(library, createDefaultAdrik())
+    const next = replaceActiveState(library, createDefaultAdrik(), { ruleset: RULESET_2014_5E })
     setCorrupt(false)
     setCorruptRaw(null)
     setLoadErrors([])
@@ -373,7 +383,7 @@ export function useCharacter() {
   )
 
   const exportCharacterText = useCallback(
-    (record: CharacterRecord) => exportBackup(record.state, record.updatedAt),
+    (record: CharacterRecord) => exportBackup(record.state, record.updatedAt, record.ruleset),
     [],
   )
 
@@ -382,6 +392,11 @@ export function useCharacter() {
 
   return {
     state,
+    ruleset,
+    rulesetLabel: rulesetLabel(ruleset),
+    classCatalogReady: classCatalogReady(ruleset),
+    rulesetLimitation: rulesetLimitationNote(ruleset),
+    activeRecord: activeRecord ?? null,
     library,
     hasActive,
     activeCharacterId: library.activeCharacterId,
@@ -409,7 +424,8 @@ export function useCharacter() {
     longRest,
     spendHitDie: () => patch(spendHitDie, true),
     restoreHitDie: () => patch(restoreHitDie, true),
-    spendHitDieAndHeal: (roll: number) => patch((current) => applyHitDieHeal(current, roll), true),
+    spendHitDieAndHeal: (roll: number) =>
+      patch((current) => applyHitDieHeal(current, roll, ruleset), true),
     newTurn: () => patch(beginTurn, true),
     toggleAction: (key: keyof ActionEconomy) =>
       patch((current) => ({ ...current, actionEconomy: toggleAction(current.actionEconomy, key) }), true),
@@ -469,16 +485,17 @@ export function useCharacter() {
           sessions: current.journal.sessions.filter((item) => item.id !== id),
         },
       })),
-    confirmLevelUp: (apply: LevelUpApply) => patch((current) => applyLevelUp(current, apply), true),
+    confirmLevelUp: (apply: LevelUpApply) =>
+      patch((current) => applyLevelUp(current, apply, ruleset), true),
     togglePrepared: (spellId: string) => {
-      const result = togglePrepared(state, spellId)
+      const result = togglePrepared(state, spellId, ruleset)
       if (result.ok) {
         patch((current) => ({ ...current, preparedSpellIds: result.preparedSpellIds }))
       }
       return result
     },
     toggleCantrip: (spellId: string) => {
-      const result = toggleCantrip(state, spellId)
+      const result = toggleCantrip(state, spellId, ruleset)
       if (result.ok) {
         patch((current) => ({ ...current, knownCantripIds: result.knownCantripIds }))
       }
@@ -499,7 +516,7 @@ export function useCharacter() {
     inspectLibraryFile,
     restoreLibraryBackup,
     mergeLibraryBackup,
-    exportText: () => exportBackup(state, savedAt ?? new Date().toISOString()),
+    exportText: () => exportBackup(state, savedAt ?? new Date().toISOString(), ruleset),
     exportLibraryText: () => exportLibraryBackup(library, savedAt ?? new Date().toISOString()),
     exportCharacterText,
     exportCorruptRaw,

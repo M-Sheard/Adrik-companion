@@ -25,7 +25,7 @@ export function DiceRoller({
   last: RollResult | null
   onRoll: (result: RollResult) => void
 }) {
-  const { state } = store
+  const { state, ruleset } = store
   const [mode, setMode] = useState<DiceMode>('normal')
   const [sides, setSides] = useState(20)
   const [count, setCount] = useState(1)
@@ -146,12 +146,12 @@ export function DiceRoller({
             Lightbringer {formatMod(lightbringerAttackBonus(state))}
           </BigButton>
         ) : null}
-        {isSpellcaster(state) ? (
+        {isSpellcaster(state, ruleset) ? (
           <BigButton
             tone="ink"
-            onClick={() => onRoll(rollWithBonus(effectiveSpellAttack(state), mode, Math.random, 'Spell attack'))}
+            onClick={() => onRoll(rollWithBonus(effectiveSpellAttack(state, ruleset), mode, Math.random, 'Spell attack'))}
           >
-            Spell attack {formatMod(effectiveSpellAttack(state))}
+            Spell attack {formatMod(effectiveSpellAttack(state, ruleset))}
           </BigButton>
         ) : null}
         {state.extraWeapons.map((weapon) => {

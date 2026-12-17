@@ -1,6 +1,6 @@
 import { isDomainSpellId } from '../data/spellLibrary.ts'
-import type { Ability, ArmorKind, CharacterState, Equipment, Spell, SpellSlots } from '../types.ts'
-import { SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
+import type { Ability, ArmorKind, CharacterState, Equipment, RulesetId, Spell, SpellSlots } from '../types.ts'
+import { RULESET_2014_5E, SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
 import { inferArmorFromName, isPreparedCasterClass } from './classRules.ts'
 import { spellcastingAbility } from './identity.ts'
 
@@ -32,30 +32,30 @@ export function effectiveProficiency(state: CharacterState): number {
   return proficiencyBonus(state.identity.level)
 }
 
-export function calculatedSpellSaveDc(state: CharacterState): number {
-  const ability = spellcastingAbility(state)
+export function calculatedSpellSaveDc(state: CharacterState, ruleset: RulesetId): number {
+  const ability = spellcastingAbility(state, ruleset)
   if (!ability) return 0
   return 8 + effectiveProficiency(state) + effectiveAbilityMod(state, ability)
 }
 
-export function calculatedSpellAttack(state: CharacterState): number {
-  const ability = spellcastingAbility(state)
+export function calculatedSpellAttack(state: CharacterState, ruleset: RulesetId): number {
+  const ability = spellcastingAbility(state, ruleset)
   if (!ability) return 0
   return effectiveProficiency(state) + effectiveAbilityMod(state, ability)
 }
 
-export function effectiveSpellSaveDc(state: CharacterState): number {
+export function effectiveSpellSaveDc(state: CharacterState, ruleset: RulesetId): number {
   if (state.overrides.spellSaveDc && state.spellSaveDcOverride != null) {
     return state.spellSaveDcOverride
   }
-  return calculatedSpellSaveDc(state)
+  return calculatedSpellSaveDc(state, ruleset)
 }
 
-export function effectiveSpellAttack(state: CharacterState): number {
+export function effectiveSpellAttack(state: CharacterState, ruleset: RulesetId): number {
   if (state.overrides.spellAttack && state.spellAttackOverride != null) {
     return state.spellAttackOverride
   }
-  return calculatedSpellAttack(state)
+  return calculatedSpellAttack(state, ruleset)
 }
 
 export function calculatedInitiative(state: CharacterState): number {
@@ -69,9 +69,9 @@ export function effectiveInitiative(state: CharacterState): number {
   return calculatedInitiative(state)
 }
 
-export function preparedSpellLimit(state: CharacterState): number {
-  const ability = spellcastingAbility(state)
-  if (!ability || !isPreparedCasterClass(state.identity.className)) return 0
+export function preparedSpellLimit(state: CharacterState, ruleset: RulesetId): number {
+  const ability = spellcastingAbility(state, ruleset)
+  if (!ability || !isPreparedCasterClass(state.identity.className, ruleset)) return 0
   const classId = state.classes[0]?.classId
   const halfCasters = classId === 'paladin' || classId === 'ranger' || classId === 'artificer'
   const level = halfCasters ? Math.floor(state.identity.level / 2) : state.identity.level
@@ -296,8 +296,8 @@ export function averageClericHitDie(): number {
   return 5
 }
 
-/** Effective max HP after exhaustion level 4 (2014: HP maximum halved). */
-export function effectiveMaxHp(state: CharacterState): number {
-  if (state.exhaustion >= 4) return Math.floor(state.maxHp / 2)
+/** Effective max HP. 2014 exhaustion 4+ halves maximum HP. 2024 exhaustion is not automated. */
+export function effectiveMaxHp(state: CharacterState, ruleset: RulesetId): number {
+  if (ruleset === RULESET_2014_5E && state.exhaustion >= 4) return Math.floor(state.maxHp / 2)
   return state.maxHp
 }

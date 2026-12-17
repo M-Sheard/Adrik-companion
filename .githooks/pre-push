@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuse pushing this Adrik-companion checkout to the frozen table repository.
+remote_name="$1"
+remote_url="$2"
+
+case "$remote_url" in
+  *Adrik-table*|*adrik-table*)
+    echo "Refusing to push Adrik-companion to Adrik-table ($remote_name → $remote_url)." >&2
+    echo "Active development remote is github.com/M-Sheard/Adrik-companion." >&2
+    exit 1
+    ;;
+esac
+
+exit 0

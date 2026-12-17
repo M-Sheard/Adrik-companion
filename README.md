@@ -41,4 +41,7 @@ Do not copy campaign, login, or cloud features into Adrik-table.
 
 ## Architecture
 
-Phase 2 is local multiple characters. Adrik’s original save key `adrik-companion-v1` is still written whenever Adrik is on the device, alongside the new library key. The Phase 1 plan remains in [docs/PHASE-1-ARCHITECTURE.md](docs/PHASE-1-ARCHITECTURE.md).
+Phase 2 is local multiple characters. Adrik’s original save key `adrik-companion-v1` is still written whenever Adrik is on the device, alongside the new library key. The Phase 1 plan remains in [docs/PHASE-1-ARCHITECTURE.md](docs/PHASE-1-ARCHITECTURE.md); its opening “not wired” status is outdated.
+
+ChatGPT, Cursor, and GitHub working agreement: [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).  
+Current snapshot for review: [PROJECT_STATUS.md](PROJECT_STATUS.md).

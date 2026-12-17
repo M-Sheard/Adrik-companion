@@ -20,3 +20,8 @@ Continuing work toward the multi-user campaign platform.
 - App slug: `adrik-companion`
 - Do not treat this as the game-night app
 - Do not merge table-edition freezes back in unless Marc asks
+- Read [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) before changing code
+- After an agreed, tested task: commit, then `git push origin main` and `git push github main` so ChatGPT can inspect GitHub
+- Do not commit or push unfinished, untested, or destructive work
+- Do not add features or architecture without Marc’s agreement
+- `git config core.hooksPath .githooks` — the pre-push hook refuses Adrik-table URLs

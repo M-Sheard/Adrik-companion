@@ -1,10 +1,17 @@
 export {
-  LEGACY_RESOURCE_IDS,
-  dedicatedResource,
-  isLegacyResourceId,
-  legacyDedicatedViews,
-} from './compatibility.ts'
-export { completeProgression, engineIsReady, primaryClassLevel } from './definition.ts'
+  applyResourceRest,
+  inspectFeatureMechanics,
+  invalidChoices,
+  listClassResources,
+  requiredPendingChoices,
+  resolveChoicesFor as resolveChoices,
+  resolveFeatures,
+  resourceMaximum,
+  restoreClassResource,
+  spendClassResource,
+} from './api.ts'
+export { matchEngineSubject } from './context.ts'
+export { completeProgression, engineIsReady, engineReadiness, primaryClassLevel } from './definition.ts'
 export {
   ALL_ARCHITECTURE_FIXTURES,
   FIXTURE_BARBARIAN,
@@ -15,6 +22,7 @@ export {
   FIXTURE_UNIMPLEMENTED,
   FIXTURE_WARLOCK,
   FIXTURE_WIZARD,
+  asSubject,
   sheetForFixture,
 } from './fixtures.ts'
 export {
@@ -25,27 +33,19 @@ export {
   mechanicsFromFeatures,
 } from './mechanics.ts'
 export { applyEngineProgression, previewEngineProgression } from './progression.ts'
-export {
-  applyResourceRest,
-  listClassResources,
-  resourceMaximum,
-  restoreClassResource,
-  spendClassResource,
-} from './resources.ts'
-export {
-  inspectFeatureMechanics,
-  invalidChoices,
-  requiredPendingChoices,
-  resolveChoices,
-  resolveFeatures,
-  selectChoice,
-  selectSubclass,
-} from './resolve.ts'
+export { selectChoice, selectSubclass } from './resolve.ts'
 export { spellcastingDelta, spellcastingSnapshot } from './spellcasting.ts'
 export type {
   ClassEngineDefinition,
   ClassResourceView,
   EngineProgressionPreview,
+  EngineSubject,
   MechanicInspection,
 } from './types.ts'
 export { SUBCLASS_CHOICE_ID } from './types.ts'
+export {
+  LEGACY_RESOURCE_IDS,
+  dedicatedResource,
+  isLegacyResourceId,
+  legacyDedicatedViews,
+} from './compatibility.ts'

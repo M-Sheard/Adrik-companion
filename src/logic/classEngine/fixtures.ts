@@ -12,7 +12,7 @@ import { createBlankCharacter } from '../../data/defaults.ts'
 import type { Ability, CharacterState } from '../../types.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../../types.ts'
 import { completeProgression } from './definition.ts'
-import type { ClassEngineDefinition, FeatureDefinition, ResourceDefinition } from './types.ts'
+import type { ClassEngineDefinition, EngineSubject, FeatureDefinition, ResourceDefinition } from './types.ts'
 
 const FULL_CASTER_SLOTS: Record<number, number[]> = {
   1: [2],
@@ -721,4 +721,9 @@ export function sheetForFixture(
   }
   state.hitDice = { die: definition.hitDie, max: level, used: 0 }
   return state
+}
+
+/** Test helper when the sheet was built for this definition. Production callers pass CharacterRecord.ruleset. */
+export function asSubject(state: CharacterState, definition: ClassEngineDefinition): EngineSubject {
+  return { state, ruleset: definition.ruleset }
 }

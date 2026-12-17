@@ -8,6 +8,7 @@ Generic class engine foundations. **Implementation complete.** 2024 Cleric has n
 | Branch | `main` |
 | Starting HEAD | `0bb74b8` (Milestone 2.4A docs) |
 | Implementation commit | `1893a57` |
+| Corrective patch | (this follow-up) |
 | Architecture | [Milestone 2.4A report](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md) |
 
 ---
@@ -18,10 +19,12 @@ A reusable, ruleset-aware class engine lives in `src/logic/classEngine/`. It is 
 
 | Module | Role |
 | --- | --- |
-| `types.ts` | `ClassEngineDefinition`, level rows, features, choices, resources, spellcasting models, mechanic refs |
-| `definition.ts` | Lookups, 1–20 row completion |
+| `types.ts` | `ClassEngineDefinition`, `EngineSubject`, level rows, features, choices, resources, spellcasting models, mechanic refs |
+| `context.ts` | `matchEngineSubject` — class id and CharacterRecord.ruleset vs definition |
+| `api.ts` | Public engine boundary; rejects mismatched characters |
+| `definition.ts` | Lookups, 1–20 row completion, `engineReadiness` (exactly one row per level 1–20) |
 | `resolve.ts` | Feature grants, choice status, subclass selection, choice writes to `classes[].choices` |
-| `resources.ts` | Derived maxes, usage persistence, short/long rest policies |
+| `resources.ts` | Derived maxes (proficiency uses `atLevel`), usage persistence, short/long rest policies |
 | `compatibility.ts` | Read/write adapter for dedicated `channelDivinity` / `wardingFlare` |
 | `mechanics.ts` | Closed registered mechanic ids; inspect/reject unregistered or incompatible refs |
 | `spellcasting.ts` | Snapshots/deltas of *tables* (full/half/third/pact/spellbook/prepared). No slot engine |
@@ -37,10 +40,9 @@ Existing screens still use the old Cleric path. This milestone did not add a cha
 ## 2. Resulting architecture
 
 ```
-CharacterRecord.ruleset
-  → CharacterState.classes[]  (ids, levels, choices)
-  → ClassEngineDefinition (off-sheet, ruleset-keyed)
-       progression[1..20]  features  resources  spellcasting  subclasses
+CharacterRecord.ruleset + CharacterState
+  → EngineSubject { state, ruleset }   // ruleset is NOT stored on the sheet
+  → matchEngineSubject vs ClassEngineDefinition
   → resolveFeatures / resolveChoices
   → listClassResources (max derived, used stored)
   → inspectMechanics
@@ -131,21 +133,37 @@ Commands (17 December 2026), all on this machine:
 
 | Command | Result |
 | --- | --- |
-| `npm test` | **182/182 passed** (17 files). Previously 159. |
-| `npm run lint` | oxlint pass (no warnings after unused-import fix) |
+| `npm test` | **187/187 passed** (17 files). First 2.4B drop was 182. |
+| `npm run lint` | oxlint pass |
 | `npm run build` | `tsc -b` + Vite production build pass |
 
-New coverage:
+Coverage includes the original 2.4B suite plus the corrective patch:
 
 - Progression preview/apply; Cleric fixture loop **1→20**
 - Feature grants, subclass timing, improvement-after-choice
 - Required, optional (deferrable), invalid, and prerequisite choices
 - Resource max tables, usage persistence, short-one vs long-all
+- **Proficiency-based max uses `atLevel`:** Ki-style fixture is 2 at level 4, 3 at level 5, 4 at level 9; 4→5 preview reports `fromMax: 2, toMax: 3` while `identity.level` is still 4
+- **Identity gate:** 2014 Cleric fixture + 2024 Cleric definition rejected; Barbarian + Fighter definition rejected; empty `classes[]` rejected
+- **`engineReadiness`:** 20-length arrays with duplicate level 1, missing 20, or level 0 are refused
 - Legacy dedicated resource adapter; parse stripping of competing usage keys
 - Unregistered / incomplete mechanic refs
 - All six fixtures (plus unimplemented + 2014-shaped Cleric isolation)
-- Existing 2014 Cleric / Adrik tests still green
-- Backup validate of Adrik without `classResourceUsage`
+- Existing 2014 Cleric / Adrik tests still green (level-up, rests, backups); Adrik + 2024 fixture is rejected by the engine boundary
+
+---
+
+## 7.1 Corrective patch (review)
+
+Review of the first 2.4B drop found two correctness issues. This patch does not expand the engine.
+
+1. **Proficiency max.** `resourceMaximum()` now calls `proficiencyBonus(atLevel)`, not `state.identity.level`. Level-up previews that cross 4→5, 8→9, etc. report the new maximum.
+
+2. **Class / ruleset identity.** Public operations take `EngineSubject { state, ruleset }`. `ruleset` is the CharacterRecord value passed in by the caller — it is not stored on `CharacterState` and is not taken from the definition. Mismatched class id, mismatched ruleset, or missing primary class returns `{ ok: false, errors }` from preview, apply, feature resolution, and resource ops.
+
+3. **`engineIsReady` / `engineReadiness`.** Implemented definitions must have **exactly one** progression row for each integer level 1–20. Duplicate, missing, and out-of-range levels fail even if `progression.length === 20`.
+
+`DATA_VERSION` remains 3. No schema change. Live 2014 Cleric path still unwired. 2024 Cleric still not implemented.
 
 ---
 

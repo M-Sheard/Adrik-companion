@@ -62,7 +62,7 @@ function subclassFeaturesAtOrBelow(
  * Features granted at `level` from class, subclass, and completed choices.
  * Improvement features require the base feature to already be granted.
  */
-export function resolveFeatures(
+export function resolveFeaturesUnchecked(
   state: CharacterState,
   definition: ClassEngineDefinition,
   atLevel = classLevelNumber(state),
@@ -182,7 +182,7 @@ export function resolveChoices(
   atLevel = classLevelNumber(state),
 ): ChoiceStatus[] {
   const level = Math.max(1, Math.min(20, atLevel))
-  const features = resolveFeatures(state, definition, level)
+  const features = resolveFeaturesUnchecked(state, definition, level)
   const grantedIds = new Set(features.map((feature) => feature.id))
   const statuses: ChoiceStatus[] = []
 
@@ -307,10 +307,10 @@ export function selectSubclass(state: CharacterState, subclassId: string | null)
   return { ...state, classes, identity }
 }
 
-export function inspectFeatureMechanics(
+export function inspectFeatureMechanicsUnchecked(
   state: CharacterState,
   definition: ClassEngineDefinition,
 ): MechanicInspection[] {
-  const features = resolveFeatures(state, definition)
+  const features = resolveFeaturesUnchecked(state, definition)
   return inspectMechanics(features.flatMap((feature) => feature.mechanics))
 }

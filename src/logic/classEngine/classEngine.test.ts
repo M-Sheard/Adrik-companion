@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultAdrik } from '../../data/defaults.ts'
 import { classCatalog, classDefinition } from '../../data/classCatalog.ts'
 import { DATA_VERSION, RULESET_2014_5E, RULESET_2024_5E } from '../../types.ts'
+import type { CharacterState } from '../../types.ts'
 import { parseCharacter, validateBackup } from '../validate.ts'
 import { applyLevelUp, previewLevelUp } from '../progression.ts'
 import { applyLongRest, applyShortRest } from '../resources.ts'
 import { toBackup } from '../validate.ts'
+import { proficiencyBonus } from '../calculations.ts'
 import {
   applyEngineProgression,
   applyResourceRest,
+  asSubject,
+  completeProgression,
+  engineReadiness,
   inspectMechanic,
   inspectMechanics,
   listClassResources,
@@ -20,17 +25,88 @@ import {
   spendClassResource,
   spellcastingSnapshot,
 } from './index.ts'
+import type { ClassEngineDefinition, EngineSubject } from './types.ts'
 import {
+  FIXTURE_BARBARIAN,
   FIXTURE_CLERIC,
   FIXTURE_CLERIC_2014,
+  FIXTURE_FIGHTER,
   FIXTURE_UNIMPLEMENTED,
   sheetForFixture,
 } from './fixtures.ts'
 
+function subj(state: CharacterState, definition: ClassEngineDefinition): EngineSubject {
+  return asSubject(state, definition)
+}
+
+function featuresOf(state: CharacterState, definition: ClassEngineDefinition) {
+  const result = resolveFeatures(subj(state, definition), definition)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.value : []
+}
+
+function resourcesOf(state: CharacterState, definition: ClassEngineDefinition | null, ruleset = RULESET_2014_5E) {
+  const subject = definition ? subj(state, definition) : { state, ruleset }
+  const result = listClassResources(subject, definition)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.value : []
+}
+
+function mustSpend(
+  state: CharacterState,
+  definition: ClassEngineDefinition | null,
+  resourceId: string,
+  ruleset = RULESET_2014_5E,
+) {
+  const subject = definition ? subj(state, definition) : { state, ruleset }
+  const result = spendClassResource(subject, definition, resourceId)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.state : state
+}
+
+function mustRest(state: CharacterState, definition: ClassEngineDefinition, rest: 'short' | 'long') {
+  const result = applyResourceRest(subj(state, definition), definition, rest)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.state : state
+}
+
+const PROFICIENCY_FIXTURE: ClassEngineDefinition = {
+  id: 'fixture-proficiency',
+  name: 'Proficiency Tester',
+  ruleset: RULESET_2014_5E,
+  hitDie: 8,
+  savingThrows: ['str', 'dex'],
+  subclassLevel: 20,
+  implemented: true,
+  origin: 'architecture-fixture',
+  spellcasting: null,
+  features: [
+    {
+      id: 'fx-ki',
+      name: 'Ki',
+      level: 1,
+      source: 'class',
+      grant: 'automatic',
+      resourceIds: ['ki'],
+    },
+  ],
+  resources: [
+    {
+      id: 'ki',
+      name: 'Ki',
+      minLevel: 1,
+      recharge: { short: 'all', long: 'all' },
+      max: { kind: 'proficiency' },
+    },
+  ],
+  subclasses: [],
+  progression: completeProgression([{ level: 1, featureIds: ['fx-ki'] }]),
+}
+
 describe('class engine foundations', () => {
   it('refuses unimplemented definitions', () => {
     const sheet = sheetForFixture(FIXTURE_UNIMPLEMENTED, { level: 1 })
-    const preview = previewEngineProgression(sheet, FIXTURE_UNIMPLEMENTED)
+    const preview = previewEngineProgression(subj(sheet, FIXTURE_UNIMPLEMENTED), FIXTURE_UNIMPLEMENTED)
     expect(preview.ok).toBe(false)
     if (!preview.ok) expect(preview.errors[0]).toMatch(/not implemented/i)
   })
@@ -44,7 +120,7 @@ describe('class engine foundations', () => {
     const eventsByLevel: Record<number, string[]> = {}
     const channelMax: Record<number, number> = {}
     for (let to = 2; to <= 20; to += 1) {
-      const previewed = previewEngineProgression(sheet, FIXTURE_CLERIC, to)
+      const previewed = previewEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, to)
       expect(previewed.ok).toBe(true)
       if (!previewed.ok) return
       eventsByLevel[to] = previewed.preview.events
@@ -56,7 +132,7 @@ describe('class engine foundations', () => {
       if (to === 7) {
         sheet = selectChoice(sheet, 'fx-cleric-blessed-strikes', ['divine-strike'])
       }
-      const applied = applyEngineProgression(sheet, FIXTURE_CLERIC, {
+      const applied = applyEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, {
         hpGained: 5,
         asiNotes: '',
         notes: `to ${to}`,
@@ -81,9 +157,11 @@ describe('class engine foundations', () => {
 
   it('requires Divine Order before leaving level 1', () => {
     const sheet = sheetForFixture(FIXTURE_CLERIC, { level: 1 })
-    const pending = requiredPendingChoices(sheet, FIXTURE_CLERIC)
-    expect(pending.some((row) => row.featureId === 'fx-cleric-divine-order')).toBe(true)
-    const applied = applyEngineProgression(sheet, FIXTURE_CLERIC, {
+    const pending = requiredPendingChoices(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC)
+    expect(pending.ok).toBe(true)
+    if (!pending.ok) return
+    expect(pending.value.some((row) => row.featureId === 'fx-cleric-divine-order')).toBe(true)
+    const applied = applyEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, {
       hpGained: 5,
       asiNotes: '',
       notes: '',
@@ -94,9 +172,9 @@ describe('class engine foundations', () => {
 
   it('grants Protector training only after that choice', () => {
     const none = sheetForFixture(FIXTURE_CLERIC, { level: 1 })
-    expect(resolveFeatures(none, FIXTURE_CLERIC).map((f) => f.id)).not.toContain('fx-cleric-protector-training')
+    expect(featuresOf(none, FIXTURE_CLERIC).map((f) => f.id)).not.toContain('fx-cleric-protector-training')
     const protector = selectChoice(none, 'fx-cleric-divine-order', ['protector'])
-    expect(resolveFeatures(protector, FIXTURE_CLERIC).map((f) => f.id)).toContain('fx-cleric-protector-training')
+    expect(featuresOf(protector, FIXTURE_CLERIC).map((f) => f.id)).toContain('fx-cleric-protector-training')
   })
 
   it('does not grant subclass features before the subclass level', () => {
@@ -104,9 +182,9 @@ describe('class engine foundations', () => {
       sheetForFixture(FIXTURE_CLERIC, { level: 2, choices: { 'fx-cleric-divine-order': ['thaumaturge'] } }),
       'fx-cleric-life',
     )
-    expect(resolveFeatures(sheet, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(false)
+    expect(featuresOf(sheet, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(false)
     const atThree = { ...sheet, identity: { ...sheet.identity, level: 3 }, classes: [{ ...sheet.classes[0]!, levels: 3 }] }
-    expect(resolveFeatures(atThree, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(true)
+    expect(featuresOf(atThree, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(true)
   })
 
   it('requires a subclass at level 3 and rejects unknown subclasses', () => {
@@ -114,12 +192,12 @@ describe('class engine foundations', () => {
       level: 2,
       choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
     })
-    const preview = previewEngineProgression(sheet, FIXTURE_CLERIC, 3)
+    const preview = previewEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, 3)
     expect(preview.ok).toBe(true)
     if (!preview.ok) return
     expect(preview.preview.requiredPendingChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
     const invalid = selectSubclass(sheet, 'not-a-domain')
-    const invalidPreview = previewEngineProgression(invalid, FIXTURE_CLERIC, 3)
+    const invalidPreview = previewEngineProgression(subj(invalid, FIXTURE_CLERIC), FIXTURE_CLERIC, 3)
     expect(invalidPreview.ok).toBe(true)
     if (!invalidPreview.ok) return
     expect(invalidPreview.preview.invalidChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
@@ -131,11 +209,11 @@ describe('class engine foundations', () => {
       subclassId: 'fx-cleric-life',
       choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
     })
-    expect(resolveFeatures(sheet, FIXTURE_CLERIC).map((f) => f.id)).not.toContain(
+    expect(featuresOf(sheet, FIXTURE_CLERIC).map((f) => f.id)).not.toContain(
       'fx-cleric-improved-blessed-strikes',
     )
     const chosen = selectChoice(sheet, 'fx-cleric-blessed-strikes', ['divine-strike'])
-    expect(resolveFeatures(chosen, FIXTURE_CLERIC).map((f) => f.id)).toContain(
+    expect(featuresOf(chosen, FIXTURE_CLERIC).map((f) => f.id)).toContain(
       'fx-cleric-improved-blessed-strikes',
     )
   })
@@ -146,33 +224,28 @@ describe('class engine foundations', () => {
       subclassId: 'fx-cleric-life',
       choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
     })
-    const views = listClassResources(sheet, FIXTURE_CLERIC)
-    const channel = views.find((row) => row.id === 'fixture-channel')
+    const channel = resourcesOf(sheet, FIXTURE_CLERIC).find((row) => row.id === 'fixture-channel')
     expect(channel?.max).toBe(3)
     expect(channel?.legacyDedicated).toBe(false)
-    const spent = spendClassResource(sheet, FIXTURE_CLERIC, 'fixture-channel')
+    const spent = mustSpend(sheet, FIXTURE_CLERIC, 'fixture-channel')
     expect(spent.classResourceUsage?.['fixture-channel']?.used).toBe(1)
     expect(spent.channelDivinity).toEqual({ max: 0, used: 0 })
-    const short = applyResourceRest(spent, FIXTURE_CLERIC, 'short')
+    const short = mustRest(spent, FIXTURE_CLERIC, 'short')
     expect(short.classResourceUsage?.['fixture-channel']?.used).toBe(0)
-    const spentTwice = spendClassResource(
-      spendClassResource(sheet, FIXTURE_CLERIC, 'fixture-channel'),
-      FIXTURE_CLERIC,
-      'fixture-channel',
-    )
+    const spentTwice = mustSpend(mustSpend(sheet, FIXTURE_CLERIC, 'fixture-channel'), FIXTURE_CLERIC, 'fixture-channel')
     expect(spentTwice.classResourceUsage?.['fixture-channel']?.used).toBe(2)
-    const oneRestored = applyResourceRest(spentTwice, FIXTURE_CLERIC, 'short')
+    const oneRestored = mustRest(spentTwice, FIXTURE_CLERIC, 'short')
     expect(oneRestored.classResourceUsage?.['fixture-channel']?.used).toBe(1)
-    const long = applyResourceRest(spentTwice, FIXTURE_CLERIC, 'long')
+    const long = mustRest(spentTwice, FIXTURE_CLERIC, 'long')
     expect(long.classResourceUsage?.['fixture-channel']?.used).toBe(0)
   })
 
   it('does not copy legacy Cleric fields into classResourceUsage', () => {
     const adrik = createDefaultAdrik()
-    const views = listClassResources(adrik, null)
+    const views = resourcesOf(adrik, null, RULESET_2014_5E)
     expect(views.map((row) => row.id).sort()).toEqual(['channel-divinity', 'warding-flare'])
     expect(views.every((row) => row.legacyDedicated)).toBe(true)
-    const spent = spendClassResource(adrik, null, 'channel-divinity')
+    const spent = mustSpend(adrik, null, 'channel-divinity', RULESET_2014_5E)
     expect(spent.channelDivinity.used).toBe(1)
     expect(spent.classResourceUsage).toBeUndefined()
     expect(spent.wardingFlare).toEqual(adrik.wardingFlare)
@@ -221,8 +294,8 @@ describe('class engine foundations', () => {
       subclassId: 'fx-cleric-life',
     })
     const as2014 = sheetForFixture(FIXTURE_CLERIC_2014, { level: 18 })
-    const p2024 = previewEngineProgression(as2024, FIXTURE_CLERIC, 19)
-    const p2014 = previewEngineProgression(as2014, FIXTURE_CLERIC_2014, 19)
+    const p2024 = previewEngineProgression(subj(as2024, FIXTURE_CLERIC), FIXTURE_CLERIC, 19)
+    const p2014 = previewEngineProgression(subj(as2014, FIXTURE_CLERIC_2014), FIXTURE_CLERIC_2014, 19)
     expect(p2024.ok && p2024.preview.events).toEqual(['epic-boon'])
     expect(p2014.ok && p2014.preview.events).toEqual(['asi'])
   })
@@ -251,6 +324,109 @@ describe('class engine foundations', () => {
     expect(classDefinition('cleric', RULESET_2024_5E)).toBeNull()
     expect(classDefinition('cleric', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('cleric', RULESET_2014_5E)?.subclassLevel).toBe(1)
+  })
+})
+
+describe('proficiency-based resource maximums', () => {
+  it('uses atLevel, not identity.level, so previews see the proficiency threshold', () => {
+    const sheet = sheetForFixture(PROFICIENCY_FIXTURE, { level: 4 })
+    expect(sheet.identity.level).toBe(4)
+    expect(proficiencyBonus(4)).toBe(2)
+    expect(proficiencyBonus(5)).toBe(3)
+    const atFour = resourcesOf(sheet, PROFICIENCY_FIXTURE).find((row) => row.id === 'ki')
+    expect(atFour?.max).toBe(2)
+    const previewedAtFive = listClassResources(subj(sheet, PROFICIENCY_FIXTURE), PROFICIENCY_FIXTURE, 5)
+    expect(previewedAtFive.ok).toBe(true)
+    if (!previewedAtFive.ok) return
+    expect(previewedAtFive.value.find((row) => row.id === 'ki')?.max).toBe(3)
+    const preview = previewEngineProgression(subj(sheet, PROFICIENCY_FIXTURE), PROFICIENCY_FIXTURE, 5)
+    expect(preview.ok).toBe(true)
+    if (!preview.ok) return
+    expect(preview.preview.resourceChanges).toContainEqual({
+      id: 'ki',
+      name: 'Ki',
+      fromMax: 2,
+      toMax: 3,
+    })
+    const atNine = sheetForFixture(PROFICIENCY_FIXTURE, { level: 9 })
+    expect(resourcesOf(atNine, PROFICIENCY_FIXTURE).find((row) => row.id === 'ki')?.max).toBe(4)
+    const atOne = sheetForFixture(PROFICIENCY_FIXTURE, { level: 1 })
+    expect(resourcesOf(atOne, PROFICIENCY_FIXTURE).find((row) => row.id === 'ki')?.max).toBe(2)
+  })
+})
+
+describe('class and ruleset identity', () => {
+  it('rejects a 2014 Cleric fixture processed with the 2024 Cleric definition', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC_2014, { level: 5 })
+    const result = previewEngineProgression(
+      { state: sheet, ruleset: RULESET_2014_5E },
+      FIXTURE_CLERIC,
+    )
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.errors.some((error) => error.includes('ruleset'))).toBe(true)
+    }
+    const features = resolveFeatures({ state: sheet, ruleset: RULESET_2014_5E }, FIXTURE_CLERIC)
+    expect(features.ok).toBe(false)
+    const resources = listClassResources({ state: sheet, ruleset: RULESET_2014_5E }, FIXTURE_CLERIC)
+    expect(resources.ok).toBe(false)
+  })
+
+  it('rejects a character whose class id does not match the definition', () => {
+    const sheet = sheetForFixture(FIXTURE_BARBARIAN, { level: 3, subclassId: 'fx-barb-berserker' })
+    const result = previewEngineProgression(subj(sheet, FIXTURE_BARBARIAN), FIXTURE_FIGHTER)
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.errors.some((error) => error.includes('does not match definition'))).toBe(true)
+    }
+    const spent = spendClassResource(subj(sheet, FIXTURE_BARBARIAN), FIXTURE_FIGHTER, 'action-surge')
+    expect(spent.ok).toBe(false)
+  })
+
+  it('rejects a character with no primary class', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC, {
+      level: 1,
+      choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
+    })
+    sheet.classes = []
+    const result = previewEngineProgression({ state: sheet, ruleset: RULESET_2024_5E }, FIXTURE_CLERIC)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors[0]).toMatch(/no primary class/i)
+  })
+})
+
+describe('malformed progression definitions', () => {
+  it('rejects duplicate, missing and out-of-range levels even when length is 20', () => {
+    const duplicate = {
+      ...FIXTURE_FIGHTER,
+      progression: [
+        ...FIXTURE_FIGHTER.progression.slice(0, 19),
+        { ...FIXTURE_FIGHTER.progression[0]!, level: 1 },
+      ],
+    }
+    const dupReady = engineReadiness(duplicate)
+    expect(dupReady.ok).toBe(false)
+    if (!dupReady.ok) {
+      expect(dupReady.errors.some((error) => error.includes('2 rows for level 1'))).toBe(true)
+      expect(dupReady.errors.some((error) => error.includes('missing level 20'))).toBe(true)
+    }
+
+    const outOfRange = {
+      ...FIXTURE_FIGHTER,
+      progression: FIXTURE_FIGHTER.progression.map((row, index) =>
+        index === 0 ? { ...row, level: 0 } : row,
+      ),
+    }
+    const rangeReady = engineReadiness(outOfRange)
+    expect(rangeReady.ok).toBe(false)
+    if (!rangeReady.ok) {
+      expect(rangeReady.errors.some((error) => error.includes('invalid level 0'))).toBe(true)
+      expect(rangeReady.errors.some((error) => error.includes('missing level 1'))).toBe(true)
+    }
+
+    const sheet = sheetForFixture(FIXTURE_FIGHTER, { level: 1, choices: { 'fx-fighter-style': ['defence'] } })
+    const preview = previewEngineProgression(subj(sheet, FIXTURE_FIGHTER), duplicate)
+    expect(preview.ok).toBe(false)
   })
 })
 
@@ -283,5 +459,7 @@ describe('Adrik 2014 regression through the engine boundary', () => {
     expect(snapshot?.prepared).toBe('table')
     const preview = previewLevelUp(adrik, RULESET_2014_5E)
     expect(preview?.preparedLimit).toBe(10)
+    const mixed = previewEngineProgression({ state: adrik, ruleset: RULESET_2014_5E }, FIXTURE_CLERIC)
+    expect(mixed.ok).toBe(false)
   })
 })

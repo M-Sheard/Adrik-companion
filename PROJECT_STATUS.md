@@ -8,7 +8,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 ## Current milestone
 
-**Milestone 2.4B — Generic class engine foundations** (complete, pending review). 2024 Cleric has **not** been implemented. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md).
+**Milestone 2.4B — Generic class engine foundations** (corrective patch applied, pending re-review). 2024 Cleric has **not** been implemented. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md).
 
 Previous: **Milestone 2.4A — Generic class engine architecture investigation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md).
 
@@ -63,7 +63,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.4B): `npm test` **182/182**, `npm run lint` pass, `npm run build` pass. Native APK was not rebuilt (no Android shell changes). No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.4B corrective patch): `npm test` **187/187**, `npm run lint` pass, `npm run build` pass. Native APK was not rebuilt (no Android shell changes). No physical Android device in this environment.
 
 ## Implemented
 
@@ -124,7 +124,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4B — generic class engine foundations (types, progression, features, choices, resources, mechanic registry, six fixtures). No 2024 Cleric fill.
+- **This commit:** Milestone 2.4B corrective patch — proficiency max uses `atLevel`; `EngineSubject` gates class id and CharacterRecord.ruleset; `engineReadiness` requires one row per level 1–20.
+- **Previous:** Milestone 2.4B — generic class engine foundations (types, progression, features, choices, resources, mechanic registry, six fixtures). No 2024 Cleric fill.
 - **Previous:** Milestone 2.4A — generic class engine architecture investigation (docs only).
 - **Previous:** Milestone 2.3C2B — native backup/restore via Android SAF, safety snapshot, existing merge.
 - **Previous:** Milestone 2.3C2A — native Android JSON storage, localStorage migration, storageReady gating.

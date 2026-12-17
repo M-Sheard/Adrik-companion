@@ -1,14 +1,21 @@
 import { abilityModifier } from '../calculations.ts'
 import type { CharacterState, LevelRecord } from '../../types.ts'
-import { classLevelNumber, engineIsReady, primaryClassLevel, progressionRow } from './definition.ts'
+import { matchEngineSubject } from './context.ts'
+import { classLevelNumber, engineReadiness, primaryClassLevel, progressionRow } from './definition.ts'
 import { resourceMaxDeltas } from './resources.ts'
-import { invalidChoices, requiredPendingChoices, resolveChoices, resolveFeatures } from './resolve.ts'
+import {
+  invalidChoices as invalidChoicesUnchecked,
+  requiredPendingChoices as requiredPendingChoicesUnchecked,
+  resolveChoices,
+  resolveFeaturesUnchecked,
+} from './resolve.ts'
 import { spellcastingDelta } from './spellcasting.ts'
 import type {
   ClassEngineDefinition,
   EngineApplyResult,
   EngineProgressionApply,
   EngineProgressionPreview,
+  EngineSubject,
   ResolvedFeature,
 } from './types.ts'
 
@@ -30,16 +37,15 @@ function featureDiff(from: ResolvedFeature[], to: ResolvedFeature[]): ResolvedFe
 }
 
 export function previewEngineProgression(
-  state: CharacterState,
+  subject: EngineSubject,
   definition: ClassEngineDefinition,
   toLevel?: number,
 ): { ok: true; preview: EngineProgressionPreview } | { ok: false; errors: string[] } {
-  if (!engineIsReady(definition)) {
-    return {
-      ok: false,
-      errors: [`${definition.name} (${definition.ruleset}) is not implemented in the class engine.`],
-    }
-  }
+  const match = matchEngineSubject(subject, definition)
+  if (!match.ok) return match
+  const ready = engineReadiness(definition)
+  if (!ready.ok) return ready
+  const state = subject.state
   const from = classLevelNumber(state)
   const to = toLevel ?? from + 1
   if (to <= from || to > 20) {
@@ -48,8 +54,8 @@ export function previewEngineProgression(
 
   const fromState = withClassLevel(state, from)
   const toState = withClassLevel(state, to)
-  const fromFeatures = resolveFeatures(fromState, definition, from)
-  const toFeatures = resolveFeatures(toState, definition, to)
+  const fromFeatures = resolveFeaturesUnchecked(fromState, definition, from)
+  const toFeatures = resolveFeaturesUnchecked(toState, definition, to)
   const gained = featureDiff(fromFeatures, toFeatures)
   const choices = resolveChoices(toState, definition, to)
   const row = progressionRow(definition, to)
@@ -66,8 +72,8 @@ export function previewEngineProgression(
       featuresGained: gained,
       subclassFeaturesGained: gained.filter((feature) => feature.source === 'subclass'),
       choices,
-      requiredPendingChoices: requiredPendingChoices(toState, definition, to),
-      invalidChoices: invalidChoices(toState, definition, to),
+      requiredPendingChoices: requiredPendingChoicesUnchecked(toState, definition, to),
+      invalidChoices: invalidChoicesUnchecked(toState, definition, to),
       resourceChanges: resourceMaxDeltas(state, definition, from, to),
       spellcasting: spellcastingDelta(definition, from, to),
       events: row?.events ?? [],
@@ -78,14 +84,15 @@ export function previewEngineProgression(
 }
 
 export function applyEngineProgression(
-  state: CharacterState,
+  subject: EngineSubject,
   definition: ClassEngineDefinition,
   apply: EngineProgressionApply,
   toLevel?: number,
 ): EngineApplyResult {
-  const previewed = previewEngineProgression(state, definition, toLevel)
+  const previewed = previewEngineProgression(subject, definition, toLevel)
   if (!previewed.ok) return previewed
   const { preview } = previewed
+  const state = subject.state
   if (preview.invalidChoices.length) {
     return {
       ok: false,

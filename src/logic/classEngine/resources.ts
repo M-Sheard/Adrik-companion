@@ -8,7 +8,7 @@ import {
   writeUsage,
 } from './compatibility.ts'
 import { allResources, classLevelNumber, progressionRow } from './definition.ts'
-import { resolveFeatures } from './resolve.ts'
+import { resolveFeaturesUnchecked } from './resolve.ts'
 import type {
   ClassEngineDefinition,
   ClassResourceView,
@@ -30,7 +30,7 @@ function resourceGranted(
     if (atLevel < definition.subclassLevel) return false
   }
   if (resource.grantedByFeatureId) {
-    const features = resolveFeatures(state, definition, atLevel)
+    const features = resolveFeaturesUnchecked(state, definition, atLevel)
     if (!features.some((feature) => feature.id === resource.grantedByFeatureId)) return false
   }
   return true
@@ -45,7 +45,7 @@ export function resourceMaximum(
   const spec = resource.max
   if (spec.kind === 'fixed') return Math.max(0, spec.value)
   if (spec.kind === 'class-level') return Math.max(0, atLevel)
-  if (spec.kind === 'proficiency') return Math.max(0, proficiencyBonus(state.identity.level))
+  if (spec.kind === 'proficiency') return Math.max(0, proficiencyBonus(atLevel))
   if (spec.kind === 'ability-mod') {
     const mod = effectiveAbilityMod(state, spec.ability)
     const min = spec.min ?? 0
@@ -62,7 +62,7 @@ function usedAmount(state: CharacterState, resourceId: string, max: number): num
   return Math.min(max, usageMap(state)[resourceId]?.used ?? 0)
 }
 
-export function listClassResources(
+export function listClassResourcesUnchecked(
   state: CharacterState,
   definition: ClassEngineDefinition | null,
   atLevel = classLevelNumber(state),
@@ -108,7 +108,7 @@ export function spendClassResource(
   definition: ClassEngineDefinition | null,
   resourceId: string,
 ): CharacterState {
-  const view = listClassResources(state, definition).find((row) => row.id === resourceId)
+  const view = listClassResourcesUnchecked(state, definition).find((row) => row.id === resourceId)
   if (!view || view.remaining <= 0) return state
   return writeUsage(state, resourceId, view.used + 1)
 }
@@ -118,7 +118,7 @@ export function restoreClassResource(
   definition: ClassEngineDefinition | null,
   resourceId: string,
 ): CharacterState {
-  const view = listClassResources(state, definition).find((row) => row.id === resourceId)
+  const view = listClassResourcesUnchecked(state, definition).find((row) => row.id === resourceId)
   if (!view || view.used <= 0) return state
   return writeUsage(state, resourceId, view.used - 1)
 }
@@ -135,7 +135,7 @@ export function applyResourceRest(
   rest: 'short' | 'long',
 ): CharacterState {
   let next = state
-  for (const view of listClassResources(state, definition)) {
+  for (const view of listClassResourcesUnchecked(state, definition)) {
     const amount = rest === 'short' ? view.recharge.short : view.recharge.long
     const used = rechargeUsed(view.used, amount)
     if (used === view.used) continue
@@ -150,8 +150,8 @@ export function resourceMaxDeltas(
   fromLevel: number,
   toLevel: number,
 ): ResourceMaxDelta[] {
-  const fromViews = listClassResources(state, definition, fromLevel)
-  const toViews = listClassResources(state, definition, toLevel)
+  const fromViews = listClassResourcesUnchecked(state, definition, fromLevel)
+  const toViews = listClassResourcesUnchecked(state, definition, toLevel)
   const fromById = new Map(fromViews.map((row) => [row.id, row]))
   const deltas: ResourceMaxDelta[] = []
   for (const to of toViews) {

@@ -41,8 +41,32 @@ export function allResources(definition: ClassEngineDefinition): ResourceDefinit
   return [...definition.resources, ...definition.subclasses.flatMap((row) => row.resources)]
 }
 
+export function engineReadiness(
+  definition: ClassEngineDefinition,
+): { ok: true } | { ok: false; errors: string[] } {
+  const errors: string[] = []
+  if (!definition.implemented) {
+    errors.push(`${definition.name} (${definition.ruleset}) is not implemented in the class engine.`)
+  }
+  const counts = new Map<number, number>()
+  for (const row of definition.progression) {
+    const level = row.level
+    if (!Number.isInteger(level) || level < 1 || level > 20) {
+      errors.push(`Progression row has invalid level ${String(level)}.`)
+      continue
+    }
+    counts.set(level, (counts.get(level) ?? 0) + 1)
+  }
+  for (let level = 1; level <= 20; level += 1) {
+    const count = counts.get(level) ?? 0
+    if (count === 0) errors.push(`Progression is missing level ${level}.`)
+    if (count > 1) errors.push(`Progression has ${count} rows for level ${level}.`)
+  }
+  return errors.length ? { ok: false, errors } : { ok: true }
+}
+
 export function engineIsReady(definition: ClassEngineDefinition): boolean {
-  return definition.implemented === true && definition.progression.length === 20
+  return engineReadiness(definition).ok
 }
 
 /**

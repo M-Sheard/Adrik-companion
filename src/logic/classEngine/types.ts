@@ -6,6 +6,16 @@ import type { Ability, CharacterState, RulesetId } from '../../types.ts'
  * `classCatalog.ts` remain the Milestone 2 stubs until a later fill.
  */
 
+/**
+ * Active character for engine operations. `ruleset` is the authoritative
+ * CharacterRecord.ruleset — never stored on CharacterState, never taken
+ * from the class definition.
+ */
+export type EngineSubject = {
+  state: CharacterState
+  ruleset: RulesetId
+}
+
 export type SlotProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
 export type PreparedModel = 'table' | 'mod-plus-level' | 'known' | 'spellbook' | 'pact' | 'none'
 export type FeatureGrantKind = 'automatic' | 'choice' | 'improvement'

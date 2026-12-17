@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { classCatalog, classDefinition } from '../../data/classCatalog.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../../types.ts'
+import type { CharacterState } from '../../types.ts'
 import {
   applyEngineProgression,
+  asSubject,
   inspectFeatureMechanics,
   listClassResources,
   previewEngineProgression,
@@ -13,6 +15,7 @@ import {
   spendClassResource,
   spellcastingSnapshot,
 } from './index.ts'
+import type { ClassEngineDefinition } from './types.ts'
 import {
   ALL_ARCHITECTURE_FIXTURES,
   FIXTURE_BARBARIAN,
@@ -23,6 +26,28 @@ import {
   FIXTURE_WIZARD,
   sheetForFixture,
 } from './fixtures.ts'
+
+function subj(state: CharacterState, definition: ClassEngineDefinition) {
+  return asSubject(state, definition)
+}
+
+function featuresOf(state: CharacterState, definition: ClassEngineDefinition) {
+  const result = resolveFeatures(subj(state, definition), definition)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.value : []
+}
+
+function choicesOf(state: CharacterState, definition: ClassEngineDefinition) {
+  const result = resolveChoices(subj(state, definition), definition)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.value : []
+}
+
+function resourcesOf(state: CharacterState, definition: ClassEngineDefinition) {
+  const result = listClassResources(subj(state, definition), definition)
+  expect(result.ok).toBe(true)
+  return result.ok ? result.value : []
+}
 
 describe('architecture fixtures are not production content', () => {
   it('keeps every fixture origin distinct from the live catalog', () => {
@@ -54,22 +79,24 @@ describe('Cleric fixture', () => {
     expect(snap?.preparedSpells).toBe(4)
     expect(snap?.slotProgression).toBe('full')
     expect(snap?.spellSlots).toEqual([2])
-    expect(resolveFeatures(sheet, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(true)
-    expect(listClassResources(sheet, FIXTURE_CLERIC).some((row) => row.id === 'fixture-channel')).toBe(true)
+    expect(featuresOf(sheet, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(true)
+    expect(resourcesOf(sheet, FIXTURE_CLERIC).some((row) => row.id === 'fixture-channel')).toBe(true)
   })
 })
 
 describe('Barbarian fixture', () => {
   it('represents Rage as a table resource plus a mechanic reference', () => {
     const sheet = sheetForFixture(FIXTURE_BARBARIAN, { level: 1 })
-    const rage = listClassResources(sheet, FIXTURE_BARBARIAN).find((row) => row.id === 'rage')
+    const rage = resourcesOf(sheet, FIXTURE_BARBARIAN).find((row) => row.id === 'rage')
     expect(rage?.max).toBe(2)
     expect(rage?.recharge).toEqual({ short: 'none', long: 'all' })
-    const mechanics = inspectFeatureMechanics(sheet, FIXTURE_BARBARIAN)
-    expect(mechanics.some((row) => row.mechanicId === 'rage-while-active' && row.ok)).toBe(true)
-    expect(mechanics.some((row) => row.mechanicId === 'unarmoured-defence' && row.ok)).toBe(true)
+    const mechanics = inspectFeatureMechanics(subj(sheet, FIXTURE_BARBARIAN), FIXTURE_BARBARIAN)
+    expect(mechanics.ok).toBe(true)
+    if (!mechanics.ok) return
+    expect(mechanics.value.some((row) => row.mechanicId === 'rage-while-active' && row.ok)).toBe(true)
+    expect(mechanics.value.some((row) => row.mechanicId === 'unarmoured-defence' && row.ok)).toBe(true)
     const atTwelve = sheetForFixture(FIXTURE_BARBARIAN, { level: 12, subclassId: 'fx-barb-berserker' })
-    expect(listClassResources(atTwelve, FIXTURE_BARBARIAN).find((row) => row.id === 'rage')?.max).toBe(5)
+    expect(resourcesOf(atTwelve, FIXTURE_BARBARIAN).find((row) => row.id === 'rage')?.max).toBe(5)
     expect(spellcastingSnapshot(FIXTURE_BARBARIAN, 12)).toBeNull()
   })
 })
@@ -77,18 +104,18 @@ describe('Barbarian fixture', () => {
 describe('Rogue fixture', () => {
   it('represents Sneak Attack as a mechanic and Expertise as a multi-pick choice', () => {
     const sheet = sheetForFixture(FIXTURE_ROGUE, { level: 1 })
-    const sneak = resolveFeatures(sheet, FIXTURE_ROGUE).find((f) => f.id === 'fx-rogue-sneak')
+    const sneak = featuresOf(sheet, FIXTURE_ROGUE).find((f) => f.id === 'fx-rogue-sneak')
     expect(sneak?.mechanics[0]?.mechanicId).toBe('sneak-attack-dice')
-    expect(listClassResources(sheet, FIXTURE_ROGUE)).toEqual([])
-    const pending = resolveChoices(sheet, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')
+    expect(resourcesOf(sheet, FIXTURE_ROGUE)).toEqual([])
+    const pending = choicesOf(sheet, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')
     expect(pending?.pick).toBe(2)
     expect(pending?.kind).toBe('required-pending')
     const chosen = selectChoice(sheet, 'fx-rogue-expertise', ['stealth', 'perception'])
-    expect(resolveChoices(chosen, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')?.kind).toBe(
+    expect(choicesOf(chosen, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')?.kind).toBe(
       'completed',
     )
     const tooMany = selectChoice(sheet, 'fx-rogue-expertise', ['stealth', 'perception', 'acrobatics'])
-    expect(resolveChoices(tooMany, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')?.kind).toBe(
+    expect(choicesOf(tooMany, FIXTURE_ROGUE).find((row) => row.featureId === 'fx-rogue-expertise')?.kind).toBe(
       'invalid',
     )
   })
@@ -102,14 +129,14 @@ describe('Wizard fixture', () => {
     expect(snap?.ritual).toBe('book')
     expect(snap?.pactSlots).toBeNull()
     expect(snap?.spellSlots).toEqual([4, 3, 2])
-    expect(listClassResources(sheet, FIXTURE_WIZARD).find((row) => row.id === 'arcane-recovery')?.max).toBe(1)
-    const preview = previewEngineProgression(sheet, FIXTURE_WIZARD, 2)
+    expect(resourcesOf(sheet, FIXTURE_WIZARD).find((row) => row.id === 'arcane-recovery')?.max).toBe(1)
+    const preview = previewEngineProgression(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, 2)
     expect(preview.ok).toBe(true)
     if (preview.ok) {
       expect(preview.preview.requiredPendingChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
     }
     expect(
-      applyEngineProgression(sheet, FIXTURE_WIZARD, {
+      applyEngineProgression(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, {
         hpGained: 4,
         asiNotes: '',
         notes: '',
@@ -117,7 +144,7 @@ describe('Wizard fixture', () => {
       }).ok,
     ).toBe(false)
     const withSubclass = selectSubclass(sheet, 'fx-wizard-evocation')
-    const applied = applyEngineProgression(withSubclass, FIXTURE_WIZARD, {
+    const applied = applyEngineProgression(subj(withSubclass, FIXTURE_WIZARD), FIXTURE_WIZARD, {
       hpGained: 4,
       asiNotes: '',
       notes: '',
@@ -144,10 +171,10 @@ describe('Warlock fixture', () => {
     expect(snap?.pactSlots).toEqual({ slotLevel: 1, count: 2 })
     const atFive = spellcastingSnapshot(FIXTURE_WARLOCK, 5)
     expect(atFive?.pactSlots).toEqual({ slotLevel: 3, count: 2 })
-    const gated = resolveChoices(sheet, FIXTURE_WARLOCK).find((row) => row.featureId === 'fx-warlock-invocations')
+    const gated = choicesOf(sheet, FIXTURE_WARLOCK).find((row) => row.featureId === 'fx-warlock-invocations')
     expect(gated?.eligibleOptionIds).not.toContain('lifedrinker')
     const invalid = selectChoice(sheet, 'fx-warlock-invocations', ['agonizing-blast', 'lifedrinker'])
-    expect(resolveChoices(invalid, FIXTURE_WARLOCK).find((row) => row.featureId === 'fx-warlock-invocations')?.kind).toBe(
+    expect(choicesOf(invalid, FIXTURE_WARLOCK).find((row) => row.featureId === 'fx-warlock-invocations')?.kind).toBe(
       'invalid',
     )
   })
@@ -156,24 +183,27 @@ describe('Warlock fixture', () => {
 describe('Fighter fixture', () => {
   it('represents Fighting Style, Second Wind and Action Surge', () => {
     const base = sheetForFixture(FIXTURE_FIGHTER, { level: 2 })
-    expect(resolveChoices(base, FIXTURE_FIGHTER).find((row) => row.featureId === 'fx-fighter-style')?.kind).toBe(
+    expect(choicesOf(base, FIXTURE_FIGHTER).find((row) => row.featureId === 'fx-fighter-style')?.kind).toBe(
       'required-pending',
     )
     const sheet = selectChoice(base, 'fx-fighter-style', ['defence'])
-    const resources = listClassResources(sheet, FIXTURE_FIGHTER)
+    const resources = resourcesOf(sheet, FIXTURE_FIGHTER)
     expect(resources.find((row) => row.id === 'second-wind')?.max).toBe(1)
     expect(resources.find((row) => row.id === 'action-surge')?.max).toBe(1)
-    const spent = spendClassResource(sheet, FIXTURE_FIGHTER, 'action-surge')
-    expect(spent.classResourceUsage?.['action-surge']?.used).toBe(1)
-    expect(spent.channelDivinity.used).toBe(0)
+    const spent = spendClassResource(subj(sheet, FIXTURE_FIGHTER), FIXTURE_FIGHTER, 'action-surge')
+    expect(spent.ok).toBe(true)
+    if (!spent.ok) return
+    expect(spent.state.classResourceUsage?.['action-surge']?.used).toBe(1)
+    expect(spent.state.channelDivinity.used).toBe(0)
     const at17 = sheetForFixture(FIXTURE_FIGHTER, {
       level: 17,
       subclassId: 'fx-fighter-champion',
       choices: { 'fx-fighter-style': ['archery'] },
     })
-    expect(listClassResources(at17, FIXTURE_FIGHTER).find((row) => row.id === 'action-surge')?.max).toBe(2)
-    expect(inspectFeatureMechanics(at17, FIXTURE_FIGHTER).some((row) => row.mechanicId === 'extra-attack' && row.ok)).toBe(
-      true,
-    )
+    expect(resourcesOf(at17, FIXTURE_FIGHTER).find((row) => row.id === 'action-surge')?.max).toBe(2)
+    const mechanics = inspectFeatureMechanics(subj(at17, FIXTURE_FIGHTER), FIXTURE_FIGHTER)
+    expect(mechanics.ok).toBe(true)
+    if (!mechanics.ok) return
+    expect(mechanics.value.some((row) => row.mechanicId === 'extra-attack' && row.ok)).toBe(true)
   })
 })

@@ -7,7 +7,7 @@ Spellcasting engine foundations. **Implementation complete.** 2024 Cleric has no
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Parent | [2.4C-A](ADRIK-COMPANION-MILESTONE-2.4C-A-SPELLCASTING-ARCHITECTURE-REPORT.md), [A2](ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md), [A3](ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md) |
-| Implementation commit | *(recorded after this commit)* |
+| Implementation commit | `75391b2` |
 
 ---
 

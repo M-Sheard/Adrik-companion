@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `7f0ea7f` (Milestone 2.4D-D 2014 Cleric engine integration)
+**HEAD at last update:** `c7d37de` (Milestone 2.4D-D screen polish after Mira walkthrough)
 
 ## Current milestone
 
@@ -141,7 +141,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4D-D — wire production 2014 Cleric + Light Domain into the live app. Dispatcher, resource migration, `selectPrepared`, Features/Spells/Combat/level-up/rest. Adrik is ordinary. Live-helpers retained as a documented fallback. Recovery helpers retained pending backup confirmation.
+- **This commit:** Milestone 2.4D-D screen polish (`c7d37de`) — generic AC/progression copy, Combat resource pips, granted-cantrip Always tags. Integration remains `7f0ea7f`.
+- **Previous:** Milestone 2.4D-D — wire production 2014 Cleric + Light Domain into the live app. Dispatcher, resource migration, `selectPrepared`, Features/Spells/Combat/level-up/rest. Adrik is ordinary. Live-helpers retained as a documented fallback. Recovery helpers retained pending backup confirmation.
 - **Previous:** Milestone 2.4D-C — production 2014 Cleric and Light Domain engine definition. `engineDefinitionFor`; engine-owned Channel/Flare usage.
 - **Previous:** Milestone 2.4D-B — legacy architecture retirement investigation (docs only). Inventory of Adrik-specific vs 2014 Cleric vs shared code; engine gap analysis; backup/restore; target `engine | none`; phased R1–R6; 2.4D-A dispatcher must not become permanent.
 - **Previous:** Milestone 2.4D-A1 — rest integration state composition correction (docs only). Live rest then `applyResourceRest` on a fresh subject built from the returned state; same rule for level-up then slot projection; persist once.

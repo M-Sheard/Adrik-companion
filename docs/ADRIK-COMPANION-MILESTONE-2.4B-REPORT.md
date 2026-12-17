@@ -10,6 +10,7 @@ Generic class engine foundations. **Implementation complete.** 2024 Cleric has n
 | Implementation commit | `1893a57` |
 | Corrective patch | `510caa1` |
 | Final API boundary patch | `0bf7526` |
+| Choice validation correction | (this commit) |
 | Architecture | [Milestone 2.4A report](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md) |
 
 ---
@@ -135,7 +136,7 @@ Commands (17 December 2026), all on this machine:
 
 | Command | Result |
 | --- | --- |
-| `npm test` | **194/194 passed** (17 files). First 2.4B drop was 182; corrective patch 187. |
+| `npm test` | **200/200 passed** (17 files). First 2.4B drop was 182; corrective patch 187; API boundary 194. |
 | `npm run lint` | oxlint pass |
 | `npm run build` | `tsc -b` + Vite production build pass |
 
@@ -154,6 +155,8 @@ Coverage includes the original 2.4B suite plus the corrective and final API boun
 - Existing 2014 Cleric / Adrik tests still green (level-up, rests, backups); Adrik + 2024 fixture is rejected by the engine boundary
 - **Choice mutation gate:** mismatched class/ruleset, unknown choice/option/subclass ids, missing primary class; valid Fighter style / Cleric Divine Order / Blessed Strikes writes
 - **Legacy resource gate:** 2024 Cleric fixture and 2014 Barbarian cannot list/spend/restore dedicated Cleric fields; Adrik 2014 spend/restore of Channel Divinity and Warding Flare still writes only those dedicated fields
+- **Duplicate option ids:** public `selectChoice` rejects `['stealth', 'stealth']`; stored duplicates are `invalid`, not `completed`; a partial Expertise pick remains allowed
+- **Subclass timing:** non-null `selectSubclass` is refused below `definition.subclassLevel` (Cleric fixture level 2) and accepted at that level (level 3); `null` still clears before the required level
 
 ---
 
@@ -180,6 +183,18 @@ The second review found a remaining consistency gap: choice writes and the null-
 2. **Legacy resources.** `listClassResources` / `spendClassResource` / `restoreClassResource` with `definition === null` require `matchLegacyClericResources`. That is the 2014 Cleric compatibility path only. 2024 characters and non-Clerics are rejected. Spend/restore also refuse ids that are not `channel-divinity` or `warding-flare`. Dedicated Adrik fields are still the persistence for that path.
 
 3. **Tests.** Mismatched class and ruleset on choice writes; unknown choice/option/subclass ids; legacy list/spend/restore against a 2024 Cleric fixture sheet and a 2014 Barbarian; valid Adrik 2014 spend/restore of Channel Divinity and Warding Flare; valid fixture choice writes (Fighter style, Rogue expertise, Wizard subclass, Cleric 1–20 loop). Over-pick and ineligible options now fail at the API instead of writing an `invalid` status.
+
+`DATA_VERSION` remains 3. No schema change. No UI. Adrik-table not modified. Do not start 2.4C or 2024 Cleric.
+
+---
+
+## 7.3 Final choice validation correction (review)
+
+Narrow correctness patch. Does not expand the engine.
+
+1. **Duplicate option ids.** `choiceSelectionErrors()` rejects duplicate option ids with `Duplicate option(s): …`. The public write does not change state. `choiceStatusFor` treats stored duplicates as `invalid`, so a pick-2 list of `['stealth', 'stealth']` is not reported as completed. Incomplete selections that stay at or under `pick` are still allowed so a required choice can be filled progressively. Unknown-option, ineligible-option, and maximum-pick checks are unchanged.
+
+2. **Subclass timing.** Public `selectSubclass()` refuses a non-null subclass id when `classLevelNumber(state) < definition.subclassLevel`. The error does not modify state. Selection at the required level is unchanged. Passing `null` remains allowed at any valid identity so a deferred or cleared subclass can still be written. Unknown subclass ids are still rejected first.
 
 `DATA_VERSION` remains 3. No schema change. No UI. Adrik-table not modified. Do not start 2.4C or 2024 Cleric.
 

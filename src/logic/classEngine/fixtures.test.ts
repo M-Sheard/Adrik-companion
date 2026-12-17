@@ -168,13 +168,21 @@ describe('Wizard fixture', () => {
         date: '2026-12-17',
       }).ok,
     ).toBe(false)
-    const withSubclass = mustSelectSubclass(sheet, FIXTURE_WIZARD, 'fx-wizard-evocation')
-    const applied = applyEngineProgression(subj(withSubclass, FIXTURE_WIZARD), FIXTURE_WIZARD, {
+    const tooEarly = selectSubclass(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, 'fx-wizard-evocation')
+    expect(tooEarly.ok).toBe(false)
+    const atSubclassLevel = mustSelectSubclass(
+      sheetForFixture(FIXTURE_WIZARD, { level: 2, subclassId: null }),
+      FIXTURE_WIZARD,
+      'fx-wizard-evocation',
+    )
+    const seeded = sheetForFixture(FIXTURE_WIZARD, { level: 1, subclassId: 'fx-wizard-evocation' })
+    const applied = applyEngineProgression(subj(seeded, FIXTURE_WIZARD), FIXTURE_WIZARD, {
       hpGained: 4,
       asiNotes: '',
       notes: '',
       date: '2026-12-17',
     })
+    expect(atSubclassLevel.classes[0]?.subclassId).toBe('fx-wizard-evocation')
     expect(applied.ok).toBe(true)
     if (applied.ok) {
       expect(applied.state.classes[0]?.subclassId).toBe('fx-wizard-evocation')

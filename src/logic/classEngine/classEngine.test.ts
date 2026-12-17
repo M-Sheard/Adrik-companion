@@ -19,6 +19,7 @@ import {
   listClassResources,
   previewEngineProgression,
   requiredPendingChoices,
+  resolveChoices,
   resolveFeatures,
   restoreClassResource,
   selectChoice,
@@ -32,6 +33,7 @@ import {
   FIXTURE_CLERIC,
   FIXTURE_CLERIC_2014,
   FIXTURE_FIGHTER,
+  FIXTURE_ROGUE,
   FIXTURE_UNIMPLEMENTED,
   FIXTURE_WIZARD,
   sheetForFixture,
@@ -149,6 +151,7 @@ describe('class engine foundations', () => {
   it('previews 1–20 Cleric fixture features, events and resources', () => {
     let sheet = sheetForFixture(FIXTURE_CLERIC, {
       level: 1,
+      subclassId: 'fx-cleric-life',
       choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
       abilities: { wis: 16, con: 14 },
     })
@@ -161,9 +164,6 @@ describe('class engine foundations', () => {
       eventsByLevel[to] = previewed.preview.events
       const channel = previewed.preview.resourceChanges.find((row) => row.id === 'fixture-channel')
       if (channel) channelMax[to] = channel.toMax
-      if (to === 3) {
-        sheet = mustSelectSubclass(sheet, FIXTURE_CLERIC, 'fx-cleric-life')
-      }
       if (to === 7) {
         sheet = mustSelectChoice(sheet, FIXTURE_CLERIC, 'fx-cleric-blessed-strikes', ['divine-strike'])
       }
@@ -213,11 +213,11 @@ describe('class engine foundations', () => {
   })
 
   it('does not grant subclass features before the subclass level', () => {
-    const sheet = mustSelectSubclass(
-      sheetForFixture(FIXTURE_CLERIC, { level: 2, choices: { 'fx-cleric-divine-order': ['thaumaturge'] } }),
-      FIXTURE_CLERIC,
-      'fx-cleric-life',
-    )
+    const sheet = sheetForFixture(FIXTURE_CLERIC, {
+      level: 2,
+      subclassId: 'fx-cleric-life',
+      choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
+    })
     expect(featuresOf(sheet, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(false)
     const atThree = { ...sheet, identity: { ...sheet.identity, level: 3 }, classes: [{ ...sheet.classes[0]!, levels: 3 }] }
     expect(featuresOf(atThree, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(true)
@@ -576,6 +576,76 @@ describe('choice mutation public API', () => {
     const sheet = sheetForFixture(FIXTURE_FIGHTER, { level: 1 })
     const chosen = mustSelectChoice(sheet, FIXTURE_FIGHTER, 'fx-fighter-style', ['defence'])
     expect(chosen.classes[0]?.choices['fx-fighter-style']).toEqual(['defence'])
+  })
+
+  it('rejects duplicate option ids and leaves the original state unchanged', () => {
+    const sheet = sheetForFixture(FIXTURE_ROGUE, { level: 1 })
+    const result = selectChoice(subj(sheet, FIXTURE_ROGUE), FIXTURE_ROGUE, 'fx-rogue-expertise', [
+      'stealth',
+      'stealth',
+    ])
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors[0]).toMatch(/duplicate option/i)
+    expect(sheet.classes[0]?.choices['fx-rogue-expertise']).toBeUndefined()
+  })
+
+  it('allows an incomplete pick so a required choice can be filled progressively', () => {
+    const sheet = sheetForFixture(FIXTURE_ROGUE, { level: 1 })
+    const partial = mustSelectChoice(sheet, FIXTURE_ROGUE, 'fx-rogue-expertise', ['stealth'])
+    expect(partial.classes[0]?.choices['fx-rogue-expertise']).toEqual(['stealth'])
+    const pending = requiredPendingChoices(subj(partial, FIXTURE_ROGUE), FIXTURE_ROGUE)
+    expect(pending.ok).toBe(true)
+    if (!pending.ok) return
+    expect(pending.value.some((row) => row.featureId === 'fx-rogue-expertise')).toBe(true)
+    const completed = mustSelectChoice(partial, FIXTURE_ROGUE, 'fx-rogue-expertise', ['stealth', 'perception'])
+    expect(completed.classes[0]?.choices['fx-rogue-expertise']).toEqual(['stealth', 'perception'])
+  })
+
+  it('does not report stored duplicate option ids as completed', () => {
+    const sheet = sheetForFixture(FIXTURE_ROGUE, {
+      level: 1,
+      choices: { 'fx-rogue-expertise': ['stealth', 'stealth'] },
+    })
+    const resolved = resolveChoices(subj(sheet, FIXTURE_ROGUE), FIXTURE_ROGUE)
+    expect(resolved.ok).toBe(true)
+    if (!resolved.ok) return
+    const expertise = resolved.value.find((row) => row.featureId === 'fx-rogue-expertise')
+    expect(expertise?.kind).toBe('invalid')
+    expect(expertise?.reasons.some((reason) => /duplicate option/i.test(reason))).toBe(true)
+  })
+})
+
+describe('subclass selection timing', () => {
+  it('rejects a non-null subclass before the required level and leaves state unchanged', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC, {
+      level: 2,
+      choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
+    })
+    expect(FIXTURE_CLERIC.subclassLevel).toBe(3)
+    const result = selectSubclass(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, 'fx-cleric-life')
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors[0]).toMatch(/before level 3/)
+    expect(sheet.classes[0]?.subclassId).toBeNull()
+  })
+
+  it('accepts a subclass at the required level', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC, {
+      level: 3,
+      choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
+    })
+    const chosen = mustSelectSubclass(sheet, FIXTURE_CLERIC, 'fx-cleric-life')
+    expect(chosen.classes[0]?.subclassId).toBe('fx-cleric-life')
+    expect(featuresOf(chosen, FIXTURE_CLERIC).some((f) => f.id === 'fx-life-disciple')).toBe(true)
+  })
+
+  it('still allows clearing the subclass before the required level', () => {
+    const sheet = sheetForFixture(FIXTURE_CLERIC, {
+      level: 2,
+      subclassId: 'fx-cleric-life',
+      choices: { 'fx-cleric-divine-order': ['thaumaturge'] },
+    })
+    const cleared = mustSelectSubclass(sheet, FIXTURE_CLERIC, null)
+    expect(cleared.classes[0]?.subclassId).toBeNull()
   })
 })
 

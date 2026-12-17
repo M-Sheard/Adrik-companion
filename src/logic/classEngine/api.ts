@@ -193,6 +193,12 @@ export function selectSubclass(
       errors: [`Subclass "${subclassId}" is not on this class definition.`],
     }
   }
+  if (subclassId !== null && classLevelNumber(subject.state) < definition.subclassLevel) {
+    return {
+      ok: false,
+      errors: [`Subclass cannot be selected before level ${definition.subclassLevel}.`],
+    }
+  }
   return { ok: true, state: selectSubclassUnchecked(subject.state, subclassId) }
 }
 

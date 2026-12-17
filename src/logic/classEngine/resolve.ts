@@ -37,6 +37,19 @@ function optionEligible(
   return (option.requires ?? []).every((requirement) => requirementMet(requirement, state, grantedIds))
 }
 
+function duplicateOptionIds(optionIds: string[]): string[] {
+  const seen = new Set<string>()
+  const duplicates: string[] = []
+  for (const id of optionIds) {
+    if (seen.has(id)) {
+      if (!duplicates.includes(id)) duplicates.push(id)
+    } else {
+      seen.add(id)
+    }
+  }
+  return duplicates
+}
+
 function classFeaturesAtOrBelow(definition: ClassEngineDefinition, level: number): FeatureDefinition[] {
   const listed = new Set(
     definition.progression.filter((row) => row.level <= level).flatMap((row) => row.featureIds),
@@ -240,7 +253,9 @@ function choiceStatusFor(
   const reasons: string[] = []
   const unknown = selected.filter((id) => !allOptionIds.includes(id))
   const ineligible = selected.filter((id) => allOptionIds.includes(id) && !eligibleOptionIds.includes(id))
+  const duplicates = duplicateOptionIds(selected)
   if (unknown.length) reasons.push(`Unknown option(s): ${unknown.join(', ')}.`)
+  if (duplicates.length) reasons.push(`Duplicate option(s): ${duplicates.join(', ')}.`)
   if (ineligible.length) reasons.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
   if (selected.length > choice.pick) reasons.push(`Selected ${selected.length}; at most ${choice.pick} allowed.`)
 
@@ -309,6 +324,8 @@ export function choiceSelectionErrors(
   const errors: string[] = []
   const unknown = optionIds.filter((id) => !allOptionIds.includes(id))
   if (unknown.length) errors.push(`Unknown option(s): ${unknown.join(', ')}.`)
+  const duplicates = duplicateOptionIds(optionIds)
+  if (duplicates.length) errors.push(`Duplicate option(s): ${duplicates.join(', ')}.`)
   const ineligible = optionIds.filter((id) => allOptionIds.includes(id) && !eligibleOptionIds.includes(id))
   if (ineligible.length) errors.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
   if (optionIds.length > feature.choice.pick) {

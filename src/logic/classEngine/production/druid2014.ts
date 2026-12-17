@@ -27,12 +27,35 @@ export const WILD_SHAPE_CR_BY_MIN_LEVEL: Record<number, string> = {
 }
 
 export function wildShapeCrAt(classLevel: number): string | null {
-  const level = Math.max(0, Math.floor(classLevel) || 0)
-  if (level >= 8) return '1'
-  if (level >= 4) return '1/2'
-  if (level >= 2) return '1/4'
-  return null
+  return wildShapeLimitsAt(classLevel)?.cr ?? null
 }
+
+export type WildShapeLimits = {
+  cr: string
+  swimming: boolean
+  flying: boolean
+}
+
+export function wildShapeLimitsAt(classLevel: number): WildShapeLimits | null {
+  const level = Math.max(0, Math.floor(classLevel) || 0)
+  if (level < 2) return null
+  if (level >= 8) return { cr: '1', swimming: true, flying: true }
+  if (level >= 4) return { cr: '1/2', swimming: true, flying: false }
+  return { cr: '1/4', swimming: false, flying: false }
+}
+
+export const DRUID_WEAPON_PROFICIENCIES = [
+  'clubs',
+  'daggers',
+  'darts',
+  'javelins',
+  'maces',
+  'quarterstaffs',
+  'scimitars',
+  'sickles',
+  'slings',
+  'spears',
+] as const
 
 export function naturalRecoveryBudgetAt(classLevel: number): number {
   return Math.max(0, Math.ceil(Math.max(0, Math.floor(classLevel) || 0) / 2))
@@ -167,7 +190,10 @@ const DRUID_FEATURES: FeatureDefinition[] = [
       'Light and medium armour (nonmetal), shields (nonmetal), clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, and spears. Saving throws: Intelligence and Wisdom. Skills remain on the character sheet (choose two from Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion, and Survival).',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
-      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'clubs', 'daggers', 'scimitars'] } },
+      {
+        mechanicId: 'grant-proficiency',
+        params: { proficiencies: ['shields', ...DRUID_WEAPON_PROFICIENCIES] },
+      },
     ],
   },
   {
@@ -196,7 +222,7 @@ const DRUID_FEATURES: FeatureDefinition[] = [
     grant: 'automatic',
     resourceIds: [DRUID_WILD_SHAPE_ID],
     description:
-      'Action. Assume the form of a beast you have seen. You can use this twice, then must finish a short or long rest. You can stay in a beast form for a number of hours equal to half your Druid level (rounded down). At 2nd level the form can be CR 1/4 or lower and cannot have a flying or swimming speed. At 4th level CR 1/2, swimming allowed. At 8th level CR 1, flying allowed. The app tracks uses and these limits as text. It does not validate or manage individual beast forms.',
+      'Action. Assume the form of a beast you have seen. You can use this twice, then must finish a short or long rest. You can stay in a beast form for a number of hours equal to half your Druid level (rounded down). At 2nd level the form can be CR 1/4 or lower; swimming and flying speeds are prohibited. At 4th level CR 1/2; swimming speeds are permitted, flying speeds remain prohibited. At 8th level CR 1; flying speeds are permitted. The app tracks uses and these limits as text. It does not validate or manage individual beast forms.',
     mechanics: [{ mechanicId: 'wild-shape', params: { crByMinLevel: WILD_SHAPE_CR_BY_MIN_LEVEL } }],
   },
   {
@@ -215,7 +241,8 @@ const DRUID_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'improvement',
     improvesFeatureId: 'druid-wild-shape',
-    description: 'You can transform into a beast of CR 1/2 or lower that has a swimming speed.',
+    description:
+      'You can transform into a beast of CR 1/2 or lower. Swimming speeds are permitted. Flying speeds remain prohibited.',
   },
   {
     id: 'druid-asi-4',
@@ -232,7 +259,7 @@ const DRUID_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'improvement',
     improvesFeatureId: 'druid-wild-shape',
-    description: 'You can transform into a beast of CR 1 or lower that has a flying speed.',
+    description: 'You can transform into a beast of CR 1 or lower. Flying speeds are permitted.',
   },
   {
     id: 'druid-asi-8',

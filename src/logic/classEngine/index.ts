@@ -81,6 +81,7 @@ export {
   DEVOTION_OATH_UNLOCKS,
   DRUID_2014,
   DRUID_NATURAL_RECOVERY_ID,
+  DRUID_WEAPON_PROFICIENCIES,
   DRUID_WILD_SHAPE_ID,
   FIGHTER_2014,
   FIGHTER_ACTION_SURGE_ID,
@@ -123,6 +124,7 @@ export {
   sneakAttackDiceAt,
   superiorityDieAt,
   wildShapeCrAt,
+  wildShapeLimitsAt,
 } from './production/index.ts'
 export { applyNaturalRecovery, naturalRecoveryBudget, naturalRecoveryPlanCost } from './slotRecovery.ts'
 export type { SlotRestorePlan } from './slotRecovery.ts'

@@ -64,10 +64,12 @@ export {
   CIRCLE_OF_THE_LAND_2014,
   DRUID_2014,
   DRUID_NATURAL_RECOVERY_ID,
+  DRUID_WEAPON_PROFICIENCIES,
   DRUID_WILD_SHAPE_ID,
   WILD_SHAPE_CR_BY_MIN_LEVEL,
   naturalRecoveryBudgetAt,
   wildShapeCrAt,
+  wildShapeLimitsAt,
 } from './druid2014.ts'
 export {
   DEVOTION_2014,

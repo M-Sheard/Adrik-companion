@@ -4,6 +4,7 @@
  */
 
 import type { ResolvedFeature } from './types.ts'
+import { wildShapeLimitsAt } from './production/druid2014.ts'
 import { stringTable, valueAtMinLevel } from './tables.ts'
 
 export type ScalingReadout = {
@@ -101,19 +102,20 @@ function readoutForMechanic(
     }
   }
   if (mechanicId === 'wild-shape') {
-    const table = stringParamTable(params, 'crByMinLevel')
-    const cr = table ? valueAtMinLevel(table, classLevel) : null
-    if (!cr) return null
+    const limits = wildShapeLimitsAt(classLevel)
+    if (!limits) return null
     const hours = Math.max(1, Math.floor(classLevel / 2))
-    const swim = classLevel >= 4
-    const fly = classLevel >= 8
-    const movement = fly ? 'swimming or flying' : swim ? 'swimming, but not flying' : 'neither swimming nor flying'
+    const movement = limits.flying
+      ? 'Flying speeds are permitted'
+      : limits.swimming
+        ? 'Swimming speeds are permitted. Flying speeds remain prohibited'
+        : 'Swimming and flying speeds are prohibited'
     return {
       id: feature.id,
       title: feature.name,
-      value: `CR ${cr}`,
+      value: `CR ${limits.cr}`,
       description: feature.description,
-      note: `At class level ${classLevel}, you can assume a beast form of CR ${cr} or lower that has ${movement} speed. The form lasts up to ${hours} hour${hours === 1 ? '' : 's'}. The app tracks uses only; it does not validate or manage individual beast forms.`,
+      note: `At class level ${classLevel}, you can assume a beast form of CR ${limits.cr} or lower. ${movement}. The form lasts up to ${hours} hour${hours === 1 ? '' : 's'}. The app tracks uses only; it does not validate or manage individual beast forms.`,
     }
   }
   return null

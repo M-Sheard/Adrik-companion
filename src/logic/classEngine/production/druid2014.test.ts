@@ -16,12 +16,14 @@ import {
   CIRCLE_OF_THE_LAND_2014,
   DRUID_2014,
   DRUID_NATURAL_RECOVERY_ID,
+  DRUID_WEAPON_PROFICIENCIES,
   DRUID_WILD_SHAPE_ID,
   engineReadiness,
   listClassResources,
   naturalRecoveryBudget,
   requiredPendingChoices,
   resolveFeatures,
+  scalingReadoutsFromFeatures,
   selectChoice,
   selectPrepared,
   selectSubclass,
@@ -29,6 +31,7 @@ import {
   spendClassResource,
   spellcastingView,
   wildShapeCrAt,
+  wildShapeLimitsAt,
 } from '../index.ts'
 import { engineDefinitionFor, productionClassDefinitions } from './index.ts'
 
@@ -173,6 +176,63 @@ describe('Wild Shape', () => {
     expect(wild?.max).toBe(0)
     expect(JSON.stringify(wild)).not.toMatch(/99/)
     expect(mustSpend(at20, DRUID_WILD_SHAPE_ID).classResourceUsage?.[DRUID_WILD_SHAPE_ID]).toBeUndefined()
+  })
+
+  it('sets CR and movement limits at 2nd, 4th, and 8th, and keeps descriptions in agreement', () => {
+    expect(wildShapeLimitsAt(1)).toBeNull()
+    expect(wildShapeLimitsAt(2)).toEqual({ cr: '1/4', swimming: false, flying: false })
+    expect(wildShapeLimitsAt(3)).toEqual({ cr: '1/4', swimming: false, flying: false })
+    expect(wildShapeLimitsAt(4)).toEqual({ cr: '1/2', swimming: true, flying: false })
+    expect(wildShapeLimitsAt(7)).toEqual({ cr: '1/2', swimming: true, flying: false })
+    expect(wildShapeLimitsAt(8)).toEqual({ cr: '1', swimming: true, flying: true })
+    expect(wildShapeLimitsAt(20)).toEqual({ cr: '1', swimming: true, flying: true })
+
+    const base = DRUID_2014.features.find((row) => row.id === 'druid-wild-shape')
+    const atFour = DRUID_2014.features.find((row) => row.id === 'druid-wild-shape-4')
+    const atEight = DRUID_2014.features.find((row) => row.id === 'druid-wild-shape-8')
+    expect(base?.description).toMatch(/CR 1\/4 or lower; swimming and flying speeds are prohibited/)
+    expect(base?.description).toMatch(/CR 1\/2; swimming speeds are permitted, flying speeds remain prohibited/)
+    expect(base?.description).toMatch(/CR 1; flying speeds are permitted/)
+    expect(atFour?.description).toMatch(/CR 1\/2 or lower/)
+    expect(atFour?.description).toMatch(/Swimming speeds are permitted/)
+    expect(atFour?.description).toMatch(/Flying speeds remain prohibited/)
+    expect(atFour?.description).not.toMatch(/that has a swimming speed/)
+    expect(atEight?.description).toMatch(/CR 1 or lower/)
+    expect(atEight?.description).toMatch(/Flying speeds are permitted/)
+    expect(atEight?.description).not.toMatch(/that has a flying speed/)
+
+    const readout = (level: number) =>
+      scalingReadoutsFromFeatures(featuresOf(landDruid(level)), level).find((row) => row.id === 'druid-wild-shape')
+    expect(readout(2)?.value).toBe('CR 1/4')
+    expect(readout(2)?.note).toMatch(/Swimming and flying speeds are prohibited/)
+    expect(readout(4)?.value).toBe('CR 1/2')
+    expect(readout(4)?.note).toMatch(/Swimming speeds are permitted/)
+    expect(readout(4)?.note).toMatch(/Flying speeds remain prohibited/)
+    expect(readout(8)?.value).toBe('CR 1')
+    expect(readout(8)?.note).toMatch(/Flying speeds are permitted/)
+  })
+})
+
+describe('Druid proficiencies', () => {
+  it('grants the complete 2014 Druid weapon list in mechanics', () => {
+    expect([...DRUID_WEAPON_PROFICIENCIES]).toEqual([
+      'clubs',
+      'daggers',
+      'darts',
+      'javelins',
+      'maces',
+      'quarterstaffs',
+      'scimitars',
+      'sickles',
+      'slings',
+      'spears',
+    ])
+    const feature = DRUID_2014.features.find((row) => row.id === 'druid-proficiencies')
+    const grant = feature?.mechanics?.find((row) => row.mechanicId === 'grant-proficiency')
+    expect(grant?.params?.proficiencies).toEqual(['shields', ...DRUID_WEAPON_PROFICIENCIES])
+    const resolved = featuresOf(landDruid(1)).find((row) => row.id === 'druid-proficiencies')
+    const resolvedGrant = resolved?.mechanics.find((row) => row.mechanicId === 'grant-proficiency')
+    expect(resolvedGrant?.params?.proficiencies).toEqual(['shields', ...DRUID_WEAPON_PROFICIENCIES])
   })
 })
 

@@ -16,7 +16,7 @@ Adrik’s confirmed Armour Class is **18**. Medium armour plus Dexterity −1 cu
 
 ## Run it on a computer
 
-You need [Node.js](https://nodejs.org/) 20 or newer.
+You need [Node.js](https://nodejs.org/) 22 or newer for Capacitor. The web app still runs on Node 20.
 
 ```bash
 npm install
@@ -29,6 +29,26 @@ Then open the address shown in the terminal (this project uses `http://127.0.0.1
 npm test
 npm run build
 ```
+
+### Android (Capacitor)
+
+Application id: `com.adrikcompanion.app`. The UI is the same React app; character data still uses the web storage adapter until Milestone 2.3C2.
+
+```bash
+npm run cap:sync
+```
+
+Then open the `android/` folder in Android Studio and run on a phone, or with JDK 21 and Android SDK 36:
+
+```bash
+export JAVA_HOME=/path/to/jdk-21
+export ANDROID_SDK_ROOT=/path/to/android-sdk
+npm run android:gradle
+```
+
+The debug APK is written to `android/app/build/outputs/apk/debug/` (not committed).
+
+Details: [docs/ADRIK-COMPANION-MILESTONE-2.3C1-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C1-REPORT.md).
 
 ## Two repositories
 

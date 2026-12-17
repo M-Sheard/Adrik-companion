@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCharacter, type TabId } from './hooks/useCharacter.ts'
 import { registerSW } from 'virtual:pwa-register'
+import { isNativeApp, subscribeNativeBack, subscribeNativeKeyboard } from './platform/nativeShell.ts'
 import { CombatScreen } from './screens/CombatScreen.tsx'
 import { SpellsScreen } from './screens/SpellsScreen.tsx'
 import { FeaturesScreen } from './screens/FeaturesScreen.tsx'
@@ -42,12 +43,43 @@ export default function App() {
   const listOpen = pickerOpen || !store.hasActive
   const characterName = store.hasActive ? store.state.identity.name : 'No character'
 
+  const pickerOpenRef = useRef(pickerOpen)
+  const tabRef = useRef(tab)
+  const listOpenRef = useRef(listOpen)
+  const hasActiveRef = useRef(store.hasActive)
+
   useEffect(() => {
+    pickerOpenRef.current = pickerOpen
+    tabRef.current = tab
+    listOpenRef.current = listOpen
+    hasActiveRef.current = store.hasActive
+  }, [listOpen, pickerOpen, store.hasActive, tab])
+
+  useEffect(() => {
+    if (isNativeApp()) return
     applyPendingUpdate = registerSW({
       immediate: true,
       onNeedRefresh() {
         setUpdateReady(true)
       },
+    })
+  }, [])
+
+  useEffect(() => {
+    return subscribeNativeKeyboard()
+  }, [])
+
+  useEffect(() => {
+    return subscribeNativeBack(() => {
+      if (pickerOpenRef.current && hasActiveRef.current) {
+        setPickerOpen(false)
+        return true
+      }
+      if (hasActiveRef.current && !listOpenRef.current && tabRef.current !== 'combat') {
+        setTab('combat')
+        return true
+      }
+      return false
     })
   }, [])
 

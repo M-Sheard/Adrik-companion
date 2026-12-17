@@ -4,11 +4,13 @@ import { EMPTY_CONCENTRATION } from '../types.ts'
 import {
   applyDamage,
   applyDamageToCharacter,
+  applyDeathSaveToCharacter,
   applyHeal,
   applyHealToCharacter,
   applyHitDieHeal,
   applyLongRest,
   applyShortRest,
+  applyTempHp,
   beginTurn,
   hitDieHealing,
   remainingSlots,
@@ -125,6 +127,16 @@ describe('hit dice healing', () => {
   })
 })
 
+describe('temporary HP', () => {
+  it('does not stack; keep or replace', () => {
+    expect(applyTempHp(0, 8, 'replace')).toBe(8)
+    expect(applyTempHp(10, 4, 'keep')).toBe(10)
+    expect(applyTempHp(10, 20, 'keep')).toBe(10)
+    expect(applyTempHp(10, 4, 'replace')).toBe(4)
+    expect(applyTempHp(10, 20, 'replace')).toBe(20)
+  })
+})
+
 describe('death saves and damage at 0 HP', () => {
   it('starts death saves when reduced to 0', () => {
     const adrik = createDefaultAdrik()
@@ -139,6 +151,30 @@ describe('death saves and damage at 0 HP', () => {
     adrik.currentHp = 0
     const next = applyDamageToCharacter(adrik, 5)
     expect(next.deathSaves.failures).toBe(1)
+  })
+
+  it('adds two failures for a critical hit at 0 HP', () => {
+    const adrik = createDefaultAdrik()
+    adrik.currentHp = 0
+    const next = applyDamageToCharacter(adrik, 5, { critical: true })
+    expect(next.deathSaves.failures).toBe(2)
+  })
+
+  it('drops concentration when reduced to 0', () => {
+    const adrik = createDefaultAdrik()
+    adrik.currentHp = 4
+    adrik.concentration = { active: true, spellId: 'x', spellName: 'Faerie Fire', notes: '' }
+    const next = applyDamageToCharacter(adrik, 4)
+    expect(next.currentHp).toBe(0)
+    expect(next.concentration.active).toBe(false)
+  })
+
+  it('revives on a natural 20 death save', () => {
+    const adrik = createDefaultAdrik()
+    adrik.currentHp = 0
+    const next = applyDeathSaveToCharacter(adrik, { kind: 'critical-success', rolls: [20], result: 20 })
+    expect(next.currentHp).toBe(1)
+    expect(next.deathSaves.successes).toBe(0)
   })
 
   it('resets death saves when healed above 0', () => {

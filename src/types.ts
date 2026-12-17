@@ -1,4 +1,6 @@
 export const DATA_VERSION = 3 as const
+/** Application version recorded in library backups. Independent of DATA_VERSION. */
+export const APP_VERSION = '1.1.0'
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type Ability = (typeof ABILITIES)[number]
@@ -57,6 +59,8 @@ export type EquipmentCategory =
   | 'treasure'
   | 'other'
 
+export type ArmorKind = 'light' | 'medium' | 'heavy'
+
 export type Equipment = {
   id: string
   name: string
@@ -65,6 +69,10 @@ export type Equipment = {
   equipped: boolean
   magicalBonus: number
   category: EquipmentCategory
+  /** 2014 armour table. Null for non-armour. Inferred from name when missing. */
+  armorKind: ArmorKind | null
+  /** Armour class before Dexterity. Null for non-armour. */
+  armorBase: number | null
   damage: string
   damageType: string
   attackBonusNote: string
@@ -207,6 +215,18 @@ export type Progression = {
   history: LevelRecord[]
 }
 
+/**
+ * One class on a character. Several entries are multiclassing later.
+ * Catalog ids, not display names. Presentation stays on identity.
+ */
+export type ClassLevel = {
+  classId: string
+  subclassId: string | null
+  levels: number
+  /** Feature-id → chosen option ids. Empty until that class needs choices. */
+  choices: Record<string, string[]>
+}
+
 export type CharacterState = {
   version: typeof DATA_VERSION
   identity: Identity
@@ -221,6 +241,8 @@ export type CharacterState = {
   spellSaveDcOverride: number | null
   spellAttackOverride: number | null
   proficiencyOverride: number | null
+  /** Explicit spellcasting ability. Null means derive from class. */
+  spellcastingAbilityOverride: Ability | null
   overrides: Overrides
   savingThrowProficiency: Record<Ability, boolean>
   skillProficiency: Record<string, boolean>
@@ -246,6 +268,14 @@ export type CharacterState = {
   customResources: CustomResource[]
   journal: Journal
   progression: Progression
+  /**
+   * Structured class levels. identity.className / subclass remain the
+   * presentation strings for the sheet. Future multiclassing adds entries here
+   * without changing identity or the library envelope.
+   */
+  classes: ClassLevel[]
+  /** Unrecognised fields preserved on round-trip. The app does not interpret them. */
+  unrecognized: Record<string, unknown>
 }
 
 export type BackupFile = {
@@ -357,7 +387,9 @@ export function emptySpellSlots(): SpellSlots {
 
 /** 2014 Player’s Handbook rules. Do not mix with 2024 unless the user picks another ruleset. */
 export const RULESET_2014_5E = 'dnd-5e-2014' as const
-export type RulesetId = typeof RULESET_2014_5E
+/** Reserved. No 2024 content is loaded in Milestone 2. */
+export const RULESET_2024_5E = 'dnd-5e-2024' as const
+export type RulesetId = typeof RULESET_2014_5E | typeof RULESET_2024_5E
 
 export const LIBRARY_FORMAT = 'adrik-companion-library' as const
 export const LIBRARY_FORMAT_VERSION = 1 as const
@@ -370,6 +402,8 @@ export const ADRIK_LOCAL_ID = 'local-adrik-frostbeard' as const
 export type CharacterRecord = {
   id: string
   ownerUserId: string | null
+  /** Reserved for later campaign membership. Unused in Milestone 2. */
+  campaignId: string | null
   ruleset: RulesetId
   schemaVersion: number
   createdAt: string

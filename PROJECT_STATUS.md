@@ -4,76 +4,74 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** see GitHub `main` (first companion audit docs)
+**HEAD at last update:** `f098b8b` (Milestone 2)
 
 ## Current milestone
 
-**First Adrik-companion technical audit** (read-only). Full findings: [docs/ADRIK-COMPANION-FIRST-AUDIT.md](docs/ADRIK-COMPANION-FIRST-AUDIT.md).
+**Milestone 2 — Reliable Character Foundation** (complete). Report: [docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md). Class-system shape: [docs/CLASS-SYSTEM.md](docs/CLASS-SYSTEM.md).
 
-Previous: workflow establishment; Phase 2 local multi-character library; split into two GitHub repositories (`a1091e5`).
+Previous: first companion audit (`f748c6c`); workflow docs; split into two GitHub repositories (`a1091e5`).
 
 ## Current architecture
 
-Mobile-first Vite 8 + React 19 + TypeScript PWA (`vite-plugin-pwa`, `registerType: 'autoUpdate'`). No client router. No accounts. No cloud.
+Mobile-first Vite 8 + React 19 + TypeScript PWA (`vite-plugin-pwa`, `registerType: 'prompt'`). No client router. No accounts. No cloud.
 
 ```
 UI        src/App.tsx, src/screens/*, src/components/*
 State     src/hooks/useCharacter.ts  (active CharacterRecord from a local library)
-Persist   src/logic/storage.ts       localStorage only
-Library   src/logic/characterLibrary.ts
+Persist   src/logic/storage.ts       localStorage + tmp/last-good/corrupt
+Library   src/logic/characterLibrary.ts, backup.ts
 Validate  src/logic/validate.ts
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
+Catalog   src/data/classCatalog.ts   (separate from identity)
 Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json
-Types     src/types.ts               DATA_VERSION 3
+Types     src/types.ts               DATA_VERSION 3, APP_VERSION 1.1.0
 ```
 
 Storage:
 
-- Library: `adrik-companion-library-v1`
-- Legacy Adrik dual-write: `adrik-companion-v1`
-- Fresh install with no keys still seeds Adrik Frostbeard (`emptyAdrikLibrary`)
+- Library: `adrik-companion-library-v1` (tmp, last-good, corrupt sidecar keys)
+- Legacy Adrik dual-write: `adrik-companion-v1` when Adrik’s stable id is present
+- Fresh install: **empty** library (no Adrik seed)
 
-Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18.
+Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (first companion audit): `npm test` **65/65**, `npm run lint` pass, `npm run build` pass.
+Checks on 17 Dec 2026 (Milestone 2): `npm test` **91/91**, `npm run lint` pass, `npm run build` pass.
 
 ## Implemented
 
-- Combat-first sheet: HP, temp HP, AC, slots, Warding Flare, Channel Divinity, concentration, death saves, exhaustion tracker, action economy, dice
-- SRD cleric spellbook (CC-BY-4.0), prepare/cantrip limits, Light Domain unlocks
-- Features, journal, inventory/attunement, custom resources, 2014 cleric level-up
-- Local character library: create, duplicate, archive, restore, delete (not the last sheet), switch
-- Per-character JSON backup/restore; Adrik dual-written to the original save key
-- PWA install / offline cache (auto-update)
-- Character envelope types (`CharacterRecord`, `ownerUserId: null`, ruleset `dnd-5e-2014`)
+- Independent characters: create, list, switch, edit, duplicate (new id), delete with confirmation, empty library
+- Neutral blank creation and parse; Adrik fallbacks only for `looksLikeAdrik`
+- Full-library backup / inspect / restore / merge; single-character import still works
+- Durable localStorage writes; corrupt stash; quota error; no silent library reset
+- Core 2014 math for armour types, class spellcasting ability, non-casters
+- Cleric (Light Domain) level-up and Adrik combat behaviour preserved
+- Prompted PWA updates (do not interrupt mid-session)
+- Class catalog + `classes: ClassLevel[]` for later 2024 / multiclass work
+- Envelope fields `ownerUserId`, `campaignId` (unused)
 
 ## Partially implemented
 
-- Multi-class support: blank 2014 sheets and hit-die lookup exist; class features, armour table, and spellcasting ability are still cleric-centric
-- Envelope fields for future accounts (`ownerUserId`) — unused
-- Phase 1 architecture document — plan for later phases; **not** a description of the live save path anymore
-- Corrupt-save handling — simpler than Adrik-table’s later stash/last-good work
+- Class features: catalogued for 12 2014 classes; only Light Domain / cleric level-up is automated
+- Multiclass: data shape exists (`classes[]`); hit-dice list and pact/multiclass slots are not
+- Envelope fields for future accounts and campaigns — unused
+- Exhaustion 1–3 and 5–6 tracked, not fully applied
 
 ## Not yet implemented
 
 - Authentication, user accounts, Supabase, or any cloud backend
 - Shared campaigns, party view, shared combat, realtime sync
-- Guided character creator (including Rogue templates)
-- Full-library backup/restore/merge (exists later on Adrik-table’s unmerged stability branch only)
-- IndexedDB / persistent storage
-- Prompted PWA updates (companion still `autoUpdate`)
+- Guided character creator
+- 2024 PHB class/subclass content
+- IndexedDB
 - UI / Playwright tests
 
 ## Known bugs and technical debt
 
-- Fresh install always loads Adrik Frostbeard; last character cannot be deleted
-- `calculatedEquipmentAc` special-cases breastplate/Dragonguard only
-- Spell save DC and spell attack always use Wisdom
-- Prepared-spell limit is the cleric formula
-- Exhaustion 1–3 and 5–6 are tracked, not fully applied
-- `docs/PHASE-1-ARCHITECTURE.md` opening status is stale (says single-character save is unwired; library **is** wired)
 - `localStorage` can be cleared or evicted on Android
+- Dedicated `wardingFlare` / `channelDivinity` fields are cleric compatibility; catalog resources should own these later
+- `docs/PHASE-1-ARCHITECTURE.md` opening status is stale
 - No component tests
 
 Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md). **Do not treat that audit as a licence to change Adrik-table from this repo.**
@@ -81,19 +79,19 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for an agreed specification from Marc / ChatGPT before any app feature.
+2. Wait for an agreed specification from Marc / ChatGPT before the next milestone.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed sheet).
 
 ## Most recent completed work
 
-- **This commit:** first Adrik-companion technical audit — [docs/ADRIK-COMPANION-FIRST-AUDIT.md](docs/ADRIK-COMPANION-FIRST-AUDIT.md).
-- **Previous:** table Milestone 1 audit copy (`b0a06c5`); workflow docs (`4d23936`); table edition removed (`a1091e5`).
+- **This commit:** Milestone 2 — reliable character foundation.
+- **Previous:** first Adrik-companion technical audit (`f748c6c`); table Milestone 1 audit copy (`b0a06c5`); workflow docs (`4d23936`); table edition removed (`a1091e5`).
 
 ## Frozen sibling (do not develop here)
 
 https://github.com/M-Sheard/Adrik-table
 
 - `main` at `c01d7be` (split / GitHub pointer)
-- Unmerged branch `cursor/stability-data-integrity-rules-audit-3e5b` at `966ab22` (isolation, library backup, 2014 combat hardening, prompted PWA). Not merged. Not to be used as the companion development base.
+- Unmerged branch `cursor/stability-data-integrity-rules-audit-3e5b` at `966ab22`. Not merged. Not to be used as the companion development base.
 - Read-only audit of that branch: [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md).

@@ -4,7 +4,8 @@ import {
   resolveSpell,
 } from '../data/spellLibrary.ts'
 import type { CharacterState } from '../types.ts'
-import { clericCantripsKnown, preparedSpellLimit } from './calculations.ts'
+import { preparedSpellLimit } from './calculations.ts'
+import { cantripsKnownForClass } from './classRules.ts'
 import { isLightDomain } from './identity.ts'
 
 export function ordinaryPreparedIds(state: CharacterState): string[] {
@@ -27,7 +28,9 @@ export function cantripCount(state: CharacterState): number {
 }
 
 export function cantripLimit(state: CharacterState): number {
-  return clericCantripsKnown(state.identity.level)
+  const known = cantripsKnownForClass(state.identity.className, state.identity.level)
+  if (known != null) return known
+  return 99
 }
 
 export type PrepareResult =
@@ -53,7 +56,7 @@ export function togglePrepared(state: CharacterState, spellId: string): PrepareR
   if (current.length >= limit) {
     return {
       ok: false,
-      reason: `${state.identity.name} can prepare ${limit} cleric spells (level + Wisdom modifier). Deselect one first. Domain spells do not count.`,
+      reason: `${state.identity.name} can prepare ${limit} spells (level + spellcasting modifier). Deselect one first. Domain spells do not count.`,
       preparedSpellIds: current,
     }
   }
@@ -77,7 +80,7 @@ export function toggleCantrip(state: CharacterState, spellId: string): CantripRe
   if (current.length >= limit) {
     return {
       ok: false,
-      reason: `A level ${state.identity.level} cleric knows ${limit} cantrips. Deselect one to choose another.`,
+      reason: `A level ${state.identity.level} ${state.identity.className || 'character'} knows ${limit} cantrips. Deselect one to choose another.`,
       knownCantripIds: current,
     }
   }

@@ -1,0 +1,72 @@
+import {
+  classDefinition,
+  classDefinitionForName,
+  classIdFromName,
+  type ClassDefinition,
+} from '../data/classCatalog.ts'
+import type { Ability } from '../types.ts'
+
+export type ArmorKind = 'light' | 'medium' | 'heavy'
+
+export function classRulesFor(className: string): ClassDefinition | null {
+  return classDefinitionForName(className)
+}
+
+export function classRulesById(classId: string): ClassDefinition | null {
+  return classDefinition(classId)
+}
+
+export function spellcastingAbilityForClass(className: string): Ability | null {
+  return classDefinitionForName(className)?.spellcasting?.ability ?? null
+}
+
+export function hitDieForClassName(className: string): number {
+  return classDefinitionForName(className)?.hitDie ?? 8
+}
+
+export function isPreparedCasterClass(className: string): boolean {
+  return classDefinitionForName(className)?.spellcasting?.preparedStyle === 'prepared'
+}
+
+export function cantripsKnownForClass(className: string, level: number): number | null {
+  const id = classIdFromName(className)
+  if (!id) return null
+  const row = CANTRIPS_AT[id]
+  if (!row) return null
+  const lvl = Math.max(1, Math.min(20, Math.floor(level) || 1))
+  if (lvl >= 10) return row[2]
+  if (lvl >= 4) return row[1]
+  return row[0]
+}
+
+const CANTRIPS_AT: Record<string, [number, number, number]> = {
+  cleric: [3, 4, 5],
+  wizard: [3, 4, 5],
+  druid: [2, 3, 4],
+  bard: [2, 3, 4],
+  sorcerer: [4, 5, 6],
+  warlock: [2, 3, 4],
+}
+
+/** Named 2014 armour. First match wins; more specific names must come first. */
+const NAMED_ARMOUR: { match: string; kind: ArmorKind; base: number }[] = [
+  { match: 'half plate', kind: 'medium', base: 15 },
+  { match: 'chain mail', kind: 'heavy', base: 16 },
+  { match: 'ring mail', kind: 'heavy', base: 14 },
+  { match: 'chain shirt', kind: 'medium', base: 13 },
+  { match: 'studded leather', kind: 'light', base: 12 },
+  { match: 'scale mail', kind: 'medium', base: 14 },
+  { match: 'breastplate', kind: 'medium', base: 14 },
+  { match: 'dragonguard', kind: 'medium', base: 14 },
+  { match: 'splint', kind: 'heavy', base: 17 },
+  { match: 'plate', kind: 'heavy', base: 18 },
+  { match: 'hide', kind: 'medium', base: 12 },
+  { match: 'padded', kind: 'light', base: 11 },
+  { match: 'leather', kind: 'light', base: 11 },
+]
+
+export function inferArmorFromName(name: string): { kind: ArmorKind; base: number } | null {
+  const key = name.trim().toLowerCase()
+  if (!key) return null
+  return NAMED_ARMOUR.find((row) => key.includes(row.match)) ?? null
+}

@@ -72,7 +72,11 @@ describe('character library envelope (not yet written to localStorage)', () => {
     const record = wrapCharacter(adrik, { id: ADRIK_LOCAL_ID })
     expect(record.id).toBe(ADRIK_LOCAL_ID)
     expect(record.ownerUserId).toBeNull()
+    expect(record.campaignId).toBeNull()
     expect(record.ruleset).toBe('dnd-5e-2014')
+    expect(record.state.classes).toEqual([
+      { classId: 'cleric', subclassId: 'cleric-light', levels: 5, choices: {} },
+    ])
     expect(record.archived).toBe(false)
     expect(unwrapCharacter(record).currentHp).toBe(22)
     expect(unwrapCharacter(record).preparedSpellIds).toEqual(['bless'])
@@ -132,7 +136,12 @@ describe('character library envelope (not yet written to localStorage)', () => {
     expect(archived.library.activeCharacterId).toBe(ADRIK_LOCAL_ID)
     expect(selectCharacter(archived.library, copyId).ok).toBe(false)
     expect(deleteCharacter(archived.library, ADRIK_LOCAL_ID).ok).toBe(true)
-    expect(deleteCharacter({ ...library, characters: [adrik] }, ADRIK_LOCAL_ID).ok).toBe(false)
+    const last = deleteCharacter({ ...library, characters: [adrik] }, ADRIK_LOCAL_ID)
+    expect(last.ok).toBe(true)
+    if (last.ok) {
+      expect(last.library.characters).toHaveLength(0)
+      expect(last.library.activeCharacterId).toBe('')
+    }
   })
 
   it('updating one wrapped character does not clone or clobber a second record', () => {

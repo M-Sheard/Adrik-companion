@@ -4,6 +4,7 @@ import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { destroyUndeadCr, effectiveAbilityMod, effectiveSpellSaveDc, formatMod } from '../logic/calculations.ts'
 import { rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
+import { isLightDomain } from '../logic/identity.ts'
 
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const { state } = store
@@ -91,6 +92,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </div>
       </Panel>
 
+      {isLightDomain(state) ? (
       <Panel>
         <h2 className="text-2xl">Radiance of the Dawn</h2>
         <p className="text-sm font-semibold">Channel Divinity option · Action</p>
@@ -112,6 +114,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           I used Radiance of the Dawn (spend Channel Divinity)
         </BigButton>
       </Panel>
+      ) : null}
       </>
       ) : null}
 

@@ -9,7 +9,10 @@ import {
   replaceActiveState,
 } from './characterLibrary.ts'
 import {
+  LIBRARY_CORRUPT_KEY,
+  LIBRARY_LAST_GOOD_KEY,
   LIBRARY_STORAGE_KEY,
+  clearLibraryForTests,
   loadCharacter,
   loadLibrary,
   saveCharacter,
@@ -19,8 +22,14 @@ import {
 
 describe('local persistence', () => {
   afterEach(() => {
-    localStorage.removeItem(STORAGE_KEY)
-    localStorage.removeItem(LIBRARY_STORAGE_KEY)
+    clearLibraryForTests()
+  })
+
+  it('starts with an empty library when nothing is stored', () => {
+    const loaded = loadLibrary()
+    expect(loaded.corrupt).toBe(false)
+    expect(loaded.library.characters).toHaveLength(0)
+    expect(loaded.library.activeCharacterId).toBe('')
   })
 
   it('round-trips HP changes', () => {
@@ -45,6 +54,47 @@ describe('local persistence', () => {
     expect(loaded.corrupt).toBe(true)
     expect(loaded.character.identity.name).toBe('Adrik Frostbeard')
     expect(loaded.character.currentHp).toBe(38)
+  })
+
+  it('does not silently replace a corrupt library with Adrik', () => {
+    localStorage.setItem(LIBRARY_STORAGE_KEY, '{not json')
+    const loaded = loadLibrary()
+    expect(loaded.corrupt).toBe(true)
+    expect(loaded.library.characters).toHaveLength(0)
+    expect(loaded.corruptRaw).toBe('{not json')
+    expect(localStorage.getItem(LIBRARY_CORRUPT_KEY)).toBe('{not json')
+  })
+
+  it('restores last-good when the primary library is malformed', () => {
+    let library = emptyAdrikLibrary()
+    saveLibrary(library)
+    const lastGood = localStorage.getItem(LIBRARY_LAST_GOOD_KEY)
+    expect(lastGood).toBeTruthy()
+    localStorage.setItem(LIBRARY_STORAGE_KEY, '{"format":"adrik-companion-library","characters":[')
+    const loaded = loadLibrary()
+    expect(loaded.corrupt).toBe(true)
+    expect(loaded.library.characters).toHaveLength(1)
+    expect(loaded.library.characters[0]?.state.identity.name).toBe('Adrik Frostbeard')
+  })
+
+  it('keeps last-good when a later save throws', () => {
+    let library = emptyAdrikLibrary()
+    saveLibrary(library)
+    const before = localStorage.getItem(LIBRARY_STORAGE_KEY)
+    const original = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === LIBRARY_STORAGE_KEY) {
+        const err = new DOMException('quota', 'QuotaExceededError')
+        throw err
+      }
+      return original.call(this, key, value)
+    }
+    try {
+      expect(() => saveLibrary(library)).toThrow(/storage space/)
+    } finally {
+      Storage.prototype.setItem = original
+    }
+    expect(localStorage.getItem(LIBRARY_LAST_GOOD_KEY)).toBe(before)
   })
 
   it('migrates the legacy Adrik save into a library without writing until save', () => {

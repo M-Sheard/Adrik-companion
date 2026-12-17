@@ -1,4 +1,4 @@
-import { hitDieForClass } from '../logic/identity.ts'
+import { classLevelsFromIdentity, hitDieForClass } from '../logic/identity.ts'
 import type { CharacterState, Equipment, Identity, Spell } from '../types.ts'
 import {
   DATA_VERSION,
@@ -37,8 +37,8 @@ function spell(partial: Pick<Spell, 'id' | 'name' | 'level' | 'kind'> & Partial<
 }
 
 function gear(
-  item: Omit<Equipment, 'quantity' | 'charges' | 'maxCharges' | 'attunementRequired' | 'attuned'> &
-    Partial<Pick<Equipment, 'quantity' | 'charges' | 'maxCharges' | 'attunementRequired' | 'attuned'>>,
+  item: Omit<Equipment, 'quantity' | 'charges' | 'maxCharges' | 'attunementRequired' | 'attuned' | 'armorKind' | 'armorBase'> &
+    Partial<Pick<Equipment, 'quantity' | 'charges' | 'maxCharges' | 'attunementRequired' | 'attuned' | 'armorKind' | 'armorBase'>>,
 ): Equipment {
   return {
     quantity: 1,
@@ -46,6 +46,8 @@ function gear(
     maxCharges: 0,
     attunementRequired: false,
     attuned: false,
+    armorKind: item.armorKind ?? null,
+    armorBase: item.armorBase ?? null,
     ...item,
   }
 }
@@ -68,6 +70,8 @@ const equipment: Equipment[] = [
     id: 'dragonguard',
     name: 'Dragonguard',
     category: 'armor',
+    armorKind: 'medium',
+    armorBase: 14,
     equipped: true,
     magicalBonus: 1,
     damage: '',
@@ -156,6 +160,7 @@ export function createDefaultAdrik(): CharacterState {
     spellSaveDcOverride: null,
     spellAttackOverride: null,
     proficiencyOverride: null,
+    spellcastingAbilityOverride: null,
     overrides: {
       ac: true,
       speed: true,
@@ -331,6 +336,8 @@ export function createDefaultAdrik(): CharacterState {
     customResources: [],
     journal: { storySoFar: '', sessions: [] },
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
+    classes: classLevelsFromIdentity('Cleric', 'Light Domain', 5),
+    unrecognized: {},
   }
 }
 
@@ -393,6 +400,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     spellSaveDcOverride: null,
     spellAttackOverride: null,
     proficiencyOverride: null,
+    spellcastingAbilityOverride: null,
     overrides: {
       ac: false,
       speed: false,
@@ -433,5 +441,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     customResources: [],
     journal: { storySoFar: '', sessions: [] },
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
+    classes: classLevelsFromIdentity(draft.className, draft.subclass, level),
+    unrecognized: {},
   }
 }

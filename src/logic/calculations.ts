@@ -1,6 +1,8 @@
 import { isDomainSpellId } from '../data/spellLibrary.ts'
-import type { Ability, CharacterState, Equipment, Spell, SpellSlots } from '../types.ts'
+import type { Ability, ArmorKind, CharacterState, Equipment, Spell, SpellSlots } from '../types.ts'
 import { SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
+import { inferArmorFromName, isPreparedCasterClass } from './classRules.ts'
+import { spellcastingAbility } from './identity.ts'
 
 export function abilityModifier(score: number): number {
   return Math.floor((Number(score) - 10) / 2)
@@ -31,11 +33,15 @@ export function effectiveProficiency(state: CharacterState): number {
 }
 
 export function calculatedSpellSaveDc(state: CharacterState): number {
-  return 8 + effectiveProficiency(state) + effectiveAbilityMod(state, 'wis')
+  const ability = spellcastingAbility(state)
+  if (!ability) return 0
+  return 8 + effectiveProficiency(state) + effectiveAbilityMod(state, ability)
 }
 
 export function calculatedSpellAttack(state: CharacterState): number {
-  return effectiveProficiency(state) + effectiveAbilityMod(state, 'wis')
+  const ability = spellcastingAbility(state)
+  if (!ability) return 0
+  return effectiveProficiency(state) + effectiveAbilityMod(state, ability)
 }
 
 export function effectiveSpellSaveDc(state: CharacterState): number {
@@ -64,7 +70,12 @@ export function effectiveInitiative(state: CharacterState): number {
 }
 
 export function preparedSpellLimit(state: CharacterState): number {
-  return Math.max(1, state.identity.level + effectiveAbilityMod(state, 'wis'))
+  const ability = spellcastingAbility(state)
+  if (!ability || !isPreparedCasterClass(state.identity.className)) return 0
+  const classId = state.classes[0]?.classId
+  const halfCasters = classId === 'paladin' || classId === 'ranger' || classId === 'artificer'
+  const level = halfCasters ? Math.floor(state.identity.level / 2) : state.identity.level
+  return Math.max(1, level + effectiveAbilityMod(state, ability))
 }
 
 export function preparedSpellCountFromList(spells: Spell[]): number {
@@ -97,11 +108,20 @@ export function skillBonus(state: CharacterState, skillId: string): number {
 }
 
 /**
- * Breastplate (medium armour): 14 + Dex modifier, maximum +2.
+ * Medium armour Dexterity contribution: Dex modifier, maximum +2.
  * A negative Dexterity modifier applies; there is no floor at 0.
  */
 export function breastplateDexContribution(dexMod: number): number {
   return Math.min(2, dexMod)
+}
+
+export function mediumArmorDexContribution(dexMod: number): number {
+  return Math.min(2, dexMod)
+}
+
+function resolvedArmor(item: Equipment): { kind: ArmorKind; base: number } | null {
+  if (item.armorKind && item.armorBase != null) return { kind: item.armorKind, base: item.armorBase }
+  return inferArmorFromName(item.name)
 }
 
 export function calculatedEquipmentAc(equipment: Equipment[], dexMod: number): {
@@ -116,19 +136,27 @@ export function calculatedEquipmentAc(equipment: Equipment[], dexMod: number): {
   const shield = equipment.find((e) => e.category === 'shield' && e.equipped)
 
   if (armor) {
-    const name = armor.name.toLowerCase()
-    if (name.includes('breastplate') || name.includes('dragonguard')) {
-      const dexPart = breastplateDexContribution(dexMod)
-      total = 14 + dexPart + (armor.magicalBonus || 0)
+    const resolved = resolvedArmor(armor)
+    if (resolved) {
+      let dexPart = 0
+      let dexNote = 'heavy armour, no Dexterity'
+      if (resolved.kind === 'light') {
+        dexPart = dexMod
+        dexNote = 'light armour, full Dexterity'
+      } else if (resolved.kind === 'medium') {
+        dexPart = mediumArmorDexContribution(dexMod)
+        dexNote = 'medium armour, max +2'
+      }
+      total = resolved.base + dexPart + (armor.magicalBonus || 0)
       breakdown.length = 0
-      breakdown.push('Breastplate 14')
-      breakdown.push(`Dexterity ${formatMod(dexPart)} (medium armour, max +2)`)
+      breakdown.push(`${armor.name} ${resolved.base}`)
+      breakdown.push(`Dexterity ${formatMod(dexPart)} (${dexNote})`)
       if (armor.magicalBonus) {
         breakdown.push(`Magical bonus ${formatMod(armor.magicalBonus)}`)
       }
     } else {
       total = 10 + dexMod + (armor.magicalBonus || 0)
-      breakdown.push(`${armor.name} magical ${formatMod(armor.magicalBonus || 0)}`)
+      breakdown.push(`${armor.name} (unrecognised armour) magical ${formatMod(armor.magicalBonus || 0)}`)
     }
   }
 

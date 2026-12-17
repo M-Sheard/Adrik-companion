@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../data/defaults.ts'
-import { toBackup, validateBackup } from './validate.ts'
+import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { parseCharacter, toBackup, validateBackup } from './validate.ts'
 
 describe('backup import', () => {
   it('accepts a valid export', () => {
@@ -64,6 +64,22 @@ describe('backup import', () => {
       expect(result.character.journal.storySoFar).toBe('Phandelver is done.')
       expect(result.character.currency.gp).toBe(12)
     }
+  })
+
+  it('preserves unrecognised character fields on round-trip', () => {
+    const fighter = createBlankCharacter({
+      name: 'Kael',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: 'Champion',
+      level: 3,
+    })
+    const raw = { ...fighter, futureField: { nested: true } }
+    const errors: string[] = []
+    const parsed = parseCharacter(raw, errors)
+    expect(errors).toEqual([])
+    expect(parsed?.unrecognized.futureField).toEqual({ nested: true })
+    expect(parsed?.identity.name).toBe('Kael')
   })
 
   it('keeps Light Domain spells locked after import', () => {

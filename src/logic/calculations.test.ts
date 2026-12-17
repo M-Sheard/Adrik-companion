@@ -66,6 +66,56 @@ describe('Adrik derived combat math', () => {
   })
 })
 
+describe('armour table', () => {
+  it('applies light, medium, heavy and shield bonuses', () => {
+    const leather = [
+      {
+        id: 'l',
+        name: 'Leather',
+        description: '',
+        notes: '',
+        equipped: true,
+        magicalBonus: 0,
+        category: 'armor' as const,
+        armorKind: 'light' as const,
+        armorBase: 11,
+        damage: '',
+        damageType: '',
+        attackBonusNote: '',
+        quantity: 1,
+        charges: 0,
+        maxCharges: 0,
+        attunementRequired: false,
+        attuned: false,
+      },
+    ]
+    expect(calculatedEquipmentAc(leather, 3).total).toBe(14)
+    const plate = [
+      {
+        ...leather[0]!,
+        id: 'p',
+        name: 'Plate',
+        armorKind: 'heavy' as const,
+        armorBase: 18,
+      },
+    ]
+    expect(calculatedEquipmentAc(plate, 3).total).toBe(18)
+    const plateShield = [
+      ...plate,
+      {
+        ...leather[0]!,
+        id: 's',
+        name: 'Shield',
+        category: 'shield' as const,
+        armorKind: null,
+        armorBase: null,
+        magicalBonus: 1,
+      },
+    ]
+    expect(calculatedEquipmentAc(plateShield, 3).total).toBe(21)
+  })
+})
+
 describe('cleric spell slot progression', () => {
   it('level 5 is 4/3/2', () => {
     const slots = clericSpellSlotsForLevel(5)

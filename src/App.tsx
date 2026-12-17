@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useCharacter, type TabId } from './hooks/useCharacter.ts'
+import { registerSW } from 'virtual:pwa-register'
 import { CombatScreen } from './screens/CombatScreen.tsx'
 import { SpellsScreen } from './screens/SpellsScreen.tsx'
 import { FeaturesScreen } from './screens/FeaturesScreen.tsx'
@@ -23,15 +24,28 @@ function formatSaved(savedAt: string | null): string {
   return `Saved ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
 }
 
+let applyPendingUpdate: ((reloadPage?: boolean) => Promise<void>) | null = null
+
 export default function App() {
   const store = useCharacter()
   const [tab, setTab] = useState<TabId>('combat')
   const [pickerOpen, setPickerOpen] = useState(false)
-  const characterName = store.state.identity.name
+  const [updateReady, setUpdateReady] = useState(false)
+  const listOpen = pickerOpen || !store.hasActive
+  const characterName = store.hasActive ? store.state.identity.name : 'No character'
+
+  useEffect(() => {
+    applyPendingUpdate = registerSW({
+      immediate: true,
+      onNeedRefresh() {
+        setUpdateReady(true)
+      },
+    })
+  }, [])
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [store.activeCharacterId, pickerOpen, tab])
+  }, [store.activeCharacterId, listOpen, tab])
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl">
@@ -48,8 +62,12 @@ export default function App() {
         {TABS.map((item) => (
           <NavButton
             key={item.id}
-            active={!pickerOpen && tab === item.id}
+            active={!listOpen && tab === item.id}
             onClick={() => {
+              if (!store.hasActive) {
+                setPickerOpen(true)
+                return
+              }
               setPickerOpen(false)
               setTab(item.id)
             }}
@@ -68,29 +86,73 @@ export default function App() {
               onClick={() => setPickerOpen((open) => !open)}
               className="mt-1 flex min-h-11 max-w-full items-center rounded-xl bg-[#2a231c] px-3 text-left text-sm font-semibold text-[var(--ink)]"
             >
-              {pickerOpen ? 'Close character list' : `${characterName} · Switch`}
+              {listOpen ? 'Close character list' : `${characterName} · Switch`}
             </button>
           </div>
           <p className="shrink-0 text-xs text-[var(--muted)]">{store.saveError ?? formatSaved(store.savedAt)}</p>
         </div>
 
-        {store.corrupt ? (
-          <div className="m-4 rounded-xl border border-[#c44532] bg-[#2a1614] p-4 text-sm">
-            <p>
-              The saved file on this device could not be read. A recoverable sheet is shown. Nothing has been overwritten
-              yet.
-            </p>
+        {updateReady ? (
+          <div className="m-4 rounded-xl border border-[#a07d2c] bg-[#2a231c] p-4 text-sm">
+            <p>A new version is available. Apply it when this session is at a safe pause. Character data stays on this device.</p>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <BigButton onClick={store.keepCorruptDefault}>Use this sheet and save</BigButton>
-              <BigButton tone="ink" onClick={store.dismissCorrupt}>
-                Keep this sheet and save over the broken data
+              <BigButton
+                onClick={() => {
+                  void applyPendingUpdate?.(true)
+                  setUpdateReady(false)
+                }}
+              >
+                Update now
+              </BigButton>
+              <BigButton tone="ink" onClick={() => setUpdateReady(false)}>
+                Keep this version
               </BigButton>
             </div>
           </div>
         ) : null}
 
+        {store.corrupt ? (
+          <div className="m-4 rounded-xl border border-[#c44532] bg-[#2a1614] p-4 text-sm">
+            <p>
+              The saved library on this device could not be read. Nothing has been overwritten yet. Export the unreadable
+              file before replacing it. The app will not invent a character for you.
+            </p>
+            {store.loadErrors.length ? (
+              <ul className="mt-2 list-disc pl-5">
+                {store.loadErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <BigButton
+                tone="ink"
+                onClick={() => {
+                  const raw = store.exportCorruptRaw()
+                  if (!raw) return
+                  const blob = new Blob([raw], { type: 'application/json' })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = 'adrik-companion-unreadable-save.json'
+                  a.click()
+                  URL.revokeObjectURL(url)
+                }}
+              >
+                Export unreadable file
+              </BigButton>
+              <BigButton onClick={store.dismissCorrupt}>Keep this recovered library and save</BigButton>
+              {store.hasActive ? (
+                <BigButton tone="danger" onClick={store.keepCorruptDefault}>
+                  Replace the open sheet with Adrik’s default
+                </BigButton>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
         <main className="flex-1 px-4 pb-28 pt-4 md:px-6 md:pb-8">
-          {pickerOpen ? (
+          {listOpen ? (
             <CharactersScreen store={store} onOpen={() => setPickerOpen(false)} />
           ) : (
             <>
@@ -107,8 +169,12 @@ export default function App() {
           {TABS.map((item) => (
             <NavButton
               key={item.id}
-              active={!pickerOpen && tab === item.id}
+              active={!listOpen && tab === item.id}
               onClick={() => {
+                if (!store.hasActive) {
+                  setPickerOpen(true)
+                  return
+                }
                 setPickerOpen(false)
                 setTab(item.id)
               }}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
 import { applyLevelUp, previewLevelUp, xpToNextLevel } from './progression.ts'
 
 describe('level-up', () => {
@@ -33,5 +33,22 @@ describe('level-up', () => {
 
   it('needs 14000 XP to reach level 6', () => {
     expect(xpToNextLevel(5)).toBe(14000)
+  })
+
+  it('does not give a rogue Light Domain slots or Warding Flare', () => {
+    const rogue = createBlankCharacter({
+      name: 'Nix',
+      race: 'Halfling',
+      className: 'Rogue',
+      subclass: 'Thief',
+      level: 4,
+    })
+    const preview = previewLevelUp(rogue)
+    expect(preview?.automatedClass).toBe('manual')
+    const next = applyLevelUp(rogue, { hpGained: 6, asiNotes: '', notes: '', date: '2026-12-17' })
+    expect(next.identity.level).toBe(5)
+    expect(next.classes[0]?.levels).toBe(5)
+    expect(next.spellSlots[1].max).toBe(0)
+    expect(next.wardingFlare.max).toBe(0)
   })
 })

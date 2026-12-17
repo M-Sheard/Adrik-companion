@@ -45,6 +45,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const [openSpell, setOpenSpell] = useState<LibrarySpell | null>(null)
   const [abilityModal, setAbilityModal] = useState<Ability | null>(null)
   const [feature, setFeature] = useState<null | 'flare' | 'channel'>(null)
+  const [criticalHit, setCriticalHit] = useState(false)
+  const [tempChoice, setTempChoice] = useState(false)
   const maxHp = effectiveMaxHp(state)
   const hpRatio = maxHp > 0 ? state.currentHp / maxHp : 0
   const bar = hpRatio <= 0.25 ? 'hp-low' : hpRatio <= 0.5 ? 'hp-mid' : 'hp-ok'
@@ -133,8 +135,21 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
             Concentration save DC {concentrationSaveDc(amount)} if this damage is taken (2014: DC 10 or half damage).
           </p>
         ) : null}
+        {dying ? (
+          <label className="mt-2 flex min-h-12 items-center gap-2 text-sm">
+            <input type="checkbox" checked={criticalHit} onChange={(e) => setCriticalHit(e.target.checked)} />
+            Critical hit (two failed death saves at 0 HP)
+          </label>
+        ) : null}
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <BigButton tone="danger" disabled={amount <= 0} onClick={() => store.damage(amount)}>
+          <BigButton
+            tone="danger"
+            disabled={amount <= 0}
+            onClick={() => {
+              store.damage(amount, { critical: dying && criticalHit })
+              setCriticalHit(false)
+            }}
+          >
             Take damage
           </BigButton>
           <BigButton tone="ok" disabled={amount <= 0} onClick={() => store.heal(amount)}>
@@ -147,13 +162,45 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           </BigButton>
         </div>
         <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Temporary hit points</p>
+        <p className="text-sm panel-muted">2014: temporary HP do not stack. Keep the current amount or replace it.</p>
         <TextInput type="number" value={tempAmount} onChange={(v) => setTempAmount(Number(v) || 0)} />
         <div className="mt-2">
-          <BigButton tone="ink" disabled={tempAmount <= 0} onClick={() => store.addTempHp(state.tempHp + tempAmount)}>
-            Add temporary HP
+          <BigButton
+            tone="ink"
+            disabled={tempAmount <= 0}
+            onClick={() => {
+              if (state.tempHp > 0) setTempChoice(true)
+              else store.addTempHp(tempAmount, 'replace')
+            }}
+          >
+            Gain temporary HP
           </BigButton>
         </div>
       </Panel>
+      {tempChoice ? (
+        <Modal title="Temporary hit points" onClose={() => setTempChoice(false)}>
+          <p className="text-sm">Current temporary HP: {state.tempHp}. Incoming: {tempAmount}.</p>
+          <div className="mt-3 grid gap-2">
+            <BigButton
+              onClick={() => {
+                store.addTempHp(tempAmount, 'replace')
+                setTempChoice(false)
+              }}
+            >
+              Replace with {tempAmount}
+            </BigButton>
+            <BigButton
+              tone="ink"
+              onClick={() => {
+                store.addTempHp(tempAmount, 'keep')
+                setTempChoice(false)
+              }}
+            >
+              Keep {state.tempHp}
+            </BigButton>
+          </div>
+        </Modal>
+      ) : null}
 
       {dying ? <DeathSavesPanel store={store} onRoll={setLastRoll} /> : null}
 

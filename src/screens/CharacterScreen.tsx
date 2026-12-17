@@ -439,6 +439,8 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               maxCharges: 0,
               attunementRequired: false,
               attuned: false,
+              armorKind: null,
+              armorBase: null,
             })
           }
         >
@@ -517,19 +519,25 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
           <div className="max-h-[70vh] space-y-3 overflow-y-auto text-sm">
             <p>Nothing is applied until you confirm.</p>
             <ul className="list-disc space-y-1 pl-5">
-              <li>Hit Dice become {preview.hitDiceMax}d8</li>
-              <li>Prepared cleric spells: {preview.preparedLimit}</li>
-              <li>Cantrips known: {preview.cantrips}</li>
-              <li>Channel Divinity: {preview.channelMax}/rest</li>
-              <li>Warding Flare: {preview.flareMax} uses</li>
-              <li>Destroy Undead CR {preview.destroyUndead}</li>
               <li>
-                Spell slots:{' '}
-                {([1, 2, 3, 4, 5, 6, 7, 8, 9] as const)
-                  .filter((level) => preview.spellSlots[level].max > 0)
-                  .map((level) => `L${level} ${preview.spellSlots[level].max}`)
-                  .join(', ')}
+                Hit Dice become {preview.hitDiceMax}d{preview.hitDie}
               </li>
+              {preview.automatedClass === 'cleric' ? (
+                <>
+                  <li>Prepared cleric spells: {preview.preparedLimit}</li>
+                  <li>Cantrips known: {preview.cantrips}</li>
+                  <li>Channel Divinity: {preview.channelMax}/rest</li>
+                  <li>Warding Flare: {preview.flareMax} uses</li>
+                  <li>Destroy Undead CR {preview.destroyUndead}</li>
+                  <li>
+                    Spell slots:{' '}
+                    {([1, 2, 3, 4, 5, 6, 7, 8, 9] as const)
+                      .filter((level) => preview.spellSlots[level].max > 0)
+                      .map((level) => `L${level} ${preview.spellSlots[level].max}`)
+                      .join(', ')}
+                  </li>
+                </>
+              ) : null}
               {preview.asi ? <li>Ability Score Improvement at this level</li> : null}
               {preview.features.map((feature) => (
                 <li key={feature}>{feature}</li>

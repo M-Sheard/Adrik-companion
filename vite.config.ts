@@ -8,12 +8,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'Adrik Companion',
         short_name: 'Adrik',
-        description: 'D&D 5e companion for Adrik Frostbeard, Hill Dwarf Light Domain cleric.',
+        description: 'D&D 5e companion for multiple independent characters. Offline, on this device.',
         theme_color: '#161310',
         background_color: '#161310',
         display: 'standalone',

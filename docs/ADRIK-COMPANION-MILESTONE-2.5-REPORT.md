@@ -7,7 +7,7 @@
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `172f104` (Milestone 2.4E docs SHA) |
-| Implementation commit | *(filled after push)* |
+| Implementation commit | `7d7ae83` |
 
 ---
 

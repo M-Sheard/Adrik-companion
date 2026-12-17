@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** (this commit) Milestone 2.4A architecture investigation
+**HEAD at last update:** `4245ee2` (Milestone 2.4A architecture investigation)
 
 ## Current milestone
 

@@ -88,7 +88,7 @@ function mustRest(state: CharacterState, rest: 'short' | 'long') {
 }
 
 describe('production registry', () => {
-  it('registers only the 2014 Cleric and never returns fixtures', () => {
+  it('registers production 2014 classes and never returns fixtures', () => {
     expect(CLERIC_2014.origin).toBe('production')
     expect(CLERIC_2014.implemented).toBe(true)
     expect(CLERIC_2014.ruleset).toBe(RULESET_2014_5E)
@@ -96,7 +96,8 @@ describe('production registry', () => {
     expect(engineDefinitionFor('cleric', RULESET_2014_5E)).not.toBe(FIXTURE_CLERIC_2014)
     expect(engineDefinitionFor('cleric', RULESET_2024_5E)).toBeNull()
     expect(engineDefinitionFor('wizard', RULESET_2014_5E)).toBeNull()
-    expect(productionClassDefinitions()).toEqual([CLERIC_2014])
+    expect(productionClassDefinitions().map((row) => row.id).sort()).toEqual(['cleric', 'fighter', 'rogue'])
+    expect(productionClassDefinitions()).toContain(CLERIC_2014)
     expect(productionClassDefinitions(RULESET_2024_5E)).toEqual([])
     for (const fixture of ALL_ARCHITECTURE_FIXTURES) {
       expect(fixture.origin).toBe('architecture-fixture')

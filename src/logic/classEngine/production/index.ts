@@ -8,8 +8,10 @@
 import type { RulesetId } from '../../../types.ts'
 import type { ClassEngineDefinition } from '../types.ts'
 import { CLERIC_2014 } from './cleric2014.ts'
+import { FIGHTER_2014 } from './fighter2014.ts'
+import { ROGUE_2014 } from './rogue2014.ts'
 
-const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [CLERIC_2014]
+const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [CLERIC_2014, FIGHTER_2014, ROGUE_2014]
 
 function isProduction(definition: ClassEngineDefinition): boolean {
   return definition.origin === 'production'
@@ -38,3 +40,25 @@ export {
   LIGHT_DOMAIN_2014,
   destroyUndeadCrAt,
 } from './cleric2014.ts'
+export {
+  BATTLE_MASTER_2014,
+  BATTLE_MASTER_MANEUVERS,
+  FIGHTER_2014,
+  FIGHTER_ACTION_SURGE_ID,
+  FIGHTER_BM_SUPERIORITY_DICE_ID,
+  FIGHTER_INDOMITABLE_ID,
+  FIGHTER_SECOND_WIND_ID,
+  battleMasterManeuverCountAt,
+  battleMasterSuperiorityDiceAt,
+  fighterActionSurgeUsesAt,
+  fighterIndomitableUsesAt,
+  superiorityDieAt,
+} from './fighter2014.ts'
+export {
+  ROGUE_2014,
+  ROGUE_STROKE_OF_LUCK_ID,
+  SNEAK_ATTACK_DICE_BY_MIN_LEVEL,
+  THIEF_2014,
+  rogueExpertisePickAt,
+  sneakAttackDiceAt,
+} from './rogue2014.ts'

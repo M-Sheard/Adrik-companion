@@ -99,12 +99,23 @@ export function savingThrowBonus(state: CharacterState, ability: Ability): numbe
   return mod + prof
 }
 
+/**
+ * True when the primary class has selected this skill id as a choice option.
+ * Expertise options use skill ids; Fighting Style and maneuver ids do not overlap.
+ */
+export function hasSkillExpertise(state: CharacterState, skillId: string): boolean {
+  const choices = state.classes[0]?.choices
+  if (!choices) return false
+  return Object.values(choices).some((selected) => selected.includes(skillId))
+}
+
 export function skillBonus(state: CharacterState, skillId: string): number {
   const skill = SKILLS.find((s) => s.id === skillId)
   if (!skill) return 0
   const mod = effectiveAbilityMod(state, skill.ability)
-  const prof = state.skillProficiency[skillId] ? effectiveProficiency(state) : 0
-  return mod + prof
+  if (!state.skillProficiency[skillId]) return mod
+  const prof = effectiveProficiency(state)
+  return mod + (hasSkillExpertise(state, skillId) ? prof * 2 : prof)
 }
 
 /**

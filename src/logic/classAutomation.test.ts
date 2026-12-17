@@ -7,6 +7,7 @@ import {
   applyEngineSheetMigration,
   applyPreparedCantrip,
   applyPreparedSpell,
+  applyFeatureChoice,
   applySubclassSelection,
   cantripSelectionAvailability,
   completeCantripSelection,
@@ -26,6 +27,8 @@ import {
   CLERIC_2014,
   CLERIC_CHANNEL_DIVINITY_ID,
   CLERIC_LIGHT_WARDING_FLARE_ID,
+  FIGHTER_2014,
+  FIGHTER_SECOND_WIND_ID,
   engineDefinitionFor,
   sheetForFixture,
 } from './classEngine/index.ts'
@@ -129,20 +132,20 @@ describe('class automation dispatcher', () => {
   })
 
   it('leaves unsupported classes on the manual path', () => {
-    const fighter = createBlankCharacter({
+    const barbarian = createBlankCharacter({
       name: 'Bram',
       race: 'Human',
-      className: 'Fighter',
+      className: 'Barbarian',
       subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(fighter, RULESET_2014_5E).kind).toBe('none')
-    const preview = previewCharacterProgression(fighter, RULESET_2014_5E)
+    expect(resolveClassAutomation(barbarian, RULESET_2014_5E).kind).toBe('none')
+    const preview = previewCharacterProgression(barbarian, RULESET_2014_5E)
     expect(preview?.automation).toBe('none')
     expect(preview?.preparedLimit).toBeNull()
     const next = applyCharacterProgression(
-      fighter,
+      barbarian,
       { hpGained: 7, asiNotes: '', notes: '', date: '2026-12-17' },
       RULESET_2014_5E,
     )
@@ -163,15 +166,15 @@ describe('class automation dispatcher', () => {
       ruleset: RULESET_2014_5E,
     })
     expect(resolveClassAutomation(cleric, RULESET_2014_5E).kind).toBe('engine')
-    const fighter = createBlankCharacter({
+    const barbarian = createBlankCharacter({
       name: 'Bram',
       race: 'Human',
-      className: 'Fighter',
+      className: 'Barbarian',
       subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(fighter, RULESET_2014_5E).kind).toBe('none')
+    expect(resolveClassAutomation(barbarian, RULESET_2014_5E).kind).toBe('none')
     const twentyTwentyFour = createBlankCharacter({
       name: 'Cleric 2024',
       race: 'Human',
@@ -194,10 +197,13 @@ describe('Adrik is an ordinary engine Cleric', () => {
       level: 5,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(named, RULESET_2014_5E).kind).toBe('none')
-    expect(listCharacterResources(named, RULESET_2014_5E)).toEqual([])
-    expect(engineFeatures(named, RULESET_2014_5E)).toEqual([])
-    expect(engineSpellcastingView(named, RULESET_2014_5E)).toBeNull()
+    const automation = resolveClassAutomation(named, RULESET_2014_5E)
+    expect(automation.kind).toBe('engine')
+    if (automation.kind === 'engine') expect(automation.definition.id).toBe('fighter')
+    expect(listCharacterResources(named, RULESET_2014_5E).some((row) => row.id.includes('channel'))).toBe(false)
+    expect(engineFeatures(named, RULESET_2014_5E).some((row) => row.id.startsWith('cleric-'))).toBe(false)
+    const view = engineSpellcastingView(named, RULESET_2014_5E)
+    expect(view?.kind === 'none' || view == null).toBe(true)
   })
 
   it('matches a synthetic Light Domain Cleric when the relevant data matches', () => {
@@ -899,22 +905,22 @@ describe('2014 Cleric additional cantrips at 4 and 10', () => {
 })
 
 describe('library isolation', () => {
-  it('keeps Adrik engine-backed and a fighter unautomated in one library', () => {
+  it('keeps Adrik engine-backed and a barbarian unautomated in one library', () => {
     const library = emptyAdrikLibrary()
     const adrik = migrateCharacter(library.characters[0]!.state, RULESET_2014_5E)
-    const fighter = createBlankCharacter({
+    const barbarian = createBlankCharacter({
       name: 'Bram',
       race: 'Human',
-      className: 'Fighter',
+      className: 'Barbarian',
       subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
     expect(resolveClassAutomation(adrik, RULESET_2014_5E).kind).toBe('engine')
-    expect(resolveClassAutomation(fighter, RULESET_2014_5E).kind).toBe('none')
-    const wrapped = wrapCharacter(fighter, { ruleset: RULESET_2014_5E })
+    expect(resolveClassAutomation(barbarian, RULESET_2014_5E).kind).toBe('none')
+    const wrapped = wrapCharacter(barbarian, { ruleset: RULESET_2014_5E })
     expect(wrapped.ruleset).toBe(RULESET_2014_5E)
-    expect(listCharacterResources(fighter, RULESET_2014_5E)).toEqual([])
+    expect(listCharacterResources(barbarian, RULESET_2014_5E)).toEqual([])
   })
 })
 
@@ -970,5 +976,72 @@ describe('Milestone 2.4E retirement', () => {
     const long = applyCharacterRest(spentFlare, 'long', RULESET_2014_5E)
     expect(long.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(0)
     expect(long.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(0)
+  })
+})
+
+describe('Milestone 2.5 Fighter and Rogue dispatcher', () => {
+  it('uses the production engine for 2014 Fighter and Rogue', () => {
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    const rogue = createBlankCharacter({
+      name: 'Nix',
+      race: 'Human',
+      className: 'Rogue',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(fighter, RULESET_2014_5E).kind).toBe('engine')
+    expect(resolveClassAutomation(rogue, RULESET_2014_5E).kind).toBe('engine')
+    expect(engineDefinitionFor('fighter', RULESET_2014_5E)).toBe(FIGHTER_2014)
+    expect(engineSpellcastingView(fighter, RULESET_2014_5E)?.kind).toBe('none')
+    expect(listCharacterResources(fighter, RULESET_2014_5E).some((row) => row.id === FIGHTER_SECOND_WIND_ID)).toBe(
+      true,
+    )
+    expect(engineFeatures(rogue, RULESET_2014_5E).some((row) => row.id === 'rogue-sneak-attack')).toBe(true)
+    const style = applyFeatureChoice(fighter, RULESET_2014_5E, 'fighter-fighting-style', ['defense'])
+    expect(style.ok).toBe(true)
+    const wizard = createBlankCharacter({
+      name: 'Ilyra',
+      race: 'High Elf',
+      className: 'Wizard',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
+  })
+
+  it('restores Fighter resources on a short rest through the dispatcher', () => {
+    const sheet = sheetForFixture(FIGHTER_2014, {
+      level: 2,
+      choices: { 'fighter-fighting-style': ['defense'] },
+      name: 'Bram',
+    })
+    const spent = spendCharacterResource(sheet, RULESET_2014_5E, FIGHTER_SECOND_WIND_ID)
+    expect(spent.classResourceUsage?.[FIGHTER_SECOND_WIND_ID]?.used).toBe(1)
+    const short = applyCharacterRest(spent, 'short', RULESET_2014_5E)
+    expect(short.classResourceUsage?.[FIGHTER_SECOND_WIND_ID]?.used).toBe(0)
+    expect(short.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]).toBeUndefined()
+  })
+
+  it('does not copy Cleric cantrip or preparation locks onto Fighter', () => {
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: 'Battle Master',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(previewCharacterProgression(fighter, RULESET_2014_5E)?.additionalOrdinaryCantrips).toBe(0)
+    expect(spellPreparationAvailability(fighter, RULESET_2014_5E)).toBe('unrestricted')
+    expect(cantripSelectionAvailability(fighter, RULESET_2014_5E)).toBe('unrestricted')
   })
 })

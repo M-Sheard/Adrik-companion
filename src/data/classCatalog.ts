@@ -8,8 +8,8 @@ import { RULESET_2014_5E } from '../types.ts'
  *
  * The reusable class engine (Milestone 2.4B) uses `ClassEngineDefinition` in
  * `src/logic/classEngine/`. This catalog remains the production stub list.
- * `implemented: true` on 2014 Cleric means the production class engine
- * (`CLERIC_2014`) is wired. Other catalog rows remain stubs.
+ * `implemented: true` means a production class engine definition is wired.
+ * 2014 Cleric, Fighter, and Rogue are engine-backed. Other catalog rows remain stubs.
  */
 
 export type SpellcastingProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
@@ -182,15 +182,42 @@ const PHB_2014: ClassDefinition[] = [
     savingThrows: ['str', 'con'],
     subclassLevel: 3,
     spellcasting: null,
-    resources: [{ id: 'second-wind', name: 'Second Wind', recharge: 'short', maxFormula: 'fixed', fixedMax: 1 }],
-    features: [{ id: 'fighter-fighting-style', name: 'Fighting Style', level: 1, choiceCount: 1, choicePrompt: 'Choose a Fighting Style' }],
+    resources: [
+      { id: 'fighter-second-wind', name: 'Second Wind', recharge: 'short', maxFormula: 'fixed', fixedMax: 1 },
+      { id: 'fighter-action-surge', name: 'Action Surge', recharge: 'short', maxFormula: 'table', table: { 2: 1, 17: 2 } },
+      { id: 'fighter-indomitable', name: 'Indomitable', recharge: 'long', maxFormula: 'table', table: { 9: 1, 13: 2, 17: 3 } },
+    ],
+    features: [
+      { id: 'fighter-fighting-style', name: 'Fighting Style', level: 1, choiceCount: 1, choicePrompt: 'Choose a Fighting Style' },
+      { id: 'fighter-second-wind', name: 'Second Wind', level: 1, choiceCount: 0 },
+      { id: 'fighter-action-surge', name: 'Action Surge', level: 2, choiceCount: 0 },
+    ],
     subclasses: [
       stubSubclass('fighter', 'fighter-champion', 'Champion'),
-      stubSubclass('fighter', 'fighter-battle-master', 'Battle Master'),
+      {
+        id: 'fighter-battle-master',
+        classId: 'fighter',
+        name: 'Battle Master',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [
+          {
+            id: 'fighter-bm-superiority-dice',
+            name: 'Superiority Dice',
+            recharge: 'short',
+            maxFormula: 'table',
+            table: { 3: 4, 7: 5, 15: 6 },
+          },
+        ],
+        features: [
+          { id: 'fighter-bm-combat-superiority', name: 'Combat Superiority', level: 3, subclassId: 'fighter-battle-master', choiceCount: 3 },
+          { id: 'fighter-bm-student-of-war', name: 'Student of War', level: 3, subclassId: 'fighter-battle-master', choiceCount: 1 },
+        ],
+      },
       stubSubclass('fighter', 'fighter-eldritch-knight', 'Eldritch Knight'),
     ],
-    implemented: false,
-    notes: 'Action Surge, Extra Attack and subclass features are not automated.',
+    implemented: true,
+    notes: '2014 Fighter is automated by the production class engine. Battle Master is implemented; Champion and Eldritch Knight can be stored.',
   },
   {
     id: 'monk',
@@ -250,15 +277,29 @@ const PHB_2014: ClassDefinition[] = [
     savingThrows: ['dex', 'int'],
     subclassLevel: 3,
     spellcasting: null,
-    resources: [],
-    features: [{ id: 'rogue-sneak-attack', name: 'Sneak Attack', level: 1, choiceCount: 0 }],
+    resources: [{ id: 'rogue-stroke-of-luck', name: 'Stroke of Luck', recharge: 'short', maxFormula: 'fixed', fixedMax: 1 }],
+    features: [
+      { id: 'rogue-expertise', name: 'Expertise', level: 1, choiceCount: 2, choicePrompt: 'Choose Expertise' },
+      { id: 'rogue-sneak-attack', name: 'Sneak Attack', level: 1, choiceCount: 0 },
+    ],
     subclasses: [
-      stubSubclass('rogue', 'rogue-thief', 'Thief'),
+      {
+        id: 'rogue-thief',
+        classId: 'rogue',
+        name: 'Thief',
+        ruleset: RULESET_2014_5E,
+        implemented: true,
+        resources: [],
+        features: [
+          { id: 'rogue-thief-fast-hands', name: 'Fast Hands', level: 3, subclassId: 'rogue-thief', choiceCount: 0 },
+          { id: 'rogue-thief-second-story-work', name: 'Second-Story Work', level: 3, subclassId: 'rogue-thief', choiceCount: 0 },
+        ],
+      },
       stubSubclass('rogue', 'rogue-assassin', 'Assassin'),
       stubSubclass('rogue', 'rogue-arcane-trickster', 'Arcane Trickster'),
     ],
-    implemented: false,
-    notes: 'Sneak Attack dice are not automated. Arcane Trickster spellcasting is not wired.',
+    implemented: true,
+    notes: '2014 Rogue is automated by the production class engine. Thief is implemented. Arcane Trickster spellcasting is not wired.',
   },
   {
     id: 'sorcerer',

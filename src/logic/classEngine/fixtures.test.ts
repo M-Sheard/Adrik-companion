@@ -80,10 +80,10 @@ describe('architecture fixtures are not production content', () => {
       expect(classCatalog(fixture.ruleset).some((row) => row.notes === fixture.notes)).toBe(false)
     }
     expect(classDefinition('barbarian', RULESET_2014_5E)?.implemented).toBe(false)
-    expect(classDefinition('rogue', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(classDefinition('rogue', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('wizard', RULESET_2014_5E)?.implemented).toBe(false)
     expect(classDefinition('warlock', RULESET_2014_5E)?.implemented).toBe(false)
-    expect(classDefinition('fighter', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(classDefinition('fighter', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
     for (const fixture of ALL_ARCHITECTURE_FIXTURES) {
       const ready = engineReadiness(fixture)
@@ -165,16 +165,20 @@ describe('Wizard fixture', () => {
     const preview = previewEngineProgression(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, 2)
     expect(preview.ok).toBe(true)
     if (preview.ok) {
-      expect(preview.preview.requiredPendingChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
+      expect(preview.preview.requiredPendingChoices.some((row) => row.choiceId === 'subclass')).toBe(false)
+      expect(preview.preview.upcomingRequiredChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
     }
-    expect(
-      applyEngineProgression(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, {
-        hpGained: 4,
-        asiNotes: '',
-        notes: '',
-        date: '2026-12-17',
-      }).ok,
-    ).toBe(false)
+    const reachedSubclassLevel = applyEngineProgression(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, {
+      hpGained: 4,
+      asiNotes: '',
+      notes: '',
+      date: '2026-12-17',
+    })
+    expect(reachedSubclassLevel.ok).toBe(true)
+    if (reachedSubclassLevel.ok) {
+      expect(reachedSubclassLevel.state.identity.level).toBe(2)
+      expect(reachedSubclassLevel.state.classes[0]?.subclassId).toBeNull()
+    }
     const tooEarly = selectSubclass(subj(sheet, FIXTURE_WIZARD), FIXTURE_WIZARD, 'fx-wizard-evocation')
     expect(tooEarly.ok).toBe(false)
     const atSubclassLevel = mustSelectSubclass(

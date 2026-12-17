@@ -9,6 +9,7 @@ import {
   effectiveAbilityMod,
   effectiveProficiency,
   formatMod,
+  hasSkillExpertise,
   savingThrowBonus,
   skillBonus,
 } from '../logic/calculations.ts'
@@ -282,7 +283,10 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                 }
               />
               {skill.name}{' '}
-              <span className="text-xs panel-muted">({skill.ability.toUpperCase()})</span>
+              <span className="text-xs panel-muted">
+                ({skill.ability.toUpperCase()}
+                {hasSkillExpertise(state, skill.id) ? ' · expertise' : ''})
+              </span>
             </span>
             <strong>{formatMod(skillBonus(state, skill.id))}</strong>
           </label>
@@ -593,6 +597,12 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                   ? ` Invalid choice: ${preview.invalidChoices.join('; ')}.`
                   : ''}{' '}
                 Resolve this on the Features tab before levelling up.
+              </p>
+            ) : null}
+            {preview.upcomingChoices.length ? (
+              <p className="rounded-lg border border-[#c9b17a] p-2">
+                After this level you will need to choose: {preview.upcomingChoices.join('; ')}. Make those
+                selections on the Features tab once the level is applied.
               </p>
             ) : null}
             {levelUpError ? <p className="rounded-lg border border-[#c44532] p-2">{levelUpError}</p> : null}

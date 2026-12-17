@@ -58,6 +58,9 @@ export function previewEngineProgression(
   const toFeatures = resolveFeaturesUnchecked(toState, definition, to)
   const gained = featureDiff(fromFeatures, toFeatures)
   const choices = resolveChoices(toState, definition, to)
+  const currentPending = requiredPendingChoicesUnchecked(fromState, definition, from)
+  const upcomingPending = requiredPendingChoicesUnchecked(toState, definition, to)
+  const currentPendingIds = new Set(currentPending.map((row) => `${row.featureId}:${row.choiceId}`))
   const row = progressionRow(definition, to)
   const conMod = abilityModifier(state.abilities.con)
   const averageDie = Math.floor(definition.hitDie / 2) + 1
@@ -72,8 +75,11 @@ export function previewEngineProgression(
       featuresGained: gained,
       subclassFeaturesGained: gained.filter((feature) => feature.source === 'subclass'),
       choices,
-      requiredPendingChoices: requiredPendingChoicesUnchecked(toState, definition, to),
-      invalidChoices: invalidChoicesUnchecked(toState, definition, to),
+      requiredPendingChoices: currentPending,
+      upcomingRequiredChoices: upcomingPending.filter(
+        (row) => !currentPendingIds.has(`${row.featureId}:${row.choiceId}`),
+      ),
+      invalidChoices: invalidChoicesUnchecked(fromState, definition, from),
       resourceChanges: resourceMaxDeltas(state, definition, from, to),
       spellcasting: spellcastingDelta(definition, from, to),
       events: row?.events ?? [],

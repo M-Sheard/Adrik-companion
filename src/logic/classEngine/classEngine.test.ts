@@ -231,7 +231,19 @@ describe('class engine foundations', () => {
     const preview = previewEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, 3)
     expect(preview.ok).toBe(true)
     if (!preview.ok) return
-    expect(preview.preview.requiredPendingChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
+    expect(preview.preview.requiredPendingChoices.some((row) => row.choiceId === 'subclass')).toBe(false)
+    expect(preview.preview.upcomingRequiredChoices.some((row) => row.choiceId === 'subclass')).toBe(true)
+    const reached = applyEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, {
+      hpGained: 5,
+      asiNotes: '',
+      notes: '',
+      date: '2026-12-17',
+    })
+    expect(reached.ok).toBe(true)
+    if (reached.ok) {
+      expect(reached.state.identity.level).toBe(3)
+      expect(reached.state.classes[0]?.subclassId).toBeNull()
+    }
     const invalid = selectSubclass(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, 'not-a-domain')
     expect(invalid.ok).toBe(false)
     if (!invalid.ok) {

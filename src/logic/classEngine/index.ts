@@ -23,6 +23,7 @@ export {
 export { matchEngineSubject, matchLegacyClericResources } from './context.ts'
 export type { EngineListResult, EngineMutateResult } from './api.ts'
 export { completeProgression, engineIsReady, engineReadiness, primaryClassLevel } from './definition.ts'
+export { choicePick } from './resolve.ts'
 export {
   ALL_ARCHITECTURE_FIXTURES,
   FIXTURE_BARBARIAN,
@@ -67,13 +68,31 @@ export {
   spellcastingSnapshot,
 } from './spellcasting.ts'
 export {
+  BATTLE_MASTER_2014,
+  BATTLE_MASTER_MANEUVERS,
   CLERIC_2014,
   CLERIC_CHANNEL_DIVINITY_ID,
   CLERIC_LIGHT_WARDING_FLARE_ID,
+  FIGHTER_2014,
+  FIGHTER_ACTION_SURGE_ID,
+  FIGHTER_BM_SUPERIORITY_DICE_ID,
+  FIGHTER_INDOMITABLE_ID,
+  FIGHTER_SECOND_WIND_ID,
   LIGHT_DOMAIN_2014,
+  ROGUE_2014,
+  ROGUE_STROKE_OF_LUCK_ID,
+  SNEAK_ATTACK_DICE_BY_MIN_LEVEL,
+  THIEF_2014,
+  battleMasterManeuverCountAt,
+  battleMasterSuperiorityDiceAt,
   destroyUndeadCrAt,
   engineDefinitionFor,
+  fighterActionSurgeUsesAt,
+  fighterIndomitableUsesAt,
   productionClassDefinitions,
+  rogueExpertisePickAt,
+  sneakAttackDiceAt,
+  superiorityDieAt,
 } from './production/index.ts'
 export {
   ordinarySlotsAt,

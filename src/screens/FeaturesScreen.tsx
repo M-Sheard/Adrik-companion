@@ -10,9 +10,24 @@ import {
   spellPreparationAvailability,
   type ClassResourceView,
 } from '../logic/classAutomation.ts'
-import { destroyUndeadCrAt, SUBCLASS_CHOICE_ID } from '../logic/classEngine/index.ts'
+import {
+  destroyUndeadCrAt,
+  sneakAttackDiceAt,
+  SUBCLASS_CHOICE_ID,
+  superiorityDieAt,
+  type ChoiceStatus,
+} from '../logic/classEngine/index.ts'
 import { rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
+
+function nextChoiceSelection(choice: ChoiceStatus, optionId: string): string[] | null {
+  if (choice.selected.includes(optionId)) {
+    return choice.selected.filter((id) => id !== optionId)
+  }
+  if (choice.pick === 1) return [optionId]
+  if (choice.selected.length >= choice.pick) return null
+  return [...choice.selected, optionId]
+}
 
 function rechargeLabel(resource: ClassResourceView): string {
   const short = resource.recharge.short
@@ -41,8 +56,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const radiance = features.find((feature) => feature.id === 'cleric-light-radiance')
   const destroyUndead = features.find((feature) => feature.id.startsWith('cleric-destroy-undead'))
   const destroyCr = destroyUndeadCrAt(state.identity.level)
+  const sneakAttack = features.find((feature) => feature.id === 'rogue-sneak-attack')
+  const sneakDice = sneakAttack ? sneakAttackDiceAt(state.identity.level) : null
+  const combatSuperiority = features.find((feature) => feature.id === 'fighter-bm-combat-superiority')
+  const superiorityDie = combatSuperiority ? superiorityDieAt(state.identity.level) : null
   const channel = resources.find((row) => row.name === 'Channel Divinity')
-  const subclasses = automation.kind === 'engine' ? automation.definition.subclasses : []
   const timedPreparation = spellPreparationAvailability(state, ruleset) !== 'unrestricted'
 
   return (
@@ -72,6 +90,9 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             </div>
           </div>
           <p className="mt-1 text-sm panel-muted">{rechargeLabel(resource)}.</p>
+          {features.find((feature) => feature.name === resource.name)?.description ? (
+            <p className="mt-2 text-sm">{features.find((feature) => feature.name === resource.name)?.description}</p>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             {Array.from({ length: resource.max }, (_, i) => (
               <Pip
@@ -134,15 +155,38 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
+      {sneakAttack && sneakDice ? (
+        <Panel>
+          <h2 className="text-2xl">{sneakAttack.name}</h2>
+          <p className="text-sm">{sneakAttack.description}</p>
+          <p className="mt-2 text-sm">
+            At Rogue level {state.identity.level}, Sneak Attack is {sneakDice}. Roll this when the table conditions are met.
+          </p>
+        </Panel>
+      ) : null}
+
+      {combatSuperiority && superiorityDie ? (
+        <Panel>
+          <h2 className="text-2xl">{combatSuperiority.name}</h2>
+          <p className="text-sm">{combatSuperiority.description}</p>
+          <p className="mt-2 text-sm">
+            At Fighter level {state.identity.level}, each superiority die is a {superiorityDie}. The save DC is 8 +
+            proficiency + your Strength or Dexterity modifier (your choice).
+          </p>
+        </Panel>
+      ) : null}
+
       {features.length ? (
         <Panel>
-          <h2 className="text-2xl">Class and domain features</h2>
+          <h2 className="text-2xl">Class features</h2>
           <p className="text-sm panel-muted">Unlocked features from the class engine. Descriptions are not calculated effects.</p>
           <ul className="mt-3 space-y-3">
             {features
               .filter((feature) => {
                 if (radiance && feature.id === radiance.id) return false
                 if (destroyUndead && feature.id === destroyUndead.id) return false
+                if (sneakAttack && feature.id === sneakAttack.id) return false
+                if (combatSuperiority && feature.id === combatSuperiority.id) return false
                 if (resources.some((row) => row.name === feature.name)) return false
                 return true
               })
@@ -152,7 +196,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                   {feature.name}
                   <span className="ml-2 text-sm font-normal panel-muted">
                     Level {feature.level}
-                    {feature.source === 'subclass' ? ' · Domain' : ''}
+                    {feature.source === 'subclass' ? ' · Subclass' : ''}
                   </span>
                 </p>
                 {feature.description ? <p className="mt-1 text-sm">{feature.description}</p> : null}
@@ -184,23 +228,60 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                     ? ` · selected: ${choice.selected.join(', ')}`
                     : ''}
                 </p>
-                {choice.choiceId === SUBCLASS_CHOICE_ID && choice.kind !== 'completed' ? (
+                {choice.choiceId === SUBCLASS_CHOICE_ID ? (
+                  choice.kind !== 'completed' ? (
+                    <div className="mt-2 grid gap-2">
+                      {choice.options.map((option) => (
+                        <BigButton
+                          key={option.id}
+                          tone={option.id === choice.selected[0] ? 'gold' : 'ink'}
+                          onClick={() => {
+                            const result = store.selectSubclass(option.id)
+                            setChoiceMessage(result.ok ? null : result.errors[0] ?? 'Could not select that subclass.')
+                          }}
+                        >
+                          {option.name}
+                          {option.description ? ` — ${option.description}` : ''}
+                        </BigButton>
+                      ))}
+                    </div>
+                  ) : null
+                ) : (
                   <div className="mt-2 grid gap-2">
-                    {subclasses.map((subclass) => (
-                      <BigButton
-                        key={subclass.id}
-                        tone={subclass.id === choice.selected[0] ? 'gold' : 'ink'}
-                        onClick={() => {
-                          const result = store.selectSubclass(subclass.id)
-                          setChoiceMessage(result.ok ? null : result.errors[0] ?? 'Could not select that domain.')
-                        }}
-                      >
-                        {subclass.name}
-                        {subclass.implemented === false ? ' (stored only)' : ''}
-                      </BigButton>
-                    ))}
+                    <p className="panel-muted">
+                      {choice.selected.length}/{choice.pick} selected
+                      {choice.eligibleOptionIds.length === 0
+                        ? ' · no eligible options yet (tick required proficiencies on the Character tab)'
+                        : ''}
+                    </p>
+                    {choice.options.map((option) => {
+                      const selected = choice.selected.includes(option.id)
+                      const eligible = choice.eligibleOptionIds.includes(option.id)
+                      return (
+                        <div key={option.id}>
+                          <BigButton
+                            tone={selected ? 'gold' : 'ink'}
+                            disabled={!selected && !eligible}
+                            onClick={() => {
+                              const next = nextChoiceSelection(choice, option.id)
+                              if (!next) {
+                                setChoiceMessage(`Deselect one option before choosing another (${choice.pick} allowed).`)
+                                return
+                              }
+                              const result = store.selectFeatureChoice(choice.featureId, next)
+                              setChoiceMessage(result.ok ? null : result.errors[0] ?? 'Could not save that choice.')
+                            }}
+                          >
+                            {option.name}
+                            {selected ? ' · selected' : ''}
+                            {!eligible && !selected ? ' · not eligible' : ''}
+                          </BigButton>
+                          {option.description ? <p className="mt-1 text-xs panel-muted">{option.description}</p> : null}
+                        </div>
+                      )
+                    })}
                   </div>
-                ) : null}
+                )}
               </li>
             ))}
           </ul>

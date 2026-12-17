@@ -1,7 +1,7 @@
 /**
  * Live class-automation dispatcher.
  *
- * Kinds are `engine` | `none`. Fixtures are never returned. A 2014 Cleric
+ * Kinds are `engine` | `none`. Fixtures are never returned. A 2014 class
  * with a matching production definition uses the engine. Everything else,
  * including every 2024 sheet, is `none`.
  */
@@ -148,8 +148,12 @@ export function migrateLegacyClassResources(state: CharacterState, ruleset: Rule
   let channel = state.channelDivinity
   let flare = state.wardingFlare
   let changed = false
+  const resourceIds = new Set([
+    ...automation.definition.resources.map((row) => row.id),
+    ...automation.definition.subclasses.flatMap((row) => row.resources.map((item) => item.id)),
+  ])
 
-  if (usage[CLERIC_CHANNEL_DIVINITY_ID] === undefined) {
+  if (resourceIds.has(CLERIC_CHANNEL_DIVINITY_ID) && usage[CLERIC_CHANNEL_DIVINITY_ID] === undefined) {
     usage[CLERIC_CHANNEL_DIVINITY_ID] = { used: Math.max(0, channel.used) }
     changed = true
   }
@@ -159,7 +163,11 @@ export function migrateLegacyClassResources(state: CharacterState, ruleset: Rule
   }
 
   const light = state.classes[0]?.subclassId === 'cleric-light'
-  if (light && usage[CLERIC_LIGHT_WARDING_FLARE_ID] === undefined) {
+  if (
+    light &&
+    resourceIds.has(CLERIC_LIGHT_WARDING_FLARE_ID) &&
+    usage[CLERIC_LIGHT_WARDING_FLARE_ID] === undefined
+  ) {
     usage[CLERIC_LIGHT_WARDING_FLARE_ID] = { used: Math.max(0, flare.used) }
     changed = true
   }
@@ -216,6 +224,8 @@ export type CharacterProgressionPreview = {
   destroyUndead: string | null
   spellSlots: CharacterState['spellSlots'] | null
   requiredPending: string[]
+  /** Choices that unlock at the destination level. Do not block this level-up. */
+  upcomingChoices: string[]
   invalidChoices: string[]
   automation: ClassAutomation['kind']
   enginePreview: EngineProgressionPreview | null
@@ -279,6 +289,7 @@ export function previewCharacterProgression(
       destroyUndead: destroyUndeadCrAt(preview.to),
       spellSlots: caster ? projectSlotUsage(state.spellSlots, caster.slotMaxes) : null,
       requiredPending: preview.requiredPendingChoices.map((row) => row.prompt),
+      upcomingChoices: preview.upcomingRequiredChoices.map((row) => row.prompt),
       invalidChoices: preview.invalidChoices.map((row) => row.prompt),
       automation: 'engine',
       enginePreview: preview,
@@ -305,6 +316,7 @@ export function previewCharacterProgression(
     destroyUndead: live.automatedClass === 'cleric' ? live.destroyUndead : null,
     spellSlots: live.automatedClass === 'cleric' ? live.spellSlots : null,
     requiredPending: [],
+    upcomingChoices: [],
     invalidChoices: [],
     automation: automation.kind,
     enginePreview: null,

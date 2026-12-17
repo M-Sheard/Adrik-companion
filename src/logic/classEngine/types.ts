@@ -99,10 +99,13 @@ export type ChoiceRequirement =
   | { kind: 'class-level'; min: number }
   | { kind: 'feature'; featureId: string }
   | { kind: 'choice'; featureId: string; optionId: string }
+  | { kind: 'skill-proficiency'; skillId: string }
 
 export type ChoiceOption = {
   id: string
   name: string
+  /** Display text for Features. Architecture fixtures may omit it. */
+  description?: string
   mechanics?: MechanicRef[]
   grantsFeatureIds?: string[]
   resourceIds?: string[]
@@ -112,7 +115,13 @@ export type ChoiceOption = {
 export type ChoiceDefinition = {
   id: string
   prompt: string
+  /** Required count when `pickByMinLevel` is absent, and the floor when it is present. */
   pick: number
+  /**
+   * Highest entry whose key is at most current class level wins.
+   * Used when a choice grows (Expertise, Battle Master maneuvers).
+   */
+  pickByMinLevel?: Record<number, number>
   /** When true, applyLevelUp may proceed with no selection. */
   deferrable: boolean
   options: ChoiceOption[]
@@ -222,6 +231,8 @@ export type ChoiceStatus = {
   selected: string[]
   eligibleOptionIds: string[]
   allOptionIds: string[]
+  /** Option labels for Features UI. Subclass choices include stored-only names. */
+  options: { id: string; name: string; description: string }[]
   kind: ChoiceStatusKind
   reasons: string[]
 }
@@ -346,7 +357,13 @@ export type EngineProgressionPreview = {
   featuresGained: ResolvedFeature[]
   subclassFeaturesGained: ResolvedFeature[]
   choices: ChoiceStatus[]
+  /** Unresolved required choices at the current class level. These block apply. */
   requiredPendingChoices: ChoiceStatus[]
+  /**
+   * Required choices that appear at the destination level. Informational only —
+   * they do not block reaching that level (subclass at 3, growing pick tables).
+   */
+  upcomingRequiredChoices: ChoiceStatus[]
   invalidChoices: ChoiceStatus[]
   resourceChanges: ResourceMaxDelta[]
   spellcasting: SpellcastingDelta | null

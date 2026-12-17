@@ -2,6 +2,7 @@ import type { CharacterState } from '../../types.ts'
 import { allFeatures, classLevelNumber, featureById, primaryClassLevel, subclassOf } from './definition.ts'
 import { inspectMechanics } from './mechanics.ts'
 import type {
+  ChoiceDefinition,
   ChoiceOption,
   ChoiceRequirement,
   ChoiceStatus,
@@ -12,6 +13,20 @@ import type {
   ResolvedFeature,
 } from './types.ts'
 import { SUBCLASS_CHOICE_ID } from './types.ts'
+
+/** Required option count at a class level. `pickByMinLevel` wins over `pick`. */
+export function choicePick(choice: ChoiceDefinition, classLevel: number): number {
+  if (!choice.pickByMinLevel) return Math.max(0, choice.pick)
+  let pick = choice.pick
+  const keys = Object.keys(choice.pickByMinLevel)
+    .map(Number)
+    .filter((key) => Number.isFinite(key))
+    .sort((a, b) => a - b)
+  for (const key of keys) {
+    if (classLevel >= key) pick = choice.pickByMinLevel[key] ?? pick
+  }
+  return Math.max(0, pick)
+}
 
 function selectedIds(state: CharacterState, featureId: string): string[] {
   return primaryClassLevel(state)?.choices[featureId] ?? []
@@ -25,6 +40,7 @@ function requirementMet(
   const level = classLevelNumber(state)
   if (requirement.kind === 'class-level') return level >= requirement.min
   if (requirement.kind === 'feature') return grantedIds.has(requirement.featureId)
+  if (requirement.kind === 'skill-proficiency') return Boolean(state.skillProficiency[requirement.skillId])
   const picked = selectedIds(state, requirement.featureId)
   return picked.includes(requirement.optionId)
 }
@@ -186,6 +202,11 @@ function subclassChoiceStatus(state: CharacterState, definition: ClassEngineDefi
     selected: selectedList,
     eligibleOptionIds: allOptionIds,
     allOptionIds,
+    options: definition.subclasses.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.implemented === false ? 'Stored only. This subclass has no automated features yet.' : '',
+    })),
     kind,
     reasons,
   }
@@ -215,7 +236,7 @@ export function resolveChoices(
     if (feature.grant === 'improvement' && feature.improvesFeatureId && !grantedIds.has(feature.improvesFeatureId)) {
       continue
     }
-    statuses.push(choiceStatusFor(state, feature, grantedIds))
+    statuses.push(choiceStatusFor(state, feature, grantedIds, level))
   }
 
   return statuses
@@ -231,6 +252,7 @@ function choiceStatusFor(
   state: CharacterState,
   feature: FeatureDefinition,
   grantedIds: Set<string>,
+  classLevel: number,
 ): ChoiceStatus {
   const choice = feature.choice
   if (!choice) {
@@ -243,10 +265,12 @@ function choiceStatusFor(
       selected: [],
       eligibleOptionIds: [],
       allOptionIds: [],
+      options: [],
       kind: 'completed',
       reasons: [],
     }
   }
+  const pick = choicePick(choice, classLevel)
   const selected = selectedIds(state, feature.id)
   const allOptionIds = choice.options.map((option) => option.id)
   const eligibleOptionIds = choice.options
@@ -259,30 +283,35 @@ function choiceStatusFor(
   if (unknown.length) reasons.push(`Unknown option(s): ${unknown.join(', ')}.`)
   if (duplicates.length) reasons.push(`Duplicate option(s): ${duplicates.join(', ')}.`)
   if (ineligible.length) reasons.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
-  if (selected.length > choice.pick) reasons.push(`Selected ${selected.length}; at most ${choice.pick} allowed.`)
+  if (selected.length > pick) reasons.push(`Selected ${selected.length}; at most ${pick} allowed.`)
 
   let kind: ChoiceStatus['kind']
   if (reasons.length) {
     kind = 'invalid'
-  } else if (selected.length === choice.pick) {
+  } else if (selected.length === pick) {
     kind = 'completed'
   } else if (choice.deferrable) {
     kind = 'available'
     if (selected.length === 0) reasons.push('Choice is optional until selected.')
   } else {
     kind = 'required-pending'
-    reasons.push(`Select ${choice.pick} option(s).`)
+    reasons.push(`Select ${pick} option(s).`)
   }
 
   return {
     featureId: feature.id,
     choiceId: choice.id,
     prompt: choice.prompt,
-    pick: choice.pick,
+    pick,
     deferrable: choice.deferrable,
     selected,
     eligibleOptionIds,
     allOptionIds,
+    options: choice.options.map((option) => ({
+      id: option.id,
+      name: option.name,
+      description: option.description ?? '',
+    })),
     kind,
     reasons,
   }
@@ -323,6 +352,7 @@ export function choiceSelectionErrors(
   const eligibleOptionIds = feature.choice.options
     .filter((option) => optionEligible(option, state, grantedIds))
     .map((option) => option.id)
+  const pick = choicePick(feature.choice, classLevelNumber(state))
   const errors: string[] = []
   const unknown = optionIds.filter((id) => !allOptionIds.includes(id))
   if (unknown.length) errors.push(`Unknown option(s): ${unknown.join(', ')}.`)
@@ -330,8 +360,8 @@ export function choiceSelectionErrors(
   if (duplicates.length) errors.push(`Duplicate option(s): ${duplicates.join(', ')}.`)
   const ineligible = optionIds.filter((id) => allOptionIds.includes(id) && !eligibleOptionIds.includes(id))
   if (ineligible.length) errors.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
-  if (optionIds.length > feature.choice.pick) {
-    errors.push(`Selected ${optionIds.length}; at most ${feature.choice.pick} allowed.`)
+  if (optionIds.length > pick) {
+    errors.push(`Selected ${optionIds.length}; at most ${pick} allowed.`)
   }
   return errors
 }

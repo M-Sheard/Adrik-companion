@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `a444c5b` (structured class/race/subclass selection on new-character creation)
+**HEAD at last update:** `81ed17d` (Milestone 2.6A remaining 2014 class investigation)
 
 ## Current milestone
 

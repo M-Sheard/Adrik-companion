@@ -7,6 +7,7 @@ Remaining 2014 Player’s Handbook class and subclass options. **Investigation o
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `a444c5b` (structured class/race/subclass selection on new-character creation) |
+| Investigation commit | `81ed17d` |
 | Related | [2.5 Fighter and Rogue](ADRIK-COMPANION-MILESTONE-2.5-REPORT.md), [2.4E dispatcher](ADRIK-COMPANION-MILESTONE-2.4E-REPORT.md), [2.4D-D Cleric integration](ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md), [2.4C-B spellcasting foundations](ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md), [CLASS-SYSTEM.md](CLASS-SYSTEM.md) |
 | Scope | 2014 PHB only. No 2024 classes. No multiclassing. No generic scripting. |
 

@@ -2,7 +2,8 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 /**
  * Native shell around the existing Vite `dist/` output.
- * Storage remains the Milestone 2.3B web adapter in this milestone.
+ * Android storage is the Filesystem JSON adapter (Directory.Data).
+ * Browser / PWA still uses the web localStorage adapter.
  * Do not set `server.url` — that would load the UI from the network.
  */
 const config: CapacitorConfig = {

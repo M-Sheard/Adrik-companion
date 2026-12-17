@@ -47,9 +47,10 @@ import {
   createLibraryPersistSession,
   emptyLoadResult,
   type CharacterLibraryRepository,
+  type LibraryLoadResult,
   type PersistStatus,
 } from '../logic/characterLibraryRepository.ts'
-import { webCharacterLibraryRepository } from '../logic/webCharacterLibraryRepository.ts'
+import { getCharacterLibraryRepository } from '../logic/defaultCharacterLibraryRepository.ts'
 import type {
   ActionEconomy,
   CharacterRecord,
@@ -73,7 +74,7 @@ const UNDO_LIMIT = 20
 
 export type TabId = 'combat' | 'spells' | 'features' | 'journal' | 'character'
 
-export function useCharacter(repository: CharacterLibraryRepository = webCharacterLibraryRepository) {
+export function useCharacter(repository: CharacterLibraryRepository = getCharacterLibraryRepository()) {
   const initial = useMemo(
     () => (repository.loadSync ? repository.loadSync() : emptyLoadResult()),
     [repository],
@@ -89,8 +90,12 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
   const [recoveredFrom, setRecoveredFrom] = useState(initial.recoveredFrom)
   const [loadErrors, setLoadErrors] = useState<string[]>(initial.errors)
   const [undo, setUndo] = useState<CharacterState[]>([])
+  const [storageReady, setStorageReady] = useState(() => Boolean(repository.loadSync))
+  const [storageUnavailable, setStorageUnavailable] = useState(false)
   const dirtyRef = useRef(false)
   const libraryRef = useRef(library)
+  const storageReadyRef = useRef(storageReady)
+  const storageUnavailableRef = useRef(storageUnavailable)
 
   useEffect(() => {
     libraryRef.current = library
@@ -99,6 +104,14 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
   useEffect(() => {
     dirtyRef.current = dirty
   }, [dirty])
+
+  useEffect(() => {
+    storageReadyRef.current = storageReady
+  }, [storageReady])
+
+  useEffect(() => {
+    storageUnavailableRef.current = storageUnavailable
+  }, [storageUnavailable])
 
   const session = useMemo(
     () =>
@@ -130,11 +143,8 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
     session.applyLoad(initial)
   }, [initial, session])
 
-  useEffect(() => {
-    if (repository.loadSync) return
-    let cancelled = false
-    void repository.load().then((result) => {
-      if (cancelled) return
+  const applyLoadedLibrary = useCallback(
+    (result: LibraryLoadResult) => {
       session.applyLoad(result)
       setLibrary(result.library)
       setSavedAt(result.savedAt)
@@ -143,11 +153,39 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
       setRecoveredFrom(result.recoveredFrom)
       setLoadErrors(result.errors)
       setPersistStatus(result.savedAt ? 'saved' : 'idle')
-    })
+      setSaveError(result.unavailable ? result.errors[0] ?? 'Could not open character storage on this device.' : null)
+      if (result.unavailable) {
+        setStorageUnavailable(true)
+        setStorageReady(false)
+        return
+      }
+      setStorageUnavailable(false)
+      setStorageReady(true)
+    },
+    [session],
+  )
+
+  useEffect(() => {
+    if (repository.loadSync) return
+    let cancelled = false
+    void repository
+      .load()
+      .then((result) => {
+        if (cancelled) return
+        applyLoadedLibrary(result)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        const message = error instanceof Error ? error.message : 'Could not open character storage on this device.'
+        setStorageUnavailable(true)
+        setStorageReady(false)
+        setLoadErrors([message])
+        setSaveError(message)
+      })
     return () => {
       cancelled = true
     }
-  }, [repository, session])
+  }, [applyLoadedLibrary, repository])
 
   useEffect(() => {
     if (!repository.subscribeToExternalWrites) return
@@ -159,20 +197,12 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
         return
       }
       void repository.load().then((result) => {
-        session.applyLoad(result)
-        setLibrary(result.library)
-        setSavedAt(result.savedAt)
-        setCorrupt(result.corrupt)
-        setCorruptRaw(result.corruptRaw)
-        setRecoveredFrom(result.recoveredFrom)
-        setLoadErrors(result.errors)
         setUndo([])
-        setSaveError(null)
-        setPersistStatus(result.savedAt ? 'saved' : 'idle')
         setStorageConflict(null)
+        applyLoadedLibrary(result)
       })
     })
-  }, [repository, session])
+  }, [applyLoadedLibrary, repository])
 
   const activeRecord = library.characters.find((record) => record.id === library.activeCharacterId)
   const hasActive = Boolean(activeRecord)
@@ -183,6 +213,7 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
 
   const persist = useCallback(
     (next: LocalCharacterLibrary, overwriteUnreadable = false) => {
+      if (!storageReadyRef.current || storageUnavailableRef.current) return
       setDirty(true)
       dirtyRef.current = true
       void session.persist(next, overwriteUnreadable ? { overwriteUnreadable: true } : {})
@@ -192,6 +223,7 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
 
   const commitLibrary = useCallback(
     (next: LocalCharacterLibrary) => {
+      if (!storageReadyRef.current || storageUnavailableRef.current) return
       setLibrary(next)
       persist(next)
     },
@@ -200,6 +232,7 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
 
   const commit = useCallback(
     (next: CharacterState, recordUndo: boolean) => {
+      if (!storageReadyRef.current || storageUnavailableRef.current) return
       if (!library.activeCharacterId) return
       if (recordUndo) {
         setUndo((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), state])
@@ -221,6 +254,9 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
 
   const applyLibraryOp = useCallback(
     (result: { ok: true; library: LocalCharacterLibrary } | { ok: false; reason: string }) => {
+      if (!storageReadyRef.current || storageUnavailableRef.current) {
+        return { ok: false as const, reason: 'Character storage is not ready yet.' }
+      }
       if (!result.ok) return result
       setUndo([])
       commitLibrary(result.library)
@@ -446,21 +482,23 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
   }, [persist, recoveredFrom])
 
   const reloadStoredLibrary = useCallback(async () => {
-    const loaded = await repository.load()
-    session.applyLoad(loaded)
-    setLibrary(loaded.library)
-    setSavedAt(loaded.savedAt)
-    setCorrupt(loaded.corrupt)
-    setCorruptRaw(loaded.corruptRaw)
-    setRecoveredFrom(loaded.recoveredFrom)
-    setLoadErrors(loaded.errors)
-    setUndo([])
-    setDirty(false)
-    dirtyRef.current = false
-    setSaveError(null)
-    setStorageConflict(null)
-    setPersistStatus(loaded.savedAt ? 'saved' : 'idle')
-  }, [repository, session])
+    setStorageReady(false)
+    setStorageUnavailable(false)
+    try {
+      const loaded = await repository.load()
+      setUndo([])
+      setDirty(false)
+      dirtyRef.current = false
+      setStorageConflict(null)
+      applyLoadedLibrary(loaded)
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Could not open character storage on this device.'
+      setStorageUnavailable(true)
+      setStorageReady(false)
+      setLoadErrors([message])
+      setSaveError(message)
+    }
+  }, [applyLoadedLibrary, repository])
 
   const keepCorruptDefault = useCallback(() => {
     if (!library.activeCharacterId) {
@@ -521,6 +559,9 @@ export function useCharacter(repository: CharacterLibraryRepository = webCharact
     activeRecord: activeRecord ?? null,
     library,
     hasActive,
+    storageReady,
+    storageUnavailable,
+    retryStorage: reloadStoredLibrary,
     activeCharacterId: library.activeCharacterId,
     savedAt,
     saveError,

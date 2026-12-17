@@ -86,7 +86,19 @@ function parseRevision(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0
 }
 
-function parseStoredLibrary(raw: string): {
+export function serializeLibraryDocument(
+  library: LocalCharacterLibrary,
+  savedAt: string,
+  revision: number,
+): string {
+  return JSON.stringify({
+    ...ensureActive(library),
+    savedAt,
+    revision,
+  })
+}
+
+export function parseLibraryDocument(raw: string): {
   library: LocalCharacterLibrary | null
   savedAt: string | null
   revision: number
@@ -140,26 +152,19 @@ function recoveredResult(
   }
 }
 
-export function loadLibraryFromStorage(): LibraryLoadResult {
-  if (typeof localStorage === 'undefined') {
-    return {
-      library: emptyLibrary(),
-      savedAt: null,
-      revision: 0,
-      corrupt: false,
-      migratedFromLegacy: false,
-      errors: [],
-      corruptRaw: null,
-      recoveredFrom: 'none',
-    }
-  }
-
-  const primaryRaw = readItem(LIBRARY_STORAGE_KEY)
-  const tmpRaw = readItem(LIBRARY_TMP_KEY)
-  const lastGoodRaw = readItem(LIBRARY_LAST_GOOD_KEY)
+/**
+ * Shared recovery for web keys and native files. Returns null when none of the
+ * documents exist so the caller can try a legacy source or a genuine empty library.
+ */
+export function interpretStoredDocuments(
+  primaryRaw: string | null,
+  tmpRaw: string | null,
+  lastGoodRaw: string | null,
+): LibraryLoadResult | null {
+  if (!primaryRaw && !tmpRaw && !lastGoodRaw) return null
 
   if (primaryRaw) {
-    const primary = parseStoredLibrary(primaryRaw)
+    const primary = parseLibraryDocument(primaryRaw)
     if (primary.library) {
       return recoveredResult(
         { library: primary.library, savedAt: primary.savedAt, revision: primary.revision },
@@ -169,9 +174,8 @@ export function loadLibraryFromStorage(): LibraryLoadResult {
         null,
       )
     }
-    stashCorrupt(primaryRaw)
     if (tmpRaw) {
-      const tmp = parseStoredLibrary(tmpRaw)
+      const tmp = parseLibraryDocument(tmpRaw)
       if (tmp.library) {
         return recoveredResult(
           { library: tmp.library, savedAt: tmp.savedAt, revision: tmp.revision },
@@ -183,7 +187,7 @@ export function loadLibraryFromStorage(): LibraryLoadResult {
       }
     }
     if (lastGoodRaw) {
-      const lastGood = parseStoredLibrary(lastGoodRaw)
+      const lastGood = parseLibraryDocument(lastGoodRaw)
       if (lastGood.library) {
         return recoveredResult(
           { library: lastGood.library, savedAt: lastGood.savedAt, revision: lastGood.revision },
@@ -207,7 +211,7 @@ export function loadLibraryFromStorage(): LibraryLoadResult {
   }
 
   if (tmpRaw) {
-    const tmp = parseStoredLibrary(tmpRaw)
+    const tmp = parseLibraryDocument(tmpRaw)
     if (tmp.library) {
       return recoveredResult(
         { library: tmp.library, savedAt: tmp.savedAt, revision: tmp.revision },
@@ -217,9 +221,8 @@ export function loadLibraryFromStorage(): LibraryLoadResult {
         null,
       )
     }
-    stashCorrupt(tmpRaw)
     if (lastGoodRaw) {
-      const lastGood = parseStoredLibrary(lastGoodRaw)
+      const lastGood = parseLibraryDocument(lastGoodRaw)
       if (lastGood.library) {
         return recoveredResult(
           { library: lastGood.library, savedAt: lastGood.savedAt, revision: lastGood.revision },
@@ -240,6 +243,52 @@ export function loadLibraryFromStorage(): LibraryLoadResult {
       corruptRaw: tmpRaw,
       recoveredFrom: 'none',
     }
+  }
+
+  const lastGood = parseLibraryDocument(lastGoodRaw!)
+  if (lastGood.library) {
+    return recoveredResult(
+      { library: lastGood.library, savedAt: lastGood.savedAt, revision: lastGood.revision },
+      'last-good',
+      false,
+      [],
+      null,
+    )
+  }
+  return {
+    library: emptyLibrary(),
+    savedAt: null,
+    revision: 0,
+    corrupt: true,
+    migratedFromLegacy: false,
+    errors: lastGood.errors,
+    corruptRaw: lastGoodRaw,
+    recoveredFrom: 'none',
+  }
+}
+
+export function loadLibraryFromStorage(): LibraryLoadResult {
+  if (typeof localStorage === 'undefined') {
+    return {
+      library: emptyLibrary(),
+      savedAt: null,
+      revision: 0,
+      corrupt: false,
+      migratedFromLegacy: false,
+      errors: [],
+      corruptRaw: null,
+      recoveredFrom: 'none',
+    }
+  }
+
+  const interpreted = interpretStoredDocuments(
+    readItem(LIBRARY_STORAGE_KEY),
+    readItem(LIBRARY_TMP_KEY),
+    readItem(LIBRARY_LAST_GOOD_KEY),
+  )
+  if (interpreted) {
+    if (interpreted.corruptRaw) stashCorrupt(interpreted.corruptRaw)
+    return interpreted
   }
 
   const legacy = loadCharacter()
@@ -281,7 +330,7 @@ function readLegacyPayload(): unknown {
 function readExpectedRevisionFromDisk(): number {
   const primaryRaw = readItem(LIBRARY_STORAGE_KEY)
   if (!primaryRaw) return 0
-  return parseStoredLibrary(primaryRaw).revision
+  return parseLibraryDocument(primaryRaw).revision
 }
 
 export function saveLibraryToStorage(
@@ -289,7 +338,7 @@ export function saveLibraryToStorage(
   options: LibrarySaveOptions,
 ): SaveLibraryResult {
   const primaryRaw = readItem(LIBRARY_STORAGE_KEY)
-  const primary = primaryRaw ? parseStoredLibrary(primaryRaw) : null
+  const primary = primaryRaw ? parseLibraryDocument(primaryRaw) : null
   const primaryValid = Boolean(primary?.library)
 
   if (primaryValid) {
@@ -310,11 +359,7 @@ export function saveLibraryToStorage(
   const baseRevision = primaryValid ? primary!.revision : options.expectedRevision
   const revision = baseRevision + 1
   const savedAt = new Date().toISOString()
-  const body = JSON.stringify({
-    ...ensureActive(library),
-    savedAt,
-    revision,
-  })
+  const body = serializeLibraryDocument(library, savedAt, revision)
   try {
     writeItem(LIBRARY_TMP_KEY, body)
     writeItem(LIBRARY_STORAGE_KEY, body)

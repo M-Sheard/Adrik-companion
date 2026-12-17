@@ -14,9 +14,8 @@ import type {
 import type { LocalCharacterLibrary } from '../types.ts'
 
 /**
- * Interim web adapter. Character JSON still lives in localStorage.
- * A future Capacitor adapter must implement `CharacterLibraryRepository`
- * with app-private files or SQLite and must not call these keys.
+ * Browser / PWA adapter. Character JSON lives in localStorage.
+ * The Capacitor Android app uses `nativeCharacterLibraryRepository` instead.
  */
 export function createWebCharacterLibraryRepository(): CharacterLibraryRepository {
   return {

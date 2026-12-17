@@ -24,6 +24,11 @@ export type LibraryLoadResult = {
   errors: string[]
   corruptRaw: string | null
   recoveredFrom: LibraryRecoverySource
+  /**
+   * Native I/O could not be completed. The hook must not treat this as an empty
+   * first install or allow writes.
+   */
+  unavailable?: boolean
 }
 
 export type LibrarySaveOptions = {

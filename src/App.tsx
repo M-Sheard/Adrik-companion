@@ -87,6 +87,51 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [store.activeCharacterId, listOpen, tab])
 
+  if (!store.storageReady && !store.storageUnavailable) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-5xl items-center justify-center px-6">
+        <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--bg-2)] p-6 text-center">
+          <p className="text-xs uppercase tracking-[0.18em] text-[var(--gold)]">Adrik Companion</p>
+          <h1 className="mt-3 text-2xl">Opening character storage</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            Character sheets stay on this device. The library is not opened for editing until storage has finished
+            loading.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (store.storageUnavailable) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-5xl items-center justify-center px-6">
+        <div className="w-full max-w-md rounded-2xl border border-[#c44532] bg-[#2a1614] p-6">
+          <p className="text-xs uppercase tracking-[0.18em] text-[var(--gold)]">Adrik Companion</p>
+          <h1 className="mt-3 text-2xl">Character storage could not be opened</h1>
+          <p className="mt-2 text-sm">
+            {store.saveError ??
+              store.loadErrors[0] ??
+              'The on-device library could not be read. Nothing has been replaced with an empty library.'}
+          </p>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            Existing characters have not been deleted. Retry after the device is available, or export a backup once
+            storage can be opened.
+          </p>
+          {store.loadErrors.length > 1 ? (
+            <ul className="mt-3 list-disc pl-5 text-sm">
+              {store.loadErrors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="mt-4">
+            <BigButton onClick={() => void store.retryStorage()}>Retry opening storage</BigButton>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl">
       <nav className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col gap-1 border-r border-[var(--line)] bg-[var(--bg-2)] p-3 md:flex">

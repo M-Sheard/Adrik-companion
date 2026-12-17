@@ -7,7 +7,7 @@ Investigation only. **No application code, tests, character data, or Adrik-table
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Parent report | [2.4C-A](ADRIK-COMPANION-MILESTONE-2.4C-A-SPELLCASTING-ARCHITECTURE-REPORT.md) |
-| Investigation commit | (this commit) |
+| Investigation commit | `76a747b` |
 
 ---
 

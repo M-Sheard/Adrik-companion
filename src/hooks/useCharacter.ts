@@ -39,6 +39,7 @@ import {
   applyPreparedCantrip,
   applyPreparedSpell,
   applySubclassSelection,
+  completeCantripSelection,
   completeSpellPreparation,
   restoreCharacterResource,
   spendCharacterResource,
@@ -737,6 +738,9 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     },
     finishSpellPreparation: () => {
       patch((current) => completeSpellPreparation(current, ruleset), true)
+    },
+    finishCantripSelection: () => {
+      patch((current) => completeCantripSelection(current, ruleset), true)
     },
     toggleCantrip: (spellId: string) => {
       const { result, state: next } = applyPreparedCantrip(state, ruleset, spellId)

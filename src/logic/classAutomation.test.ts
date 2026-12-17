@@ -8,6 +8,8 @@ import {
   applyPreparedCantrip,
   applyPreparedSpell,
   applySubclassSelection,
+  cantripSelectionAvailability,
+  completeCantripSelection,
   completeSpellPreparation,
   engineFeatures,
   engineSpellcastingView,
@@ -408,11 +410,12 @@ describe('2014 Cleric spell preparation timing', () => {
     expect(undone.state.preparedSpellIds).not.toContain('bless')
   })
 
-  it('closes preparation when the player finishes and leaves cantrips free to change', () => {
+  it('closes preparation when the player finishes without locking the cantrip selection window', () => {
     const prepared = applyPreparedSpell(syntheticLight(5, { wis: 18 }), RULESET_2014_5E, 'bless')
     expect(prepared.result.ok).toBe(true)
     const finished = completeSpellPreparation(prepared.state, RULESET_2014_5E)
     expect(spellPreparationAvailability(finished, RULESET_2014_5E)).toBe('closed')
+    expect(cantripSelectionAvailability(finished, RULESET_2014_5E)).toBe('open')
     expect(applyPreparedSpell(finished, RULESET_2014_5E, 'cure-wounds').result.ok).toBe(false)
     expect(finished.preparedSpellIds).toContain('bless')
     const cantrip = applyPreparedCantrip(finished, RULESET_2014_5E, 'guidance')
@@ -494,6 +497,129 @@ describe('2014 Cleric spell preparation timing', () => {
     })
     expect(spellPreparationAvailability(fighter, RULESET_2014_5E)).toBe('unrestricted')
     expect(completeSpellPreparation(fighter, RULESET_2014_5E).spellPreparationOpen).toBeUndefined()
+    expect(cantripSelectionAvailability(twentyTwentyFour, RULESET_2024_5E)).toBe('unrestricted')
+    expect(cantripSelectionAvailability(fighter, RULESET_2014_5E)).toBe('unrestricted')
+  })
+})
+
+describe('2014 Cleric cantrip replacement', () => {
+  it('lets a new 2014 Cleric choose starting ordinary cantrips', () => {
+    const mira = createBlankCharacter({
+      name: 'Mira',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(mira.cantripSelectionOpen).toBe(true)
+    expect(cantripSelectionAvailability(mira, RULESET_2014_5E)).toBe('open')
+    const first = applyPreparedCantrip(mira, RULESET_2014_5E, 'sacred-flame')
+    expect(first.result.ok).toBe(true)
+    const second = applyPreparedCantrip(first.state, RULESET_2014_5E, 'thaumaturgy')
+    expect(second.result.ok).toBe(true)
+    expect(second.state.knownCantripIds).toEqual(expect.arrayContaining(['sacred-flame', 'thaumaturgy']))
+  })
+
+  it('blocks unrestricted ordinary cantrip changes after the starting window closes', () => {
+    const started = applyPreparedCantrip(syntheticLight(5, { wis: 18 }), RULESET_2014_5E, 'guidance')
+    expect(started.result.ok).toBe(true)
+    const closed = completeCantripSelection(started.state, RULESET_2014_5E)
+    expect(cantripSelectionAvailability(closed, RULESET_2014_5E)).toBe('closed')
+    expect(applyPreparedCantrip(closed, RULESET_2014_5E, 'mending').result.ok).toBe(false)
+    expect(applyPreparedCantrip(closed, RULESET_2014_5E, 'thaumaturgy').result.ok).toBe(false)
+    expect(closed.knownCantripIds).toEqual(started.state.knownCantripIds)
+  })
+
+  it('replaces exactly one ordinary cantrip when gaining a Cleric level', () => {
+    const closed = completeCantripSelection(syntheticLight(5, { wis: 18 }), RULESET_2014_5E)
+    const preview = previewCharacterProgression(closed, RULESET_2014_5E)
+    expect(preview?.replaceCantripOnLevelUp).toBe(true)
+    const applied = applyCharacterProgression(
+      closed,
+      {
+        hpGained: preview?.hpAverage ?? 6,
+        asiNotes: '',
+        notes: '',
+        date: '2026-12-17',
+        cantripReplace: { removeId: 'thaumaturgy', addId: 'guidance' },
+      },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.identity.level).toBe(6)
+    expect(applied.state.knownCantripIds).toContain('guidance')
+    expect(applied.state.knownCantripIds).not.toContain('thaumaturgy')
+    expect(applied.state.knownCantripIds).toContain('sacred-flame')
+    const ordinary = (applied.state.knownCantripIds ?? []).filter((id) => id !== 'light')
+    expect(ordinary).toHaveLength(2)
+    expect(applyPreparedCantrip(applied.state, RULESET_2014_5E, 'mending').result.ok).toBe(false)
+    const nextLevel = applyCharacterProgression(
+      applied.state,
+      {
+        hpGained: 6,
+        asiNotes: '',
+        notes: '',
+        date: '2026-12-17',
+        cantripReplace: { removeId: 'guidance', addId: 'mending' },
+      },
+      RULESET_2014_5E,
+    )
+    expect(nextLevel.ok).toBe(true)
+    if (!nextLevel.ok) return
+    expect(nextLevel.state.identity.level).toBe(7)
+    expect(nextLevel.state.knownCantripIds).toContain('mending')
+    expect(nextLevel.state.knownCantripIds).not.toContain('guidance')
+  })
+
+  it('does not open cantrip replacement on a long rest', () => {
+    const closed = completeCantripSelection(syntheticLight(5, { wis: 18 }), RULESET_2014_5E)
+    const before = [...(closed.knownCantripIds ?? [])]
+    const rested = applyCharacterRest(closed, 'long', RULESET_2014_5E)
+    expect(cantripSelectionAvailability(rested, RULESET_2014_5E)).toBe('closed')
+    expect(spellPreparationAvailability(rested, RULESET_2014_5E)).toBe('open')
+    expect(rested.knownCantripIds).toEqual(before)
+    expect(applyPreparedCantrip(rested, RULESET_2014_5E, 'guidance').result.ok).toBe(false)
+  })
+
+  it('preserves Light Domain light and refuses to replace it', () => {
+    const adrik = migrateCharacter(createDefaultAdrik(), RULESET_2014_5E)
+    expect(adrik.knownCantripIds).toEqual(expect.arrayContaining(['light', 'sacred-flame', 'thaumaturgy']))
+    const closed = completeCantripSelection(adrik, RULESET_2014_5E)
+    expect(closed.knownCantripIds).toContain('light')
+    const denied = applyCharacterProgression(
+      closed,
+      {
+        hpGained: 6,
+        asiNotes: '',
+        notes: '',
+        date: '2026-12-17',
+        cantripReplace: { removeId: 'light', addId: 'guidance' },
+      },
+      RULESET_2014_5E,
+    )
+    expect(denied.ok).toBe(false)
+    const swapped = applyCharacterProgression(
+      closed,
+      {
+        hpGained: 6,
+        asiNotes: '',
+        notes: '',
+        date: '2026-12-17',
+        cantripReplace: { removeId: 'thaumaturgy', addId: 'guidance' },
+      },
+      RULESET_2014_5E,
+    )
+    expect(swapped.ok).toBe(true)
+    if (!swapped.ok) return
+    expect(swapped.state.knownCantripIds).toContain('light')
+    expect(swapped.state.knownCantripIds).not.toContain('thaumaturgy')
+    const view = casterOf(swapped.state)
+    expect(view.grantedCantripIds).toContain('light')
+    const ordinary = (swapped.state.knownCantripIds ?? []).filter((id) => !view.grantedCantripIds.includes(id))
+    expect(ordinary).not.toContain('light')
+    expect(ordinary.length).toBeLessThanOrEqual(view.cantripLimit)
   })
 })
 

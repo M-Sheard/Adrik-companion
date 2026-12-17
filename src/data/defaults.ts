@@ -449,7 +449,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
     classes,
     ...(ruleset === RULESET_2014_5E && classes[0]?.classId === 'cleric'
-      ? { spellPreparationOpen: true }
+      ? { spellPreparationOpen: true, cantripSelectionOpen: true }
       : {}),
     unrecognized: {},
   }

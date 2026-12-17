@@ -75,9 +75,9 @@ Sequential composition (2.4D-A1): short/long rest runs live rest first, then bui
 
 `selectPrepared` and `selectCantrip` (`src/logic/classEngine/prepare.ts`) are the missing mutation workflow.
 
-2014 Cleric policy: replace the full ordinary prepared list after a long rest (`preparationChange`: replace all). `spellPreparationOpen` is the sheet flag. Missing or `true` is an open period (new Clerics and older backups get one initial opportunity). `false` locks ordinary prepared ids until the next long rest. Finish preparing on the Spells tab closes the period. Cantrips are not locked. Domain spells stay always-prepared. `DATA_VERSION` stays 3; the field is optional.
+2014 Cleric policy: replace the full ordinary prepared list after a long rest (`preparationChange`: replace all). `spellPreparationOpen` is the sheet flag. Missing or `true` is an open period (new Clerics and older backups get one initial opportunity). `false` locks ordinary prepared ids until the next long rest. Finish preparing on the Spells tab closes the period. Domain spells stay always-prepared. `DATA_VERSION` stays 3; the field is optional.
 
-Enforced during an open period (unchanged):
+Ordinary cantrips use a separate window (`cantripSelectionOpen`). New Clerics and older backups get one initial opportunity on the Spells tab. After **Finish choosing cantrips**, ordinary cantrips cannot be added or removed except as a one-for-one replacement when gaining a Cleric level (`replaceCantripOnLevelUp`, `LevelUpApply.cantripReplace`). Light Domain *light* is granted, does not use the ordinary cap, and cannot be the removed id. Long rest does not reopen cantrip selection. Spell-preparation timing is unchanged.
 
 Enforced:
 
@@ -125,7 +125,7 @@ No Adrik-name gameplay. No `createDefaultAdrik` hidden fallback on ordinary char
 
 ## 7. Test results
 
-`npm test`: **280/280** (was 256; 24 new tests in `src/logic/classAutomation.test.ts`, including 8 for 2014 Cleric preparation timing). Existing tests were not weakened.
+`npm test`: **285/285** (was 256; 29 new tests in `src/logic/classAutomation.test.ts`, including 8 for preparation timing and 5 for cantrip replacement). Existing tests were not weakened.
 
 Covered:
 
@@ -141,6 +141,7 @@ Covered:
 - Adrik-named fighter gets no Cleric automation.
 - New 2014 Cleric does not inherit Adrik AC 18, HP 38, or equipment.
 - Initial preparation opportunity; blocked outside the period; opened by long rest not short rest; multiple changes in one period; Finish preparing closes; prepared ids survive migration/backup; caps and domain protection still apply; 2024/fighter unrestricted.
+- Initial cantrip selection; ordinary cantrips locked after the starting window; exactly one replacement per Cleric level-up; long rest does not reopen cantrips; Light Domain *light* is preserved and cannot be replaced.
 
 UI follow-up after a synthetic Mira walkthrough (not a physical device): generic AC copy, Combat resource pips, granted cantrips tagged Always in the library list, Features skip of panels already highlighted, short-rest “Do not restore Warding Flare”, progression empty-state copy uses the sheet’s current level.
 
@@ -164,6 +165,7 @@ Physical-device testing: **not run**.
 - No multiclassing.
 - Mechanic handlers are still description/registration only. Combat does not auto-calculate Radiance damage, Turn Undead, Divine Intervention, or Potent Spellcasting.
 - 2014 Cleric preparation is now a long-rest window closed by **Finish preparing** on the existing Spells tab. No fifth-tab redesign.
+- Extra ordinary cantrip slots from the table at levels 4 and 10 are not a separate learn-new control; they can be filled during the initial cantrip window or later via replacement (net zero). Filling a newly granted slot at those levels is not a dedicated workflow yet.
 - `live-helpers` and `applyLevelUp`’s Cleric branch remain until the removal condition in §1 is met (no remaining identity-only 2014 Cleric without `classes[]`).
 - `DATA_VERSION` is still 3.
 
@@ -181,7 +183,7 @@ This environment cannot see Marc’s device or SAF exports. Do not delete that r
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 280/280 pass |
+| `npm test` | 285/285 pass |
 | `npm run lint` | pass |
 | `npm run build` | pass |
 | `npx cap sync android` | pass |

@@ -281,6 +281,13 @@ export type CharacterState = {
    * long rest. Omitted on classes that do not use that policy.
    */
   spellPreparationOpen?: boolean
+  /**
+   * 2014 Cleric cantrip selection window. true or omitted: ordinary cantrips
+   * may be chosen (new sheets and older backups get one initial opportunity).
+   * false: locked except for one replacement when gaining a Cleric level.
+   * Granted bonus cantrips such as Light Domain *light* are never dropped.
+   */
+  cantripSelectionOpen?: boolean
   journal: Journal
   progression: Progression
   /**

@@ -12,9 +12,10 @@ import {
   savingThrowBonus,
   skillBonus,
 } from '../logic/calculations.ts'
-import { previewCharacterProgression } from '../logic/classAutomation.ts'
+import { engineSpellcastingView, previewCharacterProgression } from '../logic/classAutomation.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
+import { allLibrarySpells } from '../data/spellLibrary.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
@@ -28,7 +29,20 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
   const [asiNotes, setAsiNotes] = useState('')
   const [levelNotes, setLevelNotes] = useState('')
   const [levelUpError, setLevelUpError] = useState<string | null>(null)
+  const [dropCantrip, setDropCantrip] = useState('')
+  const [addCantrip, setAddCantrip] = useState('')
   const preview = previewCharacterProgression(state, ruleset)
+  const casterView = engineSpellcastingView(state, ruleset)
+  const caster = casterView?.kind === 'caster' ? casterView : null
+  const ordinaryCantrips = (state.knownCantripIds ?? []).filter(
+    (id) => !(caster?.grantedCantripIds ?? []).includes(id),
+  )
+  const replacementCantrips = allLibrarySpells(state).filter(
+    (spell) =>
+      spell.level === 0 &&
+      !ordinaryCantrips.includes(spell.id) &&
+      !(caster?.grantedCantripIds ?? []).includes(spell.id),
+  )
   const nextXp = xpToNextLevel(state.identity.level)
   const attuned = attunedCount(state.equipment)
 
@@ -313,6 +327,8 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
             onClick={() => {
               setHpGained(preview.hpAverage)
               setLevelUpError(null)
+              setDropCantrip('')
+              setAddCantrip('')
               setLevelUp(true)
             }}
           >
@@ -586,17 +602,65 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                 <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} />
               </Field>
             ) : null}
+            {preview.replaceCantripOnLevelUp && ordinaryCantrips.length ? (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  You may replace one ordinary Cleric cantrip. Light Domain’s granted Light cantrip cannot be dropped.
+                  Leave both blank to keep your current cantrips.
+                </p>
+                <Field label="Cantrip to replace">
+                  <select
+                    className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+                    value={dropCantrip}
+                    onChange={(e) => setDropCantrip(e.target.value)}
+                  >
+                    <option value="">Keep current cantrips</option>
+                    {ordinaryCantrips.map((id) => {
+                      const spell = allLibrarySpells(state).find((row) => row.id === id)
+                      return (
+                        <option key={id} value={id}>
+                          {spell?.name ?? id}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </Field>
+                {dropCantrip ? (
+                  <Field label="Replacement cantrip">
+                    <select
+                      className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+                      value={addCantrip}
+                      onChange={(e) => setAddCantrip(e.target.value)}
+                    >
+                      <option value="">Choose a cantrip</option>
+                      {replacementCantrips.map((spell) => (
+                        <option key={spell.id} value={spell.id}>
+                          {spell.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                ) : null}
+              </div>
+            ) : null}
             <Field label="Notes">
               <TextArea value={levelNotes} onChange={setLevelNotes} rows={2} />
             </Field>
             <BigButton
               disabled={preview.requiredPending.length > 0 || preview.invalidChoices.length > 0}
               onClick={() => {
+                if (dropCantrip && !addCantrip) {
+                  setLevelUpError('Choose a replacement cantrip, or leave the current list unchanged.')
+                  return
+                }
                 const result = store.confirmLevelUp({
                   hpGained,
                   asiNotes,
                   notes: levelNotes,
                   date: new Date().toISOString().slice(0, 10),
+                  ...(dropCantrip && addCantrip
+                    ? { cantripReplace: { removeId: dropCantrip, addId: addCantrip } }
+                    : {}),
                 })
                 if (!result.ok) {
                   setLevelUpError(result.errors[0] ?? 'Could not apply this level.')

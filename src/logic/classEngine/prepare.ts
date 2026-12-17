@@ -138,6 +138,12 @@ export function selectCantrip(
   }
 
   if (known.includes(spellId)) {
+    if (view.replaceCantripOnLevelUp && state.cantripSelectionOpen === false) {
+      return {
+        ok: false,
+        errors: ['Ordinary cantrips can only be replaced when you gain a Cleric level.'],
+      }
+    }
     return {
       ok: true,
       state: { ...state, knownCantripIds: known.filter((id) => id !== spellId) },
@@ -153,6 +159,13 @@ export function selectCantrip(
     }
   }
 
+  if (view.replaceCantripOnLevelUp && state.cantripSelectionOpen === false) {
+    return {
+      ok: false,
+      errors: ['Ordinary cantrips can only be replaced when you gain a Cleric level.'],
+    }
+  }
+
   const ordinary = known.filter((id) => !view.grantedCantripIds.includes(id)).length
   if (ordinary >= view.cantripLimit) {
     return {
@@ -164,4 +177,57 @@ export function selectCantrip(
   }
 
   return { ok: true, state: { ...state, knownCantripIds: [...known, spellId] } }
+}
+
+/**
+ * One-for-one ordinary cantrip swap when gaining a class level.
+ * Granted bonus cantrips cannot be the removed id.
+ */
+export function replaceKnownCantrip(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  removeId: string,
+  addId: string,
+): EnginePrepareResult {
+  const viewed = casterView(subject, definition)
+  if (!viewed.ok) return viewed
+  const { view } = viewed
+  if (!view.replaceCantripOnLevelUp) {
+    return { ok: false, errors: ['This class cannot replace a cantrip when gaining a level.'] }
+  }
+  if (removeId === addId) {
+    return { ok: false, errors: ['Choose a different cantrip to learn.'] }
+  }
+  const state = subject.state
+  const removeSpell = resolveSpell(state, removeId)
+  const addSpell = resolveSpell(state, addId)
+  if (!removeSpell || removeSpell.level !== 0 || !addSpell || addSpell.level !== 0) {
+    return { ok: false, errors: ['Both choices must be cantrips.'] }
+  }
+  if (view.grantedCantripIds.includes(removeId)) {
+    return {
+      ok: false,
+      errors: ['A granted bonus cantrip cannot be replaced.'],
+    }
+  }
+  if (view.grantedCantripIds.includes(addId)) {
+    return {
+      ok: false,
+      errors: ['That cantrip is already granted by a class or domain feature.'],
+    }
+  }
+  const known = [...(state.knownCantripIds ?? [])]
+  if (!known.includes(removeId)) {
+    return { ok: false, errors: ['You can only replace a cantrip you already know.'] }
+  }
+  if (known.includes(addId)) {
+    return { ok: false, errors: ['You already know that cantrip.'] }
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      knownCantripIds: known.map((id) => (id === removeId ? addId : id)),
+    },
+  }
 }

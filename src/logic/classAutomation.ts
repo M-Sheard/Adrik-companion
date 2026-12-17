@@ -32,6 +32,7 @@ import {
   resolveChoices,
   resolveFeatures,
   restoreClassResource,
+  replaceKnownCantrip,
   selectCantrip,
   selectChoice,
   selectPrepared,
@@ -81,6 +82,31 @@ export function completeSpellPreparation(state: CharacterState, ruleset: Ruleset
   if (spellPreparationAvailability(state, ruleset) === 'unrestricted') return state
   if (state.spellPreparationOpen === false) return state
   return { ...state, spellPreparationOpen: false }
+}
+
+function usesCantripLevelReplace(automation: ClassAutomation): boolean {
+  if (automation.kind !== 'engine') return false
+  return automation.definition.spellcasting?.replaceCantripOnLevelUp === true
+}
+
+export function cantripSelectionAvailability(
+  state: CharacterState,
+  ruleset: RulesetId,
+): SpellPreparationAvailability {
+  if (!usesCantripLevelReplace(resolveClassAutomation(state, ruleset))) return 'unrestricted'
+  return state.cantripSelectionOpen === false ? 'closed' : 'open'
+}
+
+function seedCantripSelection(state: CharacterState, ruleset: RulesetId): CharacterState {
+  if (!usesCantripLevelReplace(resolveClassAutomation(state, ruleset))) return state
+  if (state.cantripSelectionOpen !== undefined) return state
+  return { ...state, cantripSelectionOpen: true }
+}
+
+export function completeCantripSelection(state: CharacterState, ruleset: RulesetId): CharacterState {
+  if (cantripSelectionAvailability(state, ruleset) === 'unrestricted') return state
+  if (state.cantripSelectionOpen === false) return state
+  return { ...state, cantripSelectionOpen: false }
 }
 
 export const LIVE_HELPERS_REMOVAL_CONDITION =
@@ -167,8 +193,13 @@ function projectEngineSlots(
 export function applyEngineSheetMigration(state: CharacterState, ruleset: RulesetId): CharacterState {
   const migrated = migrateLegacyClassResources(state, ruleset)
   const automation = resolveClassAutomation(migrated, ruleset)
-  if (automation.kind !== 'engine') return seedSpellPreparation(migrated, ruleset)
-  return seedSpellPreparation(projectEngineSlots(migrated, ruleset, automation.definition), ruleset)
+  if (automation.kind !== 'engine') {
+    return seedCantripSelection(seedSpellPreparation(migrated, ruleset), ruleset)
+  }
+  return seedCantripSelection(
+    seedSpellPreparation(projectEngineSlots(migrated, ruleset, automation.definition), ruleset),
+    ruleset,
+  )
 }
 
 export type CharacterProgressionPreview = {
@@ -190,6 +221,7 @@ export type CharacterProgressionPreview = {
   invalidChoices: string[]
   automation: ClassAutomation['kind']
   enginePreview: EngineProgressionPreview | null
+  replaceCantripOnLevelUp: boolean
 }
 
 function withHillDwarf(state: CharacterState, hpAverage: number, hpFormula: string): {
@@ -250,6 +282,7 @@ export function previewCharacterProgression(
       invalidChoices: preview.invalidChoices.map((row) => row.prompt),
       automation: 'engine',
       enginePreview: preview,
+      replaceCantripOnLevelUp: caster?.replaceCantripOnLevelUp === true,
     }
   }
 
@@ -274,6 +307,7 @@ export function previewCharacterProgression(
     invalidChoices: [],
     automation: automation.kind,
     enginePreview: null,
+    replaceCantripOnLevelUp: false,
   }
 }
 
@@ -283,13 +317,28 @@ export function applyCharacterProgression(
   ruleset: RulesetId,
 ): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
   const automation = resolveClassAutomation(state, ruleset)
+  let next: CharacterState
   if (automation.kind === 'engine') {
     const migrated = migrateLegacyClassResources(state, ruleset)
     const applied = applyEngineProgression(engineSubject(migrated, ruleset), automation.definition, apply)
     if (!applied.ok) return applied
-    return { ok: true, state: projectEngineSlots(applied.state, ruleset, automation.definition) }
+    next = projectEngineSlots(applied.state, ruleset, automation.definition)
+  } else {
+    next = applyLevelUp(state, apply, ruleset)
   }
-  return { ok: true, state: applyLevelUp(state, apply, ruleset) }
+  if (!apply.cantripReplace) return { ok: true, state: next }
+  const after = resolveClassAutomation(next, ruleset)
+  if (after.kind !== 'engine' || !usesCantripLevelReplace(after)) {
+    return { ok: false, errors: ['This character cannot replace a cantrip when gaining a level.'] }
+  }
+  const swapped = replaceKnownCantrip(
+    engineSubject(next, ruleset),
+    after.definition,
+    apply.cantripReplace.removeId,
+    apply.cantripReplace.addId,
+  )
+  if (!swapped.ok) return swapped
+  return { ok: true, state: swapped.state }
 }
 
 export function applyCharacterRest(
@@ -437,6 +486,16 @@ export function applyPreparedCantrip(
   ruleset: RulesetId,
   spellId: string,
 ): { result: CantripResult; state: CharacterState } {
+  if (cantripSelectionAvailability(state, ruleset) === 'closed') {
+    return {
+      result: {
+        ok: false,
+        reason: 'Ordinary cantrips can only be replaced when you gain a Cleric level.',
+        knownCantripIds: state.knownCantripIds ?? [],
+      },
+      state,
+    }
+  }
   const automation = resolveClassAutomation(state, ruleset)
   if (automation.kind === 'engine') {
     const migrated = migrateLegacyClassResources(state, ruleset)

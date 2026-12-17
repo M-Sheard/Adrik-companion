@@ -131,7 +131,7 @@ describe('2014 Cleric progression 1–20', () => {
       expect(view.preparedLimit).toBe(preparedSpellLimit(sheet, RULESET_2014_5E))
       expect(view.ability).toBe('wis')
       expect(view.pact).toBeNull()
-      expect(view.replaceCantripOnLevelUp).toBe(false)
+      expect(view.replaceCantripOnLevelUp).toBe(true)
       expect(view.ritual).toBe('prepared')
       expect(destroyUndeadCrAt(level)).toBe(destroyUndeadCr(level) === '—' ? null : destroyUndeadCr(level))
 

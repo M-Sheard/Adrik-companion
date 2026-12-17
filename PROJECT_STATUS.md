@@ -4,11 +4,11 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `916fa69` (Milestone 2.4D-D 2014 Cleric preparation timing)
+**HEAD at last update:** (pending) Milestone 2.4D-D 2014 Cleric cantrip replacement
 
 ## Current milestone
 
-**Milestone 2.4D-D — Complete 2014 Cleric engine integration** (complete, pending review). Production 2014 Cleric + Light Domain is wired to the five-tab app via `resolveClassAutomation` (`engine` | `live-helpers` | `none`). Restored Adrik is an ordinary engine-backed record. Dedicated Channel/Flare migrate once into `classResourceUsage`. 2014 Cleric ordinary prepared spells change only during an open preparation period (new sheet or after a long rest) and lock when the player finishes preparing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md).
+**Milestone 2.4D-D — Complete 2014 Cleric engine integration** (complete, pending review). Production 2014 Cleric + Light Domain is wired to the five-tab app via `resolveClassAutomation` (`engine` | `live-helpers` | `none`). Restored Adrik is an ordinary engine-backed record. Dedicated Channel/Flare migrate once into `classResourceUsage`. Ordinary prepared spells change only during an open long-rest window. Ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md).
 
 Previous: **Milestone 2.4D-C — Production 2014 Cleric and Light Domain engine definition**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md).
 
@@ -80,7 +80,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`). On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.4D-D preparation timing): `npm test` **280/280**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.4D-D cantrip replacement): `npm test` **285/285**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
 
 ## Implemented
 
@@ -141,7 +141,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4D-D correction (`916fa69`) — 2014 Cleric ordinary prepared spells change only during an open long-rest preparation period.
+- **This commit:** Milestone 2.4D-D correction — 2014 Cleric ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level.
+- **Previous:** Milestone 2.4D-D correction (`916fa69`) — 2014 Cleric ordinary prepared spells change only during an open long-rest preparation period.
 - **Previous:** Milestone 2.4D-D screen polish (`c7d37de`) — generic AC/progression copy, Combat resource pips, granted-cantrip Always tags. Integration remains `7f0ea7f`.
 - **Previous:** Milestone 2.4D-D — wire production 2014 Cleric + Light Domain into the live app. Dispatcher, resource migration, `selectPrepared`, Features/Spells/Combat/level-up/rest. Adrik is ordinary. Live-helpers retained as a documented fallback. Recovery helpers retained pending backup confirmation.
 - **Previous:** Milestone 2.4D-C — production 2014 Cleric and Light Domain engine definition. `engineDefinitionFor`; engine-owned Channel/Flare usage.

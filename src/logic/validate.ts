@@ -102,6 +102,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'customResources',
   'classResourceUsage',
   'spellPreparationOpen',
+  'cantripSelectionOpen',
   'journal',
   'progression',
   'classes',
@@ -594,6 +595,11 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       ? { spellPreparationOpen: true }
       : raw.spellPreparationOpen === false
         ? { spellPreparationOpen: false }
+        : {}),
+    ...(raw.cantripSelectionOpen === true
+      ? { cantripSelectionOpen: true }
+      : raw.cantripSelectionOpen === false
+        ? { cantripSelectionOpen: false }
         : {}),
     journal: {
       storySoFar: asString(journalRaw.storySoFar),

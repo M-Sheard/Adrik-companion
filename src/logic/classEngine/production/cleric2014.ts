@@ -80,7 +80,7 @@ const CLERIC_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Wisdom is the spellcasting ability. Prepare a number of cleric spells equal to Wisdom modifier + Cleric level (minimum 1), choosing from the cleric list among levels for which you have slots. You can replace the entire prepared list when you finish a long rest. Rituals require the spell to be prepared. Cantrips are known separately and are not prepared.',
+      'Wisdom is the spellcasting ability. Prepare a number of cleric spells equal to Wisdom modifier + Cleric level (minimum 1), choosing from the cleric list among levels for which you have slots. You can replace the entire prepared list when you finish a long rest. Rituals require the spell to be prepared. Cantrips are known separately and are not prepared. When you gain a Cleric level you may replace one ordinary known Cleric cantrip.',
   },
   {
     id: 'cleric-divine-domain',
@@ -355,7 +355,7 @@ export const CLERIC_2014: ClassEngineDefinition = {
     listId: 'cleric',
     cantrips: 'table',
     ritual: 'prepared',
-    replaceCantripOnLevelUp: false,
+    replaceCantripOnLevelUp: true,
   },
   resources: CLERIC_RESOURCES,
   features: CLERIC_FEATURES,
@@ -392,5 +392,5 @@ export const CLERIC_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['cleric-divine-intervention-20'] },
   ]),
   notes:
-    'Production 2014 Cleric. Light Domain is implemented. Other PHB domains are named only. Wired to live UI through resolveClassAutomation. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields.',
+    'Production 2014 Cleric. Light Domain is implemented. Other PHB domains are named only. Wired to live UI through resolveClassAutomation. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields. Ordinary cantrips may be replaced one-for-one when gaining a Cleric level.',
 }

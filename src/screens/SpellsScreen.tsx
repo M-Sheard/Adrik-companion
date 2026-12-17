@@ -10,7 +10,11 @@ import {
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots } from '../logic/resources.ts'
-import { engineSpellcastingView, spellPreparationAvailability } from '../logic/classAutomation.ts'
+import {
+  cantripSelectionAvailability,
+  engineSpellcastingView,
+  spellPreparationAvailability,
+} from '../logic/classAutomation.ts'
 import { isCleric, isLightDomain } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
@@ -96,6 +100,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const abilityLabel = caster ? ABILITY_LABELS[caster.ability] : 'Wisdom'
   const preparation = spellPreparationAvailability(state, ruleset)
   const canChangePrepared = preparation !== 'closed'
+  const cantripSelection = cantripSelectionAvailability(state, ruleset)
+  const canChangeCantrips = cantripSelection !== 'closed'
 
   const grouped = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({
     level,
@@ -167,6 +173,29 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         ) : null}
         {preparation === 'closed' ? (
           <p className="mt-2 text-sm">Prepared spells are locked until you finish a long rest.</p>
+        ) : null}
+        {cantripSelection === 'open' ? (
+          <div className="mt-3 space-y-2">
+            <p className="text-sm">
+              Choose your starting cantrips now. The Light Domain bonus cantrip does not use a slot and cannot be
+              dropped. Tap Finish choosing cantrips when the list is ready. After that you may replace one ordinary
+              cantrip when you gain a Cleric level.
+            </p>
+            <BigButton
+              tone="gold"
+              onClick={() => {
+                store.finishCantripSelection()
+                setPrepareMessage(null)
+              }}
+            >
+              Finish choosing cantrips
+            </BigButton>
+          </div>
+        ) : null}
+        {cantripSelection === 'closed' ? (
+          <p className="mt-2 text-sm">
+            Ordinary cantrips are locked. You may replace one when you gain a Cleric level.
+          </p>
         ) : null}
         {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
       </Panel>
@@ -253,6 +282,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             store={store}
             onOpen={setOpen}
             onToggle={quickPrepare}
+            allowCantripChanges={canChangeCantrips}
             grantedIds={caster?.grantedCantripIds ?? []}
             empty="No cantrips chosen."
           />
@@ -344,6 +374,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             onOpen={setOpen}
             onToggle={quickPrepare}
             allowPreparedChanges={canChangePrepared}
+            allowCantripChanges={canChangeCantrips}
             grantedIds={group.level === 0 ? (caster?.grantedCantripIds ?? []) : undefined}
           />
         ) : null,
@@ -434,6 +465,7 @@ function SpellGroup({
   grantedIds,
   empty,
   allowPreparedChanges = true,
+  allowCantripChanges = true,
 }: {
   title: string
   hint: string
@@ -445,6 +477,7 @@ function SpellGroup({
   grantedIds?: string[]
   empty?: string
   allowPreparedChanges?: boolean
+  allowCantripChanges?: boolean
 }) {
   const { state } = store
   const granted = new Set(grantedIds ?? [])
@@ -475,6 +508,10 @@ function SpellGroup({
             ) : spell.level > 0 && !allowPreparedChanges ? (
               <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
                 {prepared ? 'Prepared' : 'Locked'}
+              </span>
+            ) : spell.level === 0 && !allowCantripChanges ? (
+              <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
+                {known ? 'Known' : 'Locked'}
               </span>
             ) : onToggle ? (
               <button

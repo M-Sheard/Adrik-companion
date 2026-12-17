@@ -149,6 +149,8 @@ export type LevelUpApply = {
   asiNotes: string
   notes: string
   date: string
+  /** Optional one-for-one ordinary cantrip swap when the class allows it. */
+  cantripReplace?: { removeId: string; addId: string }
 }
 
 export function applyLevelUp(state: CharacterState, apply: LevelUpApply, ruleset: RulesetId): CharacterState {

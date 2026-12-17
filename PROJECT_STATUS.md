@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** (pending) Milestone 2.4D-D 2014 Cleric cantrip replacement
+**HEAD at last update:** `de179a7` (Milestone 2.4D-D 2014 Cleric cantrip replacement)
 
 ## Current milestone
 
@@ -141,7 +141,7 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4D-D correction — 2014 Cleric ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level.
+- **This commit:** Milestone 2.4D-D correction (`de179a7`) — 2014 Cleric ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level.
 - **Previous:** Milestone 2.4D-D correction (`916fa69`) — 2014 Cleric ordinary prepared spells change only during an open long-rest preparation period.
 - **Previous:** Milestone 2.4D-D screen polish (`c7d37de`) — generic AC/progression copy, Combat resource pips, granted-cantrip Always tags. Integration remains `7f0ea7f`.
 - **Previous:** Milestone 2.4D-D — wire production 2014 Cleric + Light Domain into the live app. Dispatcher, resource migration, `selectPrepared`, Features/Spells/Combat/level-up/rest. Adrik is ordinary. Live-helpers retained as a documented fallback. Recovery helpers retained pending backup confirmation.

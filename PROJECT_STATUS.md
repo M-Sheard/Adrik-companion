@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `4245ee2` (Milestone 2.4A architecture investigation)
+**HEAD at last update:** (this commit) Milestone 2.4B class engine foundations
 
 ## Current milestone
 
-**Milestone 2.4A — Generic class engine architecture investigation** (complete). Implementation has **not** started. Waiting for architectural review and approval before 2.4B. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md).
+**Milestone 2.4B — Generic class engine foundations** (complete, pending review). 2024 Cleric has **not** been implemented. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md).
+
+Previous: **Milestone 2.4A — Generic class engine architecture investigation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md).
 
 Previous: **Milestone 2.3C2B — Native backup and restore** (complete, pending review). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md).
 
@@ -42,6 +44,7 @@ Native IO src/logic/nativeCharacterLibraryRepository.ts
 Library   src/logic/characterLibrary.ts, backup.ts, libraryBackupOperations.ts
 Validate  src/logic/validate.ts
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
+Engine    src/logic/classEngine/     (foundations; not wired to live Cleric UI)
 Catalog   src/data/classCatalog.ts   (separate from identity)
 Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json
 Types     src/types.ts               DATA_VERSION 3, APP_VERSION 1.2.0
@@ -60,7 +63,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.3C2B): `npm test` **159/159**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `gradlew assembleDebug` **BUILD SUCCESSFUL**. No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.4B): `npm test` **182/182**, `npm run lint` pass, `npm run build` pass. Native APK was not rebuilt (no Android shell changes). No physical Android device in this environment.
 
 ## Implemented
 
@@ -76,12 +79,13 @@ Checks on 17 Dec 2026 (Milestone 2.3C2B): `npm test` **159/159**, `npm run lint`
 - New characters default to 2024; 2014 selectable; unknown rulesets rejected; 2024 catalog still empty and not silently filled from 2014
 - Prompted PWA updates (do not interrupt mid-session)
 - Class catalog + `classes: ClassLevel[]` for later 2024 / multiclass work
+- Class engine foundations (`src/logic/classEngine/`): progression, features, choices, resources, typed mechanic registry, six architecture fixtures. Not wired to live UI. No 2024 Cleric production content.
 - Envelope fields `ownerUserId`, `campaignId` (unused)
 - Capacitor 8.7.1 Android shell (`com.adrikcompanion.app`); PWA service worker is not registered in the native WebView
 
 ## Partially implemented
 
-- Class features: catalogued for 12 2014 classes; only Light Domain / cleric level-up is automated
+- Class features: catalogued for 12 2014 classes; only Light Domain / cleric level-up is automated in the live app; generic engine is tested via fixtures only
 - Multiclass: data shape exists (`classes[]`); hit-dice list and pact/multiclass slots are not
 - Envelope fields for future accounts and campaigns — unused
 - Exhaustion 1–3 and 5–6 tracked, not fully applied
@@ -92,8 +96,9 @@ Checks on 17 Dec 2026 (Milestone 2.3C2B): `npm test` **159/159**, `npm run lint`
 - Authentication, user accounts, Supabase, or any cloud backend
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
-- Generic class progression engine (architecture in 2.4A; not implemented)
-- 2024 PHB class/subclass content (Life Domain SRD fill is 2.4E/F after approval)
+- Wiring the class engine into live level-up / rest UI (engine exists; 2014 Cleric still uses `progression.ts`)
+- 2024 PHB class/subclass content (Life Domain SRD fill is after 2.4B review)
+- Complete spellcasting engine (tables can be represented; calculations not filled)
 - iOS document picker (port exists; plugin is Android-only)
 - SQLite / IndexedDB
 - UI / Playwright tests
@@ -113,14 +118,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for review of **2.4A** before any class-engine implementation (2.4B+). Do not begin 2.4B until approved.
-3. 2.3C2B native backup/restore remains pending review; not blocked by 2.4A.
-4. Prefer small, reviewable commits pushed to GitHub `main`.
-5. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet).
+2. Wait for review of **2.4B** before 2.4C or 2024 Cleric implementation.
+3. Prefer small, reviewable commits pushed to GitHub `main`.
+4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4A — generic class engine architecture investigation (docs only; no application code).
+- **This commit:** Milestone 2.4B — generic class engine foundations (types, progression, features, choices, resources, mechanic registry, six fixtures). No 2024 Cleric fill.
+- **Previous:** Milestone 2.4A — generic class engine architecture investigation (docs only).
 - **Previous:** Milestone 2.3C2B — native backup/restore via Android SAF, safety snapshot, existing merge.
 - **Previous:** Milestone 2.3C2A — native Android JSON storage, localStorage migration, storageReady gating.
 - **Previous:** Milestone 2.3C1 — Capacitor Android foundation (web adapter still used for storage).

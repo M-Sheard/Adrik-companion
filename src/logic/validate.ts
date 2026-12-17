@@ -99,6 +99,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'effects',
   'currency',
   'customResources',
+  'classResourceUsage',
   'journal',
   'progression',
   'classes',
@@ -173,6 +174,17 @@ export function looksLikeAdrik(raw: Record<string, unknown>): boolean {
   if (name === 'Adrik Frostbeard') return true
   if (name) return false
   return asNumber(raw.ac, 0) === 18 && asNumber(raw.maxHp, 0) === 38
+}
+
+function parseClassResourceUsage(raw: unknown): Record<string, { used: number }> | undefined {
+  if (!isRecord(raw)) return undefined
+  const usage: Record<string, { used: number }> = {}
+  for (const [id, value] of Object.entries(raw)) {
+    if (id === 'channel-divinity' || id === 'warding-flare') continue
+    if (!isRecord(value)) continue
+    usage[id] = { used: Math.max(0, Math.floor(asNumber(value.used, 0))) }
+  }
+  return Object.keys(usage).length ? usage : undefined
 }
 
 function parseClassLevels(
@@ -393,6 +405,8 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       })
     : []
 
+  const classResourceUsage = parseClassResourceUsage(raw.classResourceUsage)
+
   const sessions: JournalSession[] = Array.isArray(journalRaw.sessions)
     ? journalRaw.sessions.filter(isRecord).map((item, i) => ({
         id: asString(item.id, `session-${i}`),
@@ -573,6 +587,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       pp: Math.max(0, Math.floor(asNumber(currencyRaw.pp, 0))),
     },
     customResources,
+    ...(classResourceUsage ? { classResourceUsage } : {}),
     journal: {
       storySoFar: asString(journalRaw.storySoFar),
       sessions,

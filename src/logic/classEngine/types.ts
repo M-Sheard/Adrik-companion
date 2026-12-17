@@ -1,0 +1,246 @@
+import type { Ability, CharacterState, RulesetId } from '../../types.ts'
+
+/**
+ * Class-engine definition types (Milestone 2.4B).
+ * These are not stored on CharacterState. Production catalog rows in
+ * `classCatalog.ts` remain the Milestone 2 stubs until a later fill.
+ */
+
+export type SlotProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
+export type PreparedModel = 'table' | 'mod-plus-level' | 'known' | 'spellbook' | 'pact' | 'none'
+export type FeatureGrantKind = 'automatic' | 'choice' | 'improvement'
+export type ProgressionEventKind = 'asi' | 'feat' | 'epic-boon'
+export type RechargeAmount = 'all' | 'one' | 'none'
+export type FeatureSource = 'class' | 'subclass' | 'choice'
+
+export type ResourceRechargePolicy = {
+  short: RechargeAmount
+  long: RechargeAmount
+  dawn?: RechargeAmount
+}
+
+export type ResourceMaxSpec =
+  | { kind: 'fixed'; value: number }
+  | { kind: 'ability-mod'; ability: Ability; min?: number }
+  | { kind: 'proficiency' }
+  | { kind: 'class-level' }
+  | { kind: 'table'; column: string }
+
+export type ResourceDefinition = {
+  id: string
+  name: string
+  recharge: ResourceRechargePolicy
+  max: ResourceMaxSpec
+  /** Class level at which the resource appears. Default 1. */
+  minLevel?: number
+  /** Only present when this subclass is selected. */
+  subclassId?: string
+  /** Only present once this feature is granted. */
+  grantedByFeatureId?: string
+}
+
+export type MechanicRef = {
+  mechanicId: string
+  params?: Record<string, unknown>
+}
+
+export type ChoiceRequirement =
+  | { kind: 'class-level'; min: number }
+  | { kind: 'feature'; featureId: string }
+  | { kind: 'choice'; featureId: string; optionId: string }
+
+export type ChoiceOption = {
+  id: string
+  name: string
+  mechanics?: MechanicRef[]
+  grantsFeatureIds?: string[]
+  resourceIds?: string[]
+  requires?: ChoiceRequirement[]
+}
+
+export type ChoiceDefinition = {
+  id: string
+  prompt: string
+  pick: number
+  /** When true, applyLevelUp may proceed with no selection. */
+  deferrable: boolean
+  options: ChoiceOption[]
+}
+
+export type FeatureDefinition = {
+  id: string
+  name: string
+  level: number
+  source: 'class' | 'subclass'
+  subclassId?: string
+  grant: FeatureGrantKind
+  improvesFeatureId?: string
+  grantsFeatureIds?: string[]
+  choice?: ChoiceDefinition
+  resourceIds?: string[]
+  alwaysPreparedSpells?: { spellId: string; minClassLevel: number }[]
+  mechanics?: MechanicRef[]
+}
+
+export type SpellcastingDefinition = {
+  ability: Ability
+  slotProgression: SlotProgression
+  prepared: PreparedModel
+  listId: string
+  slotTableId?: string
+  pactTableId?: string
+  cantrips: 'table' | 'none'
+  ritual: 'prepared' | 'book' | 'none'
+  replaceCantripOnLevelUp?: boolean
+}
+
+export type ClassLevelRow = {
+  level: number
+  featureIds: string[]
+  events?: ProgressionEventKind[]
+  cantripsKnown?: number
+  preparedSpells?: number
+  spellsKnown?: number
+  /** Leveled 1–9 slot maxes. Omitted for Pact Magic. */
+  spellSlots?: number[]
+  pactSlotLevel?: number
+  pactSlotCount?: number
+  resourceValues?: Record<string, number>
+}
+
+export type SubclassEngineDefinition = {
+  id: string
+  classId: string
+  name: string
+  ruleset: RulesetId
+  features: FeatureDefinition[]
+  resources: ResourceDefinition[]
+}
+
+export type ClassEngineDefinition = {
+  id: string
+  name: string
+  ruleset: RulesetId
+  hitDie: number
+  savingThrows: Ability[]
+  subclassLevel: number
+  /**
+   * True only when this definition is complete enough for engine preview/apply.
+   * Architecture fixtures set this. Production catalog stubs must not.
+   */
+  implemented: boolean
+  /** Distinguishes test fixtures from live catalog content. */
+  origin: 'production' | 'architecture-fixture'
+  progression: ClassLevelRow[]
+  features: FeatureDefinition[]
+  resources: ResourceDefinition[]
+  spellcasting: SpellcastingDefinition | null
+  subclasses: SubclassEngineDefinition[]
+  notes?: string
+}
+
+export const SUBCLASS_CHOICE_ID = 'subclass' as const
+
+export type ChoiceStatusKind = 'available' | 'required-pending' | 'completed' | 'invalid'
+
+export type ChoiceStatus = {
+  featureId: string
+  choiceId: string
+  prompt: string
+  pick: number
+  deferrable: boolean
+  selected: string[]
+  eligibleOptionIds: string[]
+  allOptionIds: string[]
+  kind: ChoiceStatusKind
+  reasons: string[]
+}
+
+export type ResolvedFeature = {
+  id: string
+  name: string
+  level: number
+  source: FeatureSource
+  subclassId?: string
+  grant: FeatureGrantKind
+  improvesFeatureId?: string
+  mechanics: MechanicRef[]
+  alwaysPreparedSpells: { spellId: string; minClassLevel: number }[]
+}
+
+export type MechanicInspection = {
+  mechanicId: string
+  ok: boolean
+  registered: boolean
+  reason?: string
+}
+
+export type ClassResourceView = {
+  id: string
+  name: string
+  max: number
+  used: number
+  remaining: number
+  recharge: ResourceRechargePolicy
+  /** True when usage lives on CharacterState.channelDivinity / wardingFlare. */
+  legacyDedicated: boolean
+}
+
+export type SpellcastingSnapshot = {
+  ability: Ability
+  slotProgression: SlotProgression
+  prepared: PreparedModel
+  listId: string
+  cantripsKnown: number | null
+  preparedSpells: number | null
+  spellsKnown: number | null
+  spellSlots: number[] | null
+  pactSlots: { slotLevel: number; count: number } | null
+  ritual: SpellcastingDefinition['ritual']
+}
+
+export type SpellcastingDelta = {
+  cantripsKnown: { from: number | null; to: number | null } | null
+  preparedSpells: { from: number | null; to: number | null } | null
+  spellsKnown: { from: number | null; to: number | null } | null
+  spellSlots: { from: number[] | null; to: number[] | null } | null
+  pactSlots: {
+    from: { slotLevel: number; count: number } | null
+    to: { slotLevel: number; count: number } | null
+  } | null
+}
+
+export type ResourceMaxDelta = {
+  id: string
+  name: string
+  fromMax: number
+  toMax: number
+}
+
+export type EngineProgressionPreview = {
+  from: number
+  to: number
+  hitDie: number
+  hitDiceMax: number
+  featuresGained: ResolvedFeature[]
+  subclassFeaturesGained: ResolvedFeature[]
+  choices: ChoiceStatus[]
+  requiredPendingChoices: ChoiceStatus[]
+  invalidChoices: ChoiceStatus[]
+  resourceChanges: ResourceMaxDelta[]
+  spellcasting: SpellcastingDelta | null
+  events: ProgressionEventKind[]
+  hpAverage: number
+  hpFormula: string
+}
+
+export type EngineProgressionApply = {
+  hpGained: number
+  asiNotes: string
+  notes: string
+  date: string
+}
+
+export type EngineApplyResult =
+  | { ok: true; state: CharacterState }
+  | { ok: false; errors: string[] }

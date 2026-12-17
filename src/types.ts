@@ -266,6 +266,13 @@ export type CharacterState = {
   effects: CombatEffect[]
   currency: Currency
   customResources: CustomResource[]
+  /**
+   * Usage only for engine-owned class resources (id → used).
+   * Maximums and recharge come from the class definition, not this map.
+   * Legacy `channelDivinity` / `wardingFlare` are never copied here.
+   * Omitted on characters that do not use the class engine.
+   */
+  classResourceUsage?: Record<string, { used: number }>
   journal: Journal
   progression: Progression
   /**

@@ -5,6 +5,11 @@ import { RULESET_2014_5E } from '../types.ts'
  * Class, subclass, progression and resource definitions live here — not on
  * CharacterState and not in screens. Milestone 2 fills 2014 facts needed for
  * core math. Feature text, 2024 content and full 1–20 tables are deferred.
+ *
+ * The reusable class engine (Milestone 2.4B) uses `ClassEngineDefinition` in
+ * `src/logic/classEngine/`. This catalog remains the production stub list.
+ * Do not treat `implemented: true` here as engine-ready except for the
+ * existing 2014 Light Domain Cleric path in `progression.ts`.
  */
 
 export type SpellcastingProgression = 'full' | 'half' | 'third' | 'pact' | 'none'

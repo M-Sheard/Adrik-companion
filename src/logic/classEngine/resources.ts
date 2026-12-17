@@ -1,0 +1,164 @@
+import { effectiveAbilityMod, proficiencyBonus } from '../calculations.ts'
+import type { CharacterState } from '../../types.ts'
+import {
+  dedicatedResource,
+  isLegacyResourceId,
+  legacyDedicatedViews,
+  usageMap,
+  writeUsage,
+} from './compatibility.ts'
+import { allResources, classLevelNumber, progressionRow } from './definition.ts'
+import { resolveFeatures } from './resolve.ts'
+import type {
+  ClassEngineDefinition,
+  ClassResourceView,
+  ResourceDefinition,
+  ResourceMaxDelta,
+  ResourceRechargePolicy,
+} from './types.ts'
+
+function resourceGranted(
+  resource: ResourceDefinition,
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel: number,
+): boolean {
+  if ((resource.minLevel ?? 1) > atLevel) return false
+  if (resource.subclassId) {
+    const subclassId = state.classes[0]?.subclassId
+    if (subclassId !== resource.subclassId) return false
+    if (atLevel < definition.subclassLevel) return false
+  }
+  if (resource.grantedByFeatureId) {
+    const features = resolveFeatures(state, definition, atLevel)
+    if (!features.some((feature) => feature.id === resource.grantedByFeatureId)) return false
+  }
+  return true
+}
+
+export function resourceMaximum(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  resource: ResourceDefinition,
+  atLevel = classLevelNumber(state),
+): number {
+  const spec = resource.max
+  if (spec.kind === 'fixed') return Math.max(0, spec.value)
+  if (spec.kind === 'class-level') return Math.max(0, atLevel)
+  if (spec.kind === 'proficiency') return Math.max(0, proficiencyBonus(state.identity.level))
+  if (spec.kind === 'ability-mod') {
+    const mod = effectiveAbilityMod(state, spec.ability)
+    const min = spec.min ?? 0
+    return Math.max(min, mod)
+  }
+  const row = progressionRow(definition, atLevel)
+  return Math.max(0, row?.resourceValues?.[spec.column] ?? 0)
+}
+
+function usedAmount(state: CharacterState, resourceId: string, max: number): number {
+  if (isLegacyResourceId(resourceId)) {
+    return Math.min(max, dedicatedResource(state, resourceId).used)
+  }
+  return Math.min(max, usageMap(state)[resourceId]?.used ?? 0)
+}
+
+export function listClassResources(
+  state: CharacterState,
+  definition: ClassEngineDefinition | null,
+  atLevel = classLevelNumber(state),
+): ClassResourceView[] {
+  if (!definition) {
+    return legacyDedicatedViews(state).map((row) => ({
+      id: row.id,
+      name: row.name,
+      max: row.max,
+      used: row.used,
+      remaining: Math.max(0, row.max - row.used),
+      recharge:
+        row.id === 'channel-divinity'
+          ? { short: 'all', long: 'all' }
+          : { short: 'none', long: 'all' },
+      legacyDedicated: true,
+    }))
+  }
+
+  const views: ClassResourceView[] = []
+  const seen = new Set<string>()
+  for (const resource of allResources(definition)) {
+    if (!resourceGranted(resource, state, definition, atLevel)) continue
+    if (seen.has(resource.id)) continue
+    seen.add(resource.id)
+    const max = resourceMaximum(state, definition, resource, atLevel)
+    const used = usedAmount(state, resource.id, max)
+    views.push({
+      id: resource.id,
+      name: resource.name,
+      max,
+      used,
+      remaining: Math.max(0, max - used),
+      recharge: resource.recharge,
+      legacyDedicated: isLegacyResourceId(resource.id),
+    })
+  }
+  return views
+}
+
+export function spendClassResource(
+  state: CharacterState,
+  definition: ClassEngineDefinition | null,
+  resourceId: string,
+): CharacterState {
+  const view = listClassResources(state, definition).find((row) => row.id === resourceId)
+  if (!view || view.remaining <= 0) return state
+  return writeUsage(state, resourceId, view.used + 1)
+}
+
+export function restoreClassResource(
+  state: CharacterState,
+  definition: ClassEngineDefinition | null,
+  resourceId: string,
+): CharacterState {
+  const view = listClassResources(state, definition).find((row) => row.id === resourceId)
+  if (!view || view.used <= 0) return state
+  return writeUsage(state, resourceId, view.used - 1)
+}
+
+function rechargeUsed(used: number, amount: ResourceRechargePolicy['short']): number {
+  if (amount === 'all') return 0
+  if (amount === 'one') return Math.max(0, used - 1)
+  return used
+}
+
+export function applyResourceRest(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  rest: 'short' | 'long',
+): CharacterState {
+  let next = state
+  for (const view of listClassResources(state, definition)) {
+    const amount = rest === 'short' ? view.recharge.short : view.recharge.long
+    const used = rechargeUsed(view.used, amount)
+    if (used === view.used) continue
+    next = writeUsage(next, view.id, used)
+  }
+  return next
+}
+
+export function resourceMaxDeltas(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  fromLevel: number,
+  toLevel: number,
+): ResourceMaxDelta[] {
+  const fromViews = listClassResources(state, definition, fromLevel)
+  const toViews = listClassResources(state, definition, toLevel)
+  const fromById = new Map(fromViews.map((row) => [row.id, row]))
+  const deltas: ResourceMaxDelta[] = []
+  for (const to of toViews) {
+    const from = fromById.get(to.id)
+    const fromMax = from?.max ?? 0
+    if (fromMax === to.max && from) continue
+    deltas.push({ id: to.id, name: to.name, fromMax, toMax: to.max })
+  }
+  return deltas
+}

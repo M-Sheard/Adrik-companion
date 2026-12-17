@@ -1,0 +1,316 @@
+import type { CharacterState } from '../../types.ts'
+import { allFeatures, classLevelNumber, featureById, primaryClassLevel, subclassOf } from './definition.ts'
+import { inspectMechanics } from './mechanics.ts'
+import type {
+  ChoiceOption,
+  ChoiceRequirement,
+  ChoiceStatus,
+  ClassEngineDefinition,
+  FeatureDefinition,
+  MechanicInspection,
+  MechanicRef,
+  ResolvedFeature,
+} from './types.ts'
+import { SUBCLASS_CHOICE_ID } from './types.ts'
+
+function selectedIds(state: CharacterState, featureId: string): string[] {
+  return primaryClassLevel(state)?.choices[featureId] ?? []
+}
+
+function requirementMet(
+  requirement: ChoiceRequirement,
+  state: CharacterState,
+  grantedIds: Set<string>,
+): boolean {
+  const level = classLevelNumber(state)
+  if (requirement.kind === 'class-level') return level >= requirement.min
+  if (requirement.kind === 'feature') return grantedIds.has(requirement.featureId)
+  const picked = selectedIds(state, requirement.featureId)
+  return picked.includes(requirement.optionId)
+}
+
+function optionEligible(
+  option: ChoiceOption,
+  state: CharacterState,
+  grantedIds: Set<string>,
+): boolean {
+  return (option.requires ?? []).every((requirement) => requirementMet(requirement, state, grantedIds))
+}
+
+function classFeaturesAtOrBelow(definition: ClassEngineDefinition, level: number): FeatureDefinition[] {
+  const listed = new Set(
+    definition.progression.filter((row) => row.level <= level).flatMap((row) => row.featureIds),
+  )
+  return definition.features.filter((feature) => {
+    if (feature.level > level) return false
+    if (listed.has(feature.id)) return true
+    return feature.grant === 'choice' && feature.level <= level
+  })
+}
+
+function subclassFeaturesAtOrBelow(
+  definition: ClassEngineDefinition,
+  subclassId: string | null,
+  level: number,
+): FeatureDefinition[] {
+  const subclass = subclassOf(definition, subclassId)
+  if (!subclass) return []
+  return subclass.features.filter((feature) => feature.level <= level)
+}
+
+/**
+ * Features granted at `level` from class, subclass, and completed choices.
+ * Improvement features require the base feature to already be granted.
+ */
+export function resolveFeatures(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel = classLevelNumber(state),
+): ResolvedFeature[] {
+  const level = Math.max(1, Math.min(20, atLevel))
+  const subclassId = primaryClassLevel(state)?.subclassId ?? null
+  const granted: FeatureDefinition[] = []
+  const grantedIds = new Set<string>()
+
+  function add(feature: FeatureDefinition) {
+    if (grantedIds.has(feature.id)) return
+    if (feature.grant === 'improvement' && feature.improvesFeatureId) {
+      if (!grantedIds.has(feature.improvesFeatureId)) return
+      const base = featureById(definition, feature.improvesFeatureId)
+      if (base?.choice && !base.choice.deferrable) {
+        const picked = selectedIds(state, base.id)
+        if (picked.length < base.choice.pick) return
+      }
+    }
+    granted.push(feature)
+    grantedIds.add(feature.id)
+    for (const extraId of feature.grantsFeatureIds ?? []) {
+      const extra = featureById(definition, extraId)
+      if (extra) add(extra)
+    }
+    if (feature.choice) {
+      const picked = selectedIds(state, feature.id)
+      for (const option of feature.choice.options) {
+        if (!picked.includes(option.id)) continue
+        if (!optionEligible(option, state, grantedIds)) continue
+        for (const extraId of option.grantsFeatureIds ?? []) {
+          const extra = featureById(definition, extraId)
+          if (extra) add(extra)
+        }
+      }
+    }
+  }
+
+  for (const feature of classFeaturesAtOrBelow(definition, level)) {
+    add(feature)
+  }
+  if (subclassId && level >= definition.subclassLevel) {
+    for (const feature of subclassFeaturesAtOrBelow(definition, subclassId, level)) {
+      add(feature)
+    }
+  }
+
+  return granted.map((feature) => {
+    const source: ResolvedFeature['source'] =
+      feature.source === 'subclass' ? 'subclass' : feature.grant === 'choice' ? 'class' : feature.source
+    return {
+      id: feature.id,
+      name: feature.name,
+      level: feature.level,
+      source,
+      subclassId: feature.subclassId,
+      grant: feature.grant,
+      improvesFeatureId: feature.improvesFeatureId,
+      mechanics: featureMechanics(state, feature, grantedIds),
+      alwaysPreparedSpells: feature.alwaysPreparedSpells ?? [],
+    }
+  })
+}
+
+function featureMechanics(
+  state: CharacterState,
+  feature: FeatureDefinition,
+  grantedIds: Set<string>,
+): MechanicRef[] {
+  const refs = [...(feature.mechanics ?? [])]
+  if (feature.choice) {
+    const picked = selectedIds(state, feature.id)
+    for (const option of feature.choice.options) {
+      if (!picked.includes(option.id)) continue
+      if (!optionEligible(option, state, grantedIds)) continue
+      refs.push(...(option.mechanics ?? []))
+    }
+  }
+  return refs
+}
+
+function subclassChoiceStatus(state: CharacterState, definition: ClassEngineDefinition): ChoiceStatus | null {
+  const level = classLevelNumber(state)
+  if (level < definition.subclassLevel) return null
+  const selected = primaryClassLevel(state)?.subclassId
+  const allOptionIds = definition.subclasses.map((row) => row.id)
+  const selectedList = selected ? [selected] : []
+  const valid = !selected || allOptionIds.includes(selected)
+  let kind: ChoiceStatus['kind']
+  const reasons: string[] = []
+  if (!valid) {
+    kind = 'invalid'
+    reasons.push(`Subclass "${selected}" is not on this class definition.`)
+  } else if (selected) {
+    kind = 'completed'
+  } else {
+    kind = 'required-pending'
+    reasons.push('A subclass must be selected.')
+  }
+  return {
+    featureId: SUBCLASS_CHOICE_ID,
+    choiceId: SUBCLASS_CHOICE_ID,
+    prompt: 'Choose a subclass',
+    pick: 1,
+    deferrable: false,
+    selected: selectedList,
+    eligibleOptionIds: allOptionIds,
+    allOptionIds,
+    kind,
+    reasons,
+  }
+}
+
+export function resolveChoices(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel = classLevelNumber(state),
+): ChoiceStatus[] {
+  const level = Math.max(1, Math.min(20, atLevel))
+  const features = resolveFeatures(state, definition, level)
+  const grantedIds = new Set(features.map((feature) => feature.id))
+  const statuses: ChoiceStatus[] = []
+
+  const subclassStatus = subclassChoiceStatus({ ...state, classes: bumpClassLevel(state, level) }, definition)
+  if (subclassStatus) statuses.push(subclassStatus)
+
+  for (const feature of allFeatures(definition)) {
+    if (!feature.choice) continue
+    if (feature.level > level) continue
+    if (feature.source === 'subclass') {
+      const subclassId = primaryClassLevel(state)?.subclassId
+      if (!subclassId || feature.subclassId !== subclassId) continue
+      if (level < definition.subclassLevel) continue
+    }
+    if (feature.grant === 'improvement' && feature.improvesFeatureId && !grantedIds.has(feature.improvesFeatureId)) {
+      continue
+    }
+    statuses.push(choiceStatusFor(state, feature, grantedIds))
+  }
+
+  return statuses
+}
+
+function bumpClassLevel(state: CharacterState, level: number): CharacterState['classes'] {
+  const primary = primaryClassLevel(state)
+  if (!primary) return state.classes
+  return state.classes.map((row, index) => (index === 0 ? { ...row, levels: level } : row))
+}
+
+function choiceStatusFor(
+  state: CharacterState,
+  feature: FeatureDefinition,
+  grantedIds: Set<string>,
+): ChoiceStatus {
+  const choice = feature.choice
+  if (!choice) {
+    return {
+      featureId: feature.id,
+      choiceId: feature.id,
+      prompt: feature.name,
+      pick: 0,
+      deferrable: true,
+      selected: [],
+      eligibleOptionIds: [],
+      allOptionIds: [],
+      kind: 'completed',
+      reasons: [],
+    }
+  }
+  const selected = selectedIds(state, feature.id)
+  const allOptionIds = choice.options.map((option) => option.id)
+  const eligibleOptionIds = choice.options
+    .filter((option) => optionEligible(option, state, grantedIds))
+    .map((option) => option.id)
+  const reasons: string[] = []
+  const unknown = selected.filter((id) => !allOptionIds.includes(id))
+  const ineligible = selected.filter((id) => allOptionIds.includes(id) && !eligibleOptionIds.includes(id))
+  if (unknown.length) reasons.push(`Unknown option(s): ${unknown.join(', ')}.`)
+  if (ineligible.length) reasons.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
+  if (selected.length > choice.pick) reasons.push(`Selected ${selected.length}; at most ${choice.pick} allowed.`)
+
+  let kind: ChoiceStatus['kind']
+  if (reasons.length) {
+    kind = 'invalid'
+  } else if (selected.length === choice.pick) {
+    kind = 'completed'
+  } else if (choice.deferrable) {
+    kind = 'available'
+    if (selected.length === 0) reasons.push('Choice is optional until selected.')
+  } else {
+    kind = 'required-pending'
+    reasons.push(`Select ${choice.pick} option(s).`)
+  }
+
+  return {
+    featureId: feature.id,
+    choiceId: choice.id,
+    prompt: choice.prompt,
+    pick: choice.pick,
+    deferrable: choice.deferrable,
+    selected,
+    eligibleOptionIds,
+    allOptionIds,
+    kind,
+    reasons,
+  }
+}
+
+export function requiredPendingChoices(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel = classLevelNumber(state),
+): ChoiceStatus[] {
+  return resolveChoices(state, definition, atLevel).filter((row) => row.kind === 'required-pending')
+}
+
+export function invalidChoices(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel = classLevelNumber(state),
+): ChoiceStatus[] {
+  return resolveChoices(state, definition, atLevel).filter((row) => row.kind === 'invalid')
+}
+
+export function selectChoice(state: CharacterState, featureId: string, optionIds: string[]): CharacterState {
+  const primary = primaryClassLevel(state)
+  if (!primary) return state
+  const classes = state.classes.map((row, index) =>
+    index === 0 ? { ...row, choices: { ...row.choices, [featureId]: [...optionIds] } } : row,
+  )
+  return { ...state, classes }
+}
+
+export function selectSubclass(state: CharacterState, subclassId: string | null): CharacterState {
+  const primary = primaryClassLevel(state)
+  if (!primary) return state
+  const classes = state.classes.map((row, index) => (index === 0 ? { ...row, subclassId } : row))
+  const identity = {
+    ...state.identity,
+    subclass: subclassId ?? '',
+  }
+  return { ...state, classes, identity }
+}
+
+export function inspectFeatureMechanics(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+): MechanicInspection[] {
+  const features = resolveFeatures(state, definition)
+  return inspectMechanics(features.flatMap((feature) => feature.mechanics))
+}

@@ -1,0 +1,173 @@
+# Adrik Companion — Milestone 2.4B report
+
+Generic class engine foundations. **Implementation complete.** 2024 Cleric has not been implemented. Adrik-table was not modified.
+
+| | |
+| --- | --- |
+| Repository | https://github.com/M-Sheard/Adrik-companion |
+| Branch | `main` |
+| Starting HEAD | `0bb74b8` (Milestone 2.4A docs) |
+| Architecture | [Milestone 2.4A report](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md) |
+
+---
+
+## 1. What was implemented
+
+A reusable, ruleset-aware class engine lives in `src/logic/classEngine/`. It is **not** a renamed Cleric helper.
+
+| Module | Role |
+| --- | --- |
+| `types.ts` | `ClassEngineDefinition`, level rows, features, choices, resources, spellcasting models, mechanic refs |
+| `definition.ts` | Lookups, 1–20 row completion |
+| `resolve.ts` | Feature grants, choice status, subclass selection, choice writes to `classes[].choices` |
+| `resources.ts` | Derived maxes, usage persistence, short/long rest policies |
+| `compatibility.ts` | Read/write adapter for dedicated `channelDivinity` / `wardingFlare` |
+| `mechanics.ts` | Closed registered mechanic ids; inspect/reject unregistered or incompatible refs |
+| `spellcasting.ts` | Snapshots/deltas of *tables* (full/half/third/pact/spellbook/prepared). No slot engine |
+| `progression.ts` | Preview and apply from a class definition’s own rows |
+| `fixtures.ts` | Six architecture fixtures + an unimplemented stub. **Not** production catalog |
+
+Production `src/data/classCatalog.ts` is unchanged in content (still twelve 2014 stubs, empty 2024 list, Light Domain the only implemented subclass). The new engine does **not** dispatch from `previewLevelUp` / `applyLevelUp`. Existing 2014 Cleric automation is untouched.
+
+Existing screens still use the old Cleric path. This milestone did not add a character creator or a UI redesign.
+
+---
+
+## 2. Resulting architecture
+
+```
+CharacterRecord.ruleset
+  → CharacterState.classes[]  (ids, levels, choices)
+  → ClassEngineDefinition (off-sheet, ruleset-keyed)
+       progression[1..20]  features  resources  spellcasting  subclasses
+  → resolveFeatures / resolveChoices
+  → listClassResources (max derived, used stored)
+  → inspectMechanics
+  → previewEngineProgression / applyEngineProgression
+```
+
+Definitions are declarative data. Behaviour that is a number on a table or a grant list stays in data. Behaviour that needs code is a **typed mechanic id**, registered in `mechanics.ts`. There is no expression language.
+
+`implemented: true` is required before preview/apply. A half-filled definition is refused. Production catalog `implemented` flags are **not** engine-ready flags; only `ClassEngineDefinition.implemented` is.
+
+---
+
+## 3. How the pieces interact
+
+**Progression.** `previewEngineProgression` compares resolved features at `from` vs `to`, lists new subclass features, choice statuses, resource max deltas, spellcasting table deltas, and ASI / feat / Epic Boon **from that class’s level row**. It never calls `hasAsiAtLevel`. `applyEngineProgression` writes player-entered HP, `identity.level`, `classes[0].levels`, hit-dice max, and history. It does not write spell slots. Required or invalid choices block apply; deferrable choices may stay pending.
+
+**Features.** Automatic features listed on progression rows are granted at that class level. Subclass features require `subclassId` and `level >= subclassLevel`. Choice options may grant further features. Improvement features require the base feature, and a completed required choice when the base is a choice.
+
+**Choices.** Stored only on `classes[].choices` (existing field). Subclass uses `classes[].subclassId`, not a second store. Status kinds: `available`, `required-pending`, `completed`, `invalid`. Prerequisites: class level, granted feature, or another option id.
+
+**Resources.** Max is derived from the definition (fixed, ability-mod, proficiency, class-level, or table column). Only `used` is persisted, in optional `classResourceUsage`. Recharge: `{ short, long }` each `all | one | none`. Legacy Channel Divinity / Warding Flare are **never** copied into `classResourceUsage`.
+
+**Mechanics.** A feature or option may list `{ mechanicId, params }`. Unregistered ids and missing required params are reported as failed inspections. No Rage/Sneak Attack/heal math is implemented yet.
+
+**Spellcasting boundary.** The definition can say `full | half | third | pact | none` and `table | mod-plus-level | known | spellbook | pact | none`. Snapshots expose either a 1–9 slot row **or** pact slot level/count, not both for Pact Magic. Existing 2014 `preparedSpellLimit` / `CLERIC_SLOTS` are unchanged.
+
+---
+
+## 4. Six architecture fixtures
+
+All live in `fixtures.ts` with `origin: 'architecture-fixture'`. They are **not** registered in `classCatalog()`. Production classes remain `implemented: false` except 2014 Cleric (legacy path).
+
+| Fixture | What it proves |
+| --- | --- |
+| Cleric (2024-shaped) | 1–20 rows, subclass at 3, Divine Order choice, prepared **table**, fixture-channel resource with `short: one`, Epic Boon at 19 (not ASI), Life Domain grants |
+| Cleric (2014-shaped) | Same class id, different ruleset: subclass at 1, `prepared: mod-plus-level`, ASI at 19 |
+| Barbarian | Rage table resource, `rage-while-active` + Unarmoured Defence mechanic refs, no spellcasting |
+| Rogue | Sneak Attack as a mechanic (not a resource), Expertise pick-2, invalid over-pick |
+| Wizard | `prepared: spellbook`, ritual from book, Arcane Recovery resource, apply does not fill `spellSlots` |
+| Warlock | `slotProgression: pact`, `spellSlots` snapshot is null, invocation options with a level-12 prerequisite |
+
+A seventh object, `FIXTURE_UNIMPLEMENTED`, proves a 20-row but `implemented: false` definition cannot be previewed.
+
+The Cleric fixture resource is **`fixture-channel`**, not 2024 Channel Divinity. 2024 CD is not implemented.
+
+---
+
+## 5. Schema and migration
+
+`DATA_VERSION` remains **3**. `APP_VERSION` remains `1.2.0`.
+
+Optional additive field on `CharacterState`:
+
+```ts
+classResourceUsage?: Record<string, { used: number }>
+```
+
+- Absent on Adrik and on any character that does not use the engine.
+- Parse ignores missing values (no field written).
+- Parse **drops** `channel-divinity` and `warding-flare` keys if someone stuffed them into this map, so those resources cannot have two persisted copies.
+- `migrateCharacter` does not need a dedicated branch; unknown fields still round-trip via `unrecognized`.
+- Library backup formatVersion stays 1.
+
+No dedicated Cleric fields were removed or renamed.
+
+---
+
+## 6. Adrik 2014 preservation
+
+`createDefaultAdrik()` was not edited.
+
+Verified by existing tests plus new engine tests:
+
+- Ruleset 2014, Cleric / Light Domain, level 5, 38 HP
+- Classes `[{ classId: 'cleric', subclassId: 'cleric-light', levels: 5, choices: {} }]`
+- Dedicated Channel Divinity max 1, Warding Flare max 4
+- Level 5→6 still uses `previewLevelUp` / `applyLevelUp` (automated cleric): 3rd-level slots 3, channel max 2, HP 38+entered
+- Short rest still restores all Channel Divinity; long rest restores Flare
+- `classResourceUsage` stays undefined
+- Production 2024 catalog remains `[]`; `classIdFromName('Cleric', 2024)` remains null
+- Engine fixtures are never consulted by the live level-up path
+
+---
+
+## 7. Tests actually executed
+
+Commands (17 December 2026), all on this machine:
+
+| Command | Result |
+| --- | --- |
+| `npm test` | **182/182 passed** (17 files). Previously 159. |
+| `npm run lint` | oxlint pass (no warnings after unused-import fix) |
+| `npm run build` | `tsc -b` + Vite production build pass |
+
+New coverage:
+
+- Progression preview/apply; Cleric fixture loop **1→20**
+- Feature grants, subclass timing, improvement-after-choice
+- Required, optional (deferrable), invalid, and prerequisite choices
+- Resource max tables, usage persistence, short-one vs long-all
+- Legacy dedicated resource adapter; parse stripping of competing usage keys
+- Unregistered / incomplete mechanic refs
+- All six fixtures (plus unimplemented + 2014-shaped Cleric isolation)
+- Existing 2014 Cleric / Adrik tests still green
+- Backup validate of Adrik without `classResourceUsage`
+
+---
+
+## 8. Remaining limitations
+
+- Live UI still uses `progression.ts` Cleric special cases. The engine is library + tests until a later milestone wires it.
+- Mechanic **handlers** are stubs (registration only).
+- Spellcasting snapshots do not compute 2014 `level + Wis` prepared caps or write slots.
+- 2024 Cleric, Life Domain, and gated Light/Trickery/War are not in the production catalog.
+- Multiclass, feats, character creator: out of scope.
+- `applyShortRest` / `applyLongRest` do not call `applyResourceRest`; engine rest is a separate function. Adrik rest is unchanged.
+- Single-class only: apply still writes `classes[0].levels`.
+
+---
+
+## 9. Recommended next milestone
+
+Do **not** start 2024 Cleric until review.
+
+Suggested **2.4C** (spellcasting foundations, formerly 2.4D in the 2.4A sequence): dispatcher for prepared models, slot table registry, always-prepared ids — still no 2024 Cleric fill. Resource/choice **foundations** from the 2.4A 2.4C slice are already in this milestone.
+
+Alternatively, if review prefers a thinner next drop: wire engine rest into rest helpers **without** changing Adrik dedicated behaviour, then 2024 Cleric (2.4E) after spellcasting.
+
+---
+
+*End of Milestone 2.4B. Stop for review. Do not begin 2.4C or 2024 Cleric implementation.*

@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `7a5ce12` (Milestone 2.6B Barbarian and Monk)
+**HEAD at last update:** `df119cb` (Milestone 2.6B SHA pointer)
 
 ## Current milestone
 
-**Milestone 2.6B — 2014 Barbarian and Monk implementation**. Production `BARBARIAN_2014` + Path of the Berserker and `MONK_2014` + Way of the Open Hand are wired through the existing class engine. Shared Unarmoured Defence AC. Rage is unlimited at 20, not a numbered pool. 2014 Cleric, Fighter, and Rogue are unchanged. No 2024 versions, no multiclassing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
+**Milestone 2.7A — Remaining 2014 class architecture investigation** (investigation only; no application code). Recommends 2.7B as 2014 Paladin + Oath of Devotion, with half-caster production table, Paladin spell list, Lay on Hands, and Spells `listId` filtering. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
+
+Previous: **Milestone 2.6B — 2014 Barbarian and Monk implementation**. Production `BARBARIAN_2014` + Path of the Berserker and `MONK_2014` + Way of the Open Hand are wired through the existing class engine. Shared Unarmoured Defence AC. Rage is unlimited at 20, not a numbered pool. 2014 Cleric, Fighter, and Rogue are unchanged. No 2024 versions, no multiclassing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
 
 Previous: **Milestone 2.6A — Remaining 2014 class and subclass investigation** (investigation only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.6A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.6A-INVESTIGATION.md).
 
@@ -146,13 +148,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Review **2.6B**. Do not fill 2024 classes, Paladin spellcasting, or remaining PHB classes in the next slice unless asked. Adrik remains an ordinary 2014 Light Domain record.
+2. Review **2.7A**. Do not start Paladin or other remaining casters until the 2.7B scope is agreed. Adrik remains an ordinary 2014 Light Domain record.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet as an ordinary record).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.6B (`7a5ce12`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
+- **This commit:** Milestone 2.7A — remaining 2014 class architecture investigation (docs only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
+- **Previous:** Milestone 2.6B (`7a5ce12`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
 - **Previous:** Milestone 2.5 (`7d7ae83`) — 2014 Fighter + Battle Master and Rogue + Thief production engine definitions, generic choice UI, `pickByMinLevel`, current-level choice gating for subclass at 3. Cleric unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md).
 - **Previous:** Milestone 2.4E (`d524da9`) — retire Adrik-name recovery and 2014 Cleric `live-helpers`. Dispatcher is `engine` | `none`. Parse, storage, and corrupt-reset no longer invent Adrik. Complete JSON restore keeps his id, stats, spells, and equipment.
 - **Previous:** Milestone 2.4D-D correction (`ba40c77`) — 2014 Cleric gains one additional ordinary cantrip at levels 4 and 10 in the existing level-up workflow; optional one-for-one replacement remains a separate choice. Light Domain *Light* stays granted and protected. Existing sheets are not given extra cantrips on load or import.

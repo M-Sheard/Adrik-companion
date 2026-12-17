@@ -9,6 +9,7 @@ This report follows Milestone 2.4B (generic class engine foundations). In the 2.
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `bab5f2d` (2.4B final choice validation correction) |
+| Investigation commit | `a9e031b` |
 | Related | [2.4A class engine architecture](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md), [2.4B class engine report](ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md) |
 
 ---

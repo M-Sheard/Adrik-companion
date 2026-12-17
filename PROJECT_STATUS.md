@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** *(implementation commit on `main`)*
+**HEAD at last update:** `820c159` (Milestone 2.7B implementation)
 
 ## Current milestone
 
@@ -157,7 +157,7 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.7B — 2014 Paladin + Oath of Devotion and Druid + Circle of the Land, class-specific spell lists, half-caster production table. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
+- **This commit:** Milestone 2.7B (`820c159`) — 2014 Paladin + Oath of Devotion and Druid + Circle of the Land, class-specific spell lists, half-caster production table. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
 - **Previous:** Milestone 2.7A (`14b1614` / SHA pointer `e56e9de`) — remaining 2014 class architecture investigation (docs only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
 - **Previous:** Milestone 2.6B (`7a5ce12`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
 - **Previous:** Milestone 2.5 (`7d7ae83`) — 2014 Fighter + Battle Master and Rogue + Thief production engine definitions, generic choice UI, `pickByMinLevel`, current-level choice gating for subclass at 3. Cleric unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md).

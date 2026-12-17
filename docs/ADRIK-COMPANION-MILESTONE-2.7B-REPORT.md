@@ -7,7 +7,7 @@ Production 2014 PHB Paladin (Oath of Devotion) and Druid (Circle of the Land) th
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `e56e9de` (Milestone 2.7A SHA pointer) |
-| Implementation commit | see git `main` after push |
+| Implementation commit | `820c159` |
 
 ---
 

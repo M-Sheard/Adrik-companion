@@ -141,6 +141,7 @@ After a push, ChatGPT should read:
 - This file
 - [`README.md`](README.md)
 - [`AGENTS.md`](AGENTS.md)
+- [`docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md`](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md) — read-only table-app audit (do not implement against Adrik-table unless Marc asks)
 - The latest commit on `main`
 
 Then the source files named in the status document for the current slice.

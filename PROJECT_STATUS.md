@@ -76,7 +76,7 @@ Checks at last companion test run this session: `npm test` **65/65 passed** (8 f
 - `localStorage` can be cleared or evicted on Android
 - No component tests
 
-Adrik-table Milestone 1 audit (17 Dec 2026) listed the same class of issues plus later table-only hardening. **Do not treat that audit as a licence to change Adrik-table from this repo.**
+Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md). **Do not treat that audit as a licence to change Adrik-table from this repo.**
 
 ## Current priorities
 
@@ -87,8 +87,8 @@ Adrik-table Milestone 1 audit (17 Dec 2026) listed the same class of issues plus
 
 ## Most recent completed work
 
-- **This commit:** `DEVELOPMENT_WORKFLOW.md`, `PROJECT_STATUS.md`, GitHub push instructions, pre-push guard against Adrik-table.
-- **Previous app commit:** `a1091e5` — table edition removed from this repo; platform workbench remains.
+- **This commit:** publish the Adrik-table Milestone 1 audit as [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md) for ChatGPT on GitHub.
+- **Previous:** workflow docs (`4d23936`); table edition removed from this repo (`a1091e5`).
 
 ## Frozen sibling (do not develop here)
 
@@ -96,3 +96,4 @@ https://github.com/M-Sheard/Adrik-table
 
 - `main` at `c01d7be` (split / GitHub pointer)
 - Unmerged branch `cursor/stability-data-integrity-rules-audit-3e5b` at `966ab22` (isolation, library backup, 2014 combat hardening, prompted PWA). Not merged. Not to be used as the companion development base.
+- Read-only audit of that branch: [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md).

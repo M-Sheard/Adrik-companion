@@ -3,7 +3,7 @@ import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
 import { domainSpellIdsForLevel, librarySpellById } from '../data/spellLibrary.ts'
 import { toBackup, validateBackup } from './validate.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { cantripLimit, preparedCount, toggleCantrip, togglePrepared } from './spellbook.ts'
+import { cantripLimit, cantripProgression, preparedCount, toggleCantrip, togglePrepared } from './spellbook.ts'
 
 describe('cleric spellbook', () => {
   it('includes SRD cleric cantrips and high-level spells', () => {
@@ -61,16 +61,13 @@ describe('cleric spellbook', () => {
     expect(preparedCount(state)).toBe(0)
   })
 
-  it('returns 0 cantrips for unsupported classes and 2024 sheets, not 99', () => {
-    const fighter = createBlankCharacter({
-      name: 'Fighter',
-      race: 'Human',
-      className: 'Fighter',
-      subclass: '',
-      level: 5,
-      ruleset: RULESET_2014_5E,
-    })
-    expect(cantripLimit(fighter, RULESET_2014_5E)).toBe(0)
+  it('keeps Adrik on the 2014 Cleric cantrip table', () => {
+    const adrik = createDefaultAdrik()
+    expect(cantripProgression(adrik, RULESET_2014_5E)).toEqual({ kind: 'supported', limit: 4 })
+    expect(cantripLimit(adrik, RULESET_2014_5E)).toBe(4)
+  })
+
+  it('reports a 2014 Paladin as supported with limit zero, not unsupported', () => {
     const paladin = createBlankCharacter({
       name: 'Paladin',
       race: 'Human',
@@ -79,7 +76,31 @@ describe('cleric spellbook', () => {
       level: 5,
       ruleset: RULESET_2014_5E,
     })
+    expect(cantripProgression(paladin, RULESET_2014_5E)).toEqual({ kind: 'supported', limit: 0 })
     expect(cantripLimit(paladin, RULESET_2014_5E)).toBe(0)
+    const blocked = toggleCantrip(paladin, 'guidance', RULESET_2014_5E)
+    expect(blocked.ok).toBe(false)
+    if (!blocked.ok) expect(blocked.reason).toMatch(/knows 0 cantrips/)
+  })
+
+  it('reports an unsupported class/ruleset as unsupported, not a 2014 table', () => {
+    const cleric2024 = createBlankCharacter({
+      name: 'Cleric',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: '',
+      level: 5,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(cantripProgression(cleric2024, RULESET_2024_5E)).toEqual({ kind: 'unsupported' })
+    expect(cantripLimit(cleric2024, RULESET_2024_5E)).toBe(0)
+    expect(cantripLimit(cleric2024, RULESET_2024_5E)).not.toBe(4)
+    const added = toggleCantrip(cleric2024, 'guidance', RULESET_2024_5E)
+    expect(added.ok).toBe(false)
+    if (!added.ok) expect(added.reason).toMatch(/not available/)
+  })
+
+  it('lets an unsupported sheet deselect an existing cantrip', () => {
     const cleric2024 = createBlankCharacter({
       name: 'Cleric',
       race: 'Human',
@@ -88,9 +109,23 @@ describe('cleric spellbook', () => {
       level: 1,
       ruleset: RULESET_2024_5E,
     })
-    expect(cantripLimit(cleric2024, RULESET_2024_5E)).toBe(0)
-    const blocked = toggleCantrip(fighter, 'guidance', RULESET_2014_5E)
-    expect(blocked.ok).toBe(false)
+    cleric2024.knownCantripIds = ['guidance']
+    const removed = toggleCantrip(cleric2024, 'guidance', RULESET_2024_5E)
+    expect(removed.ok).toBe(true)
+    if (removed.ok) expect(removed.knownCantripIds).toEqual([])
+  })
+
+  it('does not copy 2014 cantrip tables onto a 2024 Paladin', () => {
+    const paladin2024 = createBlankCharacter({
+      name: 'Paladin',
+      race: 'Human',
+      className: 'Paladin',
+      subclass: '',
+      level: 5,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(cantripProgression(paladin2024, RULESET_2024_5E)).toEqual({ kind: 'unsupported' })
+    expect(cantripLimit(paladin2024, RULESET_2024_5E)).not.toBe(4)
   })
 
   it('allows a fourth cantrip and blocks a fifth', () => {

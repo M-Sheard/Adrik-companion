@@ -40,6 +40,27 @@ export function cantripsKnownForClass(className: string, level: number, ruleset:
   return row[0]
 }
 
+/**
+ * Live cantrip progression for a class name + ruleset.
+ * `supported` with limit 0 is a real no-cantrip class (2014 Paladin, Fighter).
+ * `unsupported` means this ruleset has no cantrip table for that class — not a
+ * silent 2014 fallback and not a numeric sentinel.
+ */
+export type CantripProgression =
+  | { kind: 'supported'; limit: number }
+  | { kind: 'unsupported' }
+
+export function cantripProgressionForClass(
+  className: string,
+  level: number,
+  ruleset: RulesetId,
+): CantripProgression {
+  const known = cantripsKnownForClass(className, level, ruleset)
+  if (known != null) return { kind: 'supported', limit: known }
+  if (classDefinitionForName(className, ruleset)) return { kind: 'supported', limit: 0 }
+  return { kind: 'unsupported' }
+}
+
 const CANTRIPS_AT_2014: Record<string, [number, number, number]> = {
   cleric: [3, 4, 5],
   wizard: [3, 4, 5],

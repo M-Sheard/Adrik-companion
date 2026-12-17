@@ -1,4 +1,7 @@
 import type { Ability, CharacterState, RulesetId } from '../../types.ts'
+import type { CantripProgression } from '../classRules.ts'
+
+export type { CantripProgression }
 
 /**
  * Class-engine definition types (Milestone 2.4B).
@@ -278,6 +281,12 @@ export type SpellcastingViewCaster = {
   cantrips: 'table' | 'none'
   saveDc: number
   spellAttack: number
+  /**
+   * Discriminated cantrip cap. `supported` + 0 is a real no-cantrip class or
+   * table-zero row. `unsupported` is a missing table, not a silent zero.
+   */
+  cantripProgression: CantripProgression
+  /** Supported limit, or 0 when unsupported (display only; read `cantripProgression`). */
   cantripLimit: number
   /** Null when the class has no prepare step. */
   preparedLimit: number | null

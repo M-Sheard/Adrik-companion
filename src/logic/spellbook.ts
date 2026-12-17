@@ -5,7 +5,7 @@ import {
 } from '../data/spellLibrary.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
 import { preparedSpellLimit } from './calculations.ts'
-import { cantripsKnownForClass } from './classRules.ts'
+import { cantripProgressionForClass, type CantripProgression } from './classRules.ts'
 import { isLightDomain } from './identity.ts'
 
 export function ordinaryPreparedIds(state: CharacterState): string[] {
@@ -27,10 +27,16 @@ export function cantripCount(state: CharacterState): number {
   }).length
 }
 
+export type { CantripProgression }
+
+export function cantripProgression(state: CharacterState, ruleset: RulesetId): CantripProgression {
+  return cantripProgressionForClass(state.identity.className, state.identity.level, ruleset)
+}
+
+/** Numeric cap for display. Unsupported progression is 0, never a fail-open sentinel. */
 export function cantripLimit(state: CharacterState, ruleset: RulesetId): number {
-  const known = cantripsKnownForClass(state.identity.className, state.identity.level, ruleset)
-  if (known != null) return known
-  return 0
+  const progression = cantripProgression(state, ruleset)
+  return progression.kind === 'supported' ? progression.limit : 0
 }
 
 export type PrepareResult =
@@ -76,11 +82,18 @@ export function toggleCantrip(state: CharacterState, spellId: string, ruleset: R
   if (current.includes(spellId)) {
     return { ok: true, knownCantripIds: current.filter((id) => id !== spellId) }
   }
-  const limit = cantripLimit(state, ruleset)
-  if (current.length >= limit) {
+  const progression = cantripProgression(state, ruleset)
+  if (progression.kind === 'unsupported') {
     return {
       ok: false,
-      reason: `A level ${state.identity.level} ${state.identity.className || 'character'} knows ${limit} cantrips. Deselect one to choose another.`,
+      reason: `Cantrip progression is not available for this ${state.identity.className || 'character'} (${ruleset}). Cantrips cannot be added.`,
+      knownCantripIds: current,
+    }
+  }
+  if (current.length >= progression.limit) {
+    return {
+      ok: false,
+      reason: `A level ${state.identity.level} ${state.identity.className || 'character'} knows ${progression.limit} cantrips. Deselect one to choose another.`,
       knownCantripIds: current,
     }
   }

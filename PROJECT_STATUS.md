@@ -8,7 +8,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 ## Current milestone
 
-**Milestone 2.4C-B — Spellcasting engine foundations** (complete, pending review). Declarative collection / preparation / preparation-change / slot registry / `spellcastingView`. 2024 Cleric has **not** been implemented. Live 2014 Adrik path preserved (cantrip unsupported fallback is 0, not 99). Do not start 2.4D until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md).
+**Milestone 2.4C-B — Spellcasting engine foundations** (complete, pending review; 2.4C-B1 cantrip-progression correction applied). Declarative collection / preparation / preparation-change / slot registry / `spellcastingView`. Supported cantrip limit 0 is distinct from unsupported progression. 2024 Cleric has **not** been implemented. Live 2014 Adrik path preserved. Do not start 2.4D until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md).
 
 Previous: **Milestone 2.4C-A3 — Spell selection policy**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md).
 
@@ -71,7 +71,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.4C-B): `npm test` **228/228**, `npm run lint` pass, `npm run build` pass. Native APK was not rebuilt (no Android shell changes). No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.4C-B1): `npm test` **232/232**, `npm run lint` pass, `npm run build` pass. Native APK was not rebuilt (no Android shell changes). No physical Android device in this environment.
 
 ## Implemented
 
@@ -131,7 +131,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4C-B — spellcasting engine foundations. Collection, preparation, preparation-change, slot/pact registries, `spellcastingView`. Live Adrik 2014 preserved; cantrip fail-open 99→0 for unsupported classes.
+- **This commit:** Milestone 2.4C-B1 — distinguish unsupported cantrip progression from a supported limit of 0. Adrik 2014 Cleric unchanged. No 99 sentinel.
+- **Previous:** Milestone 2.4C-B — spellcasting engine foundations. Collection, preparation, preparation-change, slot/pact registries, `spellcastingView`. Live Adrik 2014 preserved.
 - **Previous:** Milestone 2.4C-A3 — spell selection policy (docs only; A3a correction in the same report). `PreparationChange` is replacement only.
 - **Previous:** Milestone 2.4C-A2 — spellcasting architecture clarifications (docs only). Collection vs preparation split; Paladin vs Ranger math; slot registry as sole authority; cantrip fail-open → 0 in 2.4C-B.
 - **Previous:** Milestone 2.4C-A — spellcasting architecture investigation (docs only). Report recommends a ruleset-aware engine view on 2.4B; live 2014 Cleric path unchanged; no DATA_VERSION bump.

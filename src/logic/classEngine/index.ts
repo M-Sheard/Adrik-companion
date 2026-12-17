@@ -52,6 +52,7 @@ export {
 export { applyEngineProgression, previewEngineProgression } from './progression.ts'
 export {
   alwaysPreparedIdsFor,
+  cantripProgressionFromSpec,
   preparationLimitFor,
   projectSlotUsage,
   spellcastingDelta,
@@ -72,6 +73,7 @@ export type {
   ClassResourceView,
   EngineProgressionPreview,
   EngineSubject,
+  CantripProgression,
   MechanicInspection,
   PreparationChange,
   PreparationLimit,

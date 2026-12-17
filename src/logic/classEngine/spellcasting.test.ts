@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultAdrik } from '../../data/defaults.ts'
 import { DATA_VERSION, RULESET_2014_5E, RULESET_2024_5E, emptySpellSlots } from '../../types.ts'
-import { cantripLimit, toggleCantrip } from '../spellbook.ts'
+import { cantripLimit, cantripProgression, toggleCantrip } from '../spellbook.ts'
 import { preparedSpellLimit } from '../calculations.ts'
 import { applyLongRest } from '../resources.ts'
 import { engineReadiness, spellcastingSnapshot, spellcastingView } from './index.ts'
 import {
   alwaysPreparedIdsFor,
+  cantripProgressionFromSpec,
   preparationLimitFor,
   projectSlotUsage,
 } from './spellcasting.ts'
@@ -117,6 +118,7 @@ describe('preparation limits are independent of slot progression', () => {
     expect(view.preparation.kind).toBe('ability-plus-level')
     expect(view.preparedLimit).toBe(5)
     expect(view.cantrips).toBe('none')
+    expect(view.cantripProgression).toEqual({ kind: 'supported', limit: 0 })
     expect(view.cantripLimit).toBe(0)
     expect(view.slotMaxes?.[0]).toBe(4)
     expect(view.slotMaxes?.[1]).toBe(2)
@@ -260,10 +262,12 @@ describe('spell collection, pact, third-caster, always-prepared', () => {
   it('uses the third-caster table and a known list, with zero cantrips before class 3', () => {
     const atOne = viewOf(FIXTURE_THIRD_CASTER, { level: 1 })
     expect(atOne.view.slotMaxes?.[0]).toBe(0)
+    expect(atOne.view.cantripProgression).toEqual({ kind: 'supported', limit: 0 })
     expect(atOne.view.cantripLimit).toBe(0)
     expect(atOne.view.cantrips).toBe('table')
     const atThree = viewOf(FIXTURE_THIRD_CASTER, { level: 3 })
     expect(atThree.view.slotMaxes?.[0]).toBe(2)
+    expect(atThree.view.cantripProgression).toEqual({ kind: 'supported', limit: 2 })
     expect(atThree.view.cantripLimit).toBe(2)
     expect(atThree.view.spellsKnownLimit).toBe(3)
     expect(atThree.view.preparedLimit).toBeNull()
@@ -304,19 +308,27 @@ describe('spell collection, pact, third-caster, always-prepared', () => {
 describe('cantrip limits and live fail-open correction', () => {
   it('uses the 2014 Cleric table for Adrik and does not return 99', () => {
     const adrik = createDefaultAdrik()
+    expect(cantripProgression(adrik, RULESET_2014_5E)).toEqual({ kind: 'supported', limit: 4 })
     expect(cantripLimit(adrik, RULESET_2014_5E)).toBe(4)
     const { view } = viewOf(FIXTURE_CLERIC_2014, { level: 5, abilities: { wis: 18 } })
+    expect(view.cantripProgression).toEqual({ kind: 'supported', limit: 4 })
     expect(view.cantripLimit).toBe(4)
     expect(view.cantrips).toBe('table')
   })
 
-  it('returns 0 for a legitimate no-cantrip class and for unsupported 2024 sheets', () => {
+  it('distinguishes a supported zero from an unsupported missing table', () => {
     const { view } = viewOf(FIXTURE_PALADIN_2014, { level: 5 })
-    expect(view.cantripLimit).toBe(0)
+    expect(view.cantripProgression).toEqual({ kind: 'supported', limit: 0 })
     expect(view.cantrips).toBe('none')
     const { view: tableZero } = viewOf(FIXTURE_THIRD_CASTER, { level: 1 })
-    expect(tableZero.cantripLimit).toBe(0)
+    expect(tableZero.cantripProgression).toEqual({ kind: 'supported', limit: 0 })
     expect(tableZero.cantrips).toBe('table')
+    expect(
+      cantripProgressionFromSpec(
+        { ...FIXTURE_CLERIC_2014.spellcasting!, cantrips: 'table' },
+        null,
+      ),
+    ).toEqual({ kind: 'unsupported' })
   })
 
   it('rejects a 2014 subject against the 2024 Cleric definition', () => {

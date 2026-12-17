@@ -3,6 +3,7 @@ import { SPELL_SLOT_LEVELS, emptySpellSlots, type CharacterState, type SpellSlot
 import { classLevelNumber, progressionRow } from './definition.ts'
 import { ordinarySlotsAt, padSlotMaxes, pactSlotsAt } from './slotTables.ts'
 import { resolveFeaturesUnchecked } from './resolve.ts'
+import type { CantripProgression } from '../classRules.ts'
 import type {
   ClassEngineDefinition,
   EngineSubject,
@@ -54,6 +55,21 @@ export function preparationLimitFor(
   const contribution = levelContribution(prep, classLevel)
   if (contribution == null) return null
   return Math.max(prep.minimum, contribution + abilityModFor(ability))
+}
+
+/**
+ * Engine cantrip cap from the definition. `cantrips: 'none'` and a table
+ * value of 0 are supported zeros. A missing table is unsupported, not 0.
+ */
+export function cantripProgressionFromSpec(
+  spec: SpellcastingDefinition,
+  cantripsKnown: number | null | undefined,
+): CantripProgression {
+  if (spec.cantrips === 'none') return { kind: 'supported', limit: 0 }
+  if (spec.cantrips === 'table' && cantripsKnown != null) {
+    return { kind: 'supported', limit: cantripsKnown }
+  }
+  return { kind: 'unsupported' }
 }
 
 /** Snapshot of spellcasting tables at a class level. Prepared math needs a sheet. */
@@ -161,7 +177,8 @@ export function spellcastingViewUnchecked(
     (ability) => effectiveAbilityMod(state, ability),
     row?.preparedSpells ?? null,
   )
-  const cantripLimit = spec.cantrips === 'table' ? (row?.cantripsKnown ?? 0) : 0
+  const cantripProgression = cantripProgressionFromSpec(spec, row?.cantripsKnown)
+  const cantripLimit = cantripProgression.kind === 'supported' ? cantripProgression.limit : 0
   const spellsKnownLimit = spec.collection.kind === 'known' ? (row?.spellsKnown ?? null) : null
   const slotMaxes = padSlotMaxes(slotsFrom(definition, level))
   const issues: string[] = []
@@ -177,10 +194,13 @@ export function spellcastingViewUnchecked(
   if (spec.cantrips === 'none' && (state.knownCantripIds ?? []).length > 0) {
     issues.push('Known cantrip ids are present, but this class has no cantrip progression.')
   }
-  if (spec.cantrips === 'table' && (state.knownCantripIds ?? []).length > cantripLimit) {
+  if (cantripProgression.kind === 'supported' && (state.knownCantripIds ?? []).length > cantripProgression.limit) {
     issues.push(
-      `Known cantrip count ${(state.knownCantripIds ?? []).length} exceeds the cantrip limit ${cantripLimit}.`,
+      `Known cantrip count ${(state.knownCantripIds ?? []).length} exceeds the cantrip limit ${cantripProgression.limit}.`,
     )
+  }
+  if (cantripProgression.kind === 'unsupported') {
+    issues.push(`Cantrip progression is unsupported at class level ${level}.`)
   }
   if (spec.preparation.kind === 'table' && row?.preparedSpells == null) {
     issues.push(`Prepared table is missing a value at class level ${level}.`)
@@ -208,6 +228,7 @@ export function spellcastingViewUnchecked(
     cantrips: spec.cantrips,
     saveDc: engineSaveDc(state, abilityMod, level),
     spellAttack: engineSpellAttack(state, abilityMod, level),
+    cantripProgression,
     cantripLimit,
     preparedLimit,
     spellsKnownLimit,

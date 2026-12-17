@@ -12,7 +12,7 @@ This follows Milestone 2.4C-B (spellcasting engine foundations, including 2.4C-B
 | Branch | `main` |
 | Starting HEAD | `db46ccf` (Milestone 2.4C-B1 docs SHA) |
 | Investigation commit | `39b7d3f` |
-| A1 correction | this commit (sequential rest / level-up composition) |
+| A1 correction | `918c26c` (sequential rest / level-up composition) |
 | Parent | [2.4C-B report](ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md) |
 | Related | [2.4C-A](ADRIK-COMPANION-MILESTONE-2.4C-A-SPELLCASTING-ARCHITECTURE-REPORT.md), [A2](ADRIK-COMPANION-MILESTONE-2.4C-A2-ARCHITECTURE-CLARIFICATIONS.md), [A3](ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md), [2.4B](ADRIK-COMPANION-MILESTONE-2.4B-REPORT.md) |
 

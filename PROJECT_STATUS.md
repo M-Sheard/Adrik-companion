@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** this commit (Milestone 2.4D-A1 rest integration state composition correction)
+**HEAD at last update:** `918c26c` (Milestone 2.4D-A1 rest integration state composition correction)
 
 ## Current milestone
 

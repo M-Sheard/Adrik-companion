@@ -92,7 +92,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()` as a **test/export fixture** only: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. The app does not seed him. Restore is JSON backup. Existing library rows may still use id `local-adrik-frostbeard`. On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.7C correction): `npm test` **419/419**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
+Checks on 17 Dec 2026 (2.7C prerequisite correction, not complete): `npm test` **429/429**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
 
 ## Implemented
 
@@ -152,13 +152,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Review **2.7C**. Remaining 2014 casters (Sorcerer, Warlock, Wizard) are still `none`. Adrik remains an ordinary 2014 Light Domain record.
+2. Review **2.7C** (including the validated-prerequisites correction). Do not treat 2.7C as complete until review and physical-device testing. Remaining 2014 casters (Sorcerer, Warlock, Wizard) are still `none`. Adrik remains an ordinary 2014 Light Domain record.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet as an ordinary record).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.7C (`8a1ce91`, creation-gate correction `c1091cc`) — 2014 Ranger + Hunter and Bard + College of Valor, known-spell storage, Magical Secrets, generic choice-completion including spell selections at creation. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md).
+- **This commit:** 2.7C validated-prerequisites correction — Rogue class skills, Expertise tool/skill requirements, generic prerequisite ordering, mandatory choices cannot be skipped. 2.7C is not marked complete. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md).
+- **Previous:** Milestone 2.7C (`8a1ce91`, creation-gate correction `c1091cc`) — 2014 Ranger + Hunter and Bard + College of Valor, known-spell storage, Magical Secrets, generic choice-completion including spell selections at creation.
 - **Previous:** Milestone 2.7B (`820c159`) — 2014 Paladin + Oath of Devotion and Druid + Circle of the Land, class-specific spell lists, half-caster production table. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
 - **Previous:** Milestone 2.7A (`14b1614` / SHA pointer `e56e9de`) — remaining 2014 class architecture investigation (docs only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).
 - **Previous:** Milestone 2.6B (`7a5ce12`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).

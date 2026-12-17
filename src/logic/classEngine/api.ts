@@ -18,6 +18,7 @@ import {
   resolveFeaturesUnchecked,
   selectChoiceUnchecked,
   selectSubclassUnchecked,
+  syncGrantedSkillProficiencies,
 } from './resolve.ts'
 import type { CharacterState } from '../../types.ts'
 import type {
@@ -181,7 +182,12 @@ export function selectChoice(
   if (!match.ok) return match
   const errors = choiceSelectionErrors(subject.state, definition, featureId, optionIds)
   if (errors.length) return { ok: false, errors }
-  return { ok: true, state: selectChoiceUnchecked(subject.state, featureId, optionIds) }
+  const previous = subject.state.classes[0]?.choices[featureId] ?? []
+  const next = selectChoiceUnchecked(subject.state, featureId, optionIds)
+  return {
+    ok: true,
+    state: syncGrantedSkillProficiencies(next, definition, featureId, previous, optionIds),
+  }
 }
 
 export function selectSubclass(

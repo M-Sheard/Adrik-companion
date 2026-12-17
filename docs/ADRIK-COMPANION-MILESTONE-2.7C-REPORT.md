@@ -60,7 +60,7 @@ Production definition `BARD_2014` (`src/logic/classEngine/production/bard2014.ts
 
 `src/logic/choiceCompletion.ts` reads engine `ChoiceStatus` plus known-spell / Magical Secrets / cantrip deficits. There is **no Ranger- or Bard-specific notification code**.
 
-- **Creation:** `canCompleteCreation()` blocks on required feature choices **and** mandatory spell deficits at the starting level: ordinary cantrips, ordinary known spells, and Magical Secrets when that feature is already unlocked. Prepared-spell lists are not a creation requirement. Later-level-only choices are not asked. Required choices with no eligible options (Rogue Expertise with no skills ticked) do **not** block Finish; the modal still presents them and offers skill-proficiency ticks so the prerequisite can be met. Custom / homebrew and 2024 sheets stay unflagged.
+- **Creation:** `canCompleteCreation()` blocks on required feature choices **and** mandatory spell deficits at the starting level: ordinary cantrips, ordinary known spells, and Magical Secrets when that feature is already unlocked. Prepared-spell lists are not a creation requirement. Later-level-only choices are not asked. Required choices that are not yet completable (for example Expertise before class skills) still block Finish; the player is directed to the legitimate source choice. Optional choices do not block. Custom / homebrew and 2024 sheets stay unflagged.
 - **Level-up:** newly unlocked required choices appear after the level is applied. The player can finish them in the modal or leave and return; selections persist. Mandatory choices cannot be silently skipped: pending remains until complete, and current-level required pending still blocks the *next* level-up (existing engine rule).
 - **Character tab:** a text banner with a count, each outstanding item named, and buttons to Features or Spells. The Level Up area also states when progression requires attention. Colour is not the only signal. The banner disappears when mandatory items are done.
 - Optional choices are listed but do not block. Invalid selections are listed. A choice is not flagged if that ruleset / progression never required it.
@@ -114,17 +114,44 @@ Usage still lives only in `classResourceUsage`. Maximums and recharge come from 
 
 The first 2.7C commit gated creation on engine feature choices only. Bard cantrips and known spells could remain outstanding after save. The correction extends `canCompleteCreation()` to the same spell deficits the pending banner already used, presents those picks in the existing creation modal via `applyPreparedCantrip` / `applyKnownSpell` / `applyMagicalSecret`, and keeps prepared-caster daily lists out of the gate.
 
+## 3b. Validated prerequisites and mandatory choices (correction — not complete)
+
+This is a correction to 2.7C, not a new milestone. **Do not treat 2.7C as complete** until review and physical-device testing.
+
+### What changed
+
+- Rogue 2014 now has a required `rogue-class-skills` choice: exactly four skills from the PHB class list. Selected options set `grantsSkillProficiency` and write those ticks into `skillProficiency`. Expertise is not granted by this choice.
+- Expertise options require a real proficiency: `skill-proficiency` for skills, `tool-proficiency` for thieves’ tools (recognised from the Rogue `grant-proficiency` mechanic). Arbitrary skill ticks in the creation modal were removed.
+- `canCompleteCreation()` blocks every `required-pending` and `invalid` choice, including those waiting on another legitimate choice. Optional (`available`) choices still do not block.
+- `ChoiceStatus.prerequisite` distinguishes `none` / `ready` / `awaiting-choice` / `unsatisfied`. Dependent choices are ordered after their source choices. The Features/creation list points at the source prompt.
+- `hasSkillExpertise` only reads choices whose feature id matches `/expertise/i`, so class-skill picks do not double proficiency.
+- Existing saved ticks and backups are not rewritten. An older Rogue with skill ticks and no `rogue-class-skills` entry keeps those ticks; the class-skill choice stays pending until the player picks four from the list.
+
+### How prerequisite resolution works
+
+1. Resolve eligible options from requirements against current sheet ticks, skills already granted by other selected `grantsSkillProficiency` options, granted features, and tool grants.
+2. If a required choice still cannot be completed, collect other features whose options can grant the missing skill. Those become `awaiting-choice` with `sourceFeatureIds`. If nothing in the definition can grant it, status is `unsatisfied`.
+3. Topological order puts source choices first. The engine never skips a mandatory choice because it is not yet completable.
+4. Selecting a granting option writes the skill tick; deselecting it clears only that choice’s grant (other remaining grants are kept).
+
+### Remaining limitations
+
+- Bard Expertise still uses Character-tab skill ticks; this correction did not add a Bard class-skill choice.
+- There is still no background/race proficiency model. Manual ticks on the Character tab remain valid existing data and can satisfy Expertise, but creation no longer offers an all-skill checkbox panel.
+- Deselecting a class skill that overlapped a pre-existing tick may clear that tick; new characters cannot farm extra proficiencies by cycling the class-skill list.
+- Physical-device testing has not been done.
+
 ## 4. Checks
 
 | Check | Result |
 | --- | --- |
-| `npm test` | **419/419** passed |
+| `npm test` | **429/429** passed (prerequisite correction) |
 | `npm run lint` | pass |
 | `npm run build` (`tsc -b && vite build`) | pass |
 | `npx cap sync android` | pass |
 | `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
 
-No physical Android device in this environment. `DATA_VERSION` remains 3. `APP_VERSION` remains `1.2.0`.
+No physical Android device in this environment. `DATA_VERSION` remains 3. `APP_VERSION` remains `1.2.0`. 2.7C is **not** marked complete.
 
 ---
 
@@ -132,6 +159,8 @@ No physical Android device in this environment. `DATA_VERSION` remains 3. `APP_V
 
 Independent Ranger and Bard production tests cover 1–20 unlock, distinct known tables, Hunter / Valor, Magical Secrets any-list, Bardic Inspiration recharge flip, Jack of All Trades, creation, level-up known-learn, rest, backup round-trip, and Adrik isolation.
 
-Generic `choiceCompletion.test.ts`: level-1 Bard blocked on cantrips and known spells; level-1 Cleric blocked on cantrips; Ranger still gated on Favoured Enemy / Natural Explorer with no known-spell requirement at 1; Bard 10 blocked on Magical Secrets; Paladin not blocked by empty prepared lists; completed creation spells survive parse/restore; Rogue Expertise is not an impossible gate; existing classes and custom/2024 unflagged.
+Generic `choiceCompletion.test.ts`: level-1 Bard blocked on cantrips and known spells; level-1 Cleric blocked on cantrips; Ranger still gated on Favoured Enemy / Natural Explorer with no known-spell requirement at 1; Bard 10 blocked on Magical Secrets; Paladin not blocked by empty prepared lists; completed creation spells survive parse/restore; Rogue creation blocked until four class skills and Expertise are chosen; Cleric / Fighter / Barbarian / Monk / Paladin / Druid / Bard / Ranger creation still works; existing classes and custom/2024 unflagged.
+
+Prerequisite tests: Rogue class-skill list and rejection of off-list picks; Expertise two skills or one skill plus thieves’ tools; Expertise cannot select non-proficient skills; mandatory Expertise cannot be finished around; Rogue 6 additional Expertise; existing ticks/backups preserved; generic ordering without class-specific bypasses.
 
 Regression: Cleric / Fighter / Rogue / Barbarian / Monk / Paladin / Druid registry, Adrik, class-list isolation, both-ruleset creation, unsupported classes/subclasses. Existing tests were not weakened. Production registry expectation now includes `bard` and `ranger`.

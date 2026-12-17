@@ -4,6 +4,7 @@ import { inspectMechanics } from './mechanics.ts'
 import type {
   ChoiceDefinition,
   ChoiceOption,
+  ChoicePrerequisite,
   ChoiceRequirement,
   ChoiceStatus,
   ClassEngineDefinition,
@@ -13,6 +14,8 @@ import type {
   ResolvedFeature,
 } from './types.ts'
 import { SUBCLASS_CHOICE_ID } from './types.ts'
+
+const NO_PREREQUISITE: ChoicePrerequisite = { status: 'none', sourceFeatureIds: [], message: '' }
 
 /** Required option count at a class level. `pickByMinLevel` wins over `pick`. */
 export function choicePick(choice: ChoiceDefinition, classLevel: number): number {
@@ -32,15 +35,54 @@ function selectedIds(state: CharacterState, featureId: string): string[] {
   return primaryClassLevel(state)?.choices[featureId] ?? []
 }
 
+function optionGrantsSkill(option: ChoiceOption): boolean {
+  return option.grantsSkillProficiency === true
+}
+
+function skillsGrantedByChoices(state: CharacterState, definition: ClassEngineDefinition): Set<string> {
+  const granted = new Set<string>()
+  for (const feature of allFeatures(definition)) {
+    if (!feature.choice) continue
+    const selected = selectedIds(state, feature.id)
+    for (const option of feature.choice.options) {
+      if (optionGrantsSkill(option) && selected.includes(option.id)) granted.add(option.id)
+    }
+  }
+  return granted
+}
+
+function toolProficiencyGranted(
+  definition: ClassEngineDefinition,
+  grantedIds: Set<string>,
+  toolId: string,
+): boolean {
+  for (const feature of allFeatures(definition)) {
+    if (!grantedIds.has(feature.id)) continue
+    for (const mechanic of feature.mechanics ?? []) {
+      if (mechanic.mechanicId !== 'grant-proficiency') continue
+      const list = mechanic.params?.proficiencies
+      if (Array.isArray(list) && list.includes(toolId)) return true
+    }
+  }
+  return false
+}
+
 function requirementMet(
   requirement: ChoiceRequirement,
   state: CharacterState,
+  definition: ClassEngineDefinition,
   grantedIds: Set<string>,
+  grantedSkills: Set<string>,
 ): boolean {
   const level = classLevelNumber(state)
   if (requirement.kind === 'class-level') return level >= requirement.min
   if (requirement.kind === 'feature') return grantedIds.has(requirement.featureId)
-  if (requirement.kind === 'skill-proficiency') return Boolean(state.skillProficiency[requirement.skillId])
+  if (requirement.kind === 'skill-proficiency') {
+    return Boolean(state.skillProficiency[requirement.skillId]) || grantedSkills.has(requirement.skillId)
+  }
+  if (requirement.kind === 'tool-proficiency') {
+    return toolProficiencyGranted(definition, grantedIds, requirement.toolId)
+  }
   const picked = selectedIds(state, requirement.featureId)
   return picked.includes(requirement.optionId)
 }
@@ -48,9 +90,128 @@ function requirementMet(
 function optionEligible(
   option: ChoiceOption,
   state: CharacterState,
+  definition: ClassEngineDefinition,
   grantedIds: Set<string>,
+  grantedSkills: Set<string>,
 ): boolean {
-  return (option.requires ?? []).every((requirement) => requirementMet(requirement, state, grantedIds))
+  return (option.requires ?? []).every((requirement) =>
+    requirementMet(requirement, state, definition, grantedIds, grantedSkills),
+  )
+}
+
+export function remainingChoicePicks(choice: ChoiceStatus): number {
+  return Math.max(0, choice.pick - choice.selected.length)
+}
+
+export function choiceIsCompletable(choice: ChoiceStatus): boolean {
+  if (choice.kind === 'completed') return false
+  if (choice.kind === 'invalid') return choice.eligibleOptionIds.length >= choice.pick
+  const remaining = remainingChoicePicks(choice)
+  if (remaining <= 0) return false
+  return choice.eligibleOptionIds.length >= remaining
+}
+
+function featureIdsThatGrantSkill(definition: ClassEngineDefinition, skillId: string, exceptFeatureId: string): string[] {
+  const ids: string[] = []
+  for (const feature of allFeatures(definition)) {
+    if (feature.id === exceptFeatureId || !feature.choice) continue
+    if (feature.choice.options.some((option) => optionGrantsSkill(option) && option.id === skillId)) {
+      ids.push(feature.id)
+    }
+  }
+  return ids
+}
+
+function annotatePrerequisite(
+  status: ChoiceStatus,
+  definition: ClassEngineDefinition,
+): ChoiceStatus {
+  if (status.choiceId === SUBCLASS_CHOICE_ID) {
+    return { ...status, prerequisite: NO_PREREQUISITE }
+  }
+  const feature = featureById(definition, status.featureId)
+  if (!feature?.choice || status.kind === 'completed' || status.kind === 'available') {
+    return { ...status, prerequisite: NO_PREREQUISITE }
+  }
+  if (choiceIsCompletable(status)) {
+    return { ...status, prerequisite: { status: 'ready', sourceFeatureIds: [], message: '' } }
+  }
+  const sources = new Set<string>()
+  for (const option of feature.choice.options) {
+    if (status.eligibleOptionIds.includes(option.id)) continue
+    for (const requirement of option.requires ?? []) {
+      if (requirement.kind !== 'skill-proficiency') continue
+      for (const sourceId of featureIdsThatGrantSkill(definition, requirement.skillId, status.featureId)) {
+        sources.add(sourceId)
+      }
+    }
+  }
+  if (sources.size) {
+    const prompts = [...sources].map((id) => {
+      const source = featureById(definition, id)
+      return source?.choice?.prompt ?? source?.name ?? id
+    })
+    return {
+      ...status,
+      prerequisite: {
+        status: 'awaiting-choice',
+        sourceFeatureIds: [...sources],
+        message: `Complete ${prompts.join('; ')} first.`,
+      },
+    }
+  }
+  return {
+    ...status,
+    prerequisite: {
+      status: 'unsatisfied',
+      sourceFeatureIds: [],
+      message: 'Required proficiencies are not available from a legitimate choice yet.',
+    },
+  }
+}
+
+export function orderChoicesByPrerequisites(choices: ChoiceStatus[]): ChoiceStatus[] {
+  const byId = new Map(choices.map((choice) => [choice.featureId, choice]))
+  const result: ChoiceStatus[] = []
+  const visiting = new Set<string>()
+  const visited = new Set<string>()
+  function visit(id: string) {
+    const choice = byId.get(id)
+    if (!choice || visited.has(id)) return
+    if (visiting.has(id)) {
+      visited.add(id)
+      result.push(choice)
+      return
+    }
+    visiting.add(id)
+    for (const sourceId of choice.prerequisite.sourceFeatureIds) visit(sourceId)
+    visiting.delete(id)
+    visited.add(id)
+    result.push(choice)
+  }
+  for (const choice of choices) visit(choice.featureId)
+  return result
+}
+
+export function syncGrantedSkillProficiencies(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  featureId: string,
+  previousIds: string[],
+  nextIds: string[],
+): CharacterState {
+  const feature = featureById(definition, featureId)
+  if (!feature?.choice) return state
+  const granting = new Set(feature.choice.options.filter(optionGrantsSkill).map((option) => option.id))
+  if (!granting.size) return state
+  const skillProficiency = { ...state.skillProficiency }
+  for (const id of previousIds) {
+    if (granting.has(id) && !nextIds.includes(id)) skillProficiency[id] = false
+  }
+  for (const id of nextIds) {
+    if (granting.has(id)) skillProficiency[id] = true
+  }
+  return { ...state, skillProficiency }
 }
 
 function duplicateOptionIds(optionIds: string[]): string[] {
@@ -100,6 +261,7 @@ export function resolveFeaturesUnchecked(
   const subclassId = primaryClassLevel(state)?.subclassId ?? null
   const granted: FeatureDefinition[] = []
   const grantedIds = new Set<string>()
+  const grantedSkills = skillsGrantedByChoices(state, definition)
 
   function add(feature: FeatureDefinition) {
     if (grantedIds.has(feature.id)) return
@@ -121,7 +283,7 @@ export function resolveFeaturesUnchecked(
       const picked = selectedIds(state, feature.id)
       for (const option of feature.choice.options) {
         if (!picked.includes(option.id)) continue
-        if (!optionEligible(option, state, grantedIds)) continue
+        if (!optionEligible(option, state, definition, grantedIds, grantedSkills)) continue
         for (const extraId of option.grantsFeatureIds ?? []) {
           const extra = featureById(definition, extraId)
           if (extra) add(extra)
@@ -150,9 +312,9 @@ export function resolveFeaturesUnchecked(
       subclassId: feature.subclassId,
       grant: feature.grant,
       improvesFeatureId: feature.improvesFeatureId,
-      mechanics: featureMechanics(state, feature, grantedIds),
-      alwaysPreparedSpells: grantedAlwaysPrepared(state, feature, grantedIds, level),
-      grantedCantrips: grantedBonusCantrips(state, feature, grantedIds),
+      mechanics: featureMechanics(state, definition, feature, grantedIds, grantedSkills),
+      alwaysPreparedSpells: grantedAlwaysPrepared(state, definition, feature, grantedIds, grantedSkills, level),
+      grantedCantrips: grantedBonusCantrips(state, definition, feature, grantedIds, grantedSkills),
       description: feature.description ?? '',
     }
   })
@@ -160,24 +322,29 @@ export function resolveFeaturesUnchecked(
 
 function pickedEligibleOptions(
   state: CharacterState,
+  definition: ClassEngineDefinition,
   feature: FeatureDefinition,
   grantedIds: Set<string>,
+  grantedSkills: Set<string>,
 ): ChoiceOption[] {
   if (!feature.choice) return []
   const picked = selectedIds(state, feature.id)
   return feature.choice.options.filter(
-    (option) => picked.includes(option.id) && optionEligible(option, state, grantedIds),
+    (option) =>
+      picked.includes(option.id) && optionEligible(option, state, definition, grantedIds, grantedSkills),
   )
 }
 
 function grantedAlwaysPrepared(
   state: CharacterState,
+  definition: ClassEngineDefinition,
   feature: FeatureDefinition,
   grantedIds: Set<string>,
+  grantedSkills: Set<string>,
   atLevel: number,
 ): { spellId: string; minClassLevel: number }[] {
   const grants = [...(feature.alwaysPreparedSpells ?? [])]
-  for (const option of pickedEligibleOptions(state, feature, grantedIds)) {
+  for (const option of pickedEligibleOptions(state, definition, feature, grantedIds, grantedSkills)) {
     for (const grant of option.alwaysPreparedSpells ?? []) {
       if (grant.minClassLevel <= atLevel && !grants.some((row) => row.spellId === grant.spellId)) {
         grants.push(grant)
@@ -189,11 +356,13 @@ function grantedAlwaysPrepared(
 
 function grantedBonusCantrips(
   state: CharacterState,
+  definition: ClassEngineDefinition,
   feature: FeatureDefinition,
   grantedIds: Set<string>,
+  grantedSkills: Set<string>,
 ): { spellId: string; minClassLevel: number }[] {
   const grants = [...(feature.grantedCantrips ?? [])]
-  for (const option of pickedEligibleOptions(state, feature, grantedIds)) {
+  for (const option of pickedEligibleOptions(state, definition, feature, grantedIds, grantedSkills)) {
     for (const grant of option.grantedCantrips ?? []) {
       if (!grants.some((row) => row.spellId === grant.spellId)) grants.push(grant)
     }
@@ -203,15 +372,17 @@ function grantedBonusCantrips(
 
 function featureMechanics(
   state: CharacterState,
+  definition: ClassEngineDefinition,
   feature: FeatureDefinition,
   grantedIds: Set<string>,
+  grantedSkills: Set<string>,
 ): MechanicRef[] {
   const refs = [...(feature.mechanics ?? [])]
   if (feature.choice) {
     const picked = selectedIds(state, feature.id)
     for (const option of feature.choice.options) {
       if (!picked.includes(option.id)) continue
-      if (!optionEligible(option, state, grantedIds)) continue
+      if (!optionEligible(option, state, definition, grantedIds, grantedSkills)) continue
       refs.push(...(option.mechanics ?? []))
     }
   }
@@ -252,6 +423,7 @@ function subclassChoiceStatus(state: CharacterState, definition: ClassEngineDefi
     })),
     kind,
     reasons,
+    prerequisite: NO_PREREQUISITE,
   }
 }
 
@@ -264,6 +436,7 @@ export function resolveChoices(
   const features = resolveFeaturesUnchecked(state, definition, level)
   const grantedIds = new Set(features.map((feature) => feature.id))
   const statuses: ChoiceStatus[] = []
+  const grantedSkills = skillsGrantedByChoices(state, definition)
 
   const subclassStatus = subclassChoiceStatus({ ...state, classes: bumpClassLevel(state, level) }, definition)
   if (subclassStatus) statuses.push(subclassStatus)
@@ -279,10 +452,10 @@ export function resolveChoices(
     if (feature.grant === 'improvement' && feature.improvesFeatureId && !grantedIds.has(feature.improvesFeatureId)) {
       continue
     }
-    statuses.push(choiceStatusFor(state, feature, grantedIds, level))
+    statuses.push(choiceStatusFor(state, definition, feature, grantedIds, grantedSkills, level))
   }
 
-  return statuses
+  return orderChoicesByPrerequisites(statuses.map((status) => annotatePrerequisite(status, definition)))
 }
 
 function bumpClassLevel(state: CharacterState, level: number): CharacterState['classes'] {
@@ -293,8 +466,10 @@ function bumpClassLevel(state: CharacterState, level: number): CharacterState['c
 
 function choiceStatusFor(
   state: CharacterState,
+  definition: ClassEngineDefinition,
   feature: FeatureDefinition,
   grantedIds: Set<string>,
+  grantedSkills: Set<string>,
   classLevel: number,
 ): ChoiceStatus {
   const choice = feature.choice
@@ -311,13 +486,14 @@ function choiceStatusFor(
       options: [],
       kind: 'completed',
       reasons: [],
+      prerequisite: NO_PREREQUISITE,
     }
   }
   const pick = choicePick(choice, classLevel)
   const selected = selectedIds(state, feature.id)
   const allOptionIds = choice.options.map((option) => option.id)
   const eligibleOptionIds = choice.options
-    .filter((option) => optionEligible(option, state, grantedIds))
+    .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const reasons: string[] = []
   const unknown = selected.filter((id) => !allOptionIds.includes(id))
@@ -357,6 +533,7 @@ function choiceStatusFor(
     })),
     kind,
     reasons,
+    prerequisite: NO_PREREQUISITE,
   }
 }
 
@@ -391,9 +568,10 @@ export function choiceSelectionErrors(
     }
   }
   const grantedIds = new Set(resolveFeaturesUnchecked(state, definition).map((row) => row.id))
+  const grantedSkills = skillsGrantedByChoices(state, definition)
   const allOptionIds = feature.choice.options.map((option) => option.id)
   const eligibleOptionIds = feature.choice.options
-    .filter((option) => optionEligible(option, state, grantedIds))
+    .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const pick = choicePick(feature.choice, classLevelNumber(state))
   const errors: string[] = []

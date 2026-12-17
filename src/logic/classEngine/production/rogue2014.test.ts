@@ -16,6 +16,7 @@ import {
   resolveChoices,
   resolveFeatures,
   ROGUE_2014,
+  ROGUE_CLASS_SKILL_IDS,
   ROGUE_STROKE_OF_LUCK_ID,
   rogueExpertisePickAt,
   selectChoice,
@@ -27,10 +28,27 @@ import {
 } from '../index.ts'
 import { engineDefinitionFor } from './index.ts'
 
+const ROGUE_FOUR_SKILLS = ['stealth', 'perception', 'acrobatics', 'investigation'] as const
+
 function withSkills(state: CharacterState, skillIds: string[]): CharacterState {
   const skillProficiency = { ...state.skillProficiency }
   for (const id of skillIds) skillProficiency[id] = true
   return { ...state, skillProficiency }
+}
+
+function withClassSkills(state: CharacterState, skillIds: readonly string[] = ROGUE_FOUR_SKILLS): CharacterState {
+  const primary = state.classes[0]
+  const sheet = primary
+    ? {
+        ...state,
+        classes: state.classes.map((row, index) =>
+          index === 0
+            ? { ...row, choices: { ...row.choices, 'rogue-class-skills': [...skillIds] } }
+            : row,
+        ),
+      }
+    : state
+  return withSkills(sheet, [...skillIds])
 }
 
 function thief(level: number): CharacterState {
@@ -40,11 +58,11 @@ function thief(level: number): CharacterState {
   const sheet = sheetForFixture(ROGUE_2014, {
     level,
     subclassId: level >= 3 ? 'rogue-thief' : null,
-    choices: { 'rogue-expertise': expertise },
+    choices: { 'rogue-expertise': expertise, 'rogue-class-skills': [...ROGUE_FOUR_SKILLS] },
     abilities: { dex: 16, int: 12, wis: 10, con: 12 },
     name: 'Synthetic Thief',
   })
-  return withSkills(sheet, ['stealth', 'perception', 'acrobatics', 'investigation'])
+  return withSkills(sheet, [...ROGUE_FOUR_SKILLS])
 }
 
 function featuresOf(state: CharacterState) {
@@ -85,7 +103,13 @@ describe('2014 Rogue progression 1–20', () => {
   it('unlocks features and Sneak Attack dice at the PHB levels', () => {
     const at = (level: number) => featuresOf(thief(level)).map((row) => row.id)
     expect(at(1)).toEqual(
-      expect.arrayContaining(['rogue-proficiencies', 'rogue-expertise', 'rogue-sneak-attack', 'rogue-thieves-cant']),
+      expect.arrayContaining([
+        'rogue-proficiencies',
+        'rogue-class-skills',
+        'rogue-expertise',
+        'rogue-sneak-attack',
+        'rogue-thieves-cant',
+      ]),
     )
     expect(at(1)).not.toContain('rogue-cunning-action')
     expect(at(2)).toContain('rogue-cunning-action')
@@ -122,15 +146,13 @@ describe('2014 Rogue progression 1–20', () => {
   })
 
   it('levels 1–20 through the engine with Expertise and Thief', () => {
-    let sheet = withSkills(
-      sheetForFixture(ROGUE_2014, {
-        level: 1,
-        subclassId: null,
-        abilities: { dex: 16, con: 12 },
-        name: 'Level-up Thief',
-      }),
-      ['stealth', 'perception', 'acrobatics', 'sleight-of-hand'],
-    )
+    let sheet = sheetForFixture(ROGUE_2014, {
+      level: 1,
+      subclassId: null,
+      abilities: { dex: 16, con: 12 },
+      name: 'Level-up Thief',
+    })
+    sheet = mustSelect(sheet, 'rogue-class-skills', ['stealth', 'perception', 'acrobatics', 'sleight-of-hand'])
     sheet = mustSelect(sheet, 'rogue-expertise', ['stealth', 'perception'])
     for (let to = 2; to <= 20; to += 1) {
       const applied = applyEngineProgression(asSubject(sheet, ROGUE_2014), ROGUE_2014, {
@@ -167,14 +189,14 @@ describe('Expertise, subclass, and Stroke of Luck', () => {
     const pending = requiredPendingChoices(asSubject(blank, ROGUE_2014), ROGUE_2014)
     expect(pending.ok).toBe(true)
     if (pending.ok) {
-      expect(pending.value.some((row) => row.featureId === 'rogue-expertise')).toBe(true)
+      expect(pending.value.map((row) => row.featureId).sort()).toEqual(['rogue-class-skills', 'rogue-expertise'])
     }
     const withoutSkills = selectChoice(asSubject(blank, ROGUE_2014), ROGUE_2014, 'rogue-expertise', [
       'stealth',
       'perception',
     ])
     expect(withoutSkills.ok).toBe(false)
-    const ready = withSkills(blank, ['stealth', 'perception', 'acrobatics'])
+    const ready = withClassSkills(blank, ['stealth', 'perception', 'acrobatics', 'investigation'])
     const toolsOnly = mustSelect(ready, 'rogue-expertise', ['stealth', 'thieves-tools'])
     expect(toolsOnly.classes[0]?.choices['rogue-expertise']).toEqual(['stealth', 'thieves-tools'])
     const tooMany = selectChoice(asSubject(ready, ROGUE_2014), ROGUE_2014, 'rogue-expertise', [
@@ -205,25 +227,23 @@ describe('Expertise, subclass, and Stroke of Luck', () => {
   })
 
   it('stores Assassin and Arcane Trickster without Thief features', () => {
-    const assassin = withSkills(
+    const assassin = withClassSkills(
       sheetForFixture(ROGUE_2014, {
         level: 9,
         subclassId: 'rogue-assassin',
         choices: { 'rogue-expertise': ['stealth', 'perception'] },
       }),
-      ['stealth', 'perception'],
     )
     const ids = featuresOf(assassin).map((row) => row.id)
     expect(ids).toContain('rogue-sneak-attack')
     expect(ids).not.toContain('rogue-thief-fast-hands')
     expect(ids).not.toContain('rogue-thief-supreme-sneak')
-    const trickster = withSkills(
+    const trickster = withClassSkills(
       sheetForFixture(ROGUE_2014, {
         level: 3,
         subclassId: 'rogue-arcane-trickster',
         choices: { 'rogue-expertise': ['stealth', 'perception'] },
       }),
-      ['stealth', 'perception'],
     )
     expect(featuresOf(trickster).some((row) => row.id === 'rogue-thief-fast-hands')).toBe(false)
   })
@@ -276,5 +296,155 @@ describe('Expertise, subclass, and Stroke of Luck', () => {
     expect(rogueRecord.id).not.toBe(fighterRecord.id)
     expect(rogueRecord.state.classes[0]?.classId).toBe('rogue')
     expect(fighterRecord.state.classes[0]?.classId).toBe('fighter')
+  })
+})
+
+describe('2014 Rogue class skills and Expertise prerequisites', () => {
+  it('requires exactly four skills from the 2014 Rogue class list', () => {
+    const blank = sheetForFixture(ROGUE_2014, { level: 1, subclassId: null })
+    expect([...ROGUE_CLASS_SKILL_IDS]).toEqual([
+      'acrobatics',
+      'athletics',
+      'deception',
+      'insight',
+      'intimidation',
+      'investigation',
+      'perception',
+      'performance',
+      'persuasion',
+      'sleight-of-hand',
+      'stealth',
+    ])
+    const three = selectChoice(asSubject(blank, ROGUE_2014), ROGUE_2014, 'rogue-class-skills', [
+      'stealth',
+      'acrobatics',
+      'perception',
+    ])
+    expect(three.ok).toBe(true)
+    if (!three.ok) return
+    const pending = requiredPendingChoices(asSubject(three.state, ROGUE_2014), ROGUE_2014)
+    expect(pending.ok && pending.value.some((row) => row.featureId === 'rogue-class-skills')).toBe(true)
+    const four = mustSelect(blank, 'rogue-class-skills', [...ROGUE_FOUR_SKILLS])
+    expect(four.skillProficiency.stealth).toBe(true)
+    expect(four.skillProficiency.perception).toBe(true)
+    expect(four.skillProficiency.acrobatics).toBe(true)
+    expect(four.skillProficiency.investigation).toBe(true)
+    expect(hasSkillExpertise(four, 'stealth')).toBe(false)
+    const done = requiredPendingChoices(asSubject(four, ROGUE_2014), ROGUE_2014)
+    expect(done.ok && done.value.some((row) => row.featureId === 'rogue-class-skills')).toBe(false)
+  })
+
+  it('rejects class-skill selections outside the permitted Rogue list', () => {
+    const blank = sheetForFixture(ROGUE_2014, { level: 1, subclassId: null })
+    const arcana = selectChoice(asSubject(blank, ROGUE_2014), ROGUE_2014, 'rogue-class-skills', [
+      'stealth',
+      'acrobatics',
+      'perception',
+      'arcana',
+    ])
+    expect(arcana.ok).toBe(false)
+    const medicine = selectChoice(asSubject(blank, ROGUE_2014), ROGUE_2014, 'rogue-class-skills', [
+      'stealth',
+      'acrobatics',
+      'perception',
+      'medicine',
+    ])
+    expect(medicine.ok).toBe(false)
+    const five = selectChoice(asSubject(blank, ROGUE_2014), ROGUE_2014, 'rogue-class-skills', [
+      ...ROGUE_FOUR_SKILLS,
+      'athletics',
+    ])
+    expect(five.ok).toBe(false)
+  })
+
+  it('allows two proficient skills, or one proficient skill and thieves’ tools, for level-1 Expertise', () => {
+    const skilled = withClassSkills(sheetForFixture(ROGUE_2014, { level: 1, subclassId: null }))
+    const twoSkills = mustSelect(skilled, 'rogue-expertise', ['stealth', 'perception'])
+    expect(twoSkills.classes[0]?.choices['rogue-expertise']).toEqual(['stealth', 'perception'])
+    const skillAndTools = mustSelect(skilled, 'rogue-expertise', ['investigation', 'thieves-tools'])
+    expect(skillAndTools.classes[0]?.choices['rogue-expertise']).toEqual(['investigation', 'thieves-tools'])
+  })
+
+  it('rejects Expertise in skills the character is not proficient in', () => {
+    const skilled = withClassSkills(sheetForFixture(ROGUE_2014, { level: 1, subclassId: null }))
+    const notProficient = selectChoice(asSubject(skilled, ROGUE_2014), ROGUE_2014, 'rogue-expertise', [
+      'stealth',
+      'arcana',
+    ])
+    expect(notProficient.ok).toBe(false)
+    const blank = sheetForFixture(ROGUE_2014, { level: 1, subclassId: null })
+    const choices = resolveChoices(asSubject(blank, ROGUE_2014), ROGUE_2014)
+    expect(choices.ok).toBe(true)
+    if (!choices.ok) return
+    const expertise = choices.value.find((row) => row.featureId === 'rogue-expertise')
+    expect(expertise?.eligibleOptionIds).toEqual(['thieves-tools'])
+    expect(expertise?.prerequisite.status).toBe('awaiting-choice')
+    expect(expertise?.prerequisite.sourceFeatureIds).toContain('rogue-class-skills')
+    expect(choices.value.findIndex((row) => row.featureId === 'rogue-class-skills')).toBeLessThan(
+      choices.value.findIndex((row) => row.featureId === 'rogue-expertise'),
+    )
+  })
+
+  it('requires two more valid Expertise picks at Rogue 6', () => {
+    const atFive = thief(5)
+    expect(atFive.classes[0]?.choices['rogue-expertise']).toEqual(['stealth', 'perception'])
+    const applied = applyEngineProgression(asSubject(atFive, ROGUE_2014), ROGUE_2014, {
+      hpGained: 5,
+      asiNotes: '',
+      notes: 'to 6',
+      date: '2026-12-17',
+    })
+    expect(applied.ok).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.identity.level).toBe(6)
+    const pending = requiredPendingChoices(asSubject(applied.state, ROGUE_2014), ROGUE_2014)
+    expect(pending.ok && pending.value.some((row) => row.featureId === 'rogue-expertise')).toBe(true)
+    const tooSoon = applyEngineProgression(asSubject(applied.state, ROGUE_2014), ROGUE_2014, {
+      hpGained: 5,
+      asiNotes: '',
+      notes: 'to 7',
+      date: '2026-12-17',
+    })
+    expect(tooSoon.ok).toBe(false)
+    const invalid = selectChoice(asSubject(applied.state, ROGUE_2014), ROGUE_2014, 'rogue-expertise', [
+      'stealth',
+      'perception',
+      'acrobatics',
+      'arcana',
+    ])
+    expect(invalid.ok).toBe(false)
+    const complete = mustSelect(applied.state, 'rogue-expertise', [
+      'stealth',
+      'perception',
+      'acrobatics',
+      'thieves-tools',
+    ])
+    const after = requiredPendingChoices(asSubject(complete, ROGUE_2014), ROGUE_2014)
+    expect(after.ok && after.value.some((row) => row.featureId === 'rogue-expertise')).toBe(false)
+  })
+
+  it('preserves existing skill ticks and does not manufacture a class-skill choice from them', () => {
+    const existing = withSkills(sheetForFixture(ROGUE_2014, { level: 1, subclassId: null, name: 'Old Nix' }), [
+      'stealth',
+      'sleight-of-hand',
+      'arcana',
+    ])
+    expect(existing.classes[0]?.choices['rogue-class-skills']).toBeUndefined()
+    expect(existing.skillProficiency.stealth).toBe(true)
+    expect(existing.skillProficiency.arcana).toBe(true)
+    const backup = toBackup(existing, '2026-12-17T00:00:00.000Z', RULESET_2014_5E)
+    expect(backup.version).toBe(DATA_VERSION)
+    const parsed = validateBackup(backup)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.character.skillProficiency.stealth).toBe(true)
+    expect(parsed.character.skillProficiency.arcana).toBe(true)
+    expect(parsed.character.classes[0]?.choices['rogue-class-skills']).toBeUndefined()
+    const pending = requiredPendingChoices(asSubject(parsed.character, ROGUE_2014), ROGUE_2014)
+    expect(pending.ok && pending.value.some((row) => row.featureId === 'rogue-class-skills')).toBe(true)
+    const errors: string[] = []
+    const roundTrip = parseCharacter(JSON.parse(JSON.stringify(parsed.character)) as unknown, errors)
+    expect(errors).toEqual([])
+    expect(roundTrip?.skillProficiency.arcana).toBe(true)
   })
 })

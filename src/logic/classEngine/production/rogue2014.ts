@@ -35,6 +35,21 @@ export const ROGUE_EXPERTISE_PICK_BY_MIN_LEVEL: Record<number, number> = {
   6: 4,
 }
 
+/** 2014 PHB Rogue class-skill list. Choose four. */
+export const ROGUE_CLASS_SKILL_IDS = [
+  'acrobatics',
+  'athletics',
+  'deception',
+  'insight',
+  'intimidation',
+  'investigation',
+  'perception',
+  'performance',
+  'persuasion',
+  'sleight-of-hand',
+  'stealth',
+] as const
+
 function valueAtMinLevel<T>(table: Record<number, T>, level: number): T | null {
   let value: T | null = null
   const keys = Object.keys(table)
@@ -55,17 +70,29 @@ export function rogueExpertisePickAt(classLevel: number): number {
   return valueAtMinLevel(ROGUE_EXPERTISE_PICK_BY_MIN_LEVEL, classLevel) ?? 0
 }
 
+const CLASS_SKILL_OPTIONS: ChoiceOption[] = ROGUE_CLASS_SKILL_IDS.map((id) => {
+  const skill = SKILLS.find((row) => row.id === id)
+  return {
+    id,
+    name: skill?.name ?? id,
+    description: `Class skill. Counts toward the four Rogue skill proficiencies.`,
+    grantsSkillProficiency: true,
+  }
+})
+
 const EXPERTISE_OPTIONS: ChoiceOption[] = [
   ...SKILLS.map((skill) => ({
     id: skill.id,
     name: skill.name,
-    description: `Double your proficiency bonus for ${skill.name} checks. Tick this skill on the Character tab first.`,
+    description: `Double your proficiency bonus for ${skill.name} checks. Requires proficiency in this skill.`,
     requires: [{ kind: 'skill-proficiency' as const, skillId: skill.id }],
   })),
   {
     id: 'thieves-tools',
     name: 'Thieves’ tools',
-    description: 'Double your proficiency bonus for checks you make with thieves’ tools.',
+    description:
+      'Double your proficiency bonus for checks you make with thieves’ tools. Requires proficiency with thieves’ tools.',
+    requires: [{ kind: 'tool-proficiency' as const, toolId: 'thieves-tools' }],
   },
 ]
 
@@ -89,7 +116,7 @@ const ROGUE_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Light armour, simple weapons, hand crossbows, longswords, rapiers, shortswords, and thieves’ tools. Saving throws: Dexterity and Intelligence. Skills remain on the character sheet (choose four from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, and Stealth).',
+      'Light armour, simple weapons, hand crossbows, longswords, rapiers, shortswords, and thieves’ tools. Saving throws: Dexterity and Intelligence. Choose four class skills from the Rogue list.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light'] } },
       {
@@ -108,13 +135,29 @@ const ROGUE_FEATURES: FeatureDefinition[] = [
     ],
   },
   {
+    id: 'rogue-class-skills',
+    name: 'Class skills',
+    level: 1,
+    source: 'class',
+    grant: 'choice',
+    description:
+      'Choose four skills from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, and Stealth. Existing skill proficiencies from other sources are kept.',
+    choice: {
+      id: 'class-skills',
+      prompt: 'Choose class skills',
+      pick: 4,
+      deferrable: false,
+      options: CLASS_SKILL_OPTIONS,
+    },
+  },
+  {
     id: 'rogue-expertise',
     name: 'Expertise',
     level: 1,
     source: 'class',
     grant: 'choice',
     description:
-      'Choose two of your skill proficiencies, or one skill proficiency and thieves’ tools. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies. Choose two more at 6th level. Tick the skills on the Character tab so they are eligible.',
+      'Choose two of your skill proficiencies, or one skill proficiency and thieves’ tools. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies. Choose two more at 6th level.',
     choice: {
       id: 'expertise',
       prompt: 'Choose Expertise',
@@ -376,7 +419,13 @@ export const ROGUE_2014: ClassEngineDefinition = {
   progression: completeProgression([
     {
       level: 1,
-      featureIds: ['rogue-proficiencies', 'rogue-expertise', 'rogue-sneak-attack', 'rogue-thieves-cant'],
+      featureIds: [
+        'rogue-proficiencies',
+        'rogue-class-skills',
+        'rogue-expertise',
+        'rogue-sneak-attack',
+        'rogue-thieves-cant',
+      ],
     },
     { level: 2, featureIds: ['rogue-cunning-action'] },
     { level: 3, featureIds: ['rogue-roguish-archetype'] },

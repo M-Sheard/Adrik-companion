@@ -5,9 +5,9 @@ import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { exportLibraryBackup, inspectBackupText } from './backup.ts'
 import {
   applyCreationCantrip,
+  applyCreationFeatureChoice,
   applyCreationKnownSpell,
   applyCreationMagicalSecret,
-  applyCreationSkill,
   blockingCreationChoices,
   canCompleteCreation,
   choiceIsCompletable,
@@ -18,6 +18,7 @@ import {
 } from './choiceCompletion.ts'
 import { createCharacter, createCharacterFromState, emptyLibrary, wrapCharacter } from './characterLibrary.ts'
 import {
+  BARD_2014,
   FIGHTER_2014,
   PALADIN_2014,
   RANGER_2014,
@@ -98,7 +99,7 @@ describe('generic choice completion', () => {
     expect(engineChoices(sheet, RULESET_2014_5E).some((row) => row.featureId === 'ranger-fighting-style')).toBe(false)
   })
 
-  it('does not block Rogue creation when Expertise has no eligible skills', () => {
+  it('blocks Rogue creation while class skills or Expertise remain outstanding', () => {
     const sheet = migrateCharacter(
       createBlankCharacter({
         name: 'Nix',
@@ -113,10 +114,14 @@ describe('generic choice completion', () => {
     )
     const pending = requiredPendingChoices(asSubject(sheet, ROGUE_2014), ROGUE_2014)
     expect(pending.ok && pending.value.some((row) => row.featureId === 'rogue-expertise')).toBe(true)
+    expect(pending.ok && pending.value.some((row) => row.featureId === 'rogue-class-skills')).toBe(true)
     const expertise = engineChoices(sheet, RULESET_2014_5E).find((row) => row.featureId === 'rogue-expertise')
     expect(expertise && choiceIsCompletable(expertise)).toBe(false)
-    expect(canCompleteCreation(sheet, RULESET_2014_5E).ok).toBe(true)
-    expect(blockingCreationChoices(engineChoices(sheet, RULESET_2014_5E))).toEqual([])
+    expect(canCompleteCreation(sheet, RULESET_2014_5E).ok).toBe(false)
+    expect(blockingCreationChoices(engineChoices(sheet, RULESET_2014_5E)).map((row) => row.featureId).sort()).toEqual([
+      'rogue-class-skills',
+      'rogue-expertise',
+    ])
   })
 
   it('blocks Fighter creation until Fighting Style is chosen, then clears the indicator', () => {
@@ -304,6 +309,25 @@ describe('generic choice completion', () => {
     expect(open.spells.some((row) => row.id === 'spell:known')).toBe(true)
     bard = fillCantrips(bard, 'bard')
     bard = fillKnown(bard, 'bard')
+    bard = {
+      ...bard,
+      skillProficiency: {
+        ...bard.skillProficiency,
+        performance: true,
+        persuasion: true,
+        deception: true,
+        insight: true,
+      },
+    }
+    const expertise = selectChoice(asSubject(bard, BARD_2014), BARD_2014, 'bard-expertise', [
+      'performance',
+      'persuasion',
+      'deception',
+      'insight',
+    ])
+    expect(expertise.ok).toBe(true)
+    if (!expertise.ok) return
+    bard = expertise.state
     const afterKnown = canCompleteCreation(bard, RULESET_2014_5E)
     expect(afterKnown.ok).toBe(false)
     if (!afterKnown.ok) {
@@ -366,11 +390,69 @@ describe('generic choice completion', () => {
     expect(pendingChoiceSummary(adrik, RULESET_2014_5E).items.some((item) => item.id.includes('ranger'))).toBe(false)
 
     let rogue = sheet({ name: 'Nix', className: 'Rogue', classId: 'rogue' })
-    expect(canCompleteCreation(rogue, RULESET_2014_5E).ok).toBe(true)
+    expect(canCompleteCreation(rogue, RULESET_2014_5E).ok).toBe(false)
     expect(shouldPresentCreationChoices(rogue, RULESET_2014_5E)).toBe(true)
-    rogue = applyCreationSkill(rogue, 'stealth', true)
-    rogue = applyCreationSkill(rogue, 'acrobatics', true)
+    const skills = applyCreationFeatureChoice(rogue, RULESET_2014_5E, 'rogue-class-skills', [
+      'stealth',
+      'acrobatics',
+      'perception',
+      'investigation',
+    ])
+    expect(skills.ok).toBe(true)
+    if (!skills.ok) return
+    rogue = skills.state
     const expertise = engineChoices(rogue, RULESET_2014_5E).find((row) => row.featureId === 'rogue-expertise')
     expect(expertise && choiceIsCompletable(expertise)).toBe(true)
+    const picked = applyCreationFeatureChoice(rogue, RULESET_2014_5E, 'rogue-expertise', ['stealth', 'thieves-tools'])
+    expect(picked.ok).toBe(true)
+    if (!picked.ok) return
+    expect(canCompleteCreation(picked.state, RULESET_2014_5E).ok).toBe(true)
+  })
+
+  it('keeps Cleric, Fighter, Barbarian, Monk, Paladin, Druid, Bard, and Ranger creation working', () => {
+    const cleric = sheet({
+      name: 'Bram',
+      className: 'Cleric',
+      classId: 'cleric',
+      subclass: 'Light Domain',
+      subclassId: 'cleric-light',
+    })
+    expect(canCompleteCreation(cleric, RULESET_2014_5E).ok).toBe(false)
+    expect(fillCantrips(cleric, 'cleric') && canCompleteCreation(fillCantrips(cleric, 'cleric'), RULESET_2014_5E).ok).toBe(
+      true,
+    )
+
+    let fighter = sheet({ name: 'Bram', className: 'Fighter', classId: 'fighter' })
+    expect(canCompleteCreation(fighter, RULESET_2014_5E).ok).toBe(false)
+    const style = selectChoice(asSubject(fighter, FIGHTER_2014), FIGHTER_2014, 'fighter-fighting-style', ['defense'])
+    expect(style.ok).toBe(true)
+    if (!style.ok) return
+    fighter = style.state
+    expect(canCompleteCreation(fighter, RULESET_2014_5E).ok).toBe(true)
+
+    expect(canCompleteCreation(sheet({ name: 'Grit', className: 'Barbarian', classId: 'barbarian' }), RULESET_2014_5E).ok).toBe(
+      true,
+    )
+    expect(canCompleteCreation(sheet({ name: 'Reed', className: 'Monk', classId: 'monk' }), RULESET_2014_5E).ok).toBe(true)
+    expect(canCompleteCreation(sheet({ name: 'Oath', className: 'Paladin', classId: 'paladin' }), RULESET_2014_5E).ok).toBe(
+      true,
+    )
+    expect(canCompleteCreation(fillCantrips(sheet({ name: 'Moss', className: 'Druid', classId: 'druid' }), 'druid'), RULESET_2014_5E).ok).toBe(
+      true,
+    )
+
+    let bard = fillKnown(fillCantrips(sheet({ name: 'Lute', className: 'Bard', classId: 'bard' }), 'bard'), 'bard')
+    expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(true)
+
+    let ranger = sheet({ name: 'Ryn', className: 'Ranger', classId: 'ranger' })
+    expect(canCompleteCreation(ranger, RULESET_2014_5E).ok).toBe(false)
+    const enemy = selectChoice(asSubject(ranger, RANGER_2014), RANGER_2014, 'ranger-favored-enemy', ['beasts'])
+    expect(enemy.ok).toBe(true)
+    if (!enemy.ok) return
+    ranger = enemy.state
+    const terrain = selectChoice(asSubject(ranger, RANGER_2014), RANGER_2014, 'ranger-natural-explorer', ['forest'])
+    expect(terrain.ok).toBe(true)
+    if (!terrain.ok) return
+    expect(canCompleteCreation(terrain.state, RULESET_2014_5E).ok).toBe(true)
   })
 })

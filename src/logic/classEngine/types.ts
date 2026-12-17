@@ -120,6 +120,16 @@ export type ChoiceRequirement =
   | { kind: 'feature'; featureId: string }
   | { kind: 'choice'; featureId: string; optionId: string }
   | { kind: 'skill-proficiency'; skillId: string }
+  | { kind: 'tool-proficiency'; toolId: string }
+
+export type ChoicePrerequisiteStatus = 'none' | 'ready' | 'awaiting-choice' | 'unsatisfied'
+
+export type ChoicePrerequisite = {
+  status: ChoicePrerequisiteStatus
+  /** Other choice feature ids that can legitimately satisfy unmet requirements. */
+  sourceFeatureIds: string[]
+  message: string
+}
 
 export type ChoiceOption = {
   id: string
@@ -130,6 +140,11 @@ export type ChoiceOption = {
   grantsFeatureIds?: string[]
   resourceIds?: string[]
   requires?: ChoiceRequirement[]
+  /**
+   * When selected, `id` is a skill id this choice grants. Used for class-skill
+   * lists. Does not grant Expertise.
+   */
+  grantsSkillProficiency?: boolean
   alwaysPreparedSpells?: { spellId: string; minClassLevel: number }[]
   grantedCantrips?: { spellId: string; minClassLevel: number }[]
 }
@@ -259,6 +274,7 @@ export type ChoiceStatus = {
   options: { id: string; name: string; description: string }[]
   kind: ChoiceStatusKind
   reasons: string[]
+  prerequisite: ChoicePrerequisite
 }
 
 export type ResolvedFeature = {

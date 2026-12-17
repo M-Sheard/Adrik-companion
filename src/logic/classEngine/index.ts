@@ -27,7 +27,7 @@ export {
 export { matchEngineSubject, matchLegacyClericResources } from './context.ts'
 export type { EngineListResult, EngineMutateResult } from './api.ts'
 export { completeProgression, engineIsReady, engineReadiness, primaryClassLevel } from './definition.ts'
-export { choicePick } from './resolve.ts'
+export { choiceIsCompletable, choicePick, orderChoicesByPrerequisites, remainingChoicePicks } from './resolve.ts'
 export {
   ALL_ARCHITECTURE_FIXTURES,
   FIXTURE_BARBARIAN,
@@ -110,6 +110,7 @@ export {
   PALADIN_LAY_ON_HANDS_ID,
   RANGER_2014,
   ROGUE_2014,
+  ROGUE_CLASS_SKILL_IDS,
   ROGUE_STROKE_OF_LUCK_ID,
   SNEAK_ATTACK_DICE_BY_MIN_LEVEL,
   THIEF_2014,
@@ -163,6 +164,8 @@ export {
   validateSlotTable,
 } from './slotTables.ts'
 export type {
+  ChoicePrerequisite,
+  ChoicePrerequisiteStatus,
   ChoiceStatus,
   ClassEngineDefinition,
   ClassResourceView,

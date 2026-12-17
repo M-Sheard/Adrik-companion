@@ -18,7 +18,15 @@ import {
   engineSpellcastingView,
   resolveClassAutomation,
 } from './classAutomation.ts'
-import { SUBCLASS_CHOICE_ID, type ChoiceStatus, type SpellcastingViewCaster } from './classEngine/index.ts'
+import {
+  SUBCLASS_CHOICE_ID,
+  choiceIsCompletable,
+  remainingChoicePicks,
+  type ChoiceStatus,
+  type SpellcastingViewCaster,
+} from './classEngine/index.ts'
+
+export { choiceIsCompletable }
 
 export type PendingChoiceRoute = 'features' | 'spells'
 
@@ -45,20 +53,11 @@ export type PendingChoiceSummary = {
 }
 
 export function remainingPicks(choice: ChoiceStatus): number {
-  return Math.max(0, choice.pick - choice.selected.length)
-}
-
-/** True when a pending required/optional choice can be finished with currently eligible options. */
-export function choiceIsCompletable(choice: ChoiceStatus): boolean {
-  if (choice.kind === 'completed') return false
-  if (choice.kind === 'invalid') return choice.eligibleOptionIds.length >= choice.pick
-  const remaining = remainingPicks(choice)
-  if (remaining <= 0) return false
-  return choice.eligibleOptionIds.length >= remaining
+  return remainingChoicePicks(choice)
 }
 
 export function blockingCreationChoices(choices: ChoiceStatus[]): ChoiceStatus[] {
-  return choices.filter((choice) => choice.kind === 'required-pending' && choiceIsCompletable(choice))
+  return choices.filter((choice) => choice.kind === 'required-pending' || choice.kind === 'invalid')
 }
 
 export function creationChoicesFor(state: CharacterState, ruleset: RulesetId): ChoiceStatus[] {
@@ -84,13 +83,6 @@ export function creationGateReasons(gate: CreationGate): string[] {
 /** Open the creation-choice modal when anything mandatory is outstanding, including incomplete prerequisites. */
 export function shouldPresentCreationChoices(state: CharacterState, ruleset: RulesetId): boolean {
   return pendingChoiceSummary(state, ruleset).outstandingCount > 0
-}
-
-export function creationNeedsSkillPrerequisites(choices: ChoiceStatus[]): boolean {
-  return choices.some(
-    (choice) =>
-      (choice.kind === 'required-pending' || choice.kind === 'invalid') && !choiceIsCompletable(choice),
-  )
 }
 
 export function creationSpellSections(
@@ -161,14 +153,6 @@ export function applyCreationMagicalSecret(
   return { ok: true, state: next }
 }
 
-export function applyCreationSkill(
-  state: CharacterState,
-  skillId: string,
-  proficient: boolean,
-): CharacterState {
-  return { ...state, skillProficiency: { ...state.skillProficiency, [skillId]: proficient } }
-}
-
 /** Close seeded spell windows once their mandatory counts are filled. */
 export function finalizeCreationSheet(state: CharacterState, ruleset: RulesetId): CharacterState {
   const spells = spellDeficitItems(state, ruleset)
@@ -195,9 +179,11 @@ function itemFromChoice(choice: ChoiceStatus): PendingChoiceItem {
         : 'Complete'
   const eligibility =
     !completable && choice.kind !== 'completed'
-      ? choice.eligibleOptionIds.length === 0
-        ? ' No eligible options yet — meet the listed requirements first.'
-        : ` ${choice.eligibleOptionIds.length} eligible option(s); ${remaining} still needed.`
+      ? choice.prerequisite.message
+        ? ` ${choice.prerequisite.message}`
+        : choice.eligibleOptionIds.length === 0
+          ? ' No eligible options yet — meet the listed requirements first.'
+          : ` ${choice.eligibleOptionIds.length} eligible option(s); ${remaining} still needed.`
       : ''
   return {
     id: `${choice.featureId}:${choice.choiceId}`,

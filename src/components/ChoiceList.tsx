@@ -72,10 +72,16 @@ export function ChoiceList({
               <div className="mt-2 grid gap-2">
                 <p className="panel-muted">
                   {choice.selected.length}/{choice.pick} selected
-                  {choice.eligibleOptionIds.length === 0
+                  {choice.prerequisite.message ? ` · ${choice.prerequisite.message}` : ''}
+                  {!choice.prerequisite.message && choice.eligibleOptionIds.length === 0
                     ? ' · no eligible options yet (meet the listed requirements first)'
                     : ''}
                 </p>
+                {choice.prerequisite.sourceFeatureIds[0] ? (
+                  <a className="text-sm underline" href={`#choice-${choice.prerequisite.sourceFeatureIds[0]}`}>
+                    Go to {choice.prerequisite.message.replace(/^Complete /, '').replace(/ first\.$/, '')}
+                  </a>
+                ) : null}
                 {choice.options.map((option) => {
                   const selected = choice.selected.includes(option.id)
                   const eligible = choice.eligibleOptionIds.includes(option.id)

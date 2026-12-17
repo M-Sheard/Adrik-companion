@@ -6,19 +6,17 @@ import { createBlankCharacter } from '../data/defaults.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
   applyCreationFeatureChoice,
-  applyCreationSkill,
   applyCreationSubclass,
   canCompleteCreation,
   creationChoicesFor,
   creationGateReasons,
-  creationNeedsSkillPrerequisites,
   finalizeCreationSheet,
   shouldPresentCreationChoices,
 } from '../logic/choiceCompletion.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { CharacterRecord, CharacterState, RulesetId } from '../types.ts'
-import { RULESET_2014_5E, RULESET_2024_5E, SKILLS } from '../types.ts'
+import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import type { LibraryBackupSummary } from '../logic/backup.ts'
 import {
   CUSTOM_CLASS_ID,
@@ -483,8 +481,8 @@ export function CharactersScreen({
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
             <p>
               {creationSheet.identity.name} still has required choices at level {creationSheet.identity.level}.
-              Creation is not complete until mandatory choices available at this level are chosen. Optional choices,
-              and choices that still need a prerequisite, can wait.
+              Creation is not complete until mandatory choices available at this level are chosen, in order.
+              Optional choices can wait.
             </p>
             <ChoiceList
               choices={creationChoicesFor(creationSheet, creationRuleset)}
@@ -507,30 +505,6 @@ export function CharactersScreen({
               }}
               onMessage={setCreationMessage}
             />
-            {creationNeedsSkillPrerequisites(creationChoicesFor(creationSheet, creationRuleset)) ? (
-              <div>
-                <p className="font-semibold">Skill proficiencies</p>
-                <p className="panel-muted">
-                  A required choice needs a skill you are proficient in. Tick those skills, then choose. You can
-                  finish without them and complete the choice later from Features.
-                </p>
-                <div className="mt-2 space-y-1">
-                  {SKILLS.map((skill) => (
-                    <label key={skill.id} className="flex min-h-11 items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(creationSheet.skillProficiency[skill.id])}
-                        onChange={(e) => {
-                          setCreationSheet(applyCreationSkill(creationSheet, skill.id, e.target.checked))
-                          setCreationGateError(null)
-                        }}
-                      />
-                      {skill.name}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ) : null}
             <CreationSpellChoices
               state={creationSheet}
               ruleset={creationRuleset}

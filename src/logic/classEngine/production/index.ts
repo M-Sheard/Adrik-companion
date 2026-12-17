@@ -139,6 +139,7 @@ export {
 } from './ranger2014.ts'
 export {
   ROGUE_2014,
+  ROGUE_CLASS_SKILL_IDS,
   ROGUE_STROKE_OF_LUCK_ID,
   SNEAK_ATTACK_DICE_BY_MIN_LEVEL,
   THIEF_2014,

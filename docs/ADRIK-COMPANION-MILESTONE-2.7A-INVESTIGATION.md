@@ -7,7 +7,7 @@ Remaining 2014 Player’s Handbook classes and subclasses after Barbarian and Mo
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `df119cb` (Milestone 2.6B SHA pointer) |
-| Investigation commit | `INVESTIGATION_HASH` |
+| Investigation commit | `14b1614` |
 | Related | [2.6B Barbarian and Monk](ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md), [2.6A remaining-class investigation](ADRIK-COMPANION-MILESTONE-2.6A-INVESTIGATION.md), [2.5 Fighter and Rogue](ADRIK-COMPANION-MILESTONE-2.5-REPORT.md), [2.4C-B spellcasting foundations](ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md), [2.4C-A3 spell selection policy](ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md) |
 | Scope | 2014 PHB baseline. No 2024 classes. No multiclassing. No generic scripting. |
 

@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** this commit (Milestone 2.4D-A live class engine integration investigation)
+**HEAD at last update:** `39b7d3f` (Milestone 2.4D-A live class engine integration investigation)
 
 ## Current milestone
 

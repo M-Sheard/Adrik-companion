@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
 import { domainSpellIdsForLevel, librarySpellById } from '../data/spellLibrary.ts'
 import { toBackup, validateBackup } from './validate.ts'
-import { RULESET_2014_5E } from '../types.ts'
-import { preparedCount, toggleCantrip, togglePrepared } from './spellbook.ts'
+import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { cantripLimit, preparedCount, toggleCantrip, togglePrepared } from './spellbook.ts'
 
 describe('cleric spellbook', () => {
   it('includes SRD cleric cantrips and high-level spells', () => {
@@ -59,6 +59,38 @@ describe('cleric spellbook', () => {
     const result = togglePrepared(state, 'guidance', RULESET_2014_5E)
     expect(result.ok).toBe(false)
     expect(preparedCount(state)).toBe(0)
+  })
+
+  it('returns 0 cantrips for unsupported classes and 2024 sheets, not 99', () => {
+    const fighter = createBlankCharacter({
+      name: 'Fighter',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(cantripLimit(fighter, RULESET_2014_5E)).toBe(0)
+    const paladin = createBlankCharacter({
+      name: 'Paladin',
+      race: 'Human',
+      className: 'Paladin',
+      subclass: '',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(cantripLimit(paladin, RULESET_2014_5E)).toBe(0)
+    const cleric2024 = createBlankCharacter({
+      name: 'Cleric',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(cantripLimit(cleric2024, RULESET_2024_5E)).toBe(0)
+    const blocked = toggleCantrip(fighter, 'guidance', RULESET_2014_5E)
+    expect(blocked.ok).toBe(false)
   })
 
   it('allows a fourth cantrip and blocks a fifth', () => {

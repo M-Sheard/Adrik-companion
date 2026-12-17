@@ -30,7 +30,7 @@ export function cantripCount(state: CharacterState): number {
 export function cantripLimit(state: CharacterState, ruleset: RulesetId): number {
   const known = cantripsKnownForClass(state.identity.className, state.identity.level, ruleset)
   if (known != null) return known
-  return 99
+  return 0
 }
 
 export type PrepareResult =

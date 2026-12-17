@@ -330,8 +330,8 @@ describe('class engine foundations', () => {
     expect(FIXTURE_CLERIC_2014.ruleset).toBe(RULESET_2014_5E)
     expect(FIXTURE_CLERIC.subclassLevel).toBe(3)
     expect(FIXTURE_CLERIC_2014.subclassLevel).toBe(1)
-    expect(FIXTURE_CLERIC.spellcasting?.prepared).toBe('table')
-    expect(FIXTURE_CLERIC_2014.spellcasting?.prepared).toBe('mod-plus-level')
+    expect(FIXTURE_CLERIC.spellcasting?.preparation.kind).toBe('table')
+    expect(FIXTURE_CLERIC_2014.spellcasting?.preparation.kind).toBe('ability-plus-level')
     const as2024 = sheetForFixture(FIXTURE_CLERIC, {
       level: 18,
       choices: { 'fx-cleric-divine-order': ['thaumaturge'], 'fx-cleric-blessed-strikes': ['divine-strike'] },
@@ -500,7 +500,7 @@ describe('Adrik 2014 regression through the engine boundary', () => {
     const adrik = createDefaultAdrik()
     const snapshot = spellcastingSnapshot(FIXTURE_CLERIC, adrik.identity.level)
     expect(snapshot?.preparedSpells).toBe(9)
-    expect(snapshot?.prepared).toBe('table')
+    expect(snapshot?.preparation.kind).toBe('table')
     const preview = previewLevelUp(adrik, RULESET_2014_5E)
     expect(preview?.preparedLimit).toBe(10)
     const mixed = previewEngineProgression({ state: adrik, ruleset: RULESET_2014_5E }, FIXTURE_CLERIC)

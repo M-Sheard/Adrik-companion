@@ -17,7 +17,45 @@ export type EngineSubject = {
 }
 
 export type SlotProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
-export type PreparedModel = 'table' | 'mod-plus-level' | 'known' | 'spellbook' | 'pact' | 'none'
+
+/** Where ordinary spells may be drawn from. Independent of preparation count. */
+export type SpellCollection =
+  | { kind: 'class-list' }
+  | { kind: 'known' }
+  | { kind: 'spellbook' }
+  | { kind: 'none' }
+
+export type LevelContribution =
+  | { kind: 'class-level' }
+  | { kind: 'class-level-halved'; round: 'down' }
+
+/**
+ * How many ordinary spells may be prepared. Independent of collection and of
+ * slot progression. Known-spell count is not a preparation rule.
+ */
+export type PreparationLimit =
+  | {
+      kind: 'ability-plus-level'
+      /** Defaults to SpellcastingDefinition.ability when omitted. */
+      ability?: Ability
+      level: LevelContribution
+      minimum: number
+    }
+  | { kind: 'table' }
+  | { kind: 'none' }
+
+/**
+ * Replacement of spells already on the prepared list. Does not decide whether
+ * the class prepares. Known-list replacement is a separate later field.
+ */
+export type PreparationChange =
+  | { kind: 'none' }
+  | {
+      kind: 'replace'
+      trigger: 'long-rest' | 'class-level'
+      quantity: 'all' | 1
+    }
+
 export type FeatureGrantKind = 'automatic' | 'choice' | 'improvement'
 export type ProgressionEventKind = 'asi' | 'feat' | 'epic-boon'
 export type RechargeAmount = 'all' | 'one' | 'none'
@@ -95,10 +133,14 @@ export type FeatureDefinition = {
 export type SpellcastingDefinition = {
   ability: Ability
   slotProgression: SlotProgression
-  prepared: PreparedModel
-  listId: string
+  /** Ordinary 1–9 slot registry id. Required for full | half | third. */
   slotTableId?: string
+  /** Pact Magic registry id. Required for pact. */
   pactTableId?: string
+  collection: SpellCollection
+  preparation: PreparationLimit
+  preparationChange: PreparationChange
+  listId: string
   cantrips: 'table' | 'none'
   ritual: 'prepared' | 'book' | 'none'
   replaceCantripOnLevelUp?: boolean
@@ -111,8 +153,12 @@ export type ClassLevelRow = {
   cantripsKnown?: number
   preparedSpells?: number
   spellsKnown?: number
-  /** Leveled 1–9 slot maxes. Omitted for Pact Magic. */
+  /**
+   * Forbidden leftover. Slot maxes come from the slot registry, not rows.
+   * Presence fails engineReadiness.
+   */
   spellSlots?: number[]
+  /** Forbidden leftover. Pact maxes come from the pact registry. */
   pactSlotLevel?: number
   pactSlotCount?: number
   resourceValues?: Record<string, number>
@@ -199,15 +245,56 @@ export type ClassResourceView = {
 export type SpellcastingSnapshot = {
   ability: Ability
   slotProgression: SlotProgression
-  prepared: PreparedModel
+  collection: SpellCollection
+  preparation: PreparationLimit
+  preparationChange: PreparationChange
   listId: string
+  cantrips: 'table' | 'none'
   cantripsKnown: number | null
   preparedSpells: number | null
   spellsKnown: number | null
   spellSlots: number[] | null
   pactSlots: { slotLevel: number; count: number } | null
   ritual: SpellcastingDefinition['ritual']
+  replaceCantripOnLevelUp: boolean
 }
+
+export type SpellcastingViewKind = 'none' | 'caster'
+
+export type SpellcastingViewNone = {
+  kind: 'none'
+}
+
+export type SpellcastingViewCaster = {
+  kind: 'caster'
+  ability: Ability
+  slotProgression: SlotProgression
+  collection: SpellCollection
+  preparation: PreparationLimit
+  preparationChange: PreparationChange
+  listId: string
+  ritual: SpellcastingDefinition['ritual']
+  replaceCantripOnLevelUp: boolean
+  cantrips: 'table' | 'none'
+  saveDc: number
+  spellAttack: number
+  cantripLimit: number
+  /** Null when the class has no prepare step. */
+  preparedLimit: number | null
+  /** Null when collection is not `known`. */
+  spellsKnownLimit: number | null
+  ordinaryPreparedCount: number
+  ordinaryPreparedIds: string[]
+  knownCantripIds: string[]
+  /** Length-9 ordinary slot maximums, or null for pact / none. */
+  slotMaxes: number[] | null
+  pact: { slotLevel: number; count: number } | null
+  alwaysPreparedIds: string[]
+  /** Over-cap lists, leftover prepared ids on a known caster, etc. */
+  issues: string[]
+}
+
+export type SpellcastingView = SpellcastingViewNone | SpellcastingViewCaster
 
 export type SpellcastingDelta = {
   cantripsKnown: { from: number | null; to: number | null } | null

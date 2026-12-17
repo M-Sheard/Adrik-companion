@@ -1,10 +1,18 @@
 import type { ClassLevel } from '../../types.ts'
 import type { CharacterState } from '../../types.ts'
+import {
+  pactTableEntry,
+  slotTableEntry,
+  validatePactTable,
+  validateSlotTable,
+} from './slotTables.ts'
 import type {
   ClassEngineDefinition,
   ClassLevelRow,
   FeatureDefinition,
+  PreparationChange,
   ResourceDefinition,
+  SpellcastingDefinition,
   SubclassEngineDefinition,
 } from './types.ts'
 
@@ -62,7 +70,104 @@ export function engineReadiness(
     if (count === 0) errors.push(`Progression is missing level ${level}.`)
     if (count > 1) errors.push(`Progression has ${count} rows for level ${level}.`)
   }
+  errors.push(...spellcastingReadinessErrors(definition))
   return errors.length ? { ok: false, errors } : { ok: true }
+}
+
+function leftoverSlotColumns(row: ClassLevelRow): string[] {
+  const errors: string[] = []
+  if (row.spellSlots) {
+    errors.push(`Progression level ${row.level} still authors spellSlots; use the slot registry.`)
+  }
+  if (row.pactSlotLevel != null || row.pactSlotCount != null) {
+    errors.push(`Progression level ${row.level} still authors pact slot columns; use the pact registry.`)
+  }
+  return errors
+}
+
+function preparationChangeErrors(
+  spec: SpellcastingDefinition,
+  change: PreparationChange,
+): string[] {
+  if (spec.preparation.kind === 'none' && change.kind !== 'none') {
+    return ['A class with no preparation cannot have a prepared-spell replacement policy.']
+  }
+  return []
+}
+
+function spellcastingReadinessErrors(definition: ClassEngineDefinition): string[] {
+  const errors: string[] = []
+  const spec = definition.spellcasting
+  if (!spec) {
+    for (const row of definition.progression) errors.push(...leftoverSlotColumns(row))
+    return errors
+  }
+
+  errors.push(...preparationChangeErrors(spec, spec.preparationChange))
+
+  const progression = spec.slotProgression
+  if (progression === 'full' || progression === 'half' || progression === 'third') {
+    if (spec.pactTableId) {
+      errors.push(`slotProgression "${progression}" must not set pactTableId.`)
+    }
+    if (!spec.slotTableId) {
+      errors.push(`slotProgression "${progression}" requires slotTableId.`)
+    } else {
+      const entry = slotTableEntry(spec.slotTableId)
+      if (!entry) {
+        errors.push(`Unknown slot table "${spec.slotTableId}".`)
+      } else {
+        if (entry.ruleset !== definition.ruleset) {
+          errors.push(
+            `Slot table "${spec.slotTableId}" is for ${entry.ruleset}, not ${definition.ruleset}.`,
+          )
+        }
+        errors.push(...validateSlotTable(entry.id, entry.levels))
+      }
+    }
+  } else if (progression === 'pact') {
+    if (spec.slotTableId) {
+      errors.push('Pact Magic must not set slotTableId.')
+    }
+    if (!spec.pactTableId) {
+      errors.push('Pact Magic requires pactTableId.')
+    } else {
+      const entry = pactTableEntry(spec.pactTableId)
+      if (!entry) {
+        errors.push(`Unknown pact table "${spec.pactTableId}".`)
+      } else {
+        if (entry.ruleset !== definition.ruleset) {
+          errors.push(
+            `Pact table "${spec.pactTableId}" is for ${entry.ruleset}, not ${definition.ruleset}.`,
+          )
+        }
+        errors.push(...validatePactTable(entry.id, entry.levels))
+      }
+    }
+  } else if (progression === 'none') {
+    if (spec.slotTableId) errors.push('slotProgression "none" must not set slotTableId.')
+    if (spec.pactTableId) errors.push('slotProgression "none" must not set pactTableId.')
+  }
+
+  for (const row of definition.progression) {
+    errors.push(...leftoverSlotColumns(row))
+    if (spec.cantrips === 'table' && row.cantripsKnown == null) {
+      errors.push(`Cantrip table is missing a value at level ${row.level}.`)
+    }
+    if (spec.preparation.kind === 'table' && row.preparedSpells == null) {
+      errors.push(`Prepared-spell table is missing a value at level ${row.level}.`)
+    }
+    if (spec.preparation.kind === 'ability-plus-level' && row.preparedSpells != null) {
+      errors.push(
+        `Progression level ${row.level} authors preparedSpells, but preparation is ability-plus-level.`,
+      )
+    }
+    if (spec.preparation.kind === 'none' && row.preparedSpells != null) {
+      errors.push(`Progression level ${row.level} authors preparedSpells, but preparation is none.`)
+    }
+  }
+
+  return errors
 }
 
 export function engineIsReady(definition: ClassEngineDefinition): boolean {
@@ -70,8 +175,10 @@ export function engineIsReady(definition: ClassEngineDefinition): boolean {
 }
 
 /**
- * Fill levels 1–20. Later rows inherit table/slot/cantrip values from earlier
- * rows unless overridden. Feature ids and events do not inherit.
+ * Fill levels 1–20. Later rows inherit cantrip / prepared / known / resource
+ * values from earlier rows unless overridden. Slot and pact columns are not
+ * inherited: they are leftover if present and fail readiness. Feature ids and
+ * events do not inherit.
  */
 export function completeProgression(
   overrides: Array<Partial<ClassLevelRow> & { level: number }>,
@@ -101,9 +208,9 @@ export function completeProgression(
       cantripsKnown: extra?.cantripsKnown ?? prev?.cantripsKnown,
       preparedSpells: extra?.preparedSpells ?? prev?.preparedSpells,
       spellsKnown: extra?.spellsKnown ?? prev?.spellsKnown,
-      spellSlots: extra?.spellSlots ?? prev?.spellSlots,
-      pactSlotLevel: extra?.pactSlotLevel ?? prev?.pactSlotLevel,
-      pactSlotCount: extra?.pactSlotCount ?? prev?.pactSlotCount,
+      spellSlots: extra?.spellSlots,
+      pactSlotLevel: extra?.pactSlotLevel,
+      pactSlotCount: extra?.pactSlotCount,
       resourceValues: extra?.resourceValues
         ? { ...prev?.resourceValues, ...extra.resourceValues }
         : prev?.resourceValues,

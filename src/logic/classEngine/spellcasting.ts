@@ -1,27 +1,62 @@
-import { progressionRow } from './definition.ts'
+import { effectiveAbilityMod, effectiveProficiency, proficiencyBonus } from '../calculations.ts'
+import { SPELL_SLOT_LEVELS, emptySpellSlots, type CharacterState, type SpellSlots } from '../../types.ts'
+import { classLevelNumber, progressionRow } from './definition.ts'
+import { ordinarySlotsAt, padSlotMaxes, pactSlotsAt } from './slotTables.ts'
+import { resolveFeaturesUnchecked } from './resolve.ts'
 import type {
   ClassEngineDefinition,
+  EngineSubject,
+  PreparationLimit,
+  SpellcastingDefinition,
   SpellcastingDelta,
   SpellcastingSnapshot,
+  SpellcastingView,
+  SpellcastingViewCaster,
 } from './types.ts'
 
 function pactFrom(
   definition: ClassEngineDefinition,
   level: number,
 ): { slotLevel: number; count: number } | null {
-  if (definition.spellcasting?.slotProgression !== 'pact') return null
-  const row = progressionRow(definition, level)
-  if (!row || row.pactSlotCount == null || row.pactSlotLevel == null) return null
-  return { slotLevel: row.pactSlotLevel, count: row.pactSlotCount }
+  const spec = definition.spellcasting
+  if (!spec || spec.slotProgression !== 'pact' || !spec.pactTableId) return null
+  return pactSlotsAt(spec.pactTableId, level)
 }
 
 function slotsFrom(definition: ClassEngineDefinition, level: number): number[] | null {
-  if (!definition.spellcasting || definition.spellcasting.slotProgression === 'none') return null
-  if (definition.spellcasting.slotProgression === 'pact') return null
-  return progressionRow(definition, level)?.spellSlots ?? null
+  const spec = definition.spellcasting
+  if (!spec || spec.slotProgression === 'none' || spec.slotProgression === 'pact') return null
+  if (!spec.slotTableId) return null
+  return ordinarySlotsAt(spec.slotTableId, level)
 }
 
-/** Snapshot of spellcasting *tables* at a class level. Does not compute 2014 prepared math. */
+export function levelContribution(prep: PreparationLimit, classLevel: number): number | null {
+  if (prep.kind !== 'ability-plus-level') return null
+  if (prep.level.kind === 'class-level') return classLevel
+  return Math.floor(classLevel / 2)
+}
+
+/**
+ * Prepared-cap dispatcher. Driven only by the definition, class level, and
+ * ability scores. No class-id or class-name branches. Does not infer from
+ * slotProgression.
+ */
+export function preparationLimitFor(
+  spec: SpellcastingDefinition,
+  classLevel: number,
+  abilityModFor: (ability: SpellcastingDefinition['ability']) => number,
+  preparedTableValue: number | null,
+): number | null {
+  const prep = spec.preparation
+  if (prep.kind === 'none') return null
+  if (prep.kind === 'table') return preparedTableValue
+  const ability = prep.ability ?? spec.ability
+  const contribution = levelContribution(prep, classLevel)
+  if (contribution == null) return null
+  return Math.max(prep.minimum, contribution + abilityModFor(ability))
+}
+
+/** Snapshot of spellcasting tables at a class level. Prepared math needs a sheet. */
 export function spellcastingSnapshot(
   definition: ClassEngineDefinition,
   classLevel: number,
@@ -29,17 +64,24 @@ export function spellcastingSnapshot(
   const spec = definition.spellcasting
   if (!spec) return null
   const row = progressionRow(definition, classLevel)
+  const cantripsKnown = spec.cantrips === 'table' ? (row?.cantripsKnown ?? null) : null
+  const preparedSpells = spec.preparation.kind === 'table' ? (row?.preparedSpells ?? null) : null
+  const spellsKnown = spec.collection.kind === 'known' ? (row?.spellsKnown ?? null) : null
   return {
     ability: spec.ability,
     slotProgression: spec.slotProgression,
-    prepared: spec.prepared,
+    collection: spec.collection,
+    preparation: spec.preparation,
+    preparationChange: spec.preparationChange,
     listId: spec.listId,
-    cantripsKnown: spec.cantrips === 'table' ? (row?.cantripsKnown ?? null) : null,
-    preparedSpells: spec.prepared === 'table' ? (row?.preparedSpells ?? null) : null,
-    spellsKnown: spec.prepared === 'known' ? (row?.spellsKnown ?? null) : null,
+    cantrips: spec.cantrips,
+    cantripsKnown,
+    preparedSpells,
+    spellsKnown,
     spellSlots: slotsFrom(definition, classLevel),
     pactSlots: pactFrom(definition, classLevel),
     ritual: spec.ritual,
+    replaceCantripOnLevelUp: spec.replaceCantripOnLevelUp === true,
   }
 }
 
@@ -58,4 +100,141 @@ export function spellcastingDelta(
     spellSlots: { from: from?.spellSlots ?? null, to: to?.spellSlots ?? null },
     pactSlots: { from: from?.pactSlots ?? null, to: to?.pactSlots ?? null },
   }
+}
+
+function engineProficiency(state: CharacterState, atLevel: number): number {
+  if (state.overrides.proficiency && state.proficiencyOverride != null) {
+    return state.proficiencyOverride
+  }
+  if (atLevel === state.identity.level) return effectiveProficiency(state)
+  return proficiencyBonus(atLevel)
+}
+
+function engineSaveDc(state: CharacterState, abilityMod: number, atLevel: number): number {
+  if (state.overrides.spellSaveDc && state.spellSaveDcOverride != null) {
+    return state.spellSaveDcOverride
+  }
+  return 8 + engineProficiency(state, atLevel) + abilityMod
+}
+
+function engineSpellAttack(state: CharacterState, abilityMod: number, atLevel: number): number {
+  if (state.overrides.spellAttack && state.spellAttackOverride != null) {
+    return state.spellAttackOverride
+  }
+  return engineProficiency(state, atLevel) + abilityMod
+}
+
+export function alwaysPreparedIdsFor(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel: number,
+): string[] {
+  const features = resolveFeaturesUnchecked(state, definition, atLevel)
+  const ids: string[] = []
+  for (const feature of features) {
+    for (const grant of feature.alwaysPreparedSpells) {
+      if (grant.minClassLevel <= atLevel && !ids.includes(grant.spellId)) {
+        ids.push(grant.spellId)
+      }
+    }
+  }
+  return ids
+}
+
+export function spellcastingViewUnchecked(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  atLevel?: number,
+): SpellcastingView {
+  const spec = definition.spellcasting
+  if (!spec) return { kind: 'none' }
+
+  const state = subject.state
+  const level = atLevel ?? classLevelNumber(state)
+  const row = progressionRow(definition, level)
+  const abilityMod = effectiveAbilityMod(state, spec.ability)
+  const alwaysPreparedIds = alwaysPreparedIdsFor(state, definition, level)
+  const ordinaryPreparedIds = (state.preparedSpellIds ?? []).filter((id) => !alwaysPreparedIds.includes(id))
+  const preparedLimit = preparationLimitFor(
+    spec,
+    level,
+    (ability) => effectiveAbilityMod(state, ability),
+    row?.preparedSpells ?? null,
+  )
+  const cantripLimit = spec.cantrips === 'table' ? (row?.cantripsKnown ?? 0) : 0
+  const spellsKnownLimit = spec.collection.kind === 'known' ? (row?.spellsKnown ?? null) : null
+  const slotMaxes = padSlotMaxes(slotsFrom(definition, level))
+  const issues: string[] = []
+
+  if (preparedLimit == null && ordinaryPreparedIds.length > 0) {
+    issues.push('Prepared spell ids are present, but this class has no preparation workflow.')
+  }
+  if (preparedLimit != null && ordinaryPreparedIds.length > preparedLimit) {
+    issues.push(
+      `Ordinary prepared count ${ordinaryPreparedIds.length} exceeds the prepared limit ${preparedLimit}.`,
+    )
+  }
+  if (spec.cantrips === 'none' && (state.knownCantripIds ?? []).length > 0) {
+    issues.push('Known cantrip ids are present, but this class has no cantrip progression.')
+  }
+  if (spec.cantrips === 'table' && (state.knownCantripIds ?? []).length > cantripLimit) {
+    issues.push(
+      `Known cantrip count ${(state.knownCantripIds ?? []).length} exceeds the cantrip limit ${cantripLimit}.`,
+    )
+  }
+  if (spec.preparation.kind === 'table' && row?.preparedSpells == null) {
+    issues.push(`Prepared table is missing a value at class level ${level}.`)
+  }
+  if (spec.cantrips === 'table' && row?.cantripsKnown == null) {
+    issues.push(`Cantrip table is missing a value at class level ${level}.`)
+  }
+  if ((spec.slotProgression === 'full' || spec.slotProgression === 'half' || spec.slotProgression === 'third') && !slotMaxes) {
+    issues.push(`Slot table "${spec.slotTableId ?? ''}" has no row at class level ${level}.`)
+  }
+  if (spec.slotProgression === 'pact' && !pactFrom(definition, level)) {
+    issues.push(`Pact table "${spec.pactTableId ?? ''}" has no row at class level ${level}.`)
+  }
+
+  const view: SpellcastingViewCaster = {
+    kind: 'caster',
+    ability: spec.ability,
+    slotProgression: spec.slotProgression,
+    collection: spec.collection,
+    preparation: spec.preparation,
+    preparationChange: spec.preparationChange,
+    listId: spec.listId,
+    ritual: spec.ritual,
+    replaceCantripOnLevelUp: spec.replaceCantripOnLevelUp === true,
+    cantrips: spec.cantrips,
+    saveDc: engineSaveDc(state, abilityMod, level),
+    spellAttack: engineSpellAttack(state, abilityMod, level),
+    cantripLimit,
+    preparedLimit,
+    spellsKnownLimit,
+    ordinaryPreparedCount: ordinaryPreparedIds.length,
+    ordinaryPreparedIds,
+    knownCantripIds: [...(state.knownCantripIds ?? [])],
+    slotMaxes,
+    pact: pactFrom(definition, level),
+    alwaysPreparedIds,
+    issues,
+  }
+  return view
+}
+
+/**
+ * Project stored slot usage onto derived maximums. Does not write the sheet.
+ * Same clamp as live mergeSpellSlotMaxes: used = min(newMax, oldUsed).
+ */
+export function projectSlotUsage(
+  stored: SpellSlots,
+  slotMaxes: number[] | null,
+): SpellSlots {
+  const next = emptySpellSlots()
+  if (!slotMaxes) return next
+  for (const level of SPELL_SLOT_LEVELS) {
+    const max = slotMaxes[level - 1] ?? 0
+    next[level] = { max, used: Math.min(max, stored[level]?.used ?? 0) }
+  }
+  return next
 }

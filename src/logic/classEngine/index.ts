@@ -11,6 +11,7 @@ export {
   selectChoice,
   selectSubclass,
   spendClassResource,
+  spellcastingView,
 } from './api.ts'
 export { matchEngineSubject, matchLegacyClericResources } from './context.ts'
 export type { EngineListResult, EngineMutateResult } from './api.ts'
@@ -18,13 +19,26 @@ export { completeProgression, engineIsReady, engineReadiness, primaryClassLevel 
 export {
   ALL_ARCHITECTURE_FIXTURES,
   FIXTURE_BARBARIAN,
+  FIXTURE_BARD_2014,
+  FIXTURE_BARD_2024,
   FIXTURE_CLERIC,
   FIXTURE_CLERIC_2014,
+  FIXTURE_DRUID_2014,
   FIXTURE_FIGHTER,
+  FIXTURE_PALADIN_2014,
+  FIXTURE_PALADIN_2024,
+  FIXTURE_RANGER_2014,
+  FIXTURE_RANGER_2024,
   FIXTURE_ROGUE,
+  FIXTURE_SORCERER_2014,
+  FIXTURE_SORCERER_2024,
+  FIXTURE_THIRD_CASTER,
   FIXTURE_UNIMPLEMENTED,
+  FIXTURE_UNSUPPORTED_SPELLCASTING,
   FIXTURE_WARLOCK,
+  FIXTURE_WARLOCK_2024,
   FIXTURE_WIZARD,
+  FIXTURE_WIZARD_2024,
   asSubject,
   sheetForFixture,
 } from './fixtures.ts'
@@ -36,13 +50,33 @@ export {
   mechanicsFromFeatures,
 } from './mechanics.ts'
 export { applyEngineProgression, previewEngineProgression } from './progression.ts'
-export { spellcastingDelta, spellcastingSnapshot } from './spellcasting.ts'
+export {
+  alwaysPreparedIdsFor,
+  preparationLimitFor,
+  projectSlotUsage,
+  spellcastingDelta,
+  spellcastingSnapshot,
+} from './spellcasting.ts'
+export {
+  ordinarySlotsAt,
+  padSlotMaxes,
+  pactSlotsAt,
+  pactTableEntry,
+  slotTableEntry,
+  validatePactTable,
+  validateRegisteredTables,
+  validateSlotTable,
+} from './slotTables.ts'
 export type {
   ClassEngineDefinition,
   ClassResourceView,
   EngineProgressionPreview,
   EngineSubject,
   MechanicInspection,
+  PreparationChange,
+  PreparationLimit,
+  SpellCollection,
+  SpellcastingView,
 } from './types.ts'
 export { SUBCLASS_CHOICE_ID } from './types.ts'
 export {

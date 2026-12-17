@@ -1,6 +1,7 @@
 import { isLegacyResourceId } from './compatibility.ts'
 import { matchEngineSubject, matchLegacyClericResources } from './context.ts'
-import { classLevelNumber, subclassOf } from './definition.ts'
+import { classLevelNumber, engineReadiness, subclassOf } from './definition.ts'
+import { spellcastingViewUnchecked } from './spellcasting.ts'
 import {
   applyResourceRest as applyResourceRestUnchecked,
   listClassResourcesUnchecked,
@@ -27,6 +28,7 @@ import type {
   MechanicInspection,
   ResolvedFeature,
   ResourceDefinition,
+  SpellcastingView,
 } from './types.ts'
 
 export type EngineListResult<T> = { ok: true; value: T } | { ok: false; errors: string[] }
@@ -210,4 +212,16 @@ export function applyResourceRest(
   const match = matchEngineSubject(subject, definition)
   if (!match.ok) return match
   return { ok: true, state: applyResourceRestUnchecked(subject.state, definition, rest) }
+}
+
+export function spellcastingView(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  atLevel?: number,
+): EngineListResult<SpellcastingView> {
+  const match = matchEngineSubject(subject, definition)
+  if (!match.ok) return match
+  const ready = engineReadiness(definition)
+  if (!ready.ok) return ready
+  return { ok: true, value: spellcastingViewUnchecked(subject, definition, atLevel) }
 }

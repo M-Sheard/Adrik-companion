@@ -5,6 +5,7 @@ import type { CharacterState } from '../../types.ts'
 import {
   applyEngineProgression,
   asSubject,
+  engineReadiness,
   inspectFeatureMechanics,
   listClassResources,
   previewEngineProgression,
@@ -72,7 +73,7 @@ function mustSelectSubclass(
 
 describe('architecture fixtures are not production content', () => {
   it('keeps every fixture origin distinct from the live catalog', () => {
-    expect(ALL_ARCHITECTURE_FIXTURES).toHaveLength(6)
+    expect(ALL_ARCHITECTURE_FIXTURES).toHaveLength(19)
     for (const fixture of ALL_ARCHITECTURE_FIXTURES) {
       expect(fixture.origin).toBe('architecture-fixture')
       expect(fixture.progression).toHaveLength(20)
@@ -84,6 +85,10 @@ describe('architecture fixtures are not production content', () => {
     expect(classDefinition('warlock', RULESET_2014_5E)?.implemented).toBe(false)
     expect(classDefinition('fighter', RULESET_2014_5E)?.implemented).toBe(false)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
+    for (const fixture of ALL_ARCHITECTURE_FIXTURES) {
+      const ready = engineReadiness(fixture)
+      expect(ready.ok, `${fixture.name} ${fixture.ruleset}: ${ready.ok ? '' : ready.errors.join('; ')}`).toBe(true)
+    }
   })
 })
 
@@ -96,7 +101,8 @@ describe('Cleric fixture', () => {
       abilities: { wis: 18 },
     })
     const snap = spellcastingSnapshot(FIXTURE_CLERIC, 1)
-    expect(snap?.prepared).toBe('table')
+    expect(snap?.preparation.kind).toBe('table')
+    expect(snap?.collection.kind).toBe('class-list')
     expect(snap?.preparedSpells).toBe(4)
     expect(snap?.slotProgression).toBe('full')
     expect(snap?.spellSlots).toEqual([2])
@@ -147,10 +153,11 @@ describe('Rogue fixture', () => {
 })
 
 describe('Wizard fixture', () => {
-  it('uses a spellbook prepared model and does not use Pact Magic slots', () => {
+  it('uses a spellbook collection and does not use Pact Magic slots', () => {
     const sheet = sheetForFixture(FIXTURE_WIZARD, { level: 1, subclassId: null })
     const snap = spellcastingSnapshot(FIXTURE_WIZARD, 5)
-    expect(snap?.prepared).toBe('spellbook')
+    expect(snap?.collection.kind).toBe('spellbook')
+    expect(snap?.preparation.kind).toBe('ability-plus-level')
     expect(snap?.ritual).toBe('book')
     expect(snap?.pactSlots).toBeNull()
     expect(snap?.spellSlots).toEqual([4, 3, 2])

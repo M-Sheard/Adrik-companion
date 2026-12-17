@@ -7,7 +7,7 @@ Production 2014 PHB Ranger (Hunter) and Bard (College of Valor) through the exis
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `a48fa3e` (Wild Shape / weapon correction after 2.7B) |
-| Implementation commit | (this push) |
+| Implementation commit | `8a1ce91` |
 
 ---
 

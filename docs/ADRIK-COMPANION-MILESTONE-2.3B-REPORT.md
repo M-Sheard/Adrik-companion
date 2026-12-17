@@ -7,6 +7,7 @@ Storage foundation and persistence architecture. **No Capacitor, SQLite, Indexed
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting commit | `5659d7e00bcb4bea2436fca537170dcdf3b5489b` |
+| Implementation commit | `5e1bca29387e435b43058527ce985e393fb4d47b` |
 | Date | 17 December 2026 |
 | Adrik-table | Untouched |
 

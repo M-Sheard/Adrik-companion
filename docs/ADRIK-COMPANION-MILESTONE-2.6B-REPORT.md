@@ -7,7 +7,7 @@ Production 2014 PHB Barbarian (Path of the Berserker) and Monk (Way of the Open 
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `d619439` (Milestone 2.6A SHA pointer) |
-| Implementation commit | `COMMIT_HASH` |
+| Implementation commit | `7a5ce12` |
 
 ---
 

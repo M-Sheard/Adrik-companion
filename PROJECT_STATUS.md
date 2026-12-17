@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `COMMIT_HASH` (Milestone 2.6B Barbarian and Monk)
+**HEAD at last update:** `7a5ce12` (Milestone 2.6B Barbarian and Monk)
 
 ## Current milestone
 
@@ -152,7 +152,7 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.6B (`COMMIT_HASH`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
+- **This commit:** Milestone 2.6B (`7a5ce12`) — 2014 Barbarian + Berserker and Monk + Open Hand production engine definitions, shared Unarmoured Defence AC, unlimited Rage at 20, reusable scaling readouts. Cleric, Fighter, and Rogue unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.6B-REPORT.md).
 - **Previous:** Milestone 2.5 (`7d7ae83`) — 2014 Fighter + Battle Master and Rogue + Thief production engine definitions, generic choice UI, `pickByMinLevel`, current-level choice gating for subclass at 3. Cleric unchanged. Report: [docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.5-REPORT.md).
 - **Previous:** Milestone 2.4E (`d524da9`) — retire Adrik-name recovery and 2014 Cleric `live-helpers`. Dispatcher is `engine` | `none`. Parse, storage, and corrupt-reset no longer invent Adrik. Complete JSON restore keeps his id, stats, spells, and equipment.
 - **Previous:** Milestone 2.4D-D correction (`ba40c77`) — 2014 Cleric gains one additional ordinary cantrip at levels 4 and 10 in the existing level-up workflow; optional one-for-one replacement remains a separate choice. Light Domain *Light* stays granted and protected. Existing sheets are not given extra cantrips on load or import.

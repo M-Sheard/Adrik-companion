@@ -176,6 +176,7 @@ export type {
   ResolvedFeature,
   SpellCollection,
   SpellcastingView,
+  SpellcastingViewCaster,
 } from './types.ts'
 export { SUBCLASS_CHOICE_ID } from './types.ts'
 export {

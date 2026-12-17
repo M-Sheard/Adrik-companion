@@ -1,18 +1,24 @@
 import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
+import { CreationSpellChoices } from '../components/CreationSpellChoices.tsx'
 import { BigButton, Field, Modal, Panel, Select, TextInput } from '../components/ui.tsx'
 import { createBlankCharacter } from '../data/defaults.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
   applyCreationFeatureChoice,
+  applyCreationSkill,
   applyCreationSubclass,
   canCompleteCreation,
   creationChoicesFor,
+  creationGateReasons,
+  creationNeedsSkillPrerequisites,
+  finalizeCreationSheet,
+  shouldPresentCreationChoices,
 } from '../logic/choiceCompletion.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { CharacterRecord, CharacterState, RulesetId } from '../types.ts'
-import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { RULESET_2014_5E, RULESET_2024_5E, SKILLS } from '../types.ts'
 import type { LibraryBackupSummary } from '../logic/backup.ts'
 import {
   CUSTOM_CLASS_ID,
@@ -380,8 +386,7 @@ export function CharactersScreen({
                 return
               }
               const sheet = migrateCharacter(createBlankCharacter(built.draft), built.draft.ruleset)
-              const gate = canCompleteCreation(sheet, built.draft.ruleset)
-              if (!gate.ok) {
+              if (shouldPresentCreationChoices(sheet, built.draft.ruleset)) {
                 setCreationSheet(sheet)
                 setCreationRuleset(built.draft.ruleset)
                 setCreationMessage(null)
@@ -477,8 +482,9 @@ export function CharactersScreen({
           <div className="flex max-h-[70vh] flex-col gap-3 text-sm">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
             <p>
-              {creationSheet.identity.name} still has required level-{creationSheet.identity.level} choices. Creation
-              is not complete until these are chosen. Optional choices can wait.
+              {creationSheet.identity.name} still has required choices at level {creationSheet.identity.level}.
+              Creation is not complete until mandatory choices available at this level are chosen. Optional choices,
+              and choices that still need a prerequisite, can wait.
             </p>
             <ChoiceList
               choices={creationChoicesFor(creationSheet, creationRuleset)}
@@ -501,6 +507,39 @@ export function CharactersScreen({
               }}
               onMessage={setCreationMessage}
             />
+            {creationNeedsSkillPrerequisites(creationChoicesFor(creationSheet, creationRuleset)) ? (
+              <div>
+                <p className="font-semibold">Skill proficiencies</p>
+                <p className="panel-muted">
+                  A required choice needs a skill you are proficient in. Tick those skills, then choose. You can
+                  finish without them and complete the choice later from Features.
+                </p>
+                <div className="mt-2 space-y-1">
+                  {SKILLS.map((skill) => (
+                    <label key={skill.id} className="flex min-h-11 items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(creationSheet.skillProficiency[skill.id])}
+                        onChange={(e) => {
+                          setCreationSheet(applyCreationSkill(creationSheet, skill.id, e.target.checked))
+                          setCreationGateError(null)
+                        }}
+                      />
+                      {skill.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <CreationSpellChoices
+              state={creationSheet}
+              ruleset={creationRuleset}
+              onChange={(next) => {
+                setCreationSheet(next)
+                setCreationGateError(null)
+              }}
+              onMessage={setCreationMessage}
+            />
             </div>
             {creationGateError ? (
               <p role="alert" className="rounded-lg border border-[#c44532] p-2 text-sm">
@@ -511,12 +550,13 @@ export function CharactersScreen({
               onClick={() => {
                 const gate = canCompleteCreation(creationSheet, creationRuleset)
                 if (!gate.ok) {
-                  setCreationGateError(
-                    `Still required: ${gate.blocking.map((row) => row.prompt).join('; ')}.`,
-                  )
+                  setCreationGateError(`Still required: ${creationGateReasons(gate).join('; ')}.`)
                   return
                 }
-                const result = store.makeCharacterFromState(creationSheet, creationRuleset)
+                const result = store.makeCharacterFromState(
+                  finalizeCreationSheet(creationSheet, creationRuleset),
+                  creationRuleset,
+                )
                 if (result && !result.ok) {
                   setCreationGateError(result.reason)
                   return

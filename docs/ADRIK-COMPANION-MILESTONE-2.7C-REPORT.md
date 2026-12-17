@@ -8,6 +8,7 @@ Production 2014 PHB Ranger (Hunter) and Bard (College of Valor) through the exis
 | Branch | `main` |
 | Starting HEAD | `a48fa3e` (Wild Shape / weapon correction after 2.7B) |
 | Implementation commit | `8a1ce91` |
+| Creation-gate correction | (this push) |
 
 ---
 
@@ -59,7 +60,7 @@ Production definition `BARD_2014` (`src/logic/classEngine/production/bard2014.ts
 
 `src/logic/choiceCompletion.ts` reads engine `ChoiceStatus` plus known-spell / Magical Secrets / cantrip deficits. There is **no Ranger- or Bard-specific notification code**.
 
-- **Creation:** completable required choices at the starting level are presented before the character is saved. Later-level-only choices are not asked. Required choices with no eligible options (Rogue Expertise with no skills ticked) do **not** block creation. Custom / homebrew and 2024 sheets stay unflagged.
+- **Creation:** `canCompleteCreation()` blocks on required feature choices **and** mandatory spell deficits at the starting level: ordinary cantrips, ordinary known spells, and Magical Secrets when that feature is already unlocked. Prepared-spell lists are not a creation requirement. Later-level-only choices are not asked. Required choices with no eligible options (Rogue Expertise with no skills ticked) do **not** block Finish; the modal still presents them and offers skill-proficiency ticks so the prerequisite can be met. Custom / homebrew and 2024 sheets stay unflagged.
 - **Level-up:** newly unlocked required choices appear after the level is applied. The player can finish them in the modal or leave and return; selections persist. Mandatory choices cannot be silently skipped: pending remains until complete, and current-level required pending still blocks the *next* level-up (existing engine rule).
 - **Character tab:** a text banner with a count, each outstanding item named, and buttons to Features or Spells. The Level Up area also states when progression requires attention. Colour is not the only signal. The banner disappears when mandatory items are done.
 - Optional choices are listed but do not block. Invalid selections are listed. A choice is not flagged if that ruleset / progression never required it.
@@ -89,7 +90,7 @@ Existing Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, and Druid production 
 | `magical-secrets`, `bardic-inspiration-die`, `song-of-rest-die`, `skill-check-bonus` params | `mechanics.ts`, `scaling.ts` |
 | Ranger / Bard / Wizard / Sorcerer / Warlock SRD lists | `spellLibrary.ts` + JSON |
 | `choiceCompletion.ts` | creation gate + pending summary |
-| `ChoiceList` / `PendingChoicesBanner` | Features, creation, Character, level-up |
+| `ChoiceList` / `PendingChoicesBanner` / `CreationSpellChoices` | Features, creation, Character, level-up |
 | `LevelUpApply.knownLearn` / `knownReplace` | progression dispatcher |
 
 Usage still lives only in `classResourceUsage`. Maximums and recharge come from the class definition.
@@ -103,17 +104,21 @@ Usage still lives only in `classResourceUsage`. Maximums and recharge come from 
 - Beast Master and College of Lore remain stored-only.
 - Remaining 2014 classes (Sorcerer, Warlock, Wizard) are still `none`. Their SRD lists exist only so Magical Secrets can pick from any class list.
 - 2024 classes are not implemented.
-- Known-spell fill at Bard 1st is a seeded window plus pending notification, not a creation-blocking ChoiceStatus. Feature choices (Favoured Enemy, Fighting Style, Hunter picks, Expertise, subclass) use the choice-completion system. Bard also needs two cantrips at 1st; the pending banner stays until those are chosen too.
+- Known-spell and cantrip fill at creation uses the same `applyPreparedCantrip` / `applyKnownSpell` / `applyMagicalSecret` path as the Spells tab. A Bard cannot be saved until those counts are filled. The pending banner after creation only lists what is still outstanding.
 - PHB Bard table vs Magical Secrets at 20: ordinary cap stays 18 from 19→20; the extra pair is additional secrets.
 - Live `applyShortRest` / `applyLongRest` without the dispatcher still do not restore engine `classResourceUsage`. The app path uses `applyCharacterRest`.
 
 ---
 
+## 3a. Creation-gate correction
+
+The first 2.7C commit gated creation on engine feature choices only. Bard cantrips and known spells could remain outstanding after save. The correction extends `canCompleteCreation()` to the same spell deficits the pending banner already used, presents those picks in the existing creation modal via `applyPreparedCantrip` / `applyKnownSpell` / `applyMagicalSecret`, and keeps prepared-caster daily lists out of the gate.
+
 ## 4. Checks
 
 | Check | Result |
 | --- | --- |
-| `npm test` | **413/413** passed (before final lint-clean re-run; see commit) |
+| `npm test` | **419/419** passed |
 | `npm run lint` | pass |
 | `npm run build` (`tsc -b && vite build`) | pass |
 | `npx cap sync android` | pass |
@@ -127,6 +132,6 @@ No physical Android device in this environment. `DATA_VERSION` remains 3. `APP_V
 
 Independent Ranger and Bard production tests cover 1–20 unlock, distinct known tables, Hunter / Valor, Magical Secrets any-list, Bardic Inspiration recharge flip, Jack of All Trades, creation, level-up known-learn, rest, backup round-trip, and Adrik isolation.
 
-Generic `choiceCompletion.test.ts`: level-1 creation blocking, later-level unlocks, multiple choices at Hunter 3, Expertise dependency order, pending indicators on/off, save/reopen/library restore with outstanding choices, existing classes and custom/2024 unflagged.
+Generic `choiceCompletion.test.ts`: level-1 Bard blocked on cantrips and known spells; level-1 Cleric blocked on cantrips; Ranger still gated on Favoured Enemy / Natural Explorer with no known-spell requirement at 1; Bard 10 blocked on Magical Secrets; Paladin not blocked by empty prepared lists; completed creation spells survive parse/restore; Rogue Expertise is not an impossible gate; existing classes and custom/2024 unflagged.
 
 Regression: Cleric / Fighter / Rogue / Barbarian / Monk / Paladin / Druid registry, Adrik, class-list isolation, both-ruleset creation, unsupported classes/subclasses. Existing tests were not weakened. Production registry expectation now includes `bard` and `ranger`.

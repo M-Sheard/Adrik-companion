@@ -8,12 +8,17 @@
 import type { CharacterState, RulesetId } from '../types.ts'
 import {
   applyFeatureChoice,
+  applyKnownSpell,
+  applyMagicalSecret,
+  applyPreparedCantrip,
   applySubclassSelection,
+  completeCantripSelection,
+  completeKnownSpellSelection,
   engineChoices,
   engineSpellcastingView,
   resolveClassAutomation,
 } from './classAutomation.ts'
-import { SUBCLASS_CHOICE_ID, type ChoiceStatus } from './classEngine/index.ts'
+import { SUBCLASS_CHOICE_ID, type ChoiceStatus, type SpellcastingViewCaster } from './classEngine/index.ts'
 
 export type PendingChoiceRoute = 'features' | 'spells'
 
@@ -60,13 +65,53 @@ export function creationChoicesFor(state: CharacterState, ruleset: RulesetId): C
   return engineChoices(state, ruleset)
 }
 
-export function canCompleteCreation(
+export type CreationGate =
+  | { ok: true }
+  | { ok: false; blocking: ChoiceStatus[]; spells: PendingChoiceItem[] }
+
+export function canCompleteCreation(state: CharacterState, ruleset: RulesetId): CreationGate {
+  const blocking = blockingCreationChoices(creationChoicesFor(state, ruleset))
+  const spells = spellDeficitItems(state, ruleset)
+  if (blocking.length || spells.length) return { ok: false, blocking, spells }
+  return { ok: true }
+}
+
+export function creationGateReasons(gate: CreationGate): string[] {
+  if (gate.ok) return []
+  return [...gate.blocking.map((row) => row.prompt), ...gate.spells.map((row) => row.prompt)]
+}
+
+/** Open the creation-choice modal when anything mandatory is outstanding, including incomplete prerequisites. */
+export function shouldPresentCreationChoices(state: CharacterState, ruleset: RulesetId): boolean {
+  return pendingChoiceSummary(state, ruleset).outstandingCount > 0
+}
+
+export function creationNeedsSkillPrerequisites(choices: ChoiceStatus[]): boolean {
+  return choices.some(
+    (choice) =>
+      (choice.kind === 'required-pending' || choice.kind === 'invalid') && !choiceIsCompletable(choice),
+  )
+}
+
+export function creationSpellSections(
   state: CharacterState,
   ruleset: RulesetId,
-): { ok: true } | { ok: false; blocking: ChoiceStatus[] } {
-  const blocking = blockingCreationChoices(creationChoicesFor(state, ruleset))
-  if (blocking.length) return { ok: false, blocking }
-  return { ok: true }
+): {
+  view: SpellcastingViewCaster | null
+  cantrips: boolean
+  known: boolean
+  secrets: boolean
+} {
+  const view = engineSpellcastingView(state, ruleset)
+  if (view?.kind !== 'caster') {
+    return { view: null, cantrips: false, known: false, secrets: false }
+  }
+  return {
+    view,
+    cantrips: view.cantrips === 'table' && view.cantripLimit > 0,
+    known: view.collection.kind === 'known' && (view.ordinaryKnownLimit ?? 0) > 0,
+    secrets: view.magicalSecretsLimit > 0,
+  }
 }
 
 export function applyCreationFeatureChoice(
@@ -84,6 +129,57 @@ export function applyCreationSubclass(
   subclassId: string | null,
 ): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
   return applySubclassSelection(state, ruleset, subclassId)
+}
+
+export function applyCreationCantrip(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const { result, state: next } = applyPreparedCantrip(state, ruleset, spellId)
+  if (!result.ok) return { ok: false, errors: [result.reason] }
+  return { ok: true, state: next }
+}
+
+export function applyCreationKnownSpell(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const { result, state: next } = applyKnownSpell(state, ruleset, spellId)
+  if (!result.ok) return { ok: false, errors: [result.reason] }
+  return { ok: true, state: next }
+}
+
+export function applyCreationMagicalSecret(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const { result, state: next } = applyMagicalSecret(state, ruleset, spellId)
+  if (!result.ok) return { ok: false, errors: [result.reason] }
+  return { ok: true, state: next }
+}
+
+export function applyCreationSkill(
+  state: CharacterState,
+  skillId: string,
+  proficient: boolean,
+): CharacterState {
+  return { ...state, skillProficiency: { ...state.skillProficiency, [skillId]: proficient } }
+}
+
+/** Close seeded spell windows once their mandatory counts are filled. */
+export function finalizeCreationSheet(state: CharacterState, ruleset: RulesetId): CharacterState {
+  const spells = spellDeficitItems(state, ruleset)
+  let next = state
+  if (!spells.some((item) => item.id === 'spell:cantrips')) {
+    next = completeCantripSelection(next, ruleset)
+  }
+  if (!spells.some((item) => item.id === 'spell:known')) {
+    next = completeKnownSpellSelection(next, ruleset)
+  }
+  return next
 }
 
 function itemFromChoice(choice: ChoiceStatus): PendingChoiceItem {

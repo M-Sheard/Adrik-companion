@@ -1,18 +1,78 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { spellsOnList } from '../data/spellLibrary.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { exportLibraryBackup, inspectBackupText } from './backup.ts'
 import {
+  applyCreationCantrip,
+  applyCreationKnownSpell,
+  applyCreationMagicalSecret,
+  applyCreationSkill,
   blockingCreationChoices,
   canCompleteCreation,
   choiceIsCompletable,
+  creationGateReasons,
+  finalizeCreationSheet,
   pendingChoiceSummary,
+  shouldPresentCreationChoices,
 } from './choiceCompletion.ts'
-import { createCharacter, emptyLibrary, wrapCharacter } from './characterLibrary.ts'
-import { FIGHTER_2014, RANGER_2014, ROGUE_2014, asSubject, requiredPendingChoices, selectChoice, sheetForFixture } from './classEngine/index.ts'
+import { createCharacter, createCharacterFromState, emptyLibrary, wrapCharacter } from './characterLibrary.ts'
+import {
+  FIGHTER_2014,
+  PALADIN_2014,
+  RANGER_2014,
+  ROGUE_2014,
+  asSubject,
+  requiredPendingChoices,
+  selectChoice,
+  sheetForFixture,
+} from './classEngine/index.ts'
 import { migrateCharacter, parseCharacter, toBackup, validateBackup } from './validate.ts'
 import { engineChoices } from './classAutomation.ts'
 import { ADRIK_LOCAL_ID } from '../types.ts'
+
+function sheet(partial: {
+  name: string
+  className: string
+  classId: string
+  level?: number
+  subclass?: string
+  subclassId?: string | null
+}) {
+  return migrateCharacter(
+    createBlankCharacter({
+      name: partial.name,
+      race: 'Human',
+      className: partial.className,
+      subclass: partial.subclass ?? '',
+      level: partial.level ?? 1,
+      ruleset: RULESET_2014_5E,
+      classId: partial.classId,
+      subclassId: partial.subclassId,
+    }),
+    RULESET_2014_5E,
+  )
+}
+
+function fillCantrips(state: ReturnType<typeof sheet>, listId: string) {
+  let next = state
+  for (const spell of spellsOnList(listId).filter((row) => row.level === 0)) {
+    if (!pendingChoiceSummary(next, RULESET_2014_5E).items.some((item) => item.id === 'spell:cantrips')) break
+    const result = applyCreationCantrip(next, RULESET_2014_5E, spell.id)
+    if (result.ok) next = result.state
+  }
+  return next
+}
+
+function fillKnown(state: ReturnType<typeof sheet>, listId: string) {
+  let next = state
+  for (const spell of spellsOnList(listId).filter((row) => row.level >= 1)) {
+    if (!pendingChoiceSummary(next, RULESET_2014_5E).items.some((item) => item.id === 'spell:known')) break
+    const result = applyCreationKnownSpell(next, RULESET_2014_5E, spell.id)
+    if (result.ok) next = result.state
+  }
+  return next
+}
 
 describe('generic choice completion', () => {
   it('presents completable level-1 Ranger choices and hides later Fighting Style', () => {
@@ -96,7 +156,7 @@ describe('generic choice completion', () => {
       RULESET_2014_5E,
     )
     expect(engineChoices(bard, RULESET_2014_5E).some((row) => row.featureId === 'bard-expertise')).toBe(false)
-    expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(true)
+    expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(false)
     const custom = createBlankCharacter({
       name: 'Homebrew',
       race: 'Custom',
@@ -178,5 +238,139 @@ describe('generic choice completion', () => {
     expect(pendingChoiceSummary(restoredRyn!.state, RULESET_2014_5E).requiredCount).toBe(2)
     const restoredAdrik = inspected.backup.characters.find((row) => row.id === ADRIK_LOCAL_ID)
     expect(restoredAdrik?.state.identity.name).toBe(adrik.identity.name)
+  })
+
+  it('does not let a level-1 Bard finish until cantrips and known spells are selected', () => {
+    let bard = sheet({ name: 'Lute', className: 'Bard', classId: 'bard' })
+    const gate = canCompleteCreation(bard, RULESET_2014_5E)
+    expect(gate.ok).toBe(false)
+    if (gate.ok) return
+    expect(gate.spells.map((row) => row.id).sort()).toEqual(['spell:cantrips', 'spell:known'])
+    expect(creationGateReasons(gate)).toEqual(expect.arrayContaining(['Known cantrips', 'Known spells']))
+    bard = fillCantrips(bard, 'bard')
+    const mid = canCompleteCreation(bard, RULESET_2014_5E)
+    expect(mid.ok).toBe(false)
+    if (!mid.ok) expect(mid.spells.map((row) => row.id)).toEqual(['spell:known'])
+    bard = fillKnown(bard, 'bard')
+    expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(true)
+    expect(pendingChoiceSummary(bard, RULESET_2014_5E).spellCount).toBe(0)
+  })
+
+  it('does not let a level-1 Cleric finish until required cantrips are selected', () => {
+    let cleric = sheet({
+      name: 'Bram',
+      className: 'Cleric',
+      classId: 'cleric',
+      subclass: 'Light Domain',
+      subclassId: 'cleric-light',
+    })
+    const gate = canCompleteCreation(cleric, RULESET_2014_5E)
+    expect(gate.ok).toBe(false)
+    if (gate.ok) return
+    expect(gate.spells.map((row) => row.id)).toEqual(['spell:cantrips'])
+    expect(gate.blocking).toEqual([])
+    cleric = fillCantrips(cleric, 'cleric')
+    expect(canCompleteCreation(cleric, RULESET_2014_5E).ok).toBe(true)
+  })
+
+  it('still gates Ranger level-1 feature choices and does not ask for known spells', () => {
+    const ranger = sheet({ name: 'Ryn', className: 'Ranger', classId: 'ranger' })
+    const gate = canCompleteCreation(ranger, RULESET_2014_5E)
+    expect(gate.ok).toBe(false)
+    if (gate.ok) return
+    expect(gate.blocking.map((row) => row.featureId).sort()).toEqual([
+      'ranger-favored-enemy',
+      'ranger-natural-explorer',
+    ])
+    expect(gate.spells).toEqual([])
+    expect(engineChoices(ranger, RULESET_2014_5E).some((row) => row.featureId === 'ranger-fighting-style')).toBe(
+      false,
+    )
+  })
+
+  it('does not let a higher-level Bard finish without Magical Secrets', () => {
+    let bard = sheet({
+      name: 'Lira',
+      className: 'Bard',
+      classId: 'bard',
+      level: 10,
+      subclass: 'College of Valor',
+      subclassId: 'bard-valor',
+    })
+    const open = canCompleteCreation(bard, RULESET_2014_5E)
+    expect(open.ok).toBe(false)
+    if (open.ok) return
+    expect(open.spells.some((row) => row.id === 'spell:magical-secrets')).toBe(true)
+    expect(open.spells.some((row) => row.id === 'spell:known')).toBe(true)
+    bard = fillCantrips(bard, 'bard')
+    bard = fillKnown(bard, 'bard')
+    const afterKnown = canCompleteCreation(bard, RULESET_2014_5E)
+    expect(afterKnown.ok).toBe(false)
+    if (!afterKnown.ok) {
+      expect(afterKnown.spells.map((row) => row.id)).toEqual(['spell:magical-secrets'])
+    }
+    const first = applyCreationMagicalSecret(bard, RULESET_2014_5E, 'fireball')
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    bard = first.state
+    const second = applyCreationMagicalSecret(bard, RULESET_2014_5E, 'hunters-mark')
+    expect(second.ok).toBe(true)
+    if (!second.ok) return
+    bard = second.state
+    expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(true)
+  })
+
+  it('does not block prepared casters on daily preparation', () => {
+    let paladin = sheet({
+      name: 'Oath',
+      className: 'Paladin',
+      classId: 'paladin',
+      level: 2,
+    })
+    const open = canCompleteCreation(paladin, RULESET_2014_5E)
+    expect(open.ok).toBe(false)
+    if (open.ok) return
+    expect(open.spells).toEqual([])
+    expect(open.blocking.some((row) => row.featureId === 'paladin-fighting-style')).toBe(true)
+    const chosen = selectChoice(asSubject(paladin, PALADIN_2014), PALADIN_2014, 'paladin-fighting-style', [
+      'defense',
+    ])
+    expect(chosen.ok).toBe(true)
+    if (!chosen.ok) return
+    paladin = chosen.state
+    expect(paladin.preparedSpellIds ?? []).toEqual([])
+    expect(canCompleteCreation(paladin, RULESET_2014_5E).ok).toBe(true)
+  })
+
+  it('keeps completed creation spells after close and reopen, and leaves existing classes unflagged', () => {
+    let bard = fillKnown(fillCantrips(sheet({ name: 'Lute', className: 'Bard', classId: 'bard' }), 'bard'), 'bard')
+    expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(true)
+    bard = finalizeCreationSheet(bard, RULESET_2014_5E)
+    const library = emptyLibrary()
+    const created = createCharacterFromState(library, bard, RULESET_2014_5E)
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const stored = created.library.characters[0]!.state
+    expect(pendingChoiceSummary(stored, RULESET_2014_5E).spellCount).toBe(0)
+    const errors: string[] = []
+    const parsed = parseCharacter(JSON.parse(JSON.stringify(stored)) as unknown, errors)
+    expect(errors).toEqual([])
+    expect(pendingChoiceSummary(parsed!, RULESET_2014_5E).spellCount).toBe(0)
+    expect((parsed!.knownSpellIds ?? []).length).toBeGreaterThanOrEqual(4)
+    expect((parsed!.knownCantripIds ?? []).length).toBeGreaterThanOrEqual(2)
+
+    const fighter = sheet({ name: 'Bram', className: 'Fighter', classId: 'fighter' })
+    expect(shouldPresentCreationChoices(fighter, RULESET_2014_5E)).toBe(true)
+    const adrik = createDefaultAdrik()
+    expect(pendingChoiceSummary(adrik, RULESET_2014_5E).items.some((item) => item.id.includes('bard'))).toBe(false)
+    expect(pendingChoiceSummary(adrik, RULESET_2014_5E).items.some((item) => item.id.includes('ranger'))).toBe(false)
+
+    let rogue = sheet({ name: 'Nix', className: 'Rogue', classId: 'rogue' })
+    expect(canCompleteCreation(rogue, RULESET_2014_5E).ok).toBe(true)
+    expect(shouldPresentCreationChoices(rogue, RULESET_2014_5E)).toBe(true)
+    rogue = applyCreationSkill(rogue, 'stealth', true)
+    rogue = applyCreationSkill(rogue, 'acrobatics', true)
+    const expertise = engineChoices(rogue, RULESET_2014_5E).find((row) => row.featureId === 'rogue-expertise')
+    expect(expertise && choiceIsCompletable(expertise)).toBe(true)
   })
 })

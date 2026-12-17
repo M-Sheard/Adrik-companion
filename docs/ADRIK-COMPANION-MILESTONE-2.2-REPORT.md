@@ -7,7 +7,7 @@ Ruleset foundation. **Implementation complete.** No IndexedDB, cloud, class-cont
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting commit | `1819050b1025d6cfc0d4ce66b9657914e2c31de3` (Milestone 2.1 report) |
-| Date | 17 December 2026 |
+| Implementation commit | `90586e0c5d9c229db5d5ba8998ce7fef96f9bedd` |
 
 ---
 

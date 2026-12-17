@@ -5,7 +5,7 @@ Reliable Character Foundation.
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
 **Starting commit:** `f748c6c066b9327d7e0a060d6403643a2dac1bbb`  
-**Final commit:** `f098b8b27a65f944c4f4a91cd4313430b934f343`
+**Final commit:** `e93d7ff0b1d4ddc5ce00d0fef524acfe1a3c6a26` (implementation); SHA of the docs-pointer commit follows on `main`.
 
 Architecture and design authority: ChatGPT. Implementation: Cursor.
 

@@ -7,7 +7,7 @@ Native backup and restore through Android’s Storage Access Framework. **No clo
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting commit | `600b098` (Milestone 2.3C2A docs SHA) |
-| Implementation commit | recorded in `PROJECT_STATUS.md` after this commit lands |
+| Implementation commit | `f1bb696` |
 | Date | 17 December 2026 |
 | Adrik-table | Untouched |
 

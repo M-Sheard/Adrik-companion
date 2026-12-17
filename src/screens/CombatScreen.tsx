@@ -344,6 +344,19 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
             <p className="text-sm panel-muted">
               {resource.recharge.short === 'all' ? 'Short or long rest' : 'Long rest'}
             </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {Array.from({ length: resource.max }, (_, i) => (
+                <Pip
+                  key={i}
+                  filled={i < resource.remaining}
+                  label={i < resource.remaining ? `Expend ${resource.name}` : `Restore ${resource.name}`}
+                  onClick={() => {
+                    if (i < resource.remaining) store.spendClassResource(resource.id)
+                    else store.restoreClassResource(resource.id)
+                  }}
+                />
+              ))}
+            </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <BigButton
                 tone="ember"

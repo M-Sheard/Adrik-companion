@@ -137,7 +137,14 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           <h2 className="text-2xl">Class and domain features</h2>
           <p className="text-sm panel-muted">Unlocked features from the class engine. Descriptions are not calculated effects.</p>
           <ul className="mt-3 space-y-3">
-            {features.map((feature) => (
+            {features
+              .filter((feature) => {
+                if (radiance && feature.id === radiance.id) return false
+                if (destroyUndead && feature.id === destroyUndead.id) return false
+                if (resources.some((row) => row.name === feature.name)) return false
+                return true
+              })
+              .map((feature) => (
               <li key={feature.id}>
                 <p className="font-semibold">
                   {feature.name}
@@ -267,6 +274,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
               .filter((row) => row.recharge.short !== 'none')
               .map((row) => (
                 <li key={row.id}>Restore {row.name}</li>
+              ))}
+            {resources
+              .filter((row) => row.recharge.short === 'none')
+              .map((row) => (
+                <li key={`skip-${row.id}`}>Do not restore {row.name}</li>
               ))}
             <li>Do not restore spell slots</li>
             <li>Hit Dice stay as they are until you spend them below</li>

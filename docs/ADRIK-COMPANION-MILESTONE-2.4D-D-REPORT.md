@@ -43,7 +43,7 @@ Five tabs unchanged. No UI redesign.
 | Character → level up | `previewCharacterProgression` / `applyCharacterProgression`. Blocks confirm when required choices are pending or invalid. Shows engine features, slots, Channel/Flare maxes, ASI. |
 | Features | Resolved features and descriptions from the definition. Resource pips from `listCharacterResources`. Subclass picker for the Divine Domain choice. Rest still uses the existing Rest panel. |
 | Spells | `spellcastingView`: ability, DC, attack, prepared cap, ordinary cantrip cap, slot maxes, always-prepared domain spells, granted bonus cantrips. `selectPrepared` / `selectCantrip` for mutations. |
-| Combat | Engine resource pips. Spell shortcuts use engine prepared / domain / granted cantrip lists. HP, AC, attacks, equipment, slots unchanged. Feature text is displayed; no invented combat handlers. |
+| Combat | Engine resource pips plus spend/restore buttons. Spell shortcuts use engine prepared / domain / granted cantrip lists. HP, AC, attacks, equipment, slots unchanged. Feature text is displayed; no invented combat handlers. |
 | Journal | Unchanged. |
 
 New 2014 Clerics and restored Adrik both go through `resolveClassAutomation`. Fighters and 2024 sheets stay on `none`.
@@ -121,7 +121,7 @@ No Adrik-name gameplay. No `createDefaultAdrik` hidden fallback on ordinary char
 
 ## 7. Test results
 
-`npm test`: **271/271** (was 256; 15 new tests in `src/logic/classAutomation.test.ts`). Existing tests were not weakened.
+`npm test`: **272/272** (was 256; 16 new tests in `src/logic/classAutomation.test.ts`). Existing tests were not weakened.
 
 Covered:
 
@@ -135,6 +135,9 @@ Covered:
 - Older backup import; Adrik progression history kept.
 - Multi-character library: Adrik engine, fighter `none`.
 - Adrik-named fighter gets no Cleric automation.
+- New 2014 Cleric does not inherit Adrik AC 18, HP 38, or equipment.
+
+UI follow-up after a synthetic Mira walkthrough (not a physical device): generic AC copy, Combat resource pips, granted cantrips tagged Always in the library list, Features skip of panels already highlighted, short-rest “Do not restore Warding Flare”, progression empty-state copy uses the sheet’s current level.
 
 `npm run lint`: pass.
 
@@ -173,7 +176,7 @@ This environment cannot see Marc’s device or SAF exports. Do not delete that r
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 271/271 pass |
+| `npm test` | 272/272 pass |
 | `npm run lint` | pass |
 | `npm run build` | pass |
 | `npx cap sync android` | pass |

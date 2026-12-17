@@ -275,7 +275,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
       </Collapsible>
 
       <Collapsible title="Progression">
-        <p className="text-sm panel-muted">XP and milestones start blank. Nothing is assumed beyond the confirmed level 5.</p>
+        <p className="text-sm panel-muted">XP and milestones start blank. Nothing is assumed beyond the level on this sheet.</p>
         <div className="grid grid-cols-2 gap-2">
           <BigButton
             tone={state.progression.mode === 'xp' ? 'gold' : 'ink'}
@@ -334,7 +334,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
             ))}
           </div>
         ) : (
-          <p className="text-sm panel-muted">No level-up records yet. Level 5 is the starting sheet.</p>
+          <p className="text-sm panel-muted">No level-up records yet. This sheet starts at level {state.identity.level}.</p>
         )}
       </Collapsible>
 
@@ -386,17 +386,21 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
         </p>
         <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-3 text-sm">
           <p>
-            <strong>Confirmed AC is 18</strong> and is currently {state.overrides.ac ? 'locked as an override' : 'using the equipment formula'}.
+            Armour class is currently{' '}
+            {state.overrides.ac ? `locked as an override (${state.ac})` : 'using the equipment formula'}.
           </p>
           <p className="mt-1">
-            Equipped gear calculates as {store.acInfo.total}: {store.acInfo.breakdown.join('; ')}.
+            Equipped gear calculates as {store.acInfo.total}
+            {store.acInfo.breakdown.length ? `: ${store.acInfo.breakdown.join('; ')}` : ''}.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <BigButton
               tone="gold"
-              onClick={() => store.patch((c) => ({ ...c, overrides: { ...c.overrides, ac: true }, ac: 18 }))}
+              onClick={() =>
+                store.patch((c) => ({ ...c, overrides: { ...c.overrides, ac: true }, ac: c.ac }))
+              }
             >
-              Keep AC 18
+              Keep AC {state.ac}
             </BigButton>
             <BigButton
               tone="ink"

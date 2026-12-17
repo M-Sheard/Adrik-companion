@@ -84,6 +84,22 @@ describe('class automation dispatcher', () => {
     expect(previewCharacterProgression(sheet, RULESET_2024_5E)?.automation).toBe('none')
   })
 
+  it('does not copy Adrik armour or HP onto a new 2014 Cleric', () => {
+    const mira = createBlankCharacter({
+      name: 'Mira',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(mira.overrides.ac).toBe(false)
+    expect(mira.ac).toBe(10)
+    expect(mira.maxHp).toBe(8)
+    expect(mira.equipment).toEqual([])
+    expect(resolveClassAutomation(mira, RULESET_2014_5E).kind).toBe('engine')
+  })
+
   it('leaves unsupported classes on the manual path', () => {
     const fighter = createBlankCharacter({
       name: 'Bram',

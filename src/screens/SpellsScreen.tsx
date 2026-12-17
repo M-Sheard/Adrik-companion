@@ -198,7 +198,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {cleric ? (
       <SpellGroup
         title="Prepared spells"
-        hint="Pinned until you unprepare them. These use the nine ordinary slots."
+        hint="Pinned until you unprepare them. These use ordinary spell slots."
         spells={prepared}
         store={store}
         onOpen={setOpen}
@@ -317,6 +317,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             store={store}
             onOpen={setOpen}
             onToggle={quickPrepare}
+            grantedIds={group.level === 0 ? (caster?.grantedCantripIds ?? []) : undefined}
           />
         ) : null,
       )}

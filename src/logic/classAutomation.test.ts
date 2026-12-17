@@ -8,6 +8,7 @@ import {
   applyPreparedCantrip,
   applyPreparedSpell,
   applySubclassSelection,
+  completeSpellPreparation,
   engineFeatures,
   engineSpellcastingView,
   listCharacterResources,
@@ -17,6 +18,7 @@ import {
   resolveClassAutomation,
   restoreCharacterResource,
   spendCharacterResource,
+  spellPreparationAvailability,
 } from './classAutomation.ts'
 import {
   ALL_ARCHITECTURE_FIXTURES,
@@ -356,6 +358,142 @@ describe('progression, spellcasting, and rests', () => {
     expect(listCharacterResources(next.state, RULESET_2014_5E).find((row) => row.id === CLERIC_CHANNEL_DIVINITY_ID)?.max).toBe(
       2,
     )
+  })
+})
+
+describe('2014 Cleric spell preparation timing', () => {
+  it('gives a newly created 2014 Cleric an initial preparation opportunity', () => {
+    const mira = createBlankCharacter({
+      name: 'Mira',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(mira.spellPreparationOpen).toBe(true)
+    expect(spellPreparationAvailability(mira, RULESET_2014_5E)).toBe('open')
+    const bless = applyPreparedSpell(mira, RULESET_2014_5E, 'bless')
+    expect(bless.result.ok).toBe(true)
+  })
+
+  it('blocks ordinary prepared changes outside the preparation period', () => {
+    const state = completeSpellPreparation(syntheticLight(5, { wis: 18 }), RULESET_2014_5E)
+    expect(spellPreparationAvailability(state, RULESET_2014_5E)).toBe('closed')
+    const blocked = applyPreparedSpell(state, RULESET_2014_5E, 'bless')
+    expect(blocked.result.ok).toBe(false)
+    expect(blocked.state.preparedSpellIds).toEqual([])
+  })
+
+  it('opens preparation after a long rest and not after a short rest', () => {
+    const closed = completeSpellPreparation(syntheticLight(5, { wis: 18 }), RULESET_2014_5E)
+    const short = applyCharacterRest(closed, 'short', RULESET_2014_5E)
+    expect(spellPreparationAvailability(short, RULESET_2014_5E)).toBe('closed')
+    const long = applyCharacterRest(closed, 'long', RULESET_2014_5E)
+    expect(spellPreparationAvailability(long, RULESET_2014_5E)).toBe('open')
+    const bless = applyPreparedSpell(long, RULESET_2014_5E, 'bless')
+    expect(bless.result.ok).toBe(true)
+  })
+
+  it('allows multiple ordinary spell changes in the same preparation period', () => {
+    const state = syntheticLight(5, { wis: 18 })
+    const bless = applyPreparedSpell(state, RULESET_2014_5E, 'bless')
+    expect(bless.result.ok).toBe(true)
+    const bolt = applyPreparedSpell(bless.state, RULESET_2014_5E, 'guiding-bolt')
+    expect(bolt.result.ok).toBe(true)
+    expect(bolt.state.preparedSpellIds).toEqual(expect.arrayContaining(['bless', 'guiding-bolt']))
+    const undone = applyPreparedSpell(bolt.state, RULESET_2014_5E, 'bless')
+    expect(undone.result.ok).toBe(true)
+    expect(undone.state.preparedSpellIds).toContain('guiding-bolt')
+    expect(undone.state.preparedSpellIds).not.toContain('bless')
+  })
+
+  it('closes preparation when the player finishes and leaves cantrips free to change', () => {
+    const prepared = applyPreparedSpell(syntheticLight(5, { wis: 18 }), RULESET_2014_5E, 'bless')
+    expect(prepared.result.ok).toBe(true)
+    const finished = completeSpellPreparation(prepared.state, RULESET_2014_5E)
+    expect(spellPreparationAvailability(finished, RULESET_2014_5E)).toBe('closed')
+    expect(applyPreparedSpell(finished, RULESET_2014_5E, 'cure-wounds').result.ok).toBe(false)
+    expect(finished.preparedSpellIds).toContain('bless')
+    const cantrip = applyPreparedCantrip(finished, RULESET_2014_5E, 'guidance')
+    expect(cantrip.result.ok).toBe(true)
+  })
+
+  it('keeps existing prepared spells through migration and backup restore', () => {
+    const adrik = { ...createDefaultAdrik(), preparedSpellIds: ['bless', 'cure-wounds'] }
+    expect(adrik.spellPreparationOpen).toBeUndefined()
+    const migrated = migrateCharacter(adrik, RULESET_2014_5E)
+    expect(migrated.preparedSpellIds).toEqual(['bless', 'cure-wounds'])
+    expect(spellPreparationAvailability(migrated, RULESET_2014_5E)).toBe('open')
+    expect(migrated.spellPreparationOpen).toBe(true)
+    const backup = toBackup(migrated, '2026-12-17T00:00:00.000Z', RULESET_2014_5E)
+    const parsed = validateBackup(JSON.parse(JSON.stringify(backup)))
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.character.preparedSpellIds).toEqual(['bless', 'cure-wounds'])
+    const restored = migrateCharacter(parsed.character, parsed.ruleset)
+    expect(restored.preparedSpellIds).toEqual(['bless', 'cure-wounds'])
+    const closed = completeSpellPreparation(restored, RULESET_2014_5E)
+    const closedBackup = toBackup(closed, '2026-12-17T00:00:00.000Z', RULESET_2014_5E)
+    const closedParsed = validateBackup(JSON.parse(JSON.stringify(closedBackup)))
+    expect(closedParsed.ok).toBe(true)
+    if (!closedParsed.ok) return
+    expect(closedParsed.character.preparedSpellIds).toEqual(['bless', 'cure-wounds'])
+    expect(spellPreparationAvailability(closedParsed.character, closedParsed.ruleset)).toBe('closed')
+    const inspected = inspectBackupText(JSON.stringify(closedBackup))
+    expect(inspected.kind).toBe('character')
+    if (inspected.kind !== 'character') return
+    expect(inspected.character.preparedSpellIds).toEqual(['bless', 'cure-wounds'])
+    expect(spellPreparationAvailability(inspected.character, inspected.ruleset)).toBe('closed')
+  })
+
+  it('still enforces preparation limits and domain protection during an open period', () => {
+    const state = syntheticLight(5, { wis: 18 })
+    const domain = applyPreparedSpell(state, RULESET_2014_5E, 'fireball')
+    expect(domain.result.ok).toBe(false)
+    const tooHigh = applyPreparedSpell(state, RULESET_2014_5E, 'guardian-of-faith')
+    expect(tooHigh.result.ok).toBe(false)
+    let next = state
+    for (const id of [
+      'bless',
+      'cure-wounds',
+      'guiding-bolt',
+      'healing-word',
+      'shield-of-faith',
+      'aid',
+      'hold-person',
+      'spiritual-weapon',
+      'spirit-guardians',
+    ]) {
+      const result = applyPreparedSpell(next, RULESET_2014_5E, id)
+      expect(result.result.ok).toBe(true)
+      next = result.state
+    }
+    expect(next.preparedSpellIds).toHaveLength(9)
+    const over = applyPreparedSpell(next, RULESET_2014_5E, 'prayer-of-healing')
+    expect(over.result.ok).toBe(false)
+  })
+
+  it('does not apply the 2014 Cleric lock to 2024 or unsupported classes', () => {
+    const twentyTwentyFour = createBlankCharacter({
+      name: 'Cleric 2024',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 5,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(spellPreparationAvailability(twentyTwentyFour, RULESET_2024_5E)).toBe('unrestricted')
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(spellPreparationAvailability(fighter, RULESET_2014_5E)).toBe('unrestricted')
+    expect(completeSpellPreparation(fighter, RULESET_2014_5E).spellPreparationOpen).toBeUndefined()
   })
 })
 

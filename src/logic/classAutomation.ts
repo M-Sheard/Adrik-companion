@@ -52,6 +52,37 @@ export type ClassAutomation =
   | { kind: 'live-helpers' }
   | { kind: 'none' }
 
+/** Engine 2014 Cleric replace-all-after-long-rest, or unrestricted for everyone else. */
+export type SpellPreparationAvailability = 'open' | 'closed' | 'unrestricted'
+
+function usesReplaceAllOnLongRest(automation: ClassAutomation): boolean {
+  if (automation.kind === 'engine') {
+    const change = automation.definition.spellcasting?.preparationChange
+    return change?.kind === 'replace' && change.trigger === 'long-rest' && change.quantity === 'all'
+  }
+  return automation.kind === 'live-helpers'
+}
+
+export function spellPreparationAvailability(
+  state: CharacterState,
+  ruleset: RulesetId,
+): SpellPreparationAvailability {
+  if (!usesReplaceAllOnLongRest(resolveClassAutomation(state, ruleset))) return 'unrestricted'
+  return state.spellPreparationOpen === false ? 'closed' : 'open'
+}
+
+function seedSpellPreparation(state: CharacterState, ruleset: RulesetId): CharacterState {
+  if (!usesReplaceAllOnLongRest(resolveClassAutomation(state, ruleset))) return state
+  if (state.spellPreparationOpen !== undefined) return state
+  return { ...state, spellPreparationOpen: true }
+}
+
+export function completeSpellPreparation(state: CharacterState, ruleset: RulesetId): CharacterState {
+  if (spellPreparationAvailability(state, ruleset) === 'unrestricted') return state
+  if (state.spellPreparationOpen === false) return state
+  return { ...state, spellPreparationOpen: false }
+}
+
 export const LIVE_HELPERS_REMOVAL_CONDITION =
   'Delete live-helpers when every 2014 Cleric sheet matches a ready production definition, equivalence tests pass, and progression.ts / dedicated Channel-Flare UI paths are unused.'
 
@@ -136,8 +167,8 @@ function projectEngineSlots(
 export function applyEngineSheetMigration(state: CharacterState, ruleset: RulesetId): CharacterState {
   const migrated = migrateLegacyClassResources(state, ruleset)
   const automation = resolveClassAutomation(migrated, ruleset)
-  if (automation.kind !== 'engine') return migrated
-  return projectEngineSlots(migrated, ruleset, automation.definition)
+  if (automation.kind !== 'engine') return seedSpellPreparation(migrated, ruleset)
+  return seedSpellPreparation(projectEngineSlots(migrated, ruleset, automation.definition), ruleset)
 }
 
 export type CharacterProgressionPreview = {
@@ -275,10 +306,16 @@ export function applyCharacterRest(
       ? applyShortRest(state)
       : applyLongRest(state, longRest.restoreHpToMax, longRest.endConcentration, ruleset)
   const automation = resolveClassAutomation(afterLive, ruleset)
-  if (automation.kind !== 'engine') return afterLive
-  const migrated = migrateLegacyClassResources(afterLive, ruleset)
-  const result = applyResourceRest(engineSubject(migrated, ruleset), automation.definition, rest)
-  return result.ok ? result.state : migrated
+  let next = afterLive
+  if (automation.kind === 'engine') {
+    const migrated = migrateLegacyClassResources(afterLive, ruleset)
+    const result = applyResourceRest(engineSubject(migrated, ruleset), automation.definition, rest)
+    next = result.ok ? result.state : migrated
+  }
+  if (rest === 'long' && usesReplaceAllOnLongRest(resolveClassAutomation(next, ruleset))) {
+    return { ...next, spellPreparationOpen: true }
+  }
+  return next
 }
 
 export function engineSpellcastingView(
@@ -359,6 +396,16 @@ export function applyPreparedSpell(
   ruleset: RulesetId,
   spellId: string,
 ): { result: PrepareResult; state: CharacterState } {
+  if (spellPreparationAvailability(state, ruleset) === 'closed') {
+    return {
+      result: {
+        ok: false,
+        reason: 'Prepared spells can only be changed after a long rest.',
+        preparedSpellIds: state.preparedSpellIds ?? [],
+      },
+      state,
+    }
+  }
   const automation = resolveClassAutomation(state, ruleset)
   if (automation.kind === 'engine') {
     const migrated = migrateLegacyClassResources(state, ruleset)

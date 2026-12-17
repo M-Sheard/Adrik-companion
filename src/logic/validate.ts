@@ -101,6 +101,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'currency',
   'customResources',
   'classResourceUsage',
+  'spellPreparationOpen',
   'journal',
   'progression',
   'classes',
@@ -589,6 +590,11 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     },
     customResources,
     ...(classResourceUsage ? { classResourceUsage } : {}),
+    ...(raw.spellPreparationOpen === true
+      ? { spellPreparationOpen: true }
+      : raw.spellPreparationOpen === false
+        ? { spellPreparationOpen: false }
+        : {}),
     journal: {
       storySoFar: asString(journalRaw.storySoFar),
       sessions,

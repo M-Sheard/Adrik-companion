@@ -10,7 +10,7 @@ import {
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots } from '../logic/resources.ts'
-import { engineSpellcastingView } from '../logic/classAutomation.ts'
+import { engineSpellcastingView, spellPreparationAvailability } from '../logic/classAutomation.ts'
 import { isCleric, isLightDomain } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
@@ -94,6 +94,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const cleric = Boolean(caster) || isCleric(state, ruleset)
   const lightDomain = domain.length > 0 || isLightDomain(state, ruleset)
   const abilityLabel = caster ? ABILITY_LABELS[caster.ability] : 'Wisdom'
+  const preparation = spellPreparationAvailability(state, ruleset)
+  const canChangePrepared = preparation !== 'closed'
 
   const grouped = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({
     level,
@@ -143,9 +145,28 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         {caster ? (
           <p className="mt-1 text-sm panel-muted">
             Spell save DC {caster.saveDc} · spell attack {caster.spellAttack >= 0 ? '+' : ''}
-            {caster.spellAttack}. 2014 Cleric: replace the full prepared list after a long rest. You can still edit the
-            list here; preparation does not spend a slot.
+            {caster.spellAttack}. Preparation does not spend a slot.
           </p>
+        ) : null}
+        {preparation === 'open' ? (
+          <div className="mt-3 space-y-2">
+            <p className="text-sm">
+              You may replace your full prepared list now. Always-prepared domain spells stay prepared and do not count.
+              Tap Finish preparing when the list is ready.
+            </p>
+            <BigButton
+              tone="gold"
+              onClick={() => {
+                store.finishSpellPreparation()
+                setPrepareMessage(null)
+              }}
+            >
+              Finish preparing
+            </BigButton>
+          </div>
+        ) : null}
+        {preparation === 'closed' ? (
+          <p className="mt-2 text-sm">Prepared spells are locked until you finish a long rest.</p>
         ) : null}
         {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
       </Panel>
@@ -198,11 +219,16 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {cleric ? (
       <SpellGroup
         title="Prepared spells"
-        hint="Pinned until you unprepare them. These use ordinary spell slots."
+        hint={
+          canChangePrepared
+            ? 'Pinned until you unprepare them. These use ordinary spell slots.'
+            : 'Locked until you finish a long rest. These use ordinary spell slots.'
+        }
         spells={prepared}
         store={store}
         onOpen={setOpen}
         onToggle={quickPrepare}
+        allowPreparedChanges={canChangePrepared}
         empty="None prepared yet. Choose from the library below."
       />
       ) : null}
@@ -317,6 +343,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             store={store}
             onOpen={setOpen}
             onToggle={quickPrepare}
+            allowPreparedChanges={canChangePrepared}
             grantedIds={group.level === 0 ? (caster?.grantedCantripIds ?? []) : undefined}
           />
         ) : null,
@@ -406,6 +433,7 @@ function SpellGroup({
   domain,
   grantedIds,
   empty,
+  allowPreparedChanges = true,
 }: {
   title: string
   hint: string
@@ -416,6 +444,7 @@ function SpellGroup({
   domain?: boolean
   grantedIds?: string[]
   empty?: string
+  allowPreparedChanges?: boolean
 }) {
   const { state } = store
   const granted = new Set(grantedIds ?? [])
@@ -443,6 +472,10 @@ function SpellGroup({
             </button>
             {domain || alwaysGranted ? (
               <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">Always</span>
+            ) : spell.level > 0 && !allowPreparedChanges ? (
+              <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
+                {prepared ? 'Prepared' : 'Locked'}
+              </span>
             ) : onToggle ? (
               <button
                 type="button"

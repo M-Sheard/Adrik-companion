@@ -35,8 +35,8 @@ export function highestPermittedSpellLevel(slotMaxes: number[] | null): number {
 
 /**
  * Toggle an ordinary prepared spell. Always-prepared grants cannot be toggled.
- * 2014 Cleric policy is a full-list replace (quantity: all); this mutation
- * enforces the prepared cap and permitted spell levels, not a mid-day lock.
+ * 2014 Cleric policy is a full-list replace after a long rest: when
+ * `spellPreparationOpen` is false, ordinary prepared ids cannot change.
  */
 export function selectPrepared(
   subject: EngineSubject,
@@ -57,6 +57,18 @@ export function selectPrepared(
   }
   if (view.preparedLimit == null) {
     return { ok: false, errors: ['This class has no preparation workflow.'] }
+  }
+  const change = view.preparationChange
+  if (
+    change.kind === 'replace' &&
+    change.trigger === 'long-rest' &&
+    change.quantity === 'all' &&
+    state.spellPreparationOpen === false
+  ) {
+    return {
+      ok: false,
+      errors: ['Prepared spells can only be changed after a long rest.'],
+    }
   }
 
   const current = view.ordinaryPreparedIds

@@ -3,6 +3,7 @@ import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots, wouldReplaceConcentration } from '../logic/resources.ts'
+import { spellPreparationAvailability } from '../logic/classAutomation.ts'
 import { cantripCount, cantripLimit, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell, SpellSlotLevel } from '../types.ts'
 import { SPELL_SLOT_LEVELS } from '../types.ts'
@@ -56,6 +57,7 @@ export function SpellDetail({
   }
 
   const replacing = spell.concentration && wouldReplaceConcentration(state, spell.id)
+  const canChangePrepared = spellPreparationAvailability(state, ruleset) !== 'closed'
 
   return (
     <Modal title={spell.name} onClose={onClose}>
@@ -156,10 +158,12 @@ export function SpellDetail({
             <BigButton tone="gold" onClick={onPrepare}>
               {knownCantrip ? 'Unlearn this cantrip' : 'Choose this cantrip'}
             </BigButton>
-          ) : isDomain ? null : (
+          ) : isDomain ? null : canChangePrepared ? (
             <BigButton tone="gold" onClick={onPrepare}>
               {prepared ? 'Unprepare' : 'Prepare'}
             </BigButton>
+          ) : (
+            <p className="text-sm panel-muted">Prepared spells are locked until you finish a long rest.</p>
           )}
         </div>
 

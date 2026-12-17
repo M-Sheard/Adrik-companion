@@ -39,6 +39,7 @@ import {
   applyPreparedCantrip,
   applyPreparedSpell,
   applySubclassSelection,
+  completeSpellPreparation,
   restoreCharacterResource,
   spendCharacterResource,
 } from '../logic/classAutomation.ts'
@@ -733,6 +734,9 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       const { result, state: next } = applyPreparedSpell(state, ruleset, spellId)
       if (result.ok) commit(next, false)
       return result
+    },
+    finishSpellPreparation: () => {
+      patch((current) => completeSpellPreparation(current, ruleset), true)
     },
     toggleCantrip: (spellId: string) => {
       const { result, state: next } = applyPreparedCantrip(state, ruleset, spellId)

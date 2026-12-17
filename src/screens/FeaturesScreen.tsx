@@ -7,6 +7,7 @@ import {
   engineFeatures,
   listCharacterResources,
   resolveClassAutomation,
+  spellPreparationAvailability,
   type ClassResourceView,
 } from '../logic/classAutomation.ts'
 import { destroyUndeadCrAt, SUBCLASS_CHOICE_ID } from '../logic/classEngine/index.ts'
@@ -42,6 +43,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const destroyCr = destroyUndeadCrAt(state.identity.level)
   const channel = resources.find((row) => row.name === 'Channel Divinity')
   const subclasses = automation.kind === 'engine' ? automation.definition.subclasses : []
+  const timedPreparation = spellPreparationAvailability(state, ruleset) !== 'unrestricted'
 
   return (
     <div className="space-y-4">
@@ -309,7 +311,12 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             <li>Regain half of total Hit Dice (minimum 1)</li>
             <li>Reduce exhaustion by 1</li>
             <li>Restore custom resources that recharge on a long rest or at dawn</li>
-            <li>Prepared spells, equipment and notes stay as they are</li>
+            {timedPreparation ? (
+              <li>You may replace your prepared spell list after this rest</li>
+            ) : (
+              <li>Prepared spells, equipment and notes stay as they are</li>
+            )}
+            {timedPreparation ? <li>Equipment and notes stay as they are</li> : null}
             <li>Concentration is not dropped unless you tick the box</li>
           </ul>
           <label className="mb-3 flex min-h-12 items-center gap-2 text-sm">

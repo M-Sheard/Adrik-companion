@@ -274,6 +274,13 @@ export type CharacterState = {
    * on every render or save. Omitted on characters that do not use the engine.
    */
   classResourceUsage?: Record<string, { used: number }>
+  /**
+   * 2014 Cleric replace-all-after-long-rest policy only.
+   * true or omitted: ordinary prepared spells may be changed (new sheets and
+   * older backups get one initial opportunity). false: locked until the next
+   * long rest. Omitted on classes that do not use that policy.
+   */
+  spellPreparationOpen?: boolean
   journal: Journal
   progression: Progression
   /**

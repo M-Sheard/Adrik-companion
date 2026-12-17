@@ -74,7 +74,9 @@ Sequential composition (2.4D-A1): short/long rest runs live rest first, then bui
 
 `selectPrepared` and `selectCantrip` (`src/logic/classEngine/prepare.ts`) are the missing mutation workflow.
 
-2014 Cleric policy: prepare the full permitted list (`preparationChange`: replace all after a long rest). The Spells tab still lets the player edit the list without a new confirm control; the engine enforces cap and permitted spell level, not a mid-day lock.
+2014 Cleric policy: replace the full ordinary prepared list after a long rest (`preparationChange`: replace all). `spellPreparationOpen` is the sheet flag. Missing or `true` is an open period (new Clerics and older backups get one initial opportunity). `false` locks ordinary prepared ids until the next long rest. Finish preparing on the Spells tab closes the period. Cantrips are not locked. Domain spells stay always-prepared. `DATA_VERSION` stays 3; the field is optional.
+
+Enforced during an open period (unchanged):
 
 Enforced:
 
@@ -122,7 +124,7 @@ No Adrik-name gameplay. No `createDefaultAdrik` hidden fallback on ordinary char
 
 ## 7. Test results
 
-`npm test`: **272/272** (was 256; 16 new tests in `src/logic/classAutomation.test.ts`). Existing tests were not weakened.
+`npm test`: **280/280** (was 256; 24 new tests in `src/logic/classAutomation.test.ts`, including 8 for 2014 Cleric preparation timing). Existing tests were not weakened.
 
 Covered:
 
@@ -137,6 +139,7 @@ Covered:
 - Multi-character library: Adrik engine, fighter `none`.
 - Adrik-named fighter gets no Cleric automation.
 - New 2014 Cleric does not inherit Adrik AC 18, HP 38, or equipment.
+- Initial preparation opportunity; blocked outside the period; opened by long rest not short rest; multiple changes in one period; Finish preparing closes; prepared ids survive migration/backup; caps and domain protection still apply; 2024/fighter unrestricted.
 
 UI follow-up after a synthetic Mira walkthrough (not a physical device): generic AC copy, Combat resource pips, granted cantrips tagged Always in the library list, Features skip of panels already highlighted, short-rest “Do not restore Warding Flare”, progression empty-state copy uses the sheet’s current level.
 
@@ -159,7 +162,7 @@ Physical-device testing: **not run**.
 - Other PHB domains can be stored; only Light Domain grants engine features.
 - No multiclassing.
 - Mechanic handlers are still description/registration only. Combat does not auto-calculate Radiance damage, Turn Undead, Divine Intervention, or Potent Spellcasting.
-- 2014 preparation policy is enforced as a full-list replace with caps; there is no separate “confirm long-rest reprepare” control (would be a UI change).
+- 2014 Cleric preparation is now a long-rest window closed by **Finish preparing** on the existing Spells tab. No fifth-tab redesign.
 - `live-helpers` and `applyLevelUp`’s Cleric branch remain until the removal condition in §1 is met (no remaining identity-only 2014 Cleric without `classes[]`).
 - `DATA_VERSION` is still 3.
 
@@ -177,7 +180,7 @@ This environment cannot see Marc’s device or SAF exports. Do not delete that r
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 272/272 pass |
+| `npm test` | 280/280 pass |
 | `npm run lint` | pass |
 | `npm run build` | pass |
 | `npx cap sync android` | pass |

@@ -384,6 +384,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
   const level = Math.max(1, Math.min(20, Math.floor(draft.level) || 1))
   const ruleset = draft.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
   const hitDie = hitDieForClass(draft.className, ruleset)
+  const classes = classLevelsFromIdentity(draft.className, draft.subclass, level, ruleset)
   return {
     version: DATA_VERSION,
     identity: {
@@ -446,7 +447,10 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     customResources: [],
     journal: { storySoFar: '', sessions: [] },
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
-    classes: classLevelsFromIdentity(draft.className, draft.subclass, level, ruleset),
+    classes,
+    ...(ruleset === RULESET_2014_5E && classes[0]?.classId === 'cleric'
+      ? { spellPreparationOpen: true }
+      : {}),
     unrecognized: {},
   }
 }

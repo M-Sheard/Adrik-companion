@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** *(pending this correction)* (Milestone 2.4D-D 2014 Cleric additional cantrips at 4 and 10)
+**HEAD at last update:** `ba40c77` (Milestone 2.4D-D 2014 Cleric additional cantrips at 4 and 10)
 
 ## Current milestone
 
@@ -141,7 +141,7 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4D-D correction — 2014 Cleric gains one additional ordinary cantrip at levels 4 and 10 in the existing level-up workflow; optional one-for-one replacement remains a separate choice. Light Domain *Light* stays granted and protected. Existing sheets are not given extra cantrips on load or import.
+- **This commit:** Milestone 2.4D-D correction (`ba40c77`) — 2014 Cleric gains one additional ordinary cantrip at levels 4 and 10 in the existing level-up workflow; optional one-for-one replacement remains a separate choice. Light Domain *Light* stays granted and protected. Existing sheets are not given extra cantrips on load or import.
 - **Previous:** Milestone 2.4D-D correction (`de179a7`) — 2014 Cleric ordinary cantrips are chosen at creation, then locked except for one replacement when gaining a Cleric level.
 - **Previous:** Milestone 2.4D-D correction (`916fa69`) — 2014 Cleric ordinary prepared spells change only during an open long-rest preparation period.
 - **Previous:** Milestone 2.4D-D screen polish (`c7d37de`) — generic AC/progression copy, Combat resource pips, granted-cantrip Always tags. Integration remains `7f0ea7f`.

@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `8bf2a1b` (Milestone 2.4C-B1 cantrip progression correction)
+**HEAD at last update:** this commit (Milestone 2.4D-A live class engine integration investigation)
 
 ## Current milestone
 
-**Milestone 2.4C-B — Spellcasting engine foundations** (complete, pending review; 2.4C-B1 cantrip-progression correction applied). Declarative collection / preparation / preparation-change / slot registry / `spellcastingView`. Supported cantrip limit 0 is distinct from unsupported progression. 2024 Cleric has **not** been implemented. Live 2014 Adrik path preserved. Do not start 2.4D until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md).
+**Milestone 2.4D-A — Live class engine integration investigation** (complete, pending review). Docs only. Engine APIs exist; no screen or hook imports them. Recommended dispatcher is `legacy-cleric-2014` | `engine` | `none`. Adrik stays on live `progression.ts` until an explicit later port. 2.4D implementation is plumbing (D1–D7); do not fill 2024 Cleric. Do not start 2.4D until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md).
+
+Previous: **Milestone 2.4C-B — Spellcasting engine foundations** (2.4C-B1 cantrip-progression correction applied). Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md).
 
 Previous: **Milestone 2.4C-A3 — Spell selection policy**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-A3-SPELL-SELECTION-POLICY.md).
 
@@ -104,8 +106,8 @@ Checks on 17 Dec 2026 (Milestone 2.4C-B1): `npm test` **232/232**, `npm run lint
 - Authentication, user accounts, Supabase, or any cloud backend
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
-- Wiring the class engine into live level-up / rest UI (engine exists; 2014 Cleric still uses `progression.ts`)
-- 2024 PHB class/subclass content and Spells-screen wiring of `spellcastingView` (2.4C-B engine foundations are in; live 2014 Cleric path still used)
+- Wiring the class engine into live screens (2.4D-A design exists; D1–D7 not started; 2014 Cleric still uses `progression.ts`)
+- 2024 PHB class/subclass content (engine foundations are in; live 2014 Cleric path still used; do not fill 2024 Cleric in 2.4D)
 - iOS document picker (port exists; plugin is Android-only)
 - SQLite / IndexedDB
 - UI / Playwright tests
@@ -125,13 +127,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for review of **2.4C-B** before 2.4D (2024 Cleric) or UI wiring.
+2. Wait for review of **2.4D-A** before D1–D7 plumbing. Do not fill 2024 Cleric in 2.4D.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4C-B1 — distinguish unsupported cantrip progression from a supported limit of 0. Adrik 2014 Cleric unchanged. No 99 sentinel.
+- **This commit:** Milestone 2.4D-A — live class engine integration investigation (docs only). Dispatcher, screen homes, API flows, Adrik compatibility, D1–D7 with acceptance criteria. No application code. Do not implement 2.4D yet.
+- **Previous:** Milestone 2.4C-B1 — distinguish unsupported cantrip progression from a supported limit of 0. Adrik 2014 Cleric unchanged. No 99 sentinel.
 - **Previous:** Milestone 2.4C-B — spellcasting engine foundations. Collection, preparation, preparation-change, slot/pact registries, `spellcastingView`. Live Adrik 2014 preserved.
 - **Previous:** Milestone 2.4C-A3 — spell selection policy (docs only; A3a correction in the same report). `PreparationChange` is replacement only.
 - **Previous:** Milestone 2.4C-A2 — spellcasting architecture clarifications (docs only). Collection vs preparation split; Paladin vs Ranger math; slot registry as sole authority; cantrip fail-open → 0 in 2.4C-B.

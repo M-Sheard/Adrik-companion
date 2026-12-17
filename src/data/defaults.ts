@@ -1,4 +1,4 @@
-import { classLevelsFromIdentity, hitDieForClass } from '../logic/identity.ts'
+import { classLevelsFromIdentity, resolveCreatedClass } from '../logic/identity.ts'
 import { DEFAULT_NEW_CHARACTER_RULESET } from '../logic/ruleset.ts'
 import type { CharacterState, Equipment, Identity, RulesetId, Spell } from '../types.ts'
 import { RULESET_2014_5E } from '../types.ts'
@@ -359,6 +359,10 @@ export type NewCharacterDraft = {
   level: number
   /** Defaults to 2024 when omitted. */
   ruleset?: RulesetId
+  /** Catalog class id. Authoritative for gameplay when present and valid. */
+  classId?: string | null
+  /** Catalog subclass id. Ignored when it does not belong to classId. */
+  subclassId?: string | null
 }
 
 function emptyIdentity(): Identity {
@@ -391,16 +395,24 @@ function emptyIdentity(): Identity {
 export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
   const level = Math.max(1, Math.min(20, Math.floor(draft.level) || 1))
   const ruleset = draft.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
-  const hitDie = hitDieForClass(draft.className, ruleset)
-  const classes = classLevelsFromIdentity(draft.className, draft.subclass, level, ruleset)
+  const resolved = resolveCreatedClass({
+    className: draft.className,
+    subclass: draft.subclass,
+    level,
+    ruleset,
+    classId: draft.classId,
+    subclassId: draft.subclassId,
+  })
+  const hitDie = resolved.hitDie
+  const classes = resolved.classes
   return {
     version: DATA_VERSION,
     identity: {
       ...emptyIdentity(),
       name: draft.name.trim() || 'Unnamed character',
       race: draft.race.trim(),
-      className: draft.className.trim(),
-      subclass: draft.subclass.trim(),
+      className: resolved.className,
+      subclass: resolved.subclass,
       level,
     },
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },

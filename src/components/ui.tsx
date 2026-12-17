@@ -51,6 +51,29 @@ export function TextInput({
   )
 }
 
+export function Select({
+  value,
+  onChange,
+  children,
+  disabled,
+}: {
+  value: string
+  onChange: (value: string) => void
+  children: ReactNode
+  disabled?: boolean
+}) {
+  return (
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+      className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] px-3 py-2 text-base text-[#24190f]"
+    >
+      {children}
+    </select>
+  )
+}
+
 export function TextArea({
   value,
   onChange,

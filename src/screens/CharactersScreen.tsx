@@ -1,10 +1,18 @@
 import { useRef, useState } from 'react'
-import { BigButton, Field, Modal, Panel, TextInput } from '../components/ui.tsx'
+import { BigButton, Field, Modal, Panel, Select, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import type { CharacterRecord, RulesetId } from '../types.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import type { LibraryBackupSummary } from '../logic/backup.ts'
+import {
+  CUSTOM_CLASS_ID,
+  CUSTOM_RACE_ID,
+  buildNewCharacterDraft,
+  creationClassOptions,
+  creationRaceOptions,
+  subclassRequiredFor,
+} from '../logic/characterCreation.ts'
 import { DEFAULT_NEW_CHARACTER_RULESET, rulesetLabel } from '../logic/ruleset.ts'
 
 function portraitLetter(name: string): string {
@@ -42,11 +50,36 @@ export function CharactersScreen({
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
-  const [race, setRace] = useState('')
-  const [className, setClassName] = useState('')
-  const [subclass, setSubclass] = useState('')
+  const [raceId, setRaceId] = useState('')
+  const [customRace, setCustomRace] = useState('')
+  const [classId, setClassId] = useState('')
+  const [customClass, setCustomClass] = useState('')
+  const [subclassId, setSubclassId] = useState('')
+  const [customSubclass, setCustomSubclass] = useState('')
   const [level, setLevel] = useState('1')
   const [ruleset, setRuleset] = useState<RulesetId>(DEFAULT_NEW_CHARACTER_RULESET)
+  const [createError, setCreateError] = useState<string | null>(null)
+  const classOptions = creationClassOptions(ruleset)
+  const raceOptions = creationRaceOptions(ruleset)
+  const selectedClass = classOptions.find((row) => row.id === classId)
+  const parsedLevel = Math.max(1, Math.min(20, Math.floor(Number(level) || 1)))
+  const subclassNeeded = subclassRequiredFor(classId, parsedLevel, ruleset)
+  const catalogClasses = classOptions.filter((row) => row.id !== CUSTOM_CLASS_ID)
+  const automatedClasses = catalogClasses.filter((row) => row.implemented)
+  const sheetOnlyClasses = catalogClasses.filter((row) => !row.implemented)
+  const customClassOption = classOptions.find((row) => row.id === CUSTOM_CLASS_ID)
+  const automatedSubclasses = (selectedClass?.subclasses ?? []).filter((row) => row.implemented)
+  const sheetOnlySubclasses = (selectedClass?.subclasses ?? []).filter((row) => !row.implemented)
+
+  function resetCreationChoices() {
+    setRaceId('')
+    setCustomRace('')
+    setClassId('')
+    setCustomClass('')
+    setSubclassId('')
+    setCustomSubclass('')
+    setCreateError(null)
+  }
   const [message, setMessage] = useState<string | null>(null)
   const [messageOk, setMessageOk] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
@@ -148,13 +181,19 @@ export function CharactersScreen({
             <div className="grid grid-cols-2 gap-2">
               <BigButton
                 tone={ruleset === RULESET_2024_5E ? 'gold' : 'ink'}
-                onClick={() => setRuleset(RULESET_2024_5E)}
+                onClick={() => {
+                  setRuleset(RULESET_2024_5E)
+                  resetCreationChoices()
+                }}
               >
                 D&D 5e 2024
               </BigButton>
               <BigButton
                 tone={ruleset === RULESET_2014_5E ? 'gold' : 'ink'}
-                onClick={() => setRuleset(RULESET_2014_5E)}
+                onClick={() => {
+                  setRuleset(RULESET_2014_5E)
+                  resetCreationChoices()
+                }}
               >
                 D&D 5e 2014
               </BigButton>
@@ -162,46 +201,184 @@ export function CharactersScreen({
           </Field>
           {ruleset === RULESET_2024_5E ? (
             <p className="text-sm panel-muted">
-              2024 class features are not automated in this version. The sheet still stores 2024 so it will not be
-              treated as 2014.
+              2024 classes are not in the catalogue yet. Use Custom / Homebrew for class. 2024 class features are not
+              automated. The sheet still stores 2024 so it will not be treated as 2014.
             </p>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Race">
-              <TextInput value={race} onChange={setRace} />
+            <Field
+              label={ruleset === RULESET_2024_5E ? 'Species' : 'Race'}
+              hint="Names only. Racial features are not automated."
+            >
+              <Select value={raceId} onChange={setRaceId}>
+                <option value="">Choose…</option>
+                {raceOptions.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </Select>
             </Field>
-            <Field label="Class">
-              <TextInput value={className} onChange={setClassName} />
+            <Field
+              label="Class"
+              hint={
+                selectedClass && selectedClass.id !== CUSTOM_CLASS_ID
+                  ? selectedClass.implemented
+                    ? `Hit die d${selectedClass.hitDie}. Class features are automated.`
+                    : `Hit die d${selectedClass.hitDie}. Features for this class are not automated.`
+                  : selectedClass?.id === CUSTOM_CLASS_ID
+                    ? 'Hit die defaults to d8. Homebrew classes are not automated.'
+                    : undefined
+              }
+            >
+              <Select
+                value={classId}
+                onChange={(value) => {
+                  setClassId(value)
+                  setSubclassId('')
+                  setCustomSubclass('')
+                }}
+              >
+                <option value="">Choose a class</option>
+                {automatedClasses.length ? (
+                  <optgroup label="Automated">
+                    {automatedClasses.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                {sheetOnlyClasses.length ? (
+                  <optgroup label="Not automated">
+                    {sheetOnlyClasses.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                {customClassOption ? (
+                  <option value={customClassOption.id}>{customClassOption.name}</option>
+                ) : null}
+              </Select>
             </Field>
-            <Field label="Subclass">
-              <TextInput value={subclass} onChange={setSubclass} />
-            </Field>
+            {raceId === CUSTOM_RACE_ID ? (
+              <div className="col-span-2">
+                <Field label="Custom race / species">
+                  <TextInput
+                    value={customRace}
+                    onChange={setCustomRace}
+                    placeholder="Your race or species name"
+                  />
+                </Field>
+              </div>
+            ) : null}
+            {classId === CUSTOM_CLASS_ID ? (
+              <div className="col-span-2">
+                <Field label="Custom class">
+                  <TextInput value={customClass} onChange={setCustomClass} placeholder="Your class name" />
+                </Field>
+              </div>
+            ) : null}
+            {classId === CUSTOM_CLASS_ID ? (
+              <Field label="Subclass" hint="Optional homebrew subclass name.">
+                <TextInput value={customSubclass} onChange={setCustomSubclass} placeholder="Optional" />
+              </Field>
+            ) : subclassNeeded ? (
+              <Field
+                label="Subclass"
+                hint={
+                  selectedClass
+                    ? `${selectedClass.name} chooses a subclass at level ${selectedClass.subclassLevel}.`
+                    : undefined
+                }
+              >
+                <Select value={subclassId} onChange={setSubclassId}>
+                  <option value="">Choose…</option>
+                  {automatedSubclasses.length ? (
+                    <optgroup label="Automated">
+                      {automatedSubclasses.map((row) => (
+                        <option key={row.id} value={row.id}>
+                          {row.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {sheetOnlySubclasses.length ? (
+                    <optgroup label="Not automated">
+                      {sheetOnlySubclasses.map((row) => (
+                        <option key={row.id} value={row.id}>
+                          {row.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </Select>
+              </Field>
+            ) : (
+              <Field
+                label="Subclass"
+                hint={
+                  selectedClass
+                    ? `Choose this at level ${selectedClass.subclassLevel}.`
+                    : 'Pick a class first.'
+                }
+              >
+                <Select value="" onChange={() => undefined} disabled>
+                  <option value="">
+                    {selectedClass ? `At level ${selectedClass.subclassLevel}` : 'Pick a class first'}
+                  </option>
+                </Select>
+              </Field>
+            )}
             <Field label="Level">
-              <TextInput type="number" value={level} onChange={setLevel} />
+              <TextInput
+                type="number"
+                value={level}
+                onChange={(value) => {
+                  setLevel(value)
+                  const nextLevel = Math.max(1, Math.min(20, Math.floor(Number(value) || 1)))
+                  if (selectedClass && nextLevel < selectedClass.subclassLevel) setSubclassId('')
+                }}
+              />
             </Field>
           </div>
+          {createError ? (
+            <p role="alert" className="rounded-xl border border-[#c44532] bg-[#2a1614] p-3 text-sm text-[#f7efdc]">
+              {createError}
+            </p>
+          ) : null}
           <BigButton
             onClick={() => {
-              if (!name.trim()) {
-                fail('Give the character a name.')
+              const built = buildNewCharacterDraft({
+                name,
+                ruleset,
+                raceId,
+                customRace,
+                classId,
+                customClass,
+                subclassId,
+                customSubclass,
+                level: parsedLevel,
+              })
+              if (!built.ok) {
+                setCreateError(built.reason)
                 return
               }
-              const result = store.makeCharacter({
-                name,
-                race,
-                className,
-                subclass,
-                level: Number(level) || 1,
-                ruleset,
-              })
-              if (result && !result.ok) fail(result.reason)
+              const result = store.makeCharacter(built.draft)
+              if (result && !result.ok) setCreateError(result.reason)
               else {
                 setName('')
-                setRace('')
-                setClassName('')
-                setSubclass('')
+                setRaceId('')
+                setCustomRace('')
+                setClassId('')
+                setCustomClass('')
+                setSubclassId('')
+                setCustomSubclass('')
                 setLevel('1')
                 setRuleset(DEFAULT_NEW_CHARACTER_RULESET)
+                setCreateError(null)
                 onOpen()
               }
             }}

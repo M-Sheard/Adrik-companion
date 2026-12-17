@@ -4,11 +4,11 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `39b7d3f` (Milestone 2.4D-A live class engine integration investigation)
+**HEAD at last update:** this commit (Milestone 2.4D-A1 rest integration state composition correction)
 
 ## Current milestone
 
-**Milestone 2.4D-A — Live class engine integration investigation** (complete, pending review). Docs only. Engine APIs exist; no screen or hook imports them. Recommended dispatcher is `legacy-cleric-2014` | `engine` | `none`. Adrik stays on live `progression.ts` until an explicit later port. 2.4D implementation is plumbing (D1–D7); do not fill 2024 Cleric. Do not start 2.4D until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md).
+**Milestone 2.4D-A — Live class engine integration investigation** (complete, pending review; **2.4D-A1 sequential composition correction applied**). Docs only. Engine APIs exist; no screen or hook imports them. Recommended dispatcher is `legacy-cleric-2014` | `engine` | `none`. Chained rest and level-up writes must compose onto the previous operation’s returned state with a fresh `EngineSubject` and a single persist. Adrik stays on live `progression.ts` until an explicit later port. 2.4D implementation is plumbing (D1–D7); do not fill 2024 Cleric. Do not start D1 until this note is approved. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md).
 
 Previous: **Milestone 2.4C-B — Spellcasting engine foundations** (2.4C-B1 cantrip-progression correction applied). Report: [docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4C-B-REPORT.md).
 
@@ -127,13 +127,14 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for review of **2.4D-A** before D1–D7 plumbing. Do not fill 2024 Cleric in 2.4D.
+2. Wait for review of **2.4D-A** (including A1 sequential composition) before D1–D7 plumbing. Do not fill 2024 Cleric in 2.4D. Do not begin D1.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4D-A — live class engine integration investigation (docs only). Dispatcher, screen homes, API flows, Adrik compatibility, D1–D7 with acceptance criteria. No application code. Do not implement 2.4D yet.
+- **This commit:** Milestone 2.4D-A1 — rest integration state composition correction (docs only). Live rest then `applyResourceRest` on a fresh subject built from the returned state; same rule for level-up then slot projection; persist once. No application code. Do not begin D1.
+- **Previous:** Milestone 2.4D-A — live class engine integration investigation (docs only). Dispatcher, screen homes, API flows, Adrik compatibility, D1–D7 with acceptance criteria.
 - **Previous:** Milestone 2.4C-B1 — distinguish unsupported cantrip progression from a supported limit of 0. Adrik 2014 Cleric unchanged. No 99 sentinel.
 - **Previous:** Milestone 2.4C-B — spellcasting engine foundations. Collection, preparation, preparation-change, slot/pact registries, `spellcastingView`. Live Adrik 2014 preserved.
 - **Previous:** Milestone 2.4C-A3 — spell selection policy (docs only; A3a correction in the same report). `PreparationChange` is replacement only.

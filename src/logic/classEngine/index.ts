@@ -13,7 +13,13 @@ export {
   spendClassResource,
   spellcastingView,
 } from './api.ts'
-export { selectCantrip, selectPrepared, replaceKnownCantrip, highestPermittedSpellLevel } from './prepare.ts'
+export {
+  selectCantrip,
+  selectPrepared,
+  replaceKnownCantrip,
+  learnKnownCantrip,
+  highestPermittedSpellLevel,
+} from './prepare.ts'
 export { matchEngineSubject, matchLegacyClericResources } from './context.ts'
 export type { EngineListResult, EngineMutateResult } from './api.ts'
 export { completeProgression, engineIsReady, engineReadiness, primaryClassLevel } from './definition.ts'

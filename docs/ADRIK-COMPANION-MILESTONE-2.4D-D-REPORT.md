@@ -11,6 +11,7 @@ Complete 2014 Cleric engine integration. The live five-tab app uses the producti
 | Screen polish | `c7d37de` |
 | Preparation timing | `916fa69` |
 | Cantrip replacement | `de179a7` |
+| Additional cantrips at 4 and 10 | *(this correction)* |
 | Related | [2.4D-C](ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md), [2.4D-A](ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md), [2.4D-A1](ADRIK-COMPANION-MILESTONE-2.4D-A-INTEGRATION-INVESTIGATION.md), [2.4D-B](ADRIK-COMPANION-MILESTONE-2.4D-B-LEGACY-RETIREMENT-INVESTIGATION.md) |
 
 ---
@@ -43,7 +44,7 @@ Five tabs unchanged. No UI redesign.
 
 | Surface | Engine use |
 | --- | --- |
-| Character → level up | `previewCharacterProgression` / `applyCharacterProgression`. Blocks confirm when required choices are pending or invalid. Shows engine features, slots, Channel/Flare maxes, ASI. |
+| Character → level up | `previewCharacterProgression` / `applyCharacterProgression`. Blocks confirm when required choices are pending or invalid. Shows engine features, slots, Channel/Flare maxes, ASI. At Cleric 4 and 10, requires the additional ordinary cantrip; optional one-for-one replacement remains available on every Cleric level-up. |
 | Features | Resolved features and descriptions from the definition. Resource pips from `listCharacterResources`. Subclass picker for the Divine Domain choice. Rest still uses the existing Rest panel. |
 | Spells | `spellcastingView`: ability, DC, attack, prepared cap, ordinary cantrip cap, slot maxes, always-prepared domain spells, granted bonus cantrips. `selectPrepared` / `selectCantrip` for mutations. |
 | Combat | Engine resource pips plus spend/restore buttons. Spell shortcuts use engine prepared / domain / granted cantrip lists. HP, AC, attacks, equipment, slots unchanged. Feature text is displayed; no invented combat handlers. |
@@ -78,7 +79,7 @@ Sequential composition (2.4D-A1): short/long rest runs live rest first, then bui
 
 2014 Cleric policy: replace the full ordinary prepared list after a long rest (`preparationChange`: replace all). `spellPreparationOpen` is the sheet flag. Missing or `true` is an open period (new Clerics and older backups get one initial opportunity). `false` locks ordinary prepared ids until the next long rest. Finish preparing on the Spells tab closes the period. Domain spells stay always-prepared. `DATA_VERSION` stays 3; the field is optional.
 
-Ordinary cantrips use a separate window (`cantripSelectionOpen`). New Clerics and older backups get one initial opportunity on the Spells tab. After **Finish choosing cantrips**, ordinary cantrips cannot be added or removed except as a one-for-one replacement when gaining a Cleric level (`replaceCantripOnLevelUp`, `LevelUpApply.cantripReplace`). Light Domain *light* is granted, does not use the ordinary cap, and cannot be the removed id. Long rest does not reopen cantrip selection. Spell-preparation timing is unchanged.
+Ordinary cantrips use a separate window (`cantripSelectionOpen`). New Clerics and older backups get one initial opportunity on the Spells tab. After **Finish choosing cantrips**, ordinary cantrips cannot be added or removed on the Spells tab. When gaining a Cleric level, the player may optionally replace one ordinary cantrip (`LevelUpApply.cantripReplace`). At Cleric levels 4 and 10 the class table also grants one additional ordinary cantrip (`LevelUpApply.cantripLearn`); that pick is required on those level-ups and is a separate choice from the optional replacement. Light Domain *light* is granted, does not use the ordinary cap, and cannot be learned, dropped, or replaced here. Long rest does not reopen cantrip selection. Existing sheets are not given extra cantrips on load or import. Spell-preparation timing is unchanged.
 
 Enforced:
 
@@ -126,7 +127,7 @@ No Adrik-name gameplay. No `createDefaultAdrik` hidden fallback on ordinary char
 
 ## 7. Test results
 
-`npm test`: **285/285** (was 256; 29 new tests in `src/logic/classAutomation.test.ts`, including 8 for preparation timing and 5 for cantrip replacement). Existing tests were not weakened.
+`npm test`: **292/292** (was 256; 36 new tests in `src/logic/classAutomation.test.ts`, including 8 for preparation timing, 5 for cantrip replacement, and 7 for additional cantrips at 4 and 10). Existing tests were not weakened.
 
 Covered:
 
@@ -142,7 +143,7 @@ Covered:
 - Adrik-named fighter gets no Cleric automation.
 - New 2014 Cleric does not inherit Adrik AC 18, HP 38, or equipment.
 - Initial preparation opportunity; blocked outside the period; opened by long rest not short rest; multiple changes in one period; Finish preparing closes; prepared ids survive migration/backup; caps and domain protection still apply; 2024/fighter unrestricted.
-- Initial cantrip selection; ordinary cantrips locked after the starting window; exactly one replacement per Cleric level-up; long rest does not reopen cantrips; Light Domain *light* is preserved and cannot be replaced.
+- Initial cantrip selection; ordinary cantrips locked after the starting window; exactly one replacement per Cleric level-up; additional ordinary cantrip at 4 and 10 (optional replacement remains a separate choice); no additional pick at other levels; invalid/duplicate/granted/already-known additional picks rejected; Adrik load/import and non-granting level-ups do not add cantrips; Light Domain *light* is preserved and cannot be replaced.
 
 UI follow-up after a synthetic Mira walkthrough (not a physical device): generic AC copy, Combat resource pips, granted cantrips tagged Always in the library list, Features skip of panels already highlighted, short-rest “Do not restore Warding Flare”, progression empty-state copy uses the sheet’s current level.
 
@@ -166,7 +167,7 @@ Physical-device testing: **not run**.
 - No multiclassing.
 - Mechanic handlers are still description/registration only. Combat does not auto-calculate Radiance damage, Turn Undead, Divine Intervention, or Potent Spellcasting.
 - 2014 Cleric preparation is now a long-rest window closed by **Finish preparing** on the existing Spells tab. No fifth-tab redesign.
-- Extra ordinary cantrip slots from the table at levels 4 and 10 are not a separate learn-new control; they can be filled during the initial cantrip window or later via replacement (net zero). Filling a newly granted slot at those levels is not a dedicated workflow yet.
+- Ordinary cantrip additions outside character creation and the 4/10 level-up grant are still refused. A sheet that skipped those levels (for example Adrik, already 5) is not given the missed slot later.
 - `live-helpers` and `applyLevelUp`’s Cleric branch remain until the removal condition in §1 is met (no remaining identity-only 2014 Cleric without `classes[]`).
 - `DATA_VERSION` is still 3.
 
@@ -184,7 +185,7 @@ This environment cannot see Marc’s device or SAF exports. Do not delete that r
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 285/285 pass |
+| `npm test` | 292/292 pass |
 | `npm run lint` | pass |
 | `npm run build` | pass |
 | `npx cap sync android` | pass |

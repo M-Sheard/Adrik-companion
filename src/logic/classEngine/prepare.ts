@@ -231,3 +231,53 @@ export function replaceKnownCantrip(
     },
   }
 }
+
+/**
+ * Add one ordinary known cantrip when the class table grants a new slot.
+ * Granted bonus cantrips cannot be chosen here and do not use the cap.
+ */
+export function learnKnownCantrip(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  spellId: string,
+): EnginePrepareResult {
+  const viewed = casterView(subject, definition)
+  if (!viewed.ok) return viewed
+  const { view } = viewed
+  if (!view.replaceCantripOnLevelUp) {
+    return { ok: false, errors: ['This class cannot learn an additional cantrip when gaining a level.'] }
+  }
+  const state = subject.state
+  const spell = resolveSpell(state, spellId)
+  if (!spell || spell.level !== 0) {
+    return { ok: false, errors: ['Only cantrips can be chosen here.'] }
+  }
+  if (view.grantedCantripIds.includes(spellId)) {
+    return {
+      ok: false,
+      errors: ['That cantrip is already granted by a class or domain feature.'],
+    }
+  }
+  if (view.cantripProgression.kind === 'unsupported') {
+    return {
+      ok: false,
+      errors: [
+        `Cantrip progression is not available for this ${state.identity.className || 'character'} (${subject.ruleset}). Cantrips cannot be added.`,
+      ],
+    }
+  }
+  const known = [...(state.knownCantripIds ?? [])]
+  if (known.includes(spellId)) {
+    return { ok: false, errors: ['You already know that cantrip.'] }
+  }
+  const ordinary = known.filter((id) => !view.grantedCantripIds.includes(id)).length
+  if (ordinary >= view.cantripLimit) {
+    return {
+      ok: false,
+      errors: [
+        `A level ${state.identity.level} ${state.identity.className || 'character'} knows ${view.cantripLimit} cantrips. Granted bonus cantrips do not count.`,
+      ],
+    }
+  }
+  return { ok: true, state: { ...state, knownCantripIds: [...known, spellId] } }
+}

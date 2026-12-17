@@ -31,6 +31,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
   const [levelUpError, setLevelUpError] = useState<string | null>(null)
   const [dropCantrip, setDropCantrip] = useState('')
   const [addCantrip, setAddCantrip] = useState('')
+  const [learnCantrip, setLearnCantrip] = useState('')
   const preview = previewCharacterProgression(state, ruleset)
   const casterView = engineSpellcastingView(state, ruleset)
   const caster = casterView?.kind === 'caster' ? casterView : null
@@ -329,6 +330,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               setLevelUpError(null)
               setDropCantrip('')
               setAddCantrip('')
+              setLearnCantrip('')
               setLevelUp(true)
             }}
           >
@@ -602,11 +604,35 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                 <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} />
               </Field>
             ) : null}
+            {preview.additionalOrdinaryCantrips > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  This level grants one additional ordinary Cleric cantrip. Light Domain’s granted Light cantrip does
+                  not use this slot.
+                </p>
+                <Field label="New cantrip this level">
+                  <select
+                    className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+                    value={learnCantrip}
+                    onChange={(e) => setLearnCantrip(e.target.value)}
+                  >
+                    <option value="">Choose a cantrip</option>
+                    {replacementCantrips
+                      .filter((spell) => spell.id !== addCantrip)
+                      .map((spell) => (
+                        <option key={spell.id} value={spell.id}>
+                          {spell.name}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+              </div>
+            ) : null}
             {preview.replaceCantripOnLevelUp && ordinaryCantrips.length ? (
               <div className="space-y-2">
                 <p className="text-sm">
-                  You may replace one ordinary Cleric cantrip. Light Domain’s granted Light cantrip cannot be dropped.
-                  Leave both blank to keep your current cantrips.
+                  You may also replace one ordinary Cleric cantrip. Light Domain’s granted Light cantrip cannot be
+                  dropped. Leave both blank to keep your current cantrips.
                 </p>
                 <Field label="Cantrip to replace">
                   <select
@@ -633,11 +659,13 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                       onChange={(e) => setAddCantrip(e.target.value)}
                     >
                       <option value="">Choose a cantrip</option>
-                      {replacementCantrips.map((spell) => (
-                        <option key={spell.id} value={spell.id}>
-                          {spell.name}
-                        </option>
-                      ))}
+                      {replacementCantrips
+                        .filter((spell) => spell.id !== learnCantrip)
+                        .map((spell) => (
+                          <option key={spell.id} value={spell.id}>
+                            {spell.name}
+                          </option>
+                        ))}
                     </select>
                   </Field>
                 ) : null}
@@ -649,6 +677,10 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
             <BigButton
               disabled={preview.requiredPending.length > 0 || preview.invalidChoices.length > 0}
               onClick={() => {
+                if (preview.additionalOrdinaryCantrips > 0 && !learnCantrip) {
+                  setLevelUpError('Choose the additional Cleric cantrip this level grants.')
+                  return
+                }
                 if (dropCantrip && !addCantrip) {
                   setLevelUpError('Choose a replacement cantrip, or leave the current list unchanged.')
                   return
@@ -658,6 +690,7 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
                   asiNotes,
                   notes: levelNotes,
                   date: new Date().toISOString().slice(0, 10),
+                  ...(learnCantrip ? { cantripLearn: learnCantrip } : {}),
                   ...(dropCantrip && addCantrip
                     ? { cantripReplace: { removeId: dropCantrip, addId: addCantrip } }
                     : {}),

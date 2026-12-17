@@ -33,6 +33,7 @@ import {
   resolveFeatures,
   restoreClassResource,
   replaceKnownCantrip,
+  learnKnownCantrip,
   selectCantrip,
   selectChoice,
   selectPrepared,
@@ -87,6 +88,17 @@ export function completeSpellPreparation(state: CharacterState, ruleset: Ruleset
 function usesCantripLevelReplace(automation: ClassAutomation): boolean {
   if (automation.kind !== 'engine') return false
   return automation.definition.spellcasting?.replaceCantripOnLevelUp === true
+}
+
+function additionalOrdinaryCantripsFor(state: CharacterState, ruleset: RulesetId): number {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine' || !usesCantripLevelReplace(automation)) return 0
+  const previewed = previewEngineProgression(engineSubject(state, ruleset), automation.definition)
+  if (!previewed.ok) return 0
+  const from = previewed.preview.spellcasting?.cantripsKnown?.from
+  const to = previewed.preview.spellcasting?.cantripsKnown?.to
+  if (from == null || to == null) return 0
+  return Math.max(0, to - from)
 }
 
 export function cantripSelectionAvailability(
@@ -222,6 +234,8 @@ export type CharacterProgressionPreview = {
   automation: ClassAutomation['kind']
   enginePreview: EngineProgressionPreview | null
   replaceCantripOnLevelUp: boolean
+  /** Ordinary cantrips granted by the class table on this level-up (2014 Cleric: 1 at 4 and 10). */
+  additionalOrdinaryCantrips: number
 }
 
 function withHillDwarf(state: CharacterState, hpAverage: number, hpFormula: string): {
@@ -283,6 +297,7 @@ export function previewCharacterProgression(
       automation: 'engine',
       enginePreview: preview,
       replaceCantripOnLevelUp: caster?.replaceCantripOnLevelUp === true,
+      additionalOrdinaryCantrips: additionalOrdinaryCantripsFor(state, ruleset),
     }
   }
 
@@ -308,6 +323,7 @@ export function previewCharacterProgression(
     automation: automation.kind,
     enginePreview: null,
     replaceCantripOnLevelUp: false,
+    additionalOrdinaryCantrips: 0,
   }
 }
 
@@ -326,19 +342,41 @@ export function applyCharacterProgression(
   } else {
     next = applyLevelUp(state, apply, ruleset)
   }
-  if (!apply.cantripReplace) return { ok: true, state: next }
+  const additional = additionalOrdinaryCantripsFor(state, ruleset)
+  if (apply.cantripLearn && additional <= 0) {
+    return { ok: false, errors: ['This level does not grant an additional Cleric cantrip.'] }
+  }
+  if (additional > 0 && !apply.cantripLearn) {
+    return { ok: false, errors: ['Choose the additional Cleric cantrip this level grants.'] }
+  }
+  if (!apply.cantripLearn && !apply.cantripReplace) return { ok: true, state: next }
+
   const after = resolveClassAutomation(next, ruleset)
   if (after.kind !== 'engine' || !usesCantripLevelReplace(after)) {
-    return { ok: false, errors: ['This character cannot replace a cantrip when gaining a level.'] }
+    return { ok: false, errors: ['This character cannot change cantrips when gaining a level.'] }
   }
-  const swapped = replaceKnownCantrip(
-    engineSubject(next, ruleset),
-    after.definition,
-    apply.cantripReplace.removeId,
-    apply.cantripReplace.addId,
-  )
-  if (!swapped.ok) return swapped
-  return { ok: true, state: swapped.state }
+  if (apply.cantripLearn) {
+    if (apply.cantripReplace && apply.cantripLearn === apply.cantripReplace.addId) {
+      return {
+        ok: false,
+        errors: ['The additional cantrip and the replacement must be different spells.'],
+      }
+    }
+    const learned = learnKnownCantrip(engineSubject(next, ruleset), after.definition, apply.cantripLearn)
+    if (!learned.ok) return learned
+    next = learned.state
+  }
+  if (apply.cantripReplace) {
+    const swapped = replaceKnownCantrip(
+      engineSubject(next, ruleset),
+      after.definition,
+      apply.cantripReplace.removeId,
+      apply.cantripReplace.addId,
+    )
+    if (!swapped.ok) return swapped
+    next = swapped.state
+  }
+  return { ok: true, state: next }
 }
 
 export function applyCharacterRest(

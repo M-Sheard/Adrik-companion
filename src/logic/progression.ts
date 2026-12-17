@@ -151,6 +151,8 @@ export type LevelUpApply = {
   date: string
   /** Optional one-for-one ordinary cantrip swap when the class allows it. */
   cantripReplace?: { removeId: string; addId: string }
+  /** Additional ordinary cantrip when the class table grants a new slot (2014 Cleric 4 and 10). */
+  cantripLearn?: string
 }
 
 export function applyLevelUp(state: CharacterState, apply: LevelUpApply, ruleset: RulesetId): CharacterState {

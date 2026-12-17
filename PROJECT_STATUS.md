@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `f1bb696` (Milestone 2.3C2B implementation)
+**HEAD at last update:** (this commit) Milestone 2.4A architecture investigation
 
 ## Current milestone
 
-**Milestone 2.3C2B — Native backup and restore** (complete, pending review). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md).
+**Milestone 2.4A — Generic class engine architecture investigation** (complete). Implementation has **not** started. Waiting for architectural review and approval before 2.4B. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md).
+
+Previous: **Milestone 2.3C2B — Native backup and restore** (complete, pending review). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md).
 
 Previous: **Milestone 2.3C2A — Native Android JSON storage**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C2A-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C2A-REPORT.md).
 
@@ -90,7 +92,8 @@ Checks on 17 Dec 2026 (Milestone 2.3C2B): `npm test` **159/159**, `npm run lint`
 - Authentication, user accounts, Supabase, or any cloud backend
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
-- 2024 PHB class/subclass content
+- Generic class progression engine (architecture in 2.4A; not implemented)
+- 2024 PHB class/subclass content (Life Domain SRD fill is 2.4E/F after approval)
 - iOS document picker (port exists; plugin is Android-only)
 - SQLite / IndexedDB
 - UI / Playwright tests
@@ -110,13 +113,15 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for review of 2.3C2B before the next milestone.
-3. Prefer small, reviewable commits pushed to GitHub `main`.
-4. Preserve existing working functionality (especially Adrik’s confirmed sheet).
+2. Wait for review of **2.4A** before any class-engine implementation (2.4B+). Do not begin 2.4B until approved.
+3. 2.3C2B native backup/restore remains pending review; not blocked by 2.4A.
+4. Prefer small, reviewable commits pushed to GitHub `main`.
+5. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.3C2B — native backup/restore via Android SAF, safety snapshot, existing merge.
+- **This commit:** Milestone 2.4A — generic class engine architecture investigation (docs only; no application code).
+- **Previous:** Milestone 2.3C2B — native backup/restore via Android SAF, safety snapshot, existing merge.
 - **Previous:** Milestone 2.3C2A — native Android JSON storage, localStorage migration, storageReady gating.
 - **Previous:** Milestone 2.3C1 — Capacitor Android foundation (web adapter still used for storage).
 - **Previous:** Milestone 2.3B — storage repository, async persist, web localStorage adapter.

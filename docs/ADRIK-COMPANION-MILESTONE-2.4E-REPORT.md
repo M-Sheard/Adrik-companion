@@ -7,7 +7,7 @@ Legacy retirement and architecture cleanup. No new classes. No UI redesign. Adri
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `main` |
 | Starting HEAD | `bfa7791` (Milestone 2.4D-D additional-cantrip docs SHA) |
-| Implementation commit | *(this milestone)* |
+| Implementation commit | `d524da9` |
 | Related | [2.4D-D](ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md), [2.4D-B](ADRIK-COMPANION-MILESTONE-2.4D-B-LEGACY-RETIREMENT-INVESTIGATION.md) |
 
 ---

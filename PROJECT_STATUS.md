@@ -8,7 +8,9 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 ## Current milestone
 
-**Milestone 2.2 — Ruleset foundation** (complete). Report: [docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md).
+**Milestone 2.3A — Native platform architecture investigation** (complete, no code). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3A-PLATFORM-ARCHITECTURE-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3A-PLATFORM-ARCHITECTURE-REPORT.md).
+
+Previous: **Milestone 2.2 — Ruleset foundation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.2-REPORT.md).
 
 Previous: Milestone 2.1 architecture investigation; Milestone 2 reliable character foundation ([docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md)); class-system shape ([docs/CLASS-SYSTEM.md](docs/CLASS-SYSTEM.md)).
 
@@ -89,7 +91,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.2 — ruleset foundation (2024 default, 2014 preserved).
+- **This commit:** Milestone 2.3A — native platform architecture investigation (Capacitor recommended; no code).
+- **Previous:** Milestone 2.2 — ruleset foundation (2024 default, 2014 preserved).
 - **Previous:** first Adrik-companion technical audit (`f748c6c`); table Milestone 1 audit copy (`b0a06c5`); workflow docs (`4d23936`); table edition removed (`a1091e5`).
 
 ## Frozen sibling (do not develop here)

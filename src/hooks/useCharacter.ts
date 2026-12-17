@@ -10,17 +10,13 @@ import {
   applyDamageToCharacter,
   applyHealToCharacter,
   applyHitDieHeal,
-  applyLongRest,
-  applyShortRest,
   applyTempHp,
   beginTurn,
   dropConcentration,
   restoreHitDie,
   restoreSpellSlot,
-  restoreUse,
   spendHitDie,
   spendSpellSlot,
-  spendUse,
   startConcentration,
   toggleAction,
   clampExhaustion,
@@ -36,8 +32,21 @@ import {
   replaceLibraryFromBackup,
 } from '../logic/libraryBackupOperations.ts'
 import { getBackupDocuments } from '../platform/backupDocuments.ts'
-import { applyLevelUp, type LevelUpApply } from '../logic/progression.ts'
-import { toggleCantrip, togglePrepared } from '../logic/spellbook.ts'
+import {
+  applyCharacterProgression,
+  applyCharacterRest,
+  applyFeatureChoice,
+  applyPreparedCantrip,
+  applyPreparedSpell,
+  applySubclassSelection,
+  restoreCharacterResource,
+  spendCharacterResource,
+} from '../logic/classAutomation.ts'
+import {
+  CLERIC_CHANNEL_DIVINITY_ID,
+  CLERIC_LIGHT_WARDING_FLARE_ID,
+} from '../logic/classEngine/index.ts'
+import type { LevelUpApply } from '../logic/progression.ts'
 import {
   addImportedCharacter,
   archiveCharacter,
@@ -360,49 +369,46 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     [patch],
   )
 
+  const spendClassResource = useCallback(
+    (resourceId: string) => {
+      patch((current) => spendCharacterResource(current, ruleset, resourceId), true)
+    },
+    [patch, ruleset],
+  )
+
+  const restoreClassResource = useCallback(
+    (resourceId: string) => {
+      patch((current) => restoreCharacterResource(current, ruleset, resourceId), true)
+    },
+    [patch, ruleset],
+  )
+
   const spendFlare = useCallback(() => {
-    patch((current) => ({
-      ...current,
-      wardingFlare: {
-        ...current.wardingFlare,
-        used: spendUse(current.wardingFlare.used, current.wardingFlare.max),
-      },
-    }), true)
-  }, [patch])
+    spendClassResource(CLERIC_LIGHT_WARDING_FLARE_ID)
+  }, [spendClassResource])
 
   const restoreFlare = useCallback(() => {
-    patch((current) => ({
-      ...current,
-      wardingFlare: { ...current.wardingFlare, used: restoreUse(current.wardingFlare.used) },
-    }), true)
-  }, [patch])
+    restoreClassResource(CLERIC_LIGHT_WARDING_FLARE_ID)
+  }, [restoreClassResource])
 
   const spendChannel = useCallback(() => {
-    patch((current) => ({
-      ...current,
-      channelDivinity: {
-        ...current.channelDivinity,
-        used: spendUse(current.channelDivinity.used, current.channelDivinity.max),
-      },
-    }), true)
-  }, [patch])
+    spendClassResource(CLERIC_CHANNEL_DIVINITY_ID)
+  }, [spendClassResource])
 
   const restoreChannel = useCallback(() => {
-    patch((current) => ({
-      ...current,
-      channelDivinity: {
-        ...current.channelDivinity,
-        used: restoreUse(current.channelDivinity.used),
-      },
-    }), true)
-  }, [patch])
+    restoreClassResource(CLERIC_CHANNEL_DIVINITY_ID)
+  }, [restoreClassResource])
 
   const shortRest = useCallback(() => {
-    patch((current) => applyShortRest(current), true)
-  }, [patch])
+    patch((current) => applyCharacterRest(current, 'short', ruleset), true)
+  }, [patch, ruleset])
 
   const longRest = useCallback((restoreHpToMax: boolean, endConcentration = false) => {
-    patch((current) => applyLongRest(current, restoreHpToMax, endConcentration, ruleset), true)
+    patch(
+      (current) =>
+        applyCharacterRest(current, 'long', ruleset, { restoreHpToMax, endConcentration }),
+      true,
+    )
   }, [patch, ruleset])
 
   const importBackup = useCallback((text: string) => {
@@ -637,6 +643,8 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     spendSlot,
     castSpell,
     restoreSlot,
+    spendClassResource,
+    restoreClassResource,
     spendFlare,
     restoreFlare,
     spendChannel,
@@ -706,20 +714,29 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
           sessions: current.journal.sessions.filter((item) => item.id !== id),
         },
       })),
-    confirmLevelUp: (apply: LevelUpApply) =>
-      patch((current) => applyLevelUp(current, apply, ruleset), true),
+    confirmLevelUp: (apply: LevelUpApply) => {
+      const result = applyCharacterProgression(state, apply, ruleset)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    selectSubclass: (subclassId: string | null) => {
+      const result = applySubclassSelection(state, ruleset, subclassId)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    selectFeatureChoice: (featureId: string, optionIds: string[]) => {
+      const result = applyFeatureChoice(state, ruleset, featureId, optionIds)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
     togglePrepared: (spellId: string) => {
-      const result = togglePrepared(state, spellId, ruleset)
-      if (result.ok) {
-        patch((current) => ({ ...current, preparedSpellIds: result.preparedSpellIds }))
-      }
+      const { result, state: next } = applyPreparedSpell(state, ruleset, spellId)
+      if (result.ok) commit(next, false)
       return result
     },
     toggleCantrip: (spellId: string) => {
-      const result = toggleCantrip(state, spellId, ruleset)
-      if (result.ok) {
-        patch((current) => ({ ...current, knownCantripIds: result.knownCantripIds }))
-      }
+      const { result, state: next } = applyPreparedCantrip(state, ruleset, spellId)
+      if (result.ok) commit(next, false)
       return result
     },
     addCustomLibrarySpell: (spell: LibrarySpell) =>

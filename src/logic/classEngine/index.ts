@@ -13,6 +13,7 @@ export {
   spendClassResource,
   spellcastingView,
 } from './api.ts'
+export { selectCantrip, selectPrepared, highestPermittedSpellLevel } from './prepare.ts'
 export { matchEngineSubject, matchLegacyClericResources } from './context.ts'
 export type { EngineListResult, EngineMutateResult } from './api.ts'
 export { completeProgression, engineIsReady, engineReadiness, primaryClassLevel } from './definition.ts'
@@ -79,6 +80,7 @@ export {
   validateSlotTable,
 } from './slotTables.ts'
 export type {
+  ChoiceStatus,
   ClassEngineDefinition,
   ClassResourceView,
   EngineProgressionPreview,
@@ -87,6 +89,7 @@ export type {
   MechanicInspection,
   PreparationChange,
   PreparationLimit,
+  ResolvedFeature,
   SpellCollection,
   SpellcastingView,
 } from './types.ts'

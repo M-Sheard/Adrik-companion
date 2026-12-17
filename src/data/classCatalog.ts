@@ -8,8 +8,8 @@ import { RULESET_2014_5E } from '../types.ts'
  *
  * The reusable class engine (Milestone 2.4B) uses `ClassEngineDefinition` in
  * `src/logic/classEngine/`. This catalog remains the production stub list.
- * Do not treat `implemented: true` here as engine-ready except for the
- * existing 2014 Light Domain Cleric path in `progression.ts`.
+ * `implemented: true` on 2014 Cleric means the production class engine
+ * (`CLERIC_2014`) is wired. Other catalog rows remain stubs.
  */
 
 export type SpellcastingProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
@@ -158,7 +158,7 @@ const PHB_2014: ClassDefinition[] = [
       stubSubclass('cleric', 'cleric-war', 'War Domain'),
     ],
     implemented: true,
-    notes: 'Light Domain is automated for Adrik. Other domains are catalogued, not automated.',
+    notes: '2014 Cleric is automated by the production class engine. Light Domain is implemented; other PHB domains can be stored.',
   },
   {
     id: 'druid',

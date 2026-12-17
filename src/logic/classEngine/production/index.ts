@@ -1,8 +1,8 @@
 /**
  * Production class-engine registry.
  *
- * Architecture fixtures must never appear here. Screens do not import this
- * module yet; lookup exists so later integration cannot confuse the two.
+ * Architecture fixtures must never appear here. Live dispatch uses
+ * `engineDefinitionFor` via `resolveClassAutomation`.
  */
 
 import type { RulesetId } from '../../../types.ts'

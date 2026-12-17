@@ -1,0 +1,364 @@
+import { describe, expect, it } from 'vitest'
+import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { RULESET_2014_5E, RULESET_2024_5E, SPELL_SLOT_LEVELS } from '../types.ts'
+import {
+  applyCharacterProgression,
+  applyCharacterRest,
+  applyEngineSheetMigration,
+  applyPreparedCantrip,
+  applyPreparedSpell,
+  applySubclassSelection,
+  engineFeatures,
+  engineSpellcastingView,
+  listCharacterResources,
+  LIVE_HELPERS_REMOVAL_CONDITION,
+  migrateLegacyClassResources,
+  previewCharacterProgression,
+  resolveClassAutomation,
+  restoreCharacterResource,
+  spendCharacterResource,
+} from './classAutomation.ts'
+import {
+  ALL_ARCHITECTURE_FIXTURES,
+  CLERIC_2014,
+  CLERIC_CHANNEL_DIVINITY_ID,
+  CLERIC_LIGHT_WARDING_FLARE_ID,
+  engineDefinitionFor,
+  sheetForFixture,
+} from './classEngine/index.ts'
+import { emptyAdrikLibrary, wrapCharacter } from './characterLibrary.ts'
+import { inspectBackupText } from './backup.ts'
+import { migrateCharacter, toBackup, validateBackup } from './validate.ts'
+
+function syntheticLight(level: number, abilities?: { wis?: number; con?: number }) {
+  const sheet = sheetForFixture(CLERIC_2014, {
+    level,
+    subclassId: 'cleric-light',
+    abilities: {
+      wis: abilities?.wis ?? 18,
+      con: abilities?.con ?? 14,
+    },
+    name: 'Synthetic Light Cleric',
+  })
+  sheet.knownCantripIds = ['sacred-flame', 'thaumaturgy', 'light']
+  return applyEngineSheetMigration(sheet, RULESET_2014_5E)
+}
+
+function restoredAdrik() {
+  return migrateCharacter(createDefaultAdrik(), RULESET_2014_5E)
+}
+
+function casterOf(state: ReturnType<typeof restoredAdrik>) {
+  const view = engineSpellcastingView(state, RULESET_2014_5E)
+  expect(view?.kind).toBe('caster')
+  if (view?.kind !== 'caster') throw new Error('expected caster')
+  return view
+}
+
+describe('class automation dispatcher', () => {
+  it('uses the production engine for a 2014 Cleric and never a fixture', () => {
+    const adrik = restoredAdrik()
+    const automation = resolveClassAutomation(adrik, RULESET_2014_5E)
+    expect(automation.kind).toBe('engine')
+    if (automation.kind !== 'engine') return
+    expect(automation.definition).toBe(CLERIC_2014)
+    expect(automation.definition.origin).toBe('production')
+    expect(engineDefinitionFor('cleric', RULESET_2014_5E)?.origin).toBe('production')
+    for (const fixture of ALL_ARCHITECTURE_FIXTURES) {
+      expect(engineDefinitionFor(fixture.id, fixture.ruleset)).not.toBe(fixture)
+    }
+  })
+
+  it('does not silently use 2014 Cleric automation for a 2024 Cleric-named sheet', () => {
+    const sheet = createBlankCharacter({
+      name: 'Cleric 2024',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 5,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(resolveClassAutomation(sheet, RULESET_2024_5E).kind).toBe('none')
+    expect(engineSpellcastingView(sheet, RULESET_2024_5E)).toBeNull()
+    expect(listCharacterResources(sheet, RULESET_2024_5E)).toEqual([])
+    expect(previewCharacterProgression(sheet, RULESET_2024_5E)?.automation).toBe('none')
+  })
+
+  it('leaves unsupported classes on the manual path', () => {
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(fighter, RULESET_2014_5E).kind).toBe('none')
+    const preview = previewCharacterProgression(fighter, RULESET_2014_5E)
+    expect(preview?.automation).toBe('none')
+    expect(preview?.preparedLimit).toBeNull()
+    const next = applyCharacterProgression(
+      fighter,
+      { hpGained: 7, asiNotes: '', notes: '', date: '2026-12-17' },
+      RULESET_2014_5E,
+    )
+    expect(next.ok).toBe(true)
+    if (!next.ok) return
+    expect(next.state.identity.level).toBe(4)
+    expect(next.state.channelDivinity.max).toBe(0)
+    expect(next.state.classResourceUsage).toBeUndefined()
+  })
+
+  it('documents the live-helpers removal condition', () => {
+    expect(LIVE_HELPERS_REMOVAL_CONDITION).toMatch(/Delete live-helpers/)
+  })
+})
+
+describe('Adrik is an ordinary engine Cleric', () => {
+  it('gives an Adrik-named fighter no Cleric gameplay', () => {
+    const named = createBlankCharacter({
+      name: 'Adrik Frostbeard',
+      race: 'Hill Dwarf',
+      className: 'Fighter',
+      subclass: '',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(named, RULESET_2014_5E).kind).toBe('none')
+    expect(listCharacterResources(named, RULESET_2014_5E)).toEqual([])
+    expect(engineFeatures(named, RULESET_2014_5E)).toEqual([])
+    expect(engineSpellcastingView(named, RULESET_2014_5E)).toBeNull()
+  })
+
+  it('matches a synthetic Light Domain Cleric when the relevant data matches', () => {
+    const adrik = restoredAdrik()
+    const synthetic = syntheticLight(5, { wis: adrik.abilities.wis, con: adrik.abilities.con })
+    expect(resolveClassAutomation(adrik, RULESET_2014_5E).kind).toBe('engine')
+    expect(resolveClassAutomation(synthetic, RULESET_2014_5E).kind).toBe('engine')
+    const adrikView = casterOf(adrik)
+    const synthView = casterOf(synthetic)
+    expect(adrikView.preparedLimit).toBe(synthView.preparedLimit)
+    expect(adrikView.cantripLimit).toBe(synthView.cantripLimit)
+    expect(adrikView.slotMaxes).toEqual(synthView.slotMaxes)
+    expect(adrikView.alwaysPreparedIds).toEqual(synthView.alwaysPreparedIds)
+    expect(adrikView.grantedCantripIds).toEqual(synthView.grantedCantripIds)
+    expect(listCharacterResources(adrik, RULESET_2014_5E).map((row) => [row.id, row.max])).toEqual(
+      listCharacterResources(synthetic, RULESET_2014_5E).map((row) => [row.id, row.max]),
+    )
+    expect(engineFeatures(adrik, RULESET_2014_5E).map((row) => row.id)).toEqual(
+      engineFeatures(synthetic, RULESET_2014_5E).map((row) => row.id),
+    )
+  })
+})
+
+describe('legacy resource migration', () => {
+  it('copies dedicated used once and zeros dedicated fields', () => {
+    const raw = createDefaultAdrik()
+    raw.channelDivinity = { max: 1, used: 1 }
+    raw.wardingFlare = { max: 4, used: 2 }
+    const migrated = migrateCharacter(raw, RULESET_2014_5E)
+    expect(migrated.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(1)
+    expect(migrated.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(2)
+    expect(migrated.channelDivinity).toEqual({ max: 0, used: 0 })
+    expect(migrated.wardingFlare).toEqual({ max: 0, used: 0 })
+    const resources = listCharacterResources(migrated, RULESET_2014_5E)
+    expect(resources.find((row) => row.id === CLERIC_CHANNEL_DIVINITY_ID)).toMatchObject({
+      max: 1,
+      used: 1,
+      remaining: 0,
+    })
+    expect(resources.find((row) => row.id === CLERIC_LIGHT_WARDING_FLARE_ID)).toMatchObject({
+      max: 4,
+      used: 2,
+      remaining: 2,
+    })
+  })
+
+  it('does not let stale dedicated used overwrite existing engine used', () => {
+    const raw = createDefaultAdrik()
+    raw.classResourceUsage = {
+      [CLERIC_CHANNEL_DIVINITY_ID]: { used: 1 },
+      [CLERIC_LIGHT_WARDING_FLARE_ID]: { used: 0 },
+    }
+    raw.channelDivinity = { max: 1, used: 0 }
+    raw.wardingFlare = { max: 4, used: 3 }
+    const migrated = migrateLegacyClassResources(raw, RULESET_2014_5E)
+    expect(migrated.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(1)
+    expect(migrated.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(0)
+    expect(migrated.channelDivinity).toEqual({ max: 0, used: 0 })
+    expect(migrated.wardingFlare).toEqual({ max: 0, used: 0 })
+  })
+
+  it('keeps a single mutable resource state after spend, restore, and rest', () => {
+    let state = restoredAdrik()
+    state = spendCharacterResource(state, RULESET_2014_5E, CLERIC_CHANNEL_DIVINITY_ID)
+    state = spendCharacterResource(state, RULESET_2014_5E, CLERIC_LIGHT_WARDING_FLARE_ID)
+    expect(state.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(1)
+    expect(state.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(1)
+    expect(state.channelDivinity).toEqual({ max: 0, used: 0 })
+    expect(state.wardingFlare).toEqual({ max: 0, used: 0 })
+    state.channelDivinity = { max: 9, used: 9 }
+    state.wardingFlare = { max: 9, used: 9 }
+    const views = listCharacterResources(state, RULESET_2014_5E)
+    expect(views.find((row) => row.id === CLERIC_CHANNEL_DIVINITY_ID)?.used).toBe(1)
+    expect(views.find((row) => row.id === CLERIC_LIGHT_WARDING_FLARE_ID)?.used).toBe(1)
+    const short = applyCharacterRest(state, 'short', RULESET_2014_5E)
+    expect(short.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(0)
+    expect(short.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(1)
+    const long = applyCharacterRest(state, 'long', RULESET_2014_5E)
+    expect(long.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(0)
+    expect(long.classResourceUsage?.[CLERIC_LIGHT_WARDING_FLARE_ID]?.used).toBe(0)
+    const restored = restoreCharacterResource(
+      spendCharacterResource(restoredAdrik(), RULESET_2014_5E, CLERIC_CHANNEL_DIVINITY_ID),
+      RULESET_2014_5E,
+      CLERIC_CHANNEL_DIVINITY_ID,
+    )
+    expect(restored.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(0)
+  })
+
+  it('migrates older imported backups without a DATA_VERSION bump', () => {
+    const backup = toBackup(createDefaultAdrik(), '2026-01-01T00:00:00.000Z', RULESET_2014_5E)
+    expect(backup.version).toBe(3)
+    expect(backup.character.classResourceUsage).toBeUndefined()
+    const parsed = validateBackup(backup)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.character.classResourceUsage).toBeUndefined()
+    const inspected = inspectBackupText(JSON.stringify(backup))
+    expect(inspected.kind).toBe('character')
+    if (inspected.kind !== 'character') return
+    expect(inspected.character.classResourceUsage?.[CLERIC_CHANNEL_DIVINITY_ID]?.used).toBe(0)
+    expect(inspected.character.channelDivinity).toEqual({ max: 0, used: 0 })
+    expect(inspected.character.wardingFlare).toEqual({ max: 0, used: 0 })
+  })
+})
+
+describe('progression, spellcasting, and rests', () => {
+  it('levels a Light Cleric from 1 to 20 with slots, features, and ASI events', () => {
+    let state = syntheticLight(1, { wis: 18, con: 14 })
+    const historyStart = state.progression.history.length
+    for (let to = 2; to <= 20; to += 1) {
+      const preview = previewCharacterProgression(state, RULESET_2014_5E)
+      expect(preview?.to).toBe(to)
+      expect(preview?.requiredPending).toEqual([])
+      expect(preview?.invalidChoices).toEqual([])
+      if (to === 4 || to === 8 || to === 12 || to === 16 || to === 19) {
+        expect(preview?.asi).toBe(true)
+      }
+      const applied = applyCharacterProgression(
+        state,
+        { hpGained: preview?.hpAverage ?? 5, asiNotes: preview?.asi ? '+2 Wis' : '', notes: '', date: '2026-12-17' },
+        RULESET_2014_5E,
+      )
+      expect(applied.ok, applied.ok ? '' : applied.errors.join('; ')).toBe(true)
+      if (!applied.ok) return
+      state = applied.state
+      expect(state.identity.level).toBe(to)
+      expect(state.hitDice.max).toBe(to)
+      const view = casterOf(state)
+      expect(view.slotMaxes).toBeTruthy()
+      expect(SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max === (view.slotMaxes?.[level - 1] ?? 0))).toBe(
+        true,
+      )
+      for (const level of SPELL_SLOT_LEVELS) {
+        expect(state.spellSlots[level].max).toBe(view.slotMaxes?.[level - 1] ?? 0)
+      }
+    }
+    expect(state.progression.history).toHaveLength(historyStart + 19)
+    expect(listCharacterResources(state, RULESET_2014_5E).find((row) => row.id === CLERIC_CHANNEL_DIVINITY_ID)?.max).toBe(
+      3,
+    )
+    expect(engineFeatures(state, RULESET_2014_5E).some((row) => row.id === 'cleric-light-corona')).toBe(true)
+  })
+
+  it('blocks level-up when the Divine Domain is unresolved', () => {
+    const sheet = sheetForFixture(CLERIC_2014, { level: 1, subclassId: null, name: 'Unchosen' })
+    const preview = previewCharacterProgression(sheet, RULESET_2014_5E)
+    expect(preview?.requiredPending.length).toBeGreaterThan(0)
+    const applied = applyCharacterProgression(
+      sheet,
+      { hpGained: 5, asiNotes: '', notes: '', date: '2026-12-17' },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok).toBe(false)
+    const chosen = applySubclassSelection(sheet, RULESET_2014_5E, 'cleric-light')
+    expect(chosen.ok).toBe(true)
+    if (!chosen.ok) return
+    expect(chosen.state.identity.subclass).toBe('Light Domain')
+    const after = applyCharacterProgression(
+      chosen.state,
+      { hpGained: 5, asiNotes: '', notes: '', date: '2026-12-17' },
+      RULESET_2014_5E,
+    )
+    expect(after.ok).toBe(true)
+  })
+
+  it('enforces prepared caps, spell levels, domain grants, and bonus cantrips', () => {
+    const state = syntheticLight(5, { wis: 18 })
+    const view = casterOf(state)
+    expect(view.cantripLimit).toBe(4)
+    expect(view.grantedCantripIds).toContain('light')
+    expect(view.alwaysPreparedIds).toEqual(
+      expect.arrayContaining(['burning-hands', 'faerie-fire', 'flaming-sphere', 'scorching-ray', 'daylight', 'fireball']),
+    )
+    const tooHigh = applyPreparedSpell(state, RULESET_2014_5E, 'guardian-of-faith')
+    expect(tooHigh.result.ok).toBe(false)
+    const bless = applyPreparedSpell(state, RULESET_2014_5E, 'bless')
+    expect(bless.result.ok).toBe(true)
+    expect(bless.state.preparedSpellIds).toContain('bless')
+    const domain = applyPreparedSpell(bless.state, RULESET_2014_5E, 'fireball')
+    expect(domain.result.ok).toBe(false)
+    const guidance = applyPreparedCantrip(state, RULESET_2014_5E, 'guidance')
+    expect(guidance.result.ok).toBe(true)
+    const light = applyPreparedCantrip(guidance.state, RULESET_2014_5E, 'light')
+    expect(light.result.ok).toBe(false)
+    const ordinary = (guidance.state.knownCantripIds ?? []).filter((id) => id !== 'light')
+    expect(ordinary).toContain('guidance')
+    expect(ordinary).not.toContain('light')
+    const viewAfter = casterOf(guidance.state)
+    expect(viewAfter.knownCantripIds.filter((id) => !viewAfter.grantedCantripIds.includes(id)).length).toBeLessThanOrEqual(
+      viewAfter.cantripLimit,
+    )
+  })
+
+  it('keeps Adrik progression history across engine level-up', () => {
+    const adrik = restoredAdrik()
+    const before = adrik.progression.history.length
+    const preview = previewCharacterProgression(adrik, RULESET_2014_5E)
+    expect(preview?.to).toBe(6)
+    expect(preview?.channelMax).toBe(2)
+    const next = applyCharacterProgression(
+      adrik,
+      { hpGained: preview?.hpAverage ?? 6, asiNotes: '', notes: 'Confirmed', date: '2026-12-17' },
+      RULESET_2014_5E,
+    )
+    expect(next.ok).toBe(true)
+    if (!next.ok) return
+    expect(next.state.identity.level).toBe(6)
+    expect(next.state.progression.history).toHaveLength(before + 1)
+    expect(next.state.spellSlots[3].max).toBe(3)
+    expect(listCharacterResources(next.state, RULESET_2014_5E).find((row) => row.id === CLERIC_CHANNEL_DIVINITY_ID)?.max).toBe(
+      2,
+    )
+  })
+})
+
+describe('library isolation', () => {
+  it('keeps Adrik engine-backed and a fighter unautomated in one library', () => {
+    const library = emptyAdrikLibrary()
+    const adrik = migrateCharacter(library.characters[0]!.state, RULESET_2014_5E)
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(adrik, RULESET_2014_5E).kind).toBe('engine')
+    expect(resolveClassAutomation(fighter, RULESET_2014_5E).kind).toBe('none')
+    const wrapped = wrapCharacter(fighter, { ruleset: RULESET_2014_5E })
+    expect(wrapped.ruleset).toBe(RULESET_2014_5E)
+    expect(listCharacterResources(fighter, RULESET_2014_5E)).toEqual([])
+  })
+})

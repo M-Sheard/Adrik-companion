@@ -392,5 +392,5 @@ export const CLERIC_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['cleric-divine-intervention-20'] },
   ]),
   notes:
-    'Production 2014 Cleric. Light Domain is implemented. Other PHB domains are named only. Not connected to live UI. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields.',
+    'Production 2014 Cleric. Light Domain is implemented. Other PHB domains are named only. Wired to live UI through resolveClassAutomation. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields.',
 }

@@ -1,6 +1,7 @@
 import { createBlankCharacter, createDefaultAdrik, DOMAIN_SPELL_IDS } from '../data/defaults.ts'
 import { emptyLibrarySpell, isDomainSpellId, matchLibraryIdByName } from '../data/spellLibrary.ts'
 import { inferArmorFromName } from './classRules.ts'
+import { applyEngineSheetMigration } from './classAutomation.ts'
 import { classLevelsFromIdentity, hitDieForClass, isLightDomain } from './identity.ts'
 import { parseRulesetField } from './ruleset.ts'
 import type {
@@ -659,7 +660,7 @@ export function migrateCharacter(character: CharacterState, ruleset: RulesetId =
           character.identity.level,
           ruleset,
         )
-  return {
+  const next: CharacterState = {
     ...character,
     version: DATA_VERSION,
     concentration: character.concentration ?? { ...EMPTY_CONCENTRATION },
@@ -686,4 +687,5 @@ export function migrateCharacter(character: CharacterState, ruleset: RulesetId =
         : s,
     ),
   }
+  return applyEngineSheetMigration(next, ruleset)
 }

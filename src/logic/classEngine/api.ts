@@ -201,7 +201,15 @@ export function selectSubclass(
       errors: [`Subclass cannot be selected before level ${definition.subclassLevel}.`],
     }
   }
-  return { ok: true, state: selectSubclassUnchecked(subject.state, subclassId) }
+  const next = selectSubclassUnchecked(subject.state, subclassId)
+  const subclass = subclassId ? subclassOf(definition, subclassId) : null
+  return {
+    ok: true,
+    state: {
+      ...next,
+      identity: { ...next.identity, subclass: subclass?.name ?? '' },
+    },
+  }
 }
 
 export function applyResourceRest(

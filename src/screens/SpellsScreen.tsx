@@ -10,10 +10,11 @@ import {
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots } from '../logic/resources.ts'
+import { engineSpellcastingView } from '../logic/classAutomation.ts'
 import { isCleric, isLightDomain } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
-import { SPELL_SLOT_LEVELS } from '../types.ts'
+import { ABILITY_LABELS, SPELL_SLOT_LEVELS } from '../types.ts'
 
 type LevelFilter = 'all' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 type FlagFilter = 'all' | 'yes' | 'no'
@@ -31,17 +32,37 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const [draft, setDraft] = useState(() => emptyLibrarySpell({ id: crypto.randomUUID(), name: '' }))
   const [prepareMessage, setPrepareMessage] = useState<string | null>(null)
 
-  const used = preparedCount(state)
-  const limit = preparedSpellLimit(state, ruleset)
-  const cantripsUsed = cantripCount(state)
-  const cantripMax = cantripLimit(state, ruleset)
+  const engineView = engineSpellcastingView(state, ruleset)
+  const caster = engineView?.kind === 'caster' ? engineView : null
+  const used = caster ? caster.ordinaryPreparedCount : preparedCount(state)
+  const limit = caster?.preparedLimit ?? preparedSpellLimit(state, ruleset)
+  const grantedCantrips = useMemo(() => new Set(caster?.grantedCantripIds ?? []), [caster?.grantedCantripIds])
+  const cantripsUsed = caster
+    ? (state.knownCantripIds ?? []).filter((id) => !grantedCantrips.has(id)).length
+    : cantripCount(state)
+  const cantripMax = caster?.cantripLimit ?? cantripLimit(state, ruleset)
   const library = allLibrarySpells(state)
-  const domain = domainSpells(state, ruleset)
+  const domainIds = useMemo(
+    () => caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id),
+    [caster?.alwaysPreparedIds, state, ruleset],
+  )
+  const domain = domainIds
+    .map((id) => library.find((spell) => spell.id === id))
+    .filter((spell): spell is LibrarySpell => Boolean(spell))
   const prepared = library
-    .filter((spell) => state.preparedSpellIds.includes(spell.id) && !isDomainSpellId(spell.id) && spell.level > 0)
+    .filter(
+      (spell) =>
+        (caster ? caster.ordinaryPreparedIds.includes(spell.id) : state.preparedSpellIds.includes(spell.id)) &&
+        !domainIds.includes(spell.id) &&
+        spell.level > 0,
+    )
     .sort((a, b) => a.name.localeCompare(b.name))
+  const knownCantripSet = useMemo(
+    () => new Set([...(state.knownCantripIds ?? []), ...(caster?.grantedCantripIds ?? [])]),
+    [state.knownCantripIds, caster?.grantedCantripIds],
+  )
   const cantripsKnown = library
-    .filter((spell) => spell.level === 0 && state.knownCantripIds.includes(spell.id))
+    .filter((spell) => spell.level === 0 && knownCantripSet.has(spell.id))
     .sort((a, b) => a.name.localeCompare(b.name))
 
   const castingTimes = useMemo(() => {
@@ -53,7 +74,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     const q = query.trim().toLowerCase()
     return library
       .filter((spell) => {
-        if (isDomainSpellId(spell.id)) return false
+        if (isDomainSpellId(spell.id) || domainIds.includes(spell.id)) return false
         if (levelFilter !== 'all' && spell.level !== levelFilter) return false
         if (q && !`${spell.name} ${spell.description}`.toLowerCase().includes(q)) return false
         if (concentrationFilter === 'yes' && !spell.concentration) return false
@@ -62,16 +83,17 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         if (ritualFilter === 'no' && spell.ritual) return false
         if (castingFilter !== 'all' && spell.castingTime !== castingFilter) return false
         const isPrep = state.preparedSpellIds.includes(spell.id)
-        const isCantripKnown = state.knownCantripIds.includes(spell.id)
+        const isCantripKnown = knownCantripSet.has(spell.id)
         if (preparedFilter === 'yes' && !(isPrep || isCantripKnown)) return false
         if (preparedFilter === 'no' && (isPrep || isCantripKnown)) return false
         return true
       })
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, state.knownCantripIds])
+  }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, knownCantripSet, domainIds])
 
-  const cleric = isCleric(state, ruleset)
-  const lightDomain = isLightDomain(state, ruleset)
+  const cleric = Boolean(caster) || isCleric(state, ruleset)
+  const lightDomain = domain.length > 0 || isLightDomain(state, ruleset)
+  const abilityLabel = caster ? ABILITY_LABELS[caster.ability] : 'Wisdom'
 
   const grouped = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({
     level,
@@ -95,7 +117,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         <h1 className="text-3xl">Spellbook</h1>
         <p className="text-[var(--muted)]">
           {cleric
-            ? `${rulesetLabel} cleric list · Wisdom spellcasting`
+            ? `${rulesetLabel} cleric list · ${abilityLabel} spellcasting`
             : `Spells for this character only · ${rulesetLabel}`}
         </p>
       </header>
@@ -108,12 +130,23 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {cleric ? (
       <Panel>
         <p className="font-[Palatino,Georgia,serif] text-2xl">
-          Prepared spells: {used} / {limit}
+          Prepared spells: {used} / {limit ?? 0}
         </p>
         <p className="text-sm">
           Cantrips: {cantripsUsed} / {cantripMax}.
-          {lightDomain ? ' Light Domain spells are always prepared and do not count.' : ''}
+          {caster
+            ? ' Always-prepared domain spells and granted bonus cantrips do not count against these limits.'
+            : lightDomain
+              ? ' Light Domain spells are always prepared and do not count.'
+              : ''}
         </p>
+        {caster ? (
+          <p className="mt-1 text-sm panel-muted">
+            Spell save DC {caster.saveDc} · spell attack {caster.spellAttack >= 0 ? '+' : ''}
+            {caster.spellAttack}. 2014 Cleric: replace the full prepared list after a long rest. You can still edit the
+            list here; preparation does not spend a slot.
+          </p>
+        ) : null}
         {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
       </Panel>
       ) : (
@@ -187,15 +220,16 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {cleric ? (
-      <SpellGroup
-        title="Known cantrips"
-        hint="Do not use spell slots or preparation slots. One more cantrip remains unconfirmed."
-        spells={cantripsKnown}
-        store={store}
-        onOpen={setOpen}
-        onToggle={quickPrepare}
-        empty="No cantrips chosen."
-      />
+          <SpellGroup
+            title="Known cantrips"
+            hint="Do not use spell slots or preparation slots. Granted bonus cantrips do not use the ordinary cantrip limit."
+            spells={cantripsKnown}
+            store={store}
+            onOpen={setOpen}
+            onToggle={quickPrepare}
+            grantedIds={caster?.grantedCantripIds ?? []}
+            empty="No cantrips chosen."
+          />
       ) : null}
 
       {cleric ? (
@@ -369,6 +403,7 @@ function SpellGroup({
   onOpen,
   onToggle,
   domain,
+  grantedIds,
   empty,
 }: {
   title: string
@@ -378,9 +413,11 @@ function SpellGroup({
   onOpen: (spell: LibrarySpell) => void
   onToggle?: (spell: LibrarySpell) => void
   domain?: boolean
+  grantedIds?: string[]
   empty?: string
 }) {
   const { state } = store
+  const granted = new Set(grantedIds ?? [])
   return (
     <div className="space-y-2">
       <h2 className="text-2xl">{title}</h2>
@@ -388,7 +425,8 @@ function SpellGroup({
       {spells.length === 0 && empty ? <p className="text-sm text-[var(--muted)]">{empty}</p> : null}
       {spells.map((spell) => {
         const prepared = state.preparedSpellIds.includes(spell.id)
-        const known = state.knownCantripIds.includes(spell.id)
+        const known = state.knownCantripIds.includes(spell.id) || granted.has(spell.id)
+        const alwaysGranted = granted.has(spell.id)
         return (
           <div key={spell.id} className="panel flex items-stretch gap-2 p-0">
             <button type="button" onClick={() => onOpen(spell)} className="min-h-14 flex-1 px-4 py-3 text-left">
@@ -399,9 +437,10 @@ function SpellGroup({
                 {spell.concentration ? ' · C' : ''}
                 {spell.ritual ? ' · R' : ''}
                 {domain ? ' · Domain' : ''}
+                {alwaysGranted ? ' · Granted' : ''}
               </span>
             </button>
-            {domain ? (
+            {domain || alwaysGranted ? (
               <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">Always</span>
             ) : onToggle ? (
               <button

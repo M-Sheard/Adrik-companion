@@ -12,7 +12,8 @@ import {
   savingThrowBonus,
   skillBonus,
 } from '../logic/calculations.ts'
-import { previewLevelUp, xpToNextLevel } from '../logic/progression.ts'
+import { previewCharacterProgression } from '../logic/classAutomation.ts'
+import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
@@ -26,7 +27,8 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
   const [hpGained, setHpGained] = useState(8)
   const [asiNotes, setAsiNotes] = useState('')
   const [levelNotes, setLevelNotes] = useState('')
-  const preview = previewLevelUp(state, ruleset)
+  const [levelUpError, setLevelUpError] = useState<string | null>(null)
+  const preview = previewCharacterProgression(state, ruleset)
   const nextXp = xpToNextLevel(state.identity.level)
   const attuned = attunedCount(state.equipment)
 
@@ -307,7 +309,15 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
           />
         </Field>
         {preview ? (
-          <BigButton onClick={() => setLevelUp(true)}>Level up to {preview.to}</BigButton>
+          <BigButton
+            onClick={() => {
+              setHpGained(preview.hpAverage)
+              setLevelUpError(null)
+              setLevelUp(true)
+            }}
+          >
+            Level up to {preview.to}
+          </BigButton>
         ) : (
           <p className="text-sm">{state.identity.name} is level 20. No further checklist.</p>
         )}
@@ -533,27 +543,37 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               <li>
                 Hit Dice become {preview.hitDiceMax}d{preview.hitDie}
               </li>
-              {preview.automatedClass === 'cleric' ? (
-                <>
-                  <li>Prepared cleric spells: {preview.preparedLimit}</li>
-                  <li>Cantrips known: {preview.cantrips}</li>
-                  <li>Channel Divinity: {preview.channelMax}/rest</li>
-                  <li>Warding Flare: {preview.flareMax} uses</li>
-                  <li>Destroy Undead CR {preview.destroyUndead}</li>
-                  <li>
-                    Spell slots:{' '}
-                    {([1, 2, 3, 4, 5, 6, 7, 8, 9] as const)
-                      .filter((level) => preview.spellSlots[level].max > 0)
-                      .map((level) => `L${level} ${preview.spellSlots[level].max}`)
-                      .join(', ')}
-                  </li>
-                </>
+              {preview.preparedLimit != null ? <li>Prepared cleric spells: {preview.preparedLimit}</li> : null}
+              {preview.cantrips != null ? <li>Cantrips known: {preview.cantrips}</li> : null}
+              {preview.channelMax != null ? <li>Channel Divinity: {preview.channelMax}/rest</li> : null}
+              {preview.flareMax != null ? <li>Warding Flare: {preview.flareMax} uses</li> : null}
+              {preview.destroyUndead ? <li>Destroy Undead CR {preview.destroyUndead}</li> : null}
+              {preview.spellSlots ? (
+                <li>
+                  Spell slots:{' '}
+                  {([1, 2, 3, 4, 5, 6, 7, 8, 9] as const)
+                    .filter((level) => preview.spellSlots![level].max > 0)
+                    .map((level) => `L${level} ${preview.spellSlots![level].max}`)
+                    .join(', ')}
+                </li>
               ) : null}
               {preview.asi ? <li>Ability Score Improvement at this level</li> : null}
               {preview.features.map((feature) => (
                 <li key={feature}>{feature}</li>
               ))}
             </ul>
+            {preview.requiredPending.length || preview.invalidChoices.length ? (
+              <p className="rounded-lg border border-[#c44532] p-2">
+                {preview.requiredPending.length
+                  ? `Required choice pending: ${preview.requiredPending.join('; ')}.`
+                  : ''}
+                {preview.invalidChoices.length
+                  ? ` Invalid choice: ${preview.invalidChoices.join('; ')}.`
+                  : ''}{' '}
+                Resolve this on the Features tab before levelling up.
+              </p>
+            ) : null}
+            {levelUpError ? <p className="rounded-lg border border-[#c44532] p-2">{levelUpError}</p> : null}
             <Field label={`HP gained (formula ${preview.hpFormula}; average ${preview.hpAverage})`}>
               <TextInput type="number" value={hpGained} onChange={(v) => setHpGained(Number(v) || 0)} />
             </Field>
@@ -566,13 +586,18 @@ export function CharacterScreen({ store }: { store: CharacterStore }) {
               <TextArea value={levelNotes} onChange={setLevelNotes} rows={2} />
             </Field>
             <BigButton
+              disabled={preview.requiredPending.length > 0 || preview.invalidChoices.length > 0}
               onClick={() => {
-                store.confirmLevelUp({
+                const result = store.confirmLevelUp({
                   hpGained,
                   asiNotes,
                   notes: levelNotes,
                   date: new Date().toISOString().slice(0, 10),
                 })
+                if (!result.ok) {
+                  setLevelUpError(result.errors[0] ?? 'Could not apply this level.')
+                  return
+                }
                 setLevelUp(false)
               }}
             >

@@ -23,6 +23,7 @@ import {
 } from '../logic/calculations.ts'
 import { interpretDeathSave, rollD20, rollWithBonus, type RollResult } from '../logic/dice.ts'
 import { remainingSlots } from '../logic/resources.ts'
+import { engineFeatures, engineSpellcastingView, listCharacterResources } from '../logic/classAutomation.ts'
 import { isLightDomain, isSpellcaster } from '../logic/identity.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { Ability, ActionEconomy, LibrarySpell } from '../types.ts'
@@ -44,7 +45,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const [effectName, setEffectName] = useState('')
   const [openSpell, setOpenSpell] = useState<LibrarySpell | null>(null)
   const [abilityModal, setAbilityModal] = useState<Ability | null>(null)
-  const [feature, setFeature] = useState<null | 'flare' | 'channel'>(null)
+  const [feature, setFeature] = useState<string | null>(null)
   const [criticalHit, setCriticalHit] = useState(false)
   const [tempChoice, setTempChoice] = useState(false)
   const maxHp = effectiveMaxHp(state, ruleset)
@@ -55,15 +56,29 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const shield = state.equipment.find((e) => e.id === 'shield')
   const dying = state.currentHp <= 0
   const prof = effectiveProficiency(state)
-  const flareLeft = state.wardingFlare.max - state.wardingFlare.used
-  const channelLeft = state.channelDivinity.max - state.channelDivinity.used
-  const prepared = state.preparedSpellIds
+  const classResources = listCharacterResources(state, ruleset)
+  const engineView = engineSpellcastingView(state, ruleset)
+  const caster = engineView?.kind === 'caster' ? engineView : null
+  const engineFeatureList = engineFeatures(state, ruleset)
+  const preparedIds = caster?.ordinaryPreparedIds ?? state.preparedSpellIds
+  const prepared = preparedIds
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
-  const domain = domainSpells(state, ruleset)
-  const cantrips = state.knownCantripIds
+  const domain = (caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id))
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
+  const cantripIds = [...new Set([...(state.knownCantripIds ?? []), ...(caster?.grantedCantripIds ?? [])])]
+  const cantrips = cantripIds
+    .map((id) => resolveSpell(state, id))
+    .filter((spell): spell is LibrarySpell => Boolean(spell))
+  const preparedCap = caster?.preparedLimit ?? preparedSpellLimit(state, ruleset)
+  const preparedUsed = caster?.ordinaryPreparedCount ?? preparedCount(state)
+  const cantripCap = caster?.cantripLimit ?? cantripLimit(state, ruleset)
+  const cantripUsed = caster
+    ? (state.knownCantripIds ?? []).filter((id) => !(caster.grantedCantripIds ?? []).includes(id)).length
+    : cantripCount(state)
+  const showSpellShortcuts =
+    cantrips.length || domain.length || prepared.length || Boolean(caster) || isLightDomain(state, ruleset)
 
   return (
     <div className="space-y-4">
@@ -317,38 +332,32 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         </p>
       ) : null}
 
-      {state.wardingFlare.max > 0 || state.channelDivinity.max > 0 ? (
+      {classResources.length ? (
       <Panel>
         <h2 className="text-xl">Class resources</h2>
         <div className="mt-3 grid gap-3">
-          {state.wardingFlare.max > 0 ? (
-          <div className="rounded-lg border border-[#c9b17a] p-3">
-            <p className="text-lg font-semibold">Warding Flare {flareLeft}/{state.wardingFlare.max}</p>
-            <p className="text-sm panel-muted">Reaction · long rest</p>
+          {classResources.map((resource) => (
+          <div key={resource.id} className="rounded-lg border border-[#c9b17a] p-3">
+            <p className="text-lg font-semibold">
+              {resource.name} {resource.remaining}/{resource.max}
+            </p>
+            <p className="text-sm panel-muted">
+              {resource.recharge.short === 'all' ? 'Short or long rest' : 'Long rest'}
+            </p>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <BigButton tone="ember" disabled={flareLeft <= 0} onClick={store.spendFlare}>
+              <BigButton
+                tone="ember"
+                disabled={resource.remaining <= 0}
+                onClick={() => store.spendClassResource(resource.id)}
+              >
                 Use
               </BigButton>
-              <BigButton tone="ink" onClick={() => setFeature('flare')}>
+              <BigButton tone="ink" onClick={() => setFeature(resource.id)}>
                 What it does
               </BigButton>
             </div>
           </div>
-          ) : null}
-          {state.channelDivinity.max > 0 ? (
-          <div className="rounded-lg border border-[#c9b17a] p-3">
-            <p className="text-lg font-semibold">Channel Divinity {channelLeft}/{state.channelDivinity.max}</p>
-            <p className="text-sm panel-muted">Short or long rest</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <BigButton tone="ember" disabled={channelLeft <= 0} onClick={store.spendChannel}>
-                Expend
-              </BigButton>
-              <BigButton tone="ink" onClick={() => setFeature('channel')}>
-                What it does
-              </BigButton>
-            </div>
-          </div>
-          ) : null}
+          ))}
         </div>
       </Panel>
       ) : null}
@@ -417,7 +426,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               >
                 Roll attack
               </BigButton>
-              {isLightDomain(state, ruleset) ? (
+              {caster || isLightDomain(state, ruleset) ? (
                 <BigButton
                   tone="ink"
                   onClick={() =>
@@ -453,12 +462,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         ) : null}
       </Panel>
 
-      {cantrips.length || domain.length || prepared.length || isLightDomain(state, ruleset) ? (
+      {showSpellShortcuts ? (
       <Panel>
         <h2 className="text-xl">Prepared spell shortcuts</h2>
         <p className="text-sm panel-muted">
-          Prepared {preparedCount(state)}/{preparedSpellLimit(state, ruleset)} · Cantrips {cantripCount(state)}/
-          {cantripLimit(state, ruleset)}
+          Prepared {preparedUsed}/{preparedCap ?? 0} · Cantrips {cantripUsed}/{cantripCap}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {[...cantrips, ...domain, ...prepared].map((spell) => (
@@ -473,7 +481,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
             </button>
           ))}
         </div>
-        {prepared.length === 0 && isLightDomain(state, ruleset) ? (
+        {prepared.length === 0 && (Boolean(caster) || isLightDomain(state, ruleset)) ? (
           <p className="mt-2 text-sm panel-muted">No ordinary prepared spells yet. Choose them on the Spells tab.</p>
         ) : null}
       </Panel>
@@ -633,19 +641,16 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         </Modal>
       ) : null}
 
-      {feature === 'flare' ? (
-        <Modal title="Warding Flare" onClose={() => setFeature(null)}>
+      {feature ? (
+        <Modal
+          title={classResources.find((row) => row.id === feature)?.name ?? 'Class feature'}
+          onClose={() => setFeature(null)}
+        >
           <p className="text-sm">
-            When attacked by a creature the cleric can see within 30 feet, {state.identity.name} can use a reaction to
-            impose disadvantage on the attack roll. Restores on a long rest.
-          </p>
-        </Modal>
-      ) : null}
-      {feature === 'channel' ? (
-        <Modal title="Channel Divinity" onClose={() => setFeature(null)}>
-          <p className="text-sm">
-            One use per short or long rest at this level. Radiance of the Dawn and Turn Undead are on the Features tab.
-            Opening this does not spend the use.
+            {engineFeatureList.find(
+              (row) => row.name === classResources.find((item) => item.id === feature)?.name,
+            )?.description ??
+              'This resource is tracked here. Feature text is on the Features tab. Opening this does not spend a use.'}
           </p>
         </Modal>
       ) : null}

@@ -6,7 +6,7 @@ import {
   LIBRARY_FORMAT_VERSION,
 } from '../types.ts'
 import { parseLibrary } from './characterLibrary.ts'
-import { validateBackup } from './validate.ts'
+import { migrateCharacter, validateBackup } from './validate.ts'
 
 export type LibraryBackupFile = {
   format: typeof LIBRARY_FORMAT
@@ -153,7 +153,11 @@ export function inspectBackupText(text: string): InspectResult {
   }
   const characterResult = validateBackup(parsed)
   if (characterResult.ok) {
-    return { kind: 'character', character: characterResult.character, ruleset: characterResult.ruleset }
+    return {
+      kind: 'character',
+      character: migrateCharacter(characterResult.character, characterResult.ruleset),
+      ruleset: characterResult.ruleset,
+    }
   }
   return {
     kind: 'invalid',

@@ -1,10 +1,28 @@
 import { useState } from 'react'
 import { BigButton, Modal, Panel, Pip, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
-import { destroyUndeadCr, effectiveAbilityMod, effectiveSpellSaveDc, formatMod } from '../logic/calculations.ts'
+import { effectiveAbilityMod, formatMod } from '../logic/calculations.ts'
+import {
+  engineChoices,
+  engineFeatures,
+  listCharacterResources,
+  resolveClassAutomation,
+  type ClassResourceView,
+} from '../logic/classAutomation.ts'
+import { destroyUndeadCrAt, SUBCLASS_CHOICE_ID } from '../logic/classEngine/index.ts'
 import { rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
-import { isLightDomain } from '../logic/identity.ts'
+
+function rechargeLabel(resource: ClassResourceView): string {
+  const short = resource.recharge.short
+  const long = resource.recharge.long
+  if (short === 'all' && long === 'all') return 'Restores on a short or long rest'
+  if (short === 'none' && long === 'all') return 'Restores on a long rest'
+  if (short === 'all') return 'Restores on a short rest'
+  if (long === 'all') return 'Restores on a long rest'
+  if (short === 'one') return 'Regains one use on a short rest'
+  return 'Does not restore automatically'
+}
 
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
@@ -12,11 +30,18 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const [endConcentration, setEndConcentration] = useState(false)
   const [hitDieRoll, setHitDieRoll] = useState(5)
   const [lastHitDie, setLastHitDie] = useState<string | null>(null)
-  const flareLeft = state.wardingFlare.max - state.wardingFlare.used
-  const channelLeft = state.channelDivinity.max - state.channelDivinity.used
-  const dc = effectiveSpellSaveDc(state, ruleset)
+  const [choiceMessage, setChoiceMessage] = useState<string | null>(null)
   const conMod = effectiveAbilityMod(state, 'con')
   const diceLeft = state.hitDice.max - state.hitDice.used
+  const automation = resolveClassAutomation(state, ruleset)
+  const resources = listCharacterResources(state, ruleset)
+  const features = engineFeatures(state, ruleset)
+  const choices = engineChoices(state, ruleset)
+  const radiance = features.find((feature) => feature.id === 'cleric-light-radiance')
+  const destroyUndead = features.find((feature) => feature.id.startsWith('cleric-destroy-undead'))
+  const destroyCr = destroyUndeadCrAt(state.identity.level)
+  const channel = resources.find((row) => row.name === 'Channel Divinity')
+  const subclasses = automation.kind === 'engine' ? automation.definition.subclasses : []
 
   return (
     <div className="space-y-4">
@@ -34,104 +59,152 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
-      {state.wardingFlare.max > 0 ? (
-      <Panel>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-2xl">Warding Flare</h2>
-            <p className="text-sm font-semibold">Reaction · {flareLeft}/{state.wardingFlare.max} uses left</p>
+      {resources.map((resource) => (
+        <Panel key={resource.id}>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-2xl">{resource.name}</h2>
+              <p className="text-sm font-semibold">
+                {resource.remaining}/{resource.max} uses left
+              </p>
+            </div>
           </div>
-        </div>
-        <p className="mt-2 text-sm">
-          When attacked by a creature the cleric can see within 30 feet, {state.identity.name} can use a reaction to impose
-          disadvantage on the attack roll.
-        </p>
-        <p className="mt-1 text-sm panel-muted">Restores on a long rest. Wisdom modifier uses ({state.wardingFlare.max}).</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {Array.from({ length: state.wardingFlare.max }, (_, i) => (
-            <Pip
-              key={i}
-              filled={i < flareLeft}
-              label={i < flareLeft ? 'Expend Warding Flare' : 'Restore Warding Flare'}
-              onClick={() => {
-                if (i < flareLeft) store.spendFlare()
-                else store.restoreFlare()
-              }}
-            />
-          ))}
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <BigButton tone="ember" disabled={flareLeft <= 0} onClick={store.spendFlare}>
-            Use reaction
-          </BigButton>
-          <BigButton tone="ink" disabled={state.wardingFlare.used <= 0} onClick={store.restoreFlare}>
-            Restore one
-          </BigButton>
-        </div>
-      </Panel>
+          <p className="mt-1 text-sm panel-muted">{rechargeLabel(resource)}.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Array.from({ length: resource.max }, (_, i) => (
+              <Pip
+                key={i}
+                filled={i < resource.remaining}
+                label={i < resource.remaining ? `Expend ${resource.name}` : `Restore ${resource.name}`}
+                onClick={() => {
+                  if (i < resource.remaining) store.spendClassResource(resource.id)
+                  else store.restoreClassResource(resource.id)
+                }}
+              />
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <BigButton
+              tone="ember"
+              disabled={resource.remaining <= 0}
+              onClick={() => store.spendClassResource(resource.id)}
+            >
+              Use
+            </BigButton>
+            <BigButton
+              tone="ink"
+              disabled={resource.used <= 0}
+              onClick={() => store.restoreClassResource(resource.id)}
+            >
+              Restore one
+            </BigButton>
+          </div>
+        </Panel>
+      ))}
+
+      {radiance ? (
+        <Panel>
+          <h2 className="text-2xl">{radiance.name}</h2>
+          <p className="mt-2 text-sm">{radiance.description}</p>
+          <p className="mt-2 text-sm panel-muted">
+            Opening this panel does not spend Channel Divinity. Spend it with the control above when you use the feature.
+          </p>
+          {channel ? (
+            <BigButton
+              tone="ember"
+              disabled={channel.remaining <= 0}
+              onClick={() => store.spendClassResource(channel.id)}
+            >
+              I used Radiance of the Dawn (spend Channel Divinity)
+            </BigButton>
+          ) : null}
+        </Panel>
       ) : null}
 
-      {state.channelDivinity.max > 0 ? (
-      <>
-      <Panel>
-        <h2 className="text-2xl">Channel Divinity</h2>
-        <p className="text-sm font-semibold">
-          {channelLeft}/{state.channelDivinity.max} use left · restores on a short or long rest
-        </p>
-        <div className="mt-3 flex gap-2">
-          <Pip
-            filled={channelLeft > 0}
-            label={channelLeft > 0 ? 'Expend Channel Divinity' : 'Restore Channel Divinity'}
-            onClick={() => {
-              if (channelLeft > 0) store.spendChannel()
-              else store.restoreChannel()
-            }}
-          />
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <BigButton tone="ember" disabled={channelLeft <= 0} onClick={store.spendChannel}>
-            Expend Channel Divinity
-          </BigButton>
-          <BigButton tone="ink" disabled={state.channelDivinity.used <= 0} onClick={store.restoreChannel}>
-            Restore
-          </BigButton>
-        </div>
-      </Panel>
-
-      {isLightDomain(state, ruleset) ? (
-      <Panel>
-        <h2 className="text-2xl">Radiance of the Dawn</h2>
-        <p className="text-sm font-semibold">Channel Divinity option · Action</p>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-          <li>30 ft radius</li>
-          <li>Constitution saving throw, DC {dc}</li>
-          <li>2d10 + {state.identity.level} radiant damage (level)</li>
-          <li>Half damage on a successful save</li>
-          <li>Magical darkness is dispelled as described by the feature</li>
-        </ul>
-        <p className="mt-2 text-sm panel-muted">
-          Opening this panel does not spend Channel Divinity. Spend it with the control above when you use the feature.
-        </p>
-        <BigButton
-          tone="ember"
-          disabled={channelLeft <= 0}
-          onClick={store.spendChannel}
-        >
-          I used Radiance of the Dawn (spend Channel Divinity)
-        </BigButton>
-      </Panel>
-      ) : null}
-      </>
+      {destroyUndead && destroyCr ? (
+        <Panel>
+          <h2 className="text-2xl">{destroyUndead.name}</h2>
+          <p className="text-sm">{destroyUndead.description}</p>
+          <p className="mt-2 text-sm">
+            At Cleric level {state.identity.level}, undead of CR {destroyCr} or lower that fail the Turn Undead saving
+            throw are destroyed.
+          </p>
+        </Panel>
       ) : null}
 
-      {state.identity.className.toLowerCase() === 'cleric' ? (
-      <Panel>
-        <h2 className="text-2xl">Destroy Undead</h2>
-        <p className="text-sm">
-          At Cleric level {state.identity.level}, undead of CR {destroyUndeadCr(state.identity.level)} or lower that
-          fail the Turn Undead saving throw are destroyed.
-        </p>
-      </Panel>
+      {features.length ? (
+        <Panel>
+          <h2 className="text-2xl">Class and domain features</h2>
+          <p className="text-sm panel-muted">Unlocked features from the class engine. Descriptions are not calculated effects.</p>
+          <ul className="mt-3 space-y-3">
+            {features.map((feature) => (
+              <li key={feature.id}>
+                <p className="font-semibold">
+                  {feature.name}
+                  <span className="ml-2 text-sm font-normal panel-muted">
+                    Level {feature.level}
+                    {feature.source === 'subclass' ? ' · Domain' : ''}
+                  </span>
+                </p>
+                {feature.description ? <p className="mt-1 text-sm">{feature.description}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {choices.length ? (
+        <Panel>
+          <h2 className="text-2xl">Choices</h2>
+          {choiceMessage ? (
+            <p className="mb-2 rounded-lg border border-[#c44532] p-2 text-sm">{choiceMessage}</p>
+          ) : null}
+          <ul className="space-y-3 text-sm">
+            {choices.map((choice) => (
+              <li key={`${choice.featureId}:${choice.choiceId}`}>
+                <p className="font-semibold">{choice.prompt}</p>
+                <p className="panel-muted">
+                  {choice.kind === 'completed'
+                    ? 'Complete'
+                    : choice.kind === 'required-pending'
+                      ? 'Required — not yet chosen'
+                      : choice.kind === 'invalid'
+                        ? 'Invalid selection'
+                        : 'Optional'}
+                  {choice.selected.length
+                    ? ` · selected: ${choice.selected.join(', ')}`
+                    : ''}
+                </p>
+                {choice.choiceId === SUBCLASS_CHOICE_ID && choice.kind !== 'completed' ? (
+                  <div className="mt-2 grid gap-2">
+                    {subclasses.map((subclass) => (
+                      <BigButton
+                        key={subclass.id}
+                        tone={subclass.id === choice.selected[0] ? 'gold' : 'ink'}
+                        onClick={() => {
+                          const result = store.selectSubclass(subclass.id)
+                          setChoiceMessage(result.ok ? null : result.errors[0] ?? 'Could not select that domain.')
+                        }}
+                      >
+                        {subclass.name}
+                        {subclass.implemented === false ? ' (stored only)' : ''}
+                      </BigButton>
+                    ))}
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {automation.kind === 'none' ? (
+        <Panel>
+          <p className="text-sm">
+            This class is not automated. Track features on the Character tab. Custom resources added there still restore
+            on rest.
+          </p>
+        </Panel>
       ) : null}
 
       <Panel>
@@ -190,9 +263,12 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       {rest === 'short' ? (
         <Modal title="Short rest" onClose={() => setRest(null)}>
           <ul className="mb-4 list-disc space-y-1 pl-5 text-sm">
-            <li>Restore Channel Divinity</li>
+            {resources
+              .filter((row) => row.recharge.short !== 'none')
+              .map((row) => (
+                <li key={row.id}>Restore {row.name}</li>
+              ))}
             <li>Do not restore spell slots</li>
-            <li>Do not restore Warding Flare</li>
             <li>Hit Dice stay as they are until you spend them below</li>
             <li>Custom resources that recharge on a short rest are restored</li>
           </ul>
@@ -211,8 +287,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         <Modal title="Long rest" onClose={() => setRest(null)}>
           <ul className="mb-4 list-disc space-y-1 pl-5 text-sm">
             <li>Restore all spell slots</li>
-            <li>Restore Warding Flare</li>
-            <li>Restore Channel Divinity</li>
+            {resources
+              .filter((row) => row.recharge.long !== 'none')
+              .map((row) => (
+                <li key={row.id}>Restore {row.name}</li>
+              ))}
             <li>Temporary HP becomes 0</li>
             <li>Current HP becomes maximum HP</li>
             <li>Regain half of total Hit Dice (minimum 1)</li>

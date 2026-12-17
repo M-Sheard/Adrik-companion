@@ -1,0 +1,155 @@
+import { resolveSpell } from '../../data/spellLibrary.ts'
+import type { CharacterState } from '../../types.ts'
+import { classLevelNumber, engineReadiness } from './definition.ts'
+import { matchEngineSubject } from './context.ts'
+import { spellcastingViewUnchecked } from './spellcasting.ts'
+import type { ClassEngineDefinition, EngineSubject, SpellcastingViewCaster } from './types.ts'
+
+export type EnginePrepareResult =
+  | { ok: true; state: CharacterState }
+  | { ok: false; errors: string[] }
+
+function casterView(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+): { ok: true; view: SpellcastingViewCaster } | { ok: false; errors: string[] } {
+  const match = matchEngineSubject(subject, definition)
+  if (!match.ok) return match
+  const ready = engineReadiness(definition)
+  if (!ready.ok) return ready
+  const view = spellcastingViewUnchecked(subject, definition, classLevelNumber(subject.state))
+  if (view.kind !== 'caster') {
+    return { ok: false, errors: ['This class has no spellcasting preparation workflow.'] }
+  }
+  return { ok: true, view }
+}
+
+export function highestPermittedSpellLevel(slotMaxes: number[] | null): number {
+  if (!slotMaxes) return 0
+  let highest = 0
+  for (let index = 0; index < slotMaxes.length; index += 1) {
+    if ((slotMaxes[index] ?? 0) > 0) highest = index + 1
+  }
+  return highest
+}
+
+/**
+ * Toggle an ordinary prepared spell. Always-prepared grants cannot be toggled.
+ * 2014 Cleric policy is a full-list replace (quantity: all); this mutation
+ * enforces the prepared cap and permitted spell levels, not a mid-day lock.
+ */
+export function selectPrepared(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  spellId: string,
+): EnginePrepareResult {
+  const viewed = casterView(subject, definition)
+  if (!viewed.ok) return viewed
+  const { view } = viewed
+  const state = subject.state
+  const spell = resolveSpell(state, spellId)
+  if (!spell) return { ok: false, errors: ['That spell is not in the library.'] }
+  if (spell.level === 0) {
+    return { ok: false, errors: ['Cantrips are chosen separately and do not use preparation slots.'] }
+  }
+  if (view.alwaysPreparedIds.includes(spellId)) {
+    return { ok: false, errors: ['Always-prepared class or domain spells cannot be unprepared.'] }
+  }
+  if (view.preparedLimit == null) {
+    return { ok: false, errors: ['This class has no preparation workflow.'] }
+  }
+
+  const current = view.ordinaryPreparedIds
+  if (current.includes(spellId)) {
+    return {
+      ok: true,
+      state: {
+        ...state,
+        preparedSpellIds: (state.preparedSpellIds ?? []).filter((id) => id !== spellId),
+      },
+    }
+  }
+
+  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  if (spell.level > permitted) {
+    return {
+      ok: false,
+      errors: [
+        permitted === 0
+          ? 'This character has no spell slots, so no spells can be prepared.'
+          : `Only spells of ${permitted}${permitted === 1 ? 'st' : permitted === 2 ? 'nd' : permitted === 3 ? 'rd' : 'th'} level or lower can be prepared (the highest slot this character has).`,
+      ],
+    }
+  }
+  if (current.length >= view.preparedLimit) {
+    return {
+      ok: false,
+      errors: [
+        `This character can prepare ${view.preparedLimit} spells (class level + spellcasting modifier). Deselect one first. Always-prepared spells do not count.`,
+      ],
+    }
+  }
+
+  const nextIds = [...(state.preparedSpellIds ?? [])]
+  if (!nextIds.includes(spellId)) nextIds.push(spellId)
+  return { ok: true, state: { ...state, preparedSpellIds: nextIds } }
+}
+
+/**
+ * Toggle an ordinary known cantrip. Granted bonus cantrips do not use the
+ * class cantrip table and cannot be unlearned here.
+ */
+export function selectCantrip(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  spellId: string,
+): EnginePrepareResult {
+  const viewed = casterView(subject, definition)
+  if (!viewed.ok) return viewed
+  const { view } = viewed
+  const state = subject.state
+  const spell = resolveSpell(state, spellId)
+  if (!spell || spell.level !== 0) {
+    return { ok: false, errors: ['Only cantrips can be chosen here.'] }
+  }
+
+  const known = [...(state.knownCantripIds ?? [])]
+  const granted = view.grantedCantripIds.includes(spellId)
+  if (granted) {
+    if (known.includes(spellId)) {
+      return {
+        ok: false,
+        errors: ['This cantrip is granted by a class or domain feature and does not use a cantrip slot.'],
+      }
+    }
+    return { ok: true, state: { ...state, knownCantripIds: [...known, spellId] } }
+  }
+
+  if (known.includes(spellId)) {
+    return {
+      ok: true,
+      state: { ...state, knownCantripIds: known.filter((id) => id !== spellId) },
+    }
+  }
+
+  if (view.cantripProgression.kind === 'unsupported') {
+    return {
+      ok: false,
+      errors: [
+        `Cantrip progression is not available for this ${state.identity.className || 'character'} (${subject.ruleset}). Cantrips cannot be added.`,
+      ],
+    }
+  }
+
+  const ordinary = known.filter((id) => !view.grantedCantripIds.includes(id)).length
+  if (ordinary >= view.cantripLimit) {
+    return {
+      ok: false,
+      errors: [
+        `A level ${state.identity.level} ${state.identity.className || 'character'} knows ${view.cantripLimit} cantrips. Deselect one to choose another. Granted bonus cantrips do not count.`,
+      ],
+    }
+  }
+
+  return { ok: true, state: { ...state, knownCantripIds: [...known, spellId] } }
+}

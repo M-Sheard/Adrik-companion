@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `822aae7` (Milestone 2.4D-C production 2014 Cleric engine definition)
+**HEAD at last update:** *(recorded after Milestone 2.4D-D docs commit)*
 
 ## Current milestone
 
-**Milestone 2.4D-C — Production 2014 Cleric and Light Domain engine definition** (complete, pending review). Engine-only. `CLERIC_2014` + Light Domain are `origin: 'production'`. Live UI, dedicated Channel/Flare, Adrik helpers, schema, and storage are unchanged. Not wired to screens. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md).
+**Milestone 2.4D-D — Complete 2014 Cleric engine integration** (complete, pending review). Production 2014 Cleric + Light Domain is wired to the five-tab app via `resolveClassAutomation` (`engine` | `live-helpers` | `none`). Restored Adrik is an ordinary engine-backed record. Dedicated Channel/Flare migrate once into `classResourceUsage`. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-D-REPORT.md).
+
+Previous: **Milestone 2.4D-C — Production 2014 Cleric and Light Domain engine definition**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-C-REPORT.md).
 
 Previous: **Milestone 2.4D-B — Legacy architecture retirement investigation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.4D-B-LEGACY-RETIREMENT-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.4D-B-LEGACY-RETIREMENT-INVESTIGATION.md).
 
@@ -56,9 +58,10 @@ Adapter   web: localStorage; Android: Filesystem Directory.Data JSON
 Persist   src/logic/storage.ts       shared parse/serialize/recovery
 Native IO src/logic/nativeCharacterLibraryRepository.ts
 Library   src/logic/characterLibrary.ts, backup.ts, libraryBackupOperations.ts
-Validate  src/logic/validate.ts
+Validate  src/logic/validate.ts      migrateCharacter runs engine resource/slot migration
+Dispatch  src/logic/classAutomation.ts  engine | live-helpers | none
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
-Engine    src/logic/classEngine/     (foundations; not wired to live Cleric UI)
+Engine    src/logic/classEngine/     production CLERIC_2014 wired for 2014 Clerics
 Catalog   src/data/classCatalog.ts   (separate from identity)
 Content   src/data/defaults.ts, spellLibrary.ts, srdClericSpells.json
 Types     src/types.ts               DATA_VERSION 3, APP_VERSION 1.2.0
@@ -74,10 +77,10 @@ Storage:
 - Native UI does not accept create/edit/delete until `storageReady`
 - Failed saves stay dirty in memory; stale revisions are refused; unreadable primary is not replaced with empty unless the user confirms
 
-Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
+Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`). On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.4D-C): `npm test` **256/256**, `npm run lint` pass, `npm run build` pass. Native APK was not rebuilt (no Android shell changes). No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.4D-D): `npm test` **271/271**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
 
 ## Implemented
 
@@ -89,30 +92,30 @@ Checks on 17 Dec 2026 (Milestone 2.4D-C): `npm test` **256/256**, `npm run lint`
 - Native Android JSON files via `@capacitor/filesystem` 8.1.6; web adapter unchanged for browser use
 - First-run migration from WebView `localStorage` into native files without deleting the source
 - Core 2014 math for armour types, class spellcasting ability, non-casters, gated by record.ruleset
-- Cleric (Light Domain) level-up and Adrik combat behaviour preserved on 2014 sheets
+- Production 2014 Cleric + Light Domain engine wired to Features, Spells, Combat resource pips, level-up, rest, and preparation
 - New characters default to 2024; 2014 selectable; unknown rulesets rejected; 2024 catalog still empty and not silently filled from 2014
 - Prompted PWA updates (do not interrupt mid-session)
 - Class catalog + `classes: ClassLevel[]` for later 2024 / multiclass work
-- Class engine (`src/logic/classEngine/`): foundations plus a production 2014 Cleric + Light Domain definition (`engineDefinitionFor`). Architecture fixtures remain tests-only. Not wired to live UI. No 2024 Cleric production content.
+- Class engine (`src/logic/classEngine/`): foundations plus production 2014 Cleric + Light Domain (`engineDefinitionFor`). Architecture fixtures remain tests-only. No 2024 Cleric production content.
 - Envelope fields `ownerUserId`, `campaignId` (unused)
 - Capacitor 8.7.1 Android shell (`com.adrikcompanion.app`); PWA service worker is not registered in the native WebView
 
 ## Partially implemented
 
-- Class features: catalogued for 12 2014 classes; live app still automates only Light Domain / cleric via `progression.ts`; engine has a tested production 2014 Cleric + Light Domain definition that is not wired to screens
+- Class features: catalogued for 12 2014 classes; **live automation is the production engine for 2014 Cleric / Light Domain only**. Other classes are `none`. `live-helpers` remains as a documented fallback.
 - Multiclass: data shape exists (`classes[]`); hit-dice list and pact/multiclass slots are not
 - Envelope fields for future accounts and campaigns — unused
 - Exhaustion 1–3 and 5–6 tracked, not fully applied
 - Native backups: SAF export/import is implemented; share sheet and iOS picker are not
+- Adrik recovery (`looksLikeAdrik` / `createDefaultAdrik`) retained until an off-device Adrik JSON backup is confirmed
 
 ## Not yet implemented
 
 - Authentication, user accounts, Supabase, or any cloud backend
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
-- Wiring the class engine into live screens (2.4D-C production 2014 Cleric exists; D1–D7 not started; live 2014 Cleric still uses `progression.ts`)
-- Retiring Adrik-as-architecture (2.4D-B plan exists; no deletions; live helpers remain until the production definition is wired and dual-run tests pass)
-- 2024 PHB class/subclass content (do not fill 2024 Cleric in the next wiring slice)
+- 2024 PHB class/subclass content
+- Other production classes besides 2014 Cleric
 - iOS document picker (port exists; plugin is Android-only)
 - SQLite / IndexedDB
 - UI / Playwright tests
@@ -122,23 +125,24 @@ Checks on 17 Dec 2026 (Milestone 2.4D-C): `npm test` **256/256**, `npm run lint`
 - Capacitor `writeFile` is not atomic; native adapter verifies read-back and keeps tmp/last-good
 - WebView `localStorage` remains after migration (intentional) and can drift; native files win on load
 - `localStorage` can still be cleared or evicted in Android **browsers / PWA** (not the APK native store)
-- Dedicated `wardingFlare` / `channelDivinity` fields are cleric compatibility; catalog resources should own these later
+- Dedicated `wardingFlare` / `channelDivinity` remain on the schema (zeroed for engine Clerics) for older backup parse
 - `docs/PHASE-1-ARCHITECTURE.md` opening status is stale
 - No component tests
-- No physical-device verification of 2.3C2A storage or 2.3C2B SAF pickers
+- No physical-device verification of 2.3C2A storage, 2.3C2B SAF pickers, or 2.4D-D engine UI
 
 Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md). **Do not treat that audit as a licence to change Adrik-table from this repo.**
 
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for review of **2.4D-C** before live wiring. Do not delete live Cleric helpers. Do not fill 2024 Cleric in the next wiring slice. Do not begin the retirement plan.
+2. Review **2.4D-D**. Confirm whether a complete Adrik JSON backup exists outside app-private storage before deleting recovery helpers. Do not fill 2024 Cleric in the next slice.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
-4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet).
+4. Preserve existing working functionality (especially Adrik’s confirmed 2014 Light Domain sheet as an ordinary record).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.4D-C — production 2014 Cleric and Light Domain engine definition. `engineDefinitionFor`; engine-owned Channel/Flare usage; live Adrik path unchanged. Not wired to UI.
+- **This commit:** Milestone 2.4D-D — wire production 2014 Cleric + Light Domain into the live app. Dispatcher, resource migration, `selectPrepared`, Features/Spells/Combat/level-up/rest. Adrik is ordinary. Live-helpers retained as a documented fallback. Recovery helpers retained pending backup confirmation.
+- **Previous:** Milestone 2.4D-C — production 2014 Cleric and Light Domain engine definition. `engineDefinitionFor`; engine-owned Channel/Flare usage.
 - **Previous:** Milestone 2.4D-B — legacy architecture retirement investigation (docs only). Inventory of Adrik-specific vs 2014 Cleric vs shared code; engine gap analysis; backup/restore; target `engine | none`; phased R1–R6; 2.4D-A dispatcher must not become permanent.
 - **Previous:** Milestone 2.4D-A1 — rest integration state composition correction (docs only). Live rest then `applyResourceRest` on a fresh subject built from the returned state; same rule for level-up then slot projection; persist once.
 - **Previous:** Milestone 2.4D-A — live class engine integration investigation (docs only). Dispatcher, screen homes, API flows, Adrik compatibility, D1–D7 with acceptance criteria.

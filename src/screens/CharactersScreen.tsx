@@ -41,7 +41,6 @@ export function CharactersScreen({
   onOpen: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
-  const libraryFileRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [race, setRace] = useState('')
   const [className, setClassName] = useState('')
@@ -49,12 +48,22 @@ export function CharactersScreen({
   const [level, setLevel] = useState('1')
   const [ruleset, setRuleset] = useState<RulesetId>(DEFAULT_NEW_CHARACTER_RULESET)
   const [message, setMessage] = useState<string | null>(null)
+  const [messageOk, setMessageOk] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const [libraryPreview, setLibraryPreview] = useState<{ text: string; summary: LibraryBackupSummary } | null>(null)
+  const [confirmReplace, setConfirmReplace] = useState(false)
+  const [confirmMerge, setConfirmMerge] = useState(false)
+  const [backupBusy, setBackupBusy] = useState(false)
   const active = store.library.characters.filter((record) => !record.archived)
   const archived = store.library.characters.filter((record) => record.archived)
 
   function fail(reason: string) {
+    setMessageOk(false)
+    setMessage(reason)
+  }
+
+  function succeed(reason: string) {
+    setMessageOk(true)
     setMessage(reason)
   }
 
@@ -77,7 +86,13 @@ export function CharactersScreen({
       </header>
 
       {message ? (
-        <p className="rounded-xl border border-[#c44532] bg-[#2a1614] p-3 text-sm">{message}</p>
+        <p
+          className={`rounded-xl border p-3 text-sm ${
+            messageOk ? 'border-[#3f6d4e] bg-[#162016]' : 'border-[#c44532] bg-[#2a1614]'
+          }`}
+        >
+          {message}
+        </p>
       ) : null}
 
       {active.length === 0 && archived.length === 0 ? (
@@ -197,51 +212,68 @@ export function CharactersScreen({
       </Panel>
 
       <Panel>
-        <h2 className="text-2xl">Full library backup</h2>
+        <h2 className="text-2xl">Backup and Restore</h2>
         <p className="text-sm panel-muted">
-          Export every character, including archived sheets. Restore replaces this device’s library after you confirm.
-          Merge keeps existing sheets and adds the backup’s characters (duplicate ids get new ids).
+          Export every character, including archived sheets, to a JSON file you choose. Import a backup to preview it,
+          then replace this device’s library or merge characters in. Duplicate ids keep the current sheet and import the
+          backup copy under a new id.
         </p>
         <div className="mt-3 grid gap-2">
           <BigButton
+            disabled={backupBusy || !store.storageReady}
             onClick={() => {
-              const blob = new Blob([store.exportLibraryText()], { type: 'application/json' })
-              const url = URL.createObjectURL(blob)
-              const a = document.createElement('a')
-              a.href = url
-              a.download = 'adrik-companion-library.json'
-              a.click()
-              URL.revokeObjectURL(url)
+              void (async () => {
+                setBackupBusy(true)
+                try {
+                  const result = await store.exportLibraryToDevice()
+                  if (result.status === 'cancelled') return
+                  if (result.status === 'failed') fail(result.message)
+                  else succeed('Library backup exported.')
+                } finally {
+                  setBackupBusy(false)
+                }
+              })()
             }}
           >
-            Export all characters
+            {backupBusy ? 'Working…' : 'Export library'}
           </BigButton>
-          <BigButton tone="ink" onClick={() => libraryFileRef.current?.click()}>
-            Restore or merge a library
-          </BigButton>
-          <input
-            ref={libraryFileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (!file) return
-              const text = await file.text()
-              const inspected = store.inspectLibraryFile(text)
-              if (inspected.kind !== 'library') {
-                fail(inspected.kind === 'invalid' ? inspected.errors.join(' ') : 'That file is not a full library backup.')
-                return
-              }
-              setLibraryPreview({ text, summary: inspected.summary })
+          <BigButton
+            tone="ink"
+            disabled={backupBusy || !store.storageReady}
+            onClick={() => {
+              void (async () => {
+                setBackupBusy(true)
+                try {
+                  const picked = await store.pickLibraryBackupFile()
+                  if (picked.status === 'cancelled') return
+                  if (picked.status === 'invalid') {
+                    fail(picked.errors.join(' '))
+                    return
+                  }
+                  setConfirmReplace(false)
+                  setConfirmMerge(false)
+                  setLibraryPreview({ text: picked.text, summary: picked.summary })
+                } finally {
+                  setBackupBusy(false)
+                }
+              })()
             }}
-          />
+          >
+            Import backup
+          </BigButton>
         </div>
       </Panel>
 
       {libraryPreview ? (
-        <Modal title="Library backup" onClose={() => setLibraryPreview(null)}>
+        <Modal
+          title="Library backup"
+          onClose={() => {
+            if (backupBusy) return
+            setLibraryPreview(null)
+            setConfirmReplace(false)
+            setConfirmMerge(false)
+          }}
+        >
           <p className="text-sm">
             {libraryPreview.summary.characterCount} characters
             {libraryPreview.summary.archivedCount
@@ -249,37 +281,126 @@ export function CharactersScreen({
               : ''}
             . Active: {libraryPreview.summary.activeName}.
           </p>
+          {libraryPreview.summary.savedAt ? (
+            <p className="mt-1 text-sm panel-muted">
+              Backup date: {new Date(libraryPreview.summary.savedAt).toLocaleString()}
+            </p>
+          ) : null}
+          {libraryPreview.summary.appVersion ? (
+            <p className="text-sm panel-muted">App version in file: {libraryPreview.summary.appVersion}</p>
+          ) : null}
           <ul className="mt-2 list-disc pl-5 text-sm">
-            {libraryPreview.summary.names.map((item) => (
-              <li key={item}>{item}</li>
+            {libraryPreview.summary.entries.map((item) => (
+              <li key={item.id}>
+                {item.name} · {rulesetLabel(item.ruleset)}
+                {item.archived ? ' · archived' : ''}
+              </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm">Nothing is changed until you choose Restore or Merge.</p>
-          <div className="mt-3 grid gap-2">
-            <BigButton
-              tone="danger"
-              onClick={() => {
-                const result = store.restoreLibraryBackup(libraryPreview.text)
-                setLibraryPreview(null)
-                if (!result.ok) fail(result.errors.join(' '))
-                else onOpen()
-              }}
-            >
-              Restore (replace this device)
-            </BigButton>
-            <BigButton
-              onClick={() => {
-                const result = store.mergeLibraryBackup(libraryPreview.text)
-                setLibraryPreview(null)
-                if (!result.ok) fail(result.errors.join(' '))
-              }}
-            >
-              Merge (keep current characters)
-            </BigButton>
-            <BigButton tone="ink" onClick={() => setLibraryPreview(null)}>
-              Cancel
-            </BigButton>
-          </div>
+          {libraryPreview.summary.warnings.length ? (
+            <ul className="mt-2 list-disc pl-5 text-sm text-[#c44532]">
+              {libraryPreview.summary.warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="mt-3 text-sm">Nothing is changed until you confirm Replace or Merge.</p>
+          {confirmReplace ? (
+            <div className="mt-3 rounded-lg border border-[#c44532] p-3 text-sm">
+              <p>
+                Replace every character on this device with this backup? The current library will be replaced. A safety
+                copy is stored in the app first. If that copy cannot be verified, nothing is replaced.
+              </p>
+              <div className="mt-3 grid gap-2">
+                <BigButton
+                  tone="danger"
+                  disabled={backupBusy}
+                  onClick={() => {
+                    void (async () => {
+                      setBackupBusy(true)
+                      try {
+                        const result = await store.restoreLibraryBackup(libraryPreview.text)
+                        if (!result.ok) {
+                          fail(result.errors.join(' '))
+                          return
+                        }
+                        setLibraryPreview(null)
+                        setConfirmReplace(false)
+                        succeed('Library restored from backup.')
+                        onOpen()
+                      } finally {
+                        setBackupBusy(false)
+                      }
+                    })()
+                  }}
+                >
+                  Confirm replace
+                </BigButton>
+                <BigButton tone="ink" disabled={backupBusy} onClick={() => setConfirmReplace(false)}>
+                  Back
+                </BigButton>
+              </div>
+            </div>
+          ) : confirmMerge ? (
+            <div className="mt-3 rounded-lg border border-[var(--line)] p-3 text-sm">
+              <p>
+                Keep the characters already on this device and add the backup’s characters. Duplicate ids are not
+                overwritten; those imported sheets receive new ids.
+              </p>
+              <div className="mt-3 grid gap-2">
+                <BigButton
+                  disabled={backupBusy}
+                  onClick={() => {
+                    void (async () => {
+                      setBackupBusy(true)
+                      try {
+                        const result = await store.mergeLibraryBackup(libraryPreview.text)
+                        if (!result.ok) {
+                          fail(result.errors.join(' '))
+                          return
+                        }
+                        setLibraryPreview(null)
+                        setConfirmMerge(false)
+                        const reassigned = result.report.reassigned.length
+                        succeed(
+                          reassigned
+                            ? `Merged ${result.report.imported} character(s). ${reassigned} already existed and were imported with new ids.`
+                            : `Merged ${result.report.imported} character(s). Existing sheets were not overwritten.`,
+                        )
+                      } finally {
+                        setBackupBusy(false)
+                      }
+                    })()
+                  }}
+                >
+                  Confirm merge
+                </BigButton>
+                <BigButton tone="ink" disabled={backupBusy} onClick={() => setConfirmMerge(false)}>
+                  Back
+                </BigButton>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-2">
+              <BigButton tone="danger" disabled={backupBusy} onClick={() => setConfirmReplace(true)}>
+                Replace current library
+              </BigButton>
+              <BigButton disabled={backupBusy} onClick={() => setConfirmMerge(true)}>
+                Merge into current library
+              </BigButton>
+              <BigButton
+                tone="ink"
+                disabled={backupBusy}
+                onClick={() => {
+                  setLibraryPreview(null)
+                  setConfirmReplace(false)
+                  setConfirmMerge(false)
+                }}
+              >
+                Cancel
+              </BigButton>
+            </div>
+          )}
         </Modal>
       ) : null}
 

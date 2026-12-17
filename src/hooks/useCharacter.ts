@@ -28,7 +28,14 @@ import {
   type DamageApplyOptions,
   type TempHpChoice,
 } from '../logic/resources.ts'
-import { exportLibraryBackup, inspectBackupText, mergeLibraries, validateLibraryBackup } from '../logic/backup.ts'
+import { exportLibraryBackup, inspectBackupText } from '../logic/backup.ts'
+import {
+  exportFullLibraryBackup,
+  mergeLibraryFromBackup,
+  pickLibraryBackup,
+  replaceLibraryFromBackup,
+} from '../logic/libraryBackupOperations.ts'
+import { getBackupDocuments } from '../platform/backupDocuments.ts'
 import { applyLevelUp, type LevelUpApply } from '../logic/progression.ts'
 import { toggleCantrip, togglePrepared } from '../logic/spellbook.ts'
 import {
@@ -94,8 +101,10 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const dirtyRef = useRef(false)
   const libraryRef = useRef(library)
+  const savedAtRef = useRef(savedAt)
   const storageReadyRef = useRef(storageReady)
   const storageUnavailableRef = useRef(storageUnavailable)
+  const backupLockedRef = useRef(false)
 
   useEffect(() => {
     libraryRef.current = library
@@ -104,6 +113,10 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
   useEffect(() => {
     dirtyRef.current = dirty
   }, [dirty])
+
+  useEffect(() => {
+    savedAtRef.current = savedAt
+  }, [savedAt])
 
   useEffect(() => {
     storageReadyRef.current = storageReady
@@ -213,7 +226,7 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
 
   const persist = useCallback(
     (next: LocalCharacterLibrary, overwriteUnreadable = false) => {
-      if (!storageReadyRef.current || storageUnavailableRef.current) return
+      if (!storageReadyRef.current || storageUnavailableRef.current || backupLockedRef.current) return
       setDirty(true)
       dirtyRef.current = true
       void session.persist(next, overwriteUnreadable ? { overwriteUnreadable: true } : {})
@@ -423,35 +436,76 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
 
   const inspectLibraryFile = useCallback((text: string) => inspectBackupText(text), [])
 
-  const restoreLibraryBackup = useCallback((text: string) => {
-    const inspected = inspectBackupText(text)
-    if (inspected.kind !== 'library') {
-      return { ok: false as const, errors: inspected.kind === 'invalid' ? inspected.errors : ['That file is not a full library backup.'] }
+  const exportLibraryToDevice = useCallback(async () => {
+    if (!storageReadyRef.current || storageUnavailableRef.current) {
+      return { status: 'failed' as const, message: 'Character storage is not ready yet.' }
     }
-    const result = validateLibraryBackup(inspected.backup)
-    if (!result.ok) return result
-    setUndo([])
-    setCorruptRaw(null)
-    setLoadErrors([])
-    setRecoveredFrom('none')
-    setLibrary(result.library)
-    persist(result.library, true)
-    return { ok: true as const, library: result.library }
-  }, [persist])
+    return exportFullLibraryBackup(
+      getBackupDocuments(),
+      libraryRef.current,
+      savedAtRef.current ?? new Date().toISOString(),
+    )
+  }, [])
 
-  const mergeLibraryBackup = useCallback((text: string) => {
-    const inspected = inspectBackupText(text)
-    if (inspected.kind !== 'library') {
-      return { ok: false as const, errors: inspected.kind === 'invalid' ? inspected.errors : ['That file is not a full library backup.'] }
+  const pickLibraryBackupFile = useCallback(async () => pickLibraryBackup(getBackupDocuments()), [])
+
+  const restoreLibraryBackup = useCallback(async (text: string) => {
+    if (!storageReadyRef.current || storageUnavailableRef.current) {
+      return { ok: false as const, errors: ['Character storage is not ready yet.'], preserved: true as const }
     }
-    const result = validateLibraryBackup(inspected.backup)
-    if (!result.ok) return result
-    const next = mergeLibraries(library, result.library)
-    setUndo([])
-    setLibrary(next)
-    persist(next, true)
-    return { ok: true as const, library: next }
-  }, [library, persist])
+    backupLockedRef.current = true
+    try {
+      const result = await replaceLibraryFromBackup({
+        repository,
+        persistCommitted: (next, options) => session.persistCommitted(next, options),
+        current: libraryRef.current,
+        currentSavedAt: savedAtRef.current ?? new Date().toISOString(),
+        currentRevision: session.revision(),
+        backupText: text,
+      })
+      if (!result.ok) {
+        setDirty(false)
+        dirtyRef.current = false
+        return result
+      }
+      setUndo([])
+      setCorruptRaw(null)
+      setLoadErrors([])
+      setRecoveredFrom('none')
+      setLibrary(result.library)
+      setDirty(false)
+      dirtyRef.current = false
+      return result
+    } finally {
+      backupLockedRef.current = false
+    }
+  }, [repository, session])
+
+  const mergeLibraryBackup = useCallback(async (text: string) => {
+    if (!storageReadyRef.current || storageUnavailableRef.current) {
+      return { ok: false as const, errors: ['Character storage is not ready yet.'], preserved: true as const }
+    }
+    backupLockedRef.current = true
+    try {
+      const result = await mergeLibraryFromBackup({
+        persistCommitted: (next, options) => session.persistCommitted(next, options),
+        current: libraryRef.current,
+        backupText: text,
+      })
+      if (!result.ok) {
+        setDirty(false)
+        dirtyRef.current = false
+        return result
+      }
+      setUndo([])
+      setLibrary(result.library)
+      setDirty(false)
+      dirtyRef.current = false
+      return result
+    } finally {
+      backupLockedRef.current = false
+    }
+  }, [session])
 
   const resetDefault = useCallback(() => {
     if (library.activeCharacterId !== ADRIK_LOCAL_ID) return
@@ -683,6 +737,8 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     inspectLibraryFile,
     restoreLibraryBackup,
     mergeLibraryBackup,
+    exportLibraryToDevice,
+    pickLibraryBackupFile,
     exportText: () => exportBackup(state, savedAt ?? new Date().toISOString(), ruleset),
     exportLibraryText: () => exportLibraryBackup(library, savedAt ?? new Date().toISOString()),
     exportCharacterText,

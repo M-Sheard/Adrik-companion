@@ -19,14 +19,30 @@ export type LibraryBackupFile = {
   characters: CharacterRecord[]
 }
 
+export type LibraryBackupEntry = {
+  id: string
+  name: string
+  ruleset: RulesetId
+  archived: boolean
+}
+
 export type LibraryBackupSummary = {
   characterCount: number
   archivedCount: number
   activeName: string
   names: string[]
+  entries: LibraryBackupEntry[]
   savedAt: string | null
   appVersion: string | null
+  formatVersion: number | null
   duplicateIds: string[]
+  warnings: string[]
+}
+
+export type MergeLibrariesResult = {
+  library: LocalCharacterLibrary
+  imported: number
+  reassigned: { previousId: string; newId: string; name: string }[]
 }
 
 export type InspectResult =
@@ -54,16 +70,35 @@ export function exportLibraryBackup(library: LocalCharacterLibrary, savedAt: str
   return JSON.stringify(toLibraryBackup(library, savedAt), null, 2)
 }
 
+export function libraryBackupFileName(now = new Date()): string {
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `adrik-companion-library-${year}-${month}-${day}.json`
+}
+
 export function summariseLibrary(library: LocalCharacterLibrary, savedAt: string | null): LibraryBackupSummary {
   const active = library.characters.find((record) => record.id === library.activeCharacterId)
+  const warnings: string[] = []
+  if (library.characters.length === 0) {
+    warnings.push('This backup contains no characters.')
+  }
   return {
     characterCount: library.characters.length,
     archivedCount: library.characters.filter((record) => record.archived).length,
     activeName: active?.state.identity.name ?? (library.characters.length ? 'Unknown' : 'None'),
     names: library.characters.map((record) => record.state.identity.name),
+    entries: library.characters.map((record) => ({
+      id: record.id,
+      name: record.state.identity.name,
+      ruleset: record.ruleset,
+      archived: record.archived,
+    })),
     savedAt,
     appVersion: APP_VERSION,
+    formatVersion: LIBRARY_FORMAT_VERSION,
     duplicateIds: [],
+    warnings,
   }
 }
 
@@ -108,6 +143,8 @@ export function inspectBackupText(text: string): InspectResult {
     const appVersion = typeof wrapper.appVersion === 'string' ? wrapper.appVersion : null
     const summary = summariseLibrary(libraryResult.library, savedAt)
     summary.appVersion = appVersion
+    summary.formatVersion =
+      typeof wrapper.formatVersion === 'number' ? wrapper.formatVersion : LIBRARY_FORMAT_VERSION
     return {
       kind: 'library',
       backup: toLibraryBackup(libraryResult.library, savedAt ?? new Date().toISOString()),
@@ -128,18 +165,35 @@ export function mergeLibraries(
   current: LocalCharacterLibrary,
   incoming: LocalCharacterLibrary,
 ): LocalCharacterLibrary {
+  return mergeLibrariesWithReport(current, incoming).library
+}
+
+/**
+ * Existing merge semantics: keep every current character; add incoming characters;
+ * duplicate ids get a new id instead of overwriting.
+ */
+export function mergeLibrariesWithReport(
+  current: LocalCharacterLibrary,
+  incoming: LocalCharacterLibrary,
+): MergeLibrariesResult {
   const used = new Set(current.characters.map((record) => record.id))
   const characters = [...current.characters]
+  const reassigned: MergeLibrariesResult['reassigned'] = []
   for (const record of incoming.characters) {
     let id = record.id
     if (used.has(id)) {
       id = crypto.randomUUID()
+      reassigned.push({ previousId: record.id, newId: id, name: record.state.identity.name })
     }
     used.add(id)
     characters.push({ ...record, id, state: structuredClone(record.state) })
   }
   return {
-    ...current,
-    characters,
+    library: {
+      ...current,
+      characters,
+    },
+    imported: incoming.characters.length,
+    reassigned,
   }
 }

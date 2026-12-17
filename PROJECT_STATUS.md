@@ -4,11 +4,13 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 17 December 2026  
-**HEAD at last update:** `e28c108` (Milestone 2.3C2A implementation)
+**HEAD at last update:** see git `main` after Milestone 2.3C2B (implementation SHA recorded in the follow-up docs commit)
 
 ## Current milestone
 
-**Milestone 2.3C2A — Native Android JSON storage** (complete, pending review). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C2A-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C2A-REPORT.md). Backup export/import UI is **not** implemented.
+**Milestone 2.3C2B — Native backup and restore** (complete, pending review). Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C2B-REPORT.md).
+
+Previous: **Milestone 2.3C2A — Native Android JSON storage**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C2A-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C2A-REPORT.md).
 
 Previous: **Milestone 2.3C1 — Capacitor Android foundation**. Report: [docs/ADRIK-COMPANION-MILESTONE-2.3C1-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.3C1-REPORT.md).
 
@@ -29,13 +31,13 @@ Mobile-first Vite 8 + React 19 + TypeScript PWA (`vite-plugin-pwa`, `registerTyp
 ```
 UI        src/App.tsx, src/screens/*, src/components/*
 State     src/hooks/useCharacter.ts  (storageReady gates native load)
-Native    capacitor.config.ts, android/, src/platform/nativeShell.ts
+Native    capacitor.config.ts, android/, src/platform/nativeShell.ts, backupDocuments.ts
 Port      src/logic/characterLibraryRepository.ts  (async load/save)
 Default   src/logic/defaultCharacterLibraryRepository.ts  (native vs web)
 Adapter   web: localStorage; Android: Filesystem Directory.Data JSON
 Persist   src/logic/storage.ts       shared parse/serialize/recovery
 Native IO src/logic/nativeCharacterLibraryRepository.ts
-Library   src/logic/characterLibrary.ts, backup.ts
+Library   src/logic/characterLibrary.ts, backup.ts, libraryBackupOperations.ts
 Validate  src/logic/validate.ts
 Rules     src/logic/calculations.ts, resources.ts, spellbook.ts, progression.ts, dice.ts
 Catalog   src/data/classCatalog.ts   (separate from identity)
@@ -46,7 +48,7 @@ Ruleset   CharacterRecord.ruleset is authoritative; useCharacter exposes it with
 
 Storage:
 
-- **Android:** `adrik-companion/library.json` (+ `.tmp`, `.last-good.json`, `.corrupt.json`) under Capacitor `Directory.Data` (`getFilesDir()`). WebView `localStorage` is migrated once if no native files exist, then left in place.
+- **Android:** `adrik-companion/library.json` (+ `.tmp`, `.last-good.json`, `.corrupt.json`, `.replace-snapshot.json`) under Capacitor `Directory.Data` (`getFilesDir()`). WebView `localStorage` is migrated once if no native files exist, then left in place. User backups use SAF (`ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`), not app-private files.
 - **Web / PWA:** `adrik-companion-library-v1` (tmp, last-good, corrupt sidecar keys, `revision` on the wrapper)
 - Port: `CharacterLibraryRepository`
 - Fresh install: **empty** library (no Adrik seed)
@@ -56,13 +58,13 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()`: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. He is an ordinary library record (`local-adrik-frostbeard`).
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (Milestone 2.3C2A): `npm test` **141/141**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass (Filesystem 8.1.6), `gradlew assembleDebug` **BUILD SUCCESSFUL**. No physical Android device in this environment.
+Checks on 17 Dec 2026 (Milestone 2.3C2B): `npm test` **159/159**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `gradlew assembleDebug` **BUILD SUCCESSFUL**. No physical Android device in this environment.
 
 ## Implemented
 
 - Independent characters: create, list, switch, edit, duplicate (new id), delete with confirmation, empty library
 - Neutral blank creation and parse; Adrik fallbacks only for `looksLikeAdrik`
-- Full-library backup / inspect / restore / merge; single-character import still works
+- Full-library backup / inspect / restore / merge; Android SAF export/import with preview, replace confirmation, safety snapshot, and merge reports; web blob/file-input path kept; single-character import still works
 - Durable writes behind `CharacterLibraryRepository`; corrupt stash; quota error; no silent library reset
 - Async persist queue; save status only after success; revision-based stale-write protection
 - Native Android JSON files via `@capacitor/filesystem` 8.1.6; web adapter unchanged for browser use
@@ -81,7 +83,7 @@ Checks on 17 Dec 2026 (Milestone 2.3C2A): `npm test` **141/141**, `npm run lint`
 - Multiclass: data shape exists (`classes[]`); hit-dice list and pact/multiclass slots are not
 - Envelope fields for future accounts and campaigns — unused
 - Exhaustion 1–3 and 5–6 tracked, not fully applied
-- Native backups: data is in app-private JSON; user-facing export/import UI is not
+- Native backups: SAF export/import is implemented; share sheet and iOS picker are not
 
 ## Not yet implemented
 
@@ -89,8 +91,7 @@ Checks on 17 Dec 2026 (Milestone 2.3C2A): `npm test` **141/141**, `npm run lint`
 - Shared campaigns, party view, shared combat, realtime sync
 - Guided character creator
 - 2024 PHB class/subclass content
-- Native backup export/import UI / Android file picker (2.3C2B)
-- iOS
+- iOS document picker (port exists; plugin is Android-only)
 - SQLite / IndexedDB
 - UI / Playwright tests
 
@@ -102,20 +103,21 @@ Checks on 17 Dec 2026 (Milestone 2.3C2A): `npm test` **141/141**, `npm run lint`
 - Dedicated `wardingFlare` / `channelDivinity` fields are cleric compatibility; catalog resources should own these later
 - `docs/PHASE-1-ARCHITECTURE.md` opening status is stale
 - No component tests
-- No physical-device verification of 2.3C2A
+- No physical-device verification of 2.3C2A storage or 2.3C2B SAF pickers
 
 Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md). **Do not treat that audit as a licence to change Adrik-table from this repo.**
 
 ## Current priorities
 
 1. Keep repositories separate. All new work in **Adrik-companion**.
-2. Wait for review of 2.3C2A before starting 2.3C2B (backup export/import UI).
+2. Wait for review of 2.3C2B before the next milestone.
 3. Prefer small, reviewable commits pushed to GitHub `main`.
 4. Preserve existing working functionality (especially Adrik’s confirmed sheet).
 
 ## Most recent completed work
 
-- **This commit:** Milestone 2.3C2A — native Android JSON storage, localStorage migration, storageReady gating.
+- **This commit:** Milestone 2.3C2B — native backup/restore via Android SAF, safety snapshot, existing merge.
+- **Previous:** Milestone 2.3C2A — native Android JSON storage, localStorage migration, storageReady gating.
 - **Previous:** Milestone 2.3C1 — Capacitor Android foundation (web adapter still used for storage).
 - **Previous:** Milestone 2.3B — storage repository, async persist, web localStorage adapter.
 - **Previous:** Milestone 2.3A — native platform architecture investigation (Capacitor recommended; no code).

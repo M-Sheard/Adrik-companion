@@ -4,7 +4,9 @@ import {
   LIBRARY_TMP_KEY,
   exportCorruptRaw,
   loadLibraryFromStorage,
+  readSafetySnapshotFromStorage,
   saveLibraryToStorage,
+  writeSafetySnapshotToStorage,
 } from './storage.ts'
 import type {
   CharacterLibraryRepository,
@@ -34,6 +36,17 @@ export function createWebCharacterLibraryRepository(): CharacterLibraryRepositor
     },
     readCorruptRaw() {
       return Promise.resolve(exportCorruptRaw())
+    },
+    createSafetySnapshot(library, savedAt, revision) {
+      try {
+        writeSafetySnapshotToStorage(library, savedAt, revision)
+        return Promise.resolve()
+      } catch (error) {
+        return Promise.reject(error)
+      }
+    },
+    readSafetySnapshot() {
+      return Promise.resolve(readSafetySnapshotFromStorage())
     },
     subscribeToExternalWrites(onChange) {
       if (typeof window === 'undefined') return () => {}

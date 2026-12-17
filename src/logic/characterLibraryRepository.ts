@@ -82,6 +82,17 @@ export type CharacterLibraryRepository = {
   /** Raw unreadable payload, if one was stashed. */
   readCorruptRaw(): Promise<string | null>
   /**
+   * App-private copy of the current library taken immediately before a replace.
+   * Must write and verify before the caller commits the backup.
+   */
+  createSafetySnapshot(
+    library: LocalCharacterLibrary,
+    savedAt: string,
+    revision: number,
+  ): Promise<void>
+  /** Raw safety snapshot, if one was written. Used by tests and recovery. */
+  readSafetySnapshot(): Promise<string | null>
+  /**
    * Optional. Web adapter uses `storage` events. Native adapters may omit this.
    * The callback must not assume it runs in the same tab that wrote.
    */
@@ -113,6 +124,15 @@ export type LibraryPersistSession = {
     library: LocalCharacterLibrary,
     options?: Omit<LibrarySaveOptions, 'expectedRevision'>,
   ) => Promise<void>
+  /**
+   * Wait for the persist queue to idle, then save this library and resolve only
+   * after the repository confirms the write. Rejects without treating the save
+   * as success.
+   */
+  persistCommitted: (
+    library: LocalCharacterLibrary,
+    options?: Omit<LibrarySaveOptions, 'expectedRevision'>,
+  ) => Promise<SaveLibraryResult>
 }
 
 /**
@@ -129,6 +149,21 @@ export function createLibraryPersistSession(
   let pending: PendingWrite | null = null
   /** True only after a last-good/tmp recovery, so the next save can replace unreadable primary. */
   let recoverUnreadable = false
+  let idleWaiters: Array<() => void> = []
+
+  function notifyIdle() {
+    if (writing || pending) return
+    const waiters = idleWaiters
+    idleWaiters = []
+    for (const waiter of waiters) waiter()
+  }
+
+  function whenIdle(): Promise<void> {
+    if (!writing && !pending) return Promise.resolve()
+    return new Promise((resolve) => {
+      idleWaiters.push(resolve)
+    })
+  }
 
   async function drain() {
     if (writing) return
@@ -157,6 +192,7 @@ export function createLibraryPersistSession(
       writing = false
     }
     if (pending) await drain()
+    else notifyIdle()
   }
 
   return {
@@ -171,6 +207,29 @@ export function createLibraryPersistSession(
       pending = { library, options }
       return drain()
     },
+    async persistCommitted(library, options = {}) {
+      await whenIdle()
+      writing = true
+      callbacks.onSaving()
+      try {
+        const saved = await repository.save(library, {
+          expectedRevision,
+          overwriteUnreadable: options.overwriteUnreadable || recoverUnreadable,
+        })
+        expectedRevision = saved.revision
+        recoverUnreadable = false
+        callbacks.onSaved(saved)
+        return saved
+      } catch (error) {
+        const persistenceError = toPersistenceError(error)
+        callbacks.onError(persistenceError)
+        throw persistenceError
+      } finally {
+        writing = false
+        if (pending) await drain()
+        else notifyIdle()
+      }
+    },
   }
 }
 
@@ -178,24 +237,37 @@ export function createMemoryCharacterLibraryRepository(options?: {
   failNextSaves?: number
   delayMs?: number
   quotaAfterRevision?: number
+  failNextSnapshots?: number
 }): CharacterLibraryRepository & {
   stored: { library: LocalCharacterLibrary; savedAt: string; revision: number } | null
   corruptRaw: string | null
+  snapshot: string | null
   setCorruptRaw: (raw: string | null) => void
   failNextSaves: number
+  failNextSnapshots: number
 } {
   const adapter: {
     stored: { library: LocalCharacterLibrary; savedAt: string; revision: number } | null
     corruptRaw: string | null
+    snapshot: string | null
     failNextSaves: number
+    failNextSnapshots: number
     setCorruptRaw: (raw: string | null) => void
     load(): Promise<LibraryLoadResult>
     save(library: LocalCharacterLibrary, saveOptions: LibrarySaveOptions): Promise<SaveLibraryResult>
     readCorruptRaw(): Promise<string | null>
+    createSafetySnapshot(
+      library: LocalCharacterLibrary,
+      savedAt: string,
+      revision: number,
+    ): Promise<void>
+    readSafetySnapshot(): Promise<string | null>
   } = {
     stored: null,
     corruptRaw: null,
+    snapshot: null,
     failNextSaves: options?.failNextSaves ?? 0,
+    failNextSnapshots: options?.failNextSnapshots ?? 0,
     setCorruptRaw(raw) {
       adapter.corruptRaw = raw
     },
@@ -270,6 +342,19 @@ export function createMemoryCharacterLibraryRepository(options?: {
     },
     async readCorruptRaw() {
       return adapter.corruptRaw
+    },
+    async createSafetySnapshot(library, savedAt, revision) {
+      if (adapter.failNextSnapshots > 0) {
+        adapter.failNextSnapshots -= 1
+        throw new PersistenceError(
+          'Could not create a safety copy of the current library. Nothing was replaced.',
+          'failed',
+        )
+      }
+      adapter.snapshot = JSON.stringify({ ...library, savedAt, revision })
+    },
+    async readSafetySnapshot() {
+      return adapter.snapshot
     },
   }
   return adapter

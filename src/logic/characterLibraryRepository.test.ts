@@ -164,6 +164,21 @@ describe('persist session (async queue)', () => {
     await session.persist(emptyAdrikLibrary())
     expect(status).toBe('error')
   })
+
+  it('persistCommitted resolves only after a verified save and rejects on failure', async () => {
+    const repo = createMemoryCharacterLibraryRepository({ failNextSaves: 1 })
+    const session = createLibraryPersistSession(repo, {
+      onSaving() {},
+      onSaved() {},
+      onError() {},
+    })
+    session.applyLoad(await repo.load())
+    await expect(session.persistCommitted(emptyAdrikLibrary())).rejects.toMatchObject({ code: 'failed' })
+    expect(repo.stored).toBeNull()
+    const saved = await session.persistCommitted(emptyAdrikLibrary())
+    expect(saved.revision).toBe(1)
+    expect(repo.stored?.library.characters).toHaveLength(1)
+  })
 })
 
 describe('web localStorage adapter', () => {

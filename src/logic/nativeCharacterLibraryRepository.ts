@@ -9,6 +9,7 @@ import {
   type SaveLibraryResult,
 } from './characterLibraryRepository.ts'
 import {
+  assertSafetySnapshotMatches,
   interpretStoredDocuments,
   loadLibraryFromStorage,
   parseLibraryDocument,
@@ -26,6 +27,7 @@ export const NATIVE_LIBRARY_PRIMARY = 'adrik-companion/library.json'
 export const NATIVE_LIBRARY_TMP = 'adrik-companion/library.json.tmp'
 export const NATIVE_LIBRARY_LAST_GOOD = 'adrik-companion/library.last-good.json'
 export const NATIVE_LIBRARY_CORRUPT = 'adrik-companion/library.corrupt.json'
+export const NATIVE_LIBRARY_REPLACE_SNAPSHOT = 'adrik-companion/library.replace-snapshot.json'
 
 export type NativeLibraryIo = {
   read(path: string): Promise<string | null>
@@ -370,6 +372,20 @@ export function createNativeCharacterLibraryRepository(options?: {
     async readCorruptRaw() {
       try {
         return await io.read(NATIVE_LIBRARY_CORRUPT)
+      } catch {
+        return null
+      }
+    },
+    createSafetySnapshot(library, savedAt, revision) {
+      return enqueue(async () => {
+        const body = serializeLibraryDocument(library, savedAt, revision)
+        await writeAndVerify(io, NATIVE_LIBRARY_REPLACE_SNAPSHOT, body)
+        assertSafetySnapshotMatches(body, library)
+      })
+    },
+    async readSafetySnapshot() {
+      try {
+        return await io.read(NATIVE_LIBRARY_REPLACE_SNAPSHOT)
       } catch {
         return null
       }

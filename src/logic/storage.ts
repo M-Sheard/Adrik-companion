@@ -21,6 +21,7 @@ export const LIBRARY_STORAGE_KEY = 'adrik-companion-library-v1'
 export const LIBRARY_TMP_KEY = 'adrik-companion-library-v1-tmp'
 export const LIBRARY_LAST_GOOD_KEY = 'adrik-companion-library-v1-last-good'
 export const LIBRARY_CORRUPT_KEY = 'adrik-companion-library-v1-corrupt'
+export const LIBRARY_REPLACE_SNAPSHOT_KEY = 'adrik-companion-library-v1-replace-snapshot'
 
 export type LoadResult = {
   character: CharacterState
@@ -406,6 +407,48 @@ export function exportCorruptRaw(): string | null {
   return readItem(LIBRARY_CORRUPT_KEY)
 }
 
+export function assertSafetySnapshotMatches(
+  body: string,
+  library: LocalCharacterLibrary,
+): void {
+  const parsed = parseLibraryDocument(body)
+  if (!parsed.library) {
+    throw new PersistenceError(
+      'The safety copy of the current library could not be verified. Nothing was replaced.',
+      'failed',
+    )
+  }
+  const expected = new Set(library.characters.map((record) => record.id))
+  const got = new Set(parsed.library.characters.map((record) => record.id))
+  if (expected.size !== got.size || [...expected].some((id) => !got.has(id))) {
+    throw new PersistenceError(
+      'The safety copy did not match the current library. Nothing was replaced.',
+      'failed',
+    )
+  }
+}
+
+export function writeSafetySnapshotToStorage(
+  library: LocalCharacterLibrary,
+  savedAt: string,
+  revision: number,
+) {
+  const body = serializeLibraryDocument(library, savedAt, revision)
+  writeItem(LIBRARY_REPLACE_SNAPSHOT_KEY, body)
+  const readBack = readItem(LIBRARY_REPLACE_SNAPSHOT_KEY)
+  if (readBack !== body) {
+    throw new PersistenceError(
+      'The safety copy of the current library could not be verified. Nothing was replaced.',
+      'failed',
+    )
+  }
+  assertSafetySnapshotMatches(readBack, library)
+}
+
+export function readSafetySnapshotFromStorage(): string | null {
+  return readItem(LIBRARY_REPLACE_SNAPSHOT_KEY)
+}
+
 export function clearLibraryForTests() {
   if (typeof localStorage === 'undefined') return
   localStorage.removeItem(STORAGE_KEY)
@@ -413,4 +456,5 @@ export function clearLibraryForTests() {
   localStorage.removeItem(LIBRARY_TMP_KEY)
   localStorage.removeItem(LIBRARY_LAST_GOOD_KEY)
   localStorage.removeItem(LIBRARY_CORRUPT_KEY)
+  localStorage.removeItem(LIBRARY_REPLACE_SNAPSHOT_KEY)
 }

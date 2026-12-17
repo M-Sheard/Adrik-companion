@@ -10,7 +10,7 @@ Generic class engine foundations. **Implementation complete.** 2024 Cleric has n
 | Implementation commit | `1893a57` |
 | Corrective patch | `510caa1` |
 | Final API boundary patch | `0bf7526` |
-| Choice validation correction | (this commit) |
+| Choice validation correction | `bab5f2d` |
 | Architecture | [Milestone 2.4A report](ADRIK-COMPANION-MILESTONE-2.4A-ARCHITECTURE-REPORT.md) |
 
 ---

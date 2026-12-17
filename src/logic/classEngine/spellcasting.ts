@@ -157,6 +157,23 @@ export function alwaysPreparedIdsFor(
   return ids
 }
 
+export function grantedCantripIdsFor(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel: number,
+): string[] {
+  const features = resolveFeaturesUnchecked(state, definition, atLevel)
+  const ids: string[] = []
+  for (const feature of features) {
+    for (const grant of feature.grantedCantrips) {
+      if (grant.minClassLevel <= atLevel && !ids.includes(grant.spellId)) {
+        ids.push(grant.spellId)
+      }
+    }
+  }
+  return ids
+}
+
 export function spellcastingViewUnchecked(
   subject: EngineSubject,
   definition: ClassEngineDefinition,
@@ -170,7 +187,10 @@ export function spellcastingViewUnchecked(
   const row = progressionRow(definition, level)
   const abilityMod = effectiveAbilityMod(state, spec.ability)
   const alwaysPreparedIds = alwaysPreparedIdsFor(state, definition, level)
+  const grantedCantripIds = grantedCantripIdsFor(state, definition, level)
   const ordinaryPreparedIds = (state.preparedSpellIds ?? []).filter((id) => !alwaysPreparedIds.includes(id))
+  const knownCantripIds = [...(state.knownCantripIds ?? [])]
+  const ordinaryCantripCount = knownCantripIds.filter((id) => !grantedCantripIds.includes(id)).length
   const preparedLimit = preparationLimitFor(
     spec,
     level,
@@ -191,12 +211,12 @@ export function spellcastingViewUnchecked(
       `Ordinary prepared count ${ordinaryPreparedIds.length} exceeds the prepared limit ${preparedLimit}.`,
     )
   }
-  if (spec.cantrips === 'none' && (state.knownCantripIds ?? []).length > 0) {
+  if (spec.cantrips === 'none' && ordinaryCantripCount > 0) {
     issues.push('Known cantrip ids are present, but this class has no cantrip progression.')
   }
-  if (cantripProgression.kind === 'supported' && (state.knownCantripIds ?? []).length > cantripProgression.limit) {
+  if (cantripProgression.kind === 'supported' && ordinaryCantripCount > cantripProgression.limit) {
     issues.push(
-      `Known cantrip count ${(state.knownCantripIds ?? []).length} exceeds the cantrip limit ${cantripProgression.limit}.`,
+      `Known cantrip count ${ordinaryCantripCount} exceeds the cantrip limit ${cantripProgression.limit}.`,
     )
   }
   if (cantripProgression.kind === 'unsupported') {
@@ -234,7 +254,8 @@ export function spellcastingViewUnchecked(
     spellsKnownLimit,
     ordinaryPreparedCount: ordinaryPreparedIds.length,
     ordinaryPreparedIds,
-    knownCantripIds: [...(state.knownCantripIds ?? [])],
+    knownCantripIds,
+    grantedCantripIds,
     slotMaxes,
     pact: pactFrom(definition, level),
     alwaysPreparedIds,

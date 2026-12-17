@@ -1,8 +1,9 @@
 /**
  * Authoritative ordinary-slot and Pact Magic tables for the class engine.
  *
- * ClassLevelRow must not duplicate these vectors. 2.4C-B tables are
- * architecture-fixture data; production fill adds its own ids later.
+ * ClassLevelRow must not duplicate these vectors. The 2014 full-caster table
+ * is production math used by the 2014 Cleric definition. Other tables remain
+ * architecture-fixture until their production classes exist.
  */
 
 import { RULESET_2014_5E, RULESET_2024_5E, type RulesetId } from '../../types.ts'
@@ -195,7 +196,7 @@ const SLOT_TABLES: Record<string, SlotTableEntry> = {
   'full-caster-2014': {
     id: 'full-caster-2014',
     ruleset: RULESET_2014_5E,
-    origin: 'architecture-fixture',
+    origin: 'production',
     levels: FULL_CASTER_2014,
   },
   'full-caster-2024': {

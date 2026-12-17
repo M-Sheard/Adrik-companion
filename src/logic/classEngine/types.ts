@@ -130,7 +130,11 @@ export type FeatureDefinition = {
   choice?: ChoiceDefinition
   resourceIds?: string[]
   alwaysPreparedSpells?: { spellId: string; minClassLevel: number }[]
+  /** Cantrips granted by the feature that do not use the class cantrip table. */
+  grantedCantrips?: { spellId: string; minClassLevel: number }[]
   mechanics?: MechanicRef[]
+  /** Display text for Features. Architecture fixtures may omit it. */
+  description?: string
 }
 
 export type SpellcastingDefinition = {
@@ -172,6 +176,11 @@ export type SubclassEngineDefinition = {
   classId: string
   name: string
   ruleset: RulesetId
+  /**
+   * Production subclasses set this. `false` means the subclass can be stored
+   * but grants no automated features. Fixtures may omit it.
+   */
+  implemented?: boolean
   features: FeatureDefinition[]
   resources: ResourceDefinition[]
 }
@@ -183,6 +192,8 @@ export type ClassEngineDefinition = {
   hitDie: number
   savingThrows: Ability[]
   subclassLevel: number
+  /** Prompt for the engine subclass choice. Defaults to “Choose a subclass”. */
+  subclassChoicePrompt?: string
   /**
    * True only when this definition is complete enough for engine preview/apply.
    * Architecture fixtures set this. Production catalog stubs must not.
@@ -225,6 +236,8 @@ export type ResolvedFeature = {
   improvesFeatureId?: string
   mechanics: MechanicRef[]
   alwaysPreparedSpells: { spellId: string; minClassLevel: number }[]
+  grantedCantrips: { spellId: string; minClassLevel: number }[]
+  description: string
 }
 
 export type MechanicInspection = {
@@ -295,6 +308,8 @@ export type SpellcastingViewCaster = {
   ordinaryPreparedCount: number
   ordinaryPreparedIds: string[]
   knownCantripIds: string[]
+  /** Cantrips granted by features; they do not use the class cantrip table. */
+  grantedCantripIds: string[]
   /** Length-9 ordinary slot maximums, or null for pact / none. */
   slotMaxes: number[] | null
   pact: { slotLevel: number; count: number } | null

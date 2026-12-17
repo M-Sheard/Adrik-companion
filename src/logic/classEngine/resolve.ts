@@ -136,6 +136,8 @@ export function resolveFeaturesUnchecked(
       improvesFeatureId: feature.improvesFeatureId,
       mechanics: featureMechanics(state, feature, grantedIds),
       alwaysPreparedSpells: feature.alwaysPreparedSpells ?? [],
+      grantedCantrips: feature.grantedCantrips ?? [],
+      description: feature.description ?? '',
     }
   })
 }
@@ -178,7 +180,7 @@ function subclassChoiceStatus(state: CharacterState, definition: ClassEngineDefi
   return {
     featureId: SUBCLASS_CHOICE_ID,
     choiceId: SUBCLASS_CHOICE_ID,
-    prompt: 'Choose a subclass',
+    prompt: definition.subclassChoicePrompt ?? 'Choose a subclass',
     pick: 1,
     deferrable: false,
     selected: selectedList,

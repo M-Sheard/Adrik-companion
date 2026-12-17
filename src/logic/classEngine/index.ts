@@ -52,12 +52,22 @@ export {
 export { applyEngineProgression, previewEngineProgression } from './progression.ts'
 export {
   alwaysPreparedIdsFor,
+  grantedCantripIdsFor,
   cantripProgressionFromSpec,
   preparationLimitFor,
   projectSlotUsage,
   spellcastingDelta,
   spellcastingSnapshot,
 } from './spellcasting.ts'
+export {
+  CLERIC_2014,
+  CLERIC_CHANNEL_DIVINITY_ID,
+  CLERIC_LIGHT_WARDING_FLARE_ID,
+  LIGHT_DOMAIN_2014,
+  destroyUndeadCrAt,
+  engineDefinitionFor,
+  productionClassDefinitions,
+} from './production/index.ts'
 export {
   ordinarySlotsAt,
   padSlotMaxes,

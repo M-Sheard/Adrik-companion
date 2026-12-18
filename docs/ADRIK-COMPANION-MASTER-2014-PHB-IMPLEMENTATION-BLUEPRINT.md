@@ -12,8 +12,9 @@ Planning and investigation only. **No application, data-model, registry, or test
 | Still authoritative | [2.8 caster architecture](ADRIK-COMPANION-2.8-CASTER-ARCHITECTURE-DESIGN.md) (`512ba84`, **approved**) for Wizard / Sorcerer / Warlock **first-wave field design**; [Complete class/subclass audit](ADRIK-COMPANION-COMPLETE-2014-CLASS-SUBCLASS-AUDIT.md) (`62ba38e`) as the baseline proof of live dispatch |
 | PHB accuracy source for remaining specs | Remaining-plan revisions `071533e` and `774b266` (Expert Divination **2nd+**) are incorporated here |
 | Production HEAD when written | `774b266` |
+| This correction | Documentation pass on `9b75a98`: distinct Arcane vs Natural Recovery windows; mandatory class proficiency choices; all 40 subclasses as the completion target |
 
-This is the single plan from which implementation milestones can be issued. Do not reopen 2.8A–C grouping. Do not rewrite the class engine. Do not implement a subclass merely because it can appear in a picker.
+This is the single plan from which implementation milestones can be issued. Do not reopen 2.8A–C grouping. Do not rewrite the class engine. Do not implement a subclass merely because it can appear in a picker. **2.8A slot recovery** is a PHB timing correction to the approved 2.8 design (decision 19): share the budget helper, not a single eligibility flag.
 
 ---
 
@@ -21,16 +22,16 @@ This is the single plan from which implementation milestones can be issued. Do n
 
 Nine of twelve 2014 PHB classes dispatch through the production class engine (`src/logic/classEngine/production/index.ts`). Each of those nine has **one** automated subclass. Wizard, Sorcerer, and Warlock are catalogue stubs (`engineDefinitionFor` → `null`). Forty PHB subclasses: **9 engine-true, 18 stored-only, 13 catalogue-only**.
 
-“Engine-true” is not the same as “PHB-complete.” Several live classes have missing required choices or inaccurate rules (Bard Magical Secrets at 20, Bard rituals, Monk Diamond Soul, Land Natural Recovery anytime, Bard instruments, Monk tools). New classes must not ship more carefully than existing ones. Accuracy work on the live nine is **2.8D**, in parallel with 2.8A–C where it does not touch caster architecture.
+“Engine-true” is not the same as “PHB-complete.” Several live classes have missing **mandatory** choices or inaccurate rules (Bard Magical Secrets at 20, Bard rituals, Monk Diamond Soul, Land Natural Recovery anytime, class skills on eight live classes, Bard instruments, Monk tools, Student of War grant, Ranger humanoid races). New classes must not ship more carefully than existing ones. That accuracy work is **2.8D** (required, not optional) and can run in parallel with 2.8A.
 
-The engine does **not** need a rewrite. Reuse production dispatch, `alwaysPreparedSpells`, known vs class-list prepare, Magical Secrets, `pickByMinLevel`, choice prerequisites, `skillProficiencySources`, fighting-style choices, resource pips/pools, Unarmoured Defence extras, and half/full caster tables.
+The engine does **not** need a rewrite. Reuse production dispatch, `alwaysPreparedSpells`, known vs class-list prepare, Magical Secrets, `pickByMinLevel`, choice prerequisites, `skillProficiencySources` (2.7C), fighting-style choices, resource pips/pools, Unarmoured Defence extras, and half/full caster tables. Extend the 2.7C source map to tools/instruments. Do **not** invent a background system.
 
 **Additive work, in order:**
 
-1. **2.8A–C** (approved, sequential): Wizard spellbook; Sorcerer Font of Magic; Warlock Pact Magic. First subclasses Evocation, Draconic, Fiend.
-2. **2.8D** (existing-nine accuracy): rituals, Diamond Soul, Magical Secrets 18, optional cantrip-replace removal, optional instruments/tools.
+1. **2.8A–C** (approved, sequential): Wizard spellbook; Sorcerer Font of Magic; Warlock Pact Magic. First subclasses Evocation, Draconic, Fiend. Arcane Recovery and Natural Recovery share a **budget helper**, not one eligibility flag (§5.6).
+2. **2.8D** (existing-nine accuracy, **required**): class skill/tool/instrument choices; Bard Expertise prerequisites; Student of War grant; Ranger humanoid two races + language; rituals; Diamond Soul; Magical Secrets 18. Cantrip-replace removal stays a separate approval.
 3. **2.9–2.26**: remaining stored-only and catalogue subclasses, grouped only where a shared primitive or identical pattern justifies it.
-4. **Creature-sheet design**, then Moon, then Beast Master (and later Chain combat). Do not fake forms or companions.
+4. **2.27 creature/form system** (required), then **2.28 Moon**, then **2.29 Beast Master**. Pact of the Chain combat may reuse 2.27 later. **Final** 2014 PHB completion requires all **40** subclasses implemented. Stored-only Moon/Beast Master is **interim** coverage only.
 
 Combat resolution (smites, maneuver dice on attacks, Sneak Attack rolls, Rage resistances, Channel effects) stays **descriptive** unless a use, list, choice, or number can be stored honestly. That is a product limit, not a missing class.
 
@@ -55,7 +56,7 @@ Inspected in this pass: `production/index.ts` (nine classes); each `*2014.ts`; `
 | Sheet math | Unarmoured Defence AC; Jack of All Trades; Expertise doubling; Rogue class-skill sync |
 | Descriptive | PHB text on Features; player tracks the table effect |
 
-`grant-proficiency` / `grant-armor-training` on chassis proficiency features are **metadata**; the Character tab does not auto-tick armour/weapons except where `grantsSkillProficiency` + `skillProficiencySources` sync skills (Rogue class skills; planned Lore / Knowledge).
+`grant-proficiency` / `grant-armor-training` on chassis proficiency features are **metadata** for armour/weapons. Skills and tools that the PHB makes the player **choose** must use the generic choice system and 2.7C source maps — not Character-tab ticks pretending to be the choice. Rogue class skills already do this. Eight live classes and all three unbuilt classes still need it (2.8D / 2.8A–C).
 
 ### 2.2 Live dispatch
 
@@ -69,15 +70,15 @@ Legend: **Working** = engine enforces it. **Partial** = recorded or scaled but i
 
 | Class | Subclass live | Working | Partial / text | Missing required choices | Inaccurate vs 2014 PHB |
 | --- | --- | --- | --- | --- | --- |
-| **Barbarian** | Berserker | Hit die d12; Str/Con saves; Rage uses (unlimited at 20); Unarmoured Defence AC; Extra Attack ref; subclass at 3 | Reckless, Danger Sense, Fast Movement, Feral Instinct, Brutal Critical, Relentless/Persistent Rage, Indomitable Might, Primal Champion, all Berserker features: **text**. Rage resistances not applied | 2 class skills (sheet ticks, consistent with non-Rogue pattern) | Fast Movement speed not applied (accepted descriptive) |
-| **Bard** | Valor | Full known caster; Bardic Inspiration (Cha, long then short from 5); Jack of All Trades math; Expertise 2→4; Magical Secrets UI; Valor armour/weapons metadata; Extra Attack at 6 | Combat Inspiration, Battle Magic: **text**. Song of Rest die readout only | **3 instruments**; **3 class skills** (text only) | `ritual: 'none'` (PHB: known rituals as rituals). Magical Secrets third pair at **20** not **18**. `replaceCantripOnLevelUp: true` (Tasha, not PHB) |
-| **Cleric** | Light | Full prepared; rituals when prepared; Channel 1/2/3; Destroy Undead CR readout; Light cantrip + domain spells + Warding Flare resource | Turn Undead, Radiance, Improved Flare, Corona, Divine Intervention: **text**. Potent Spellcasting registered, not combat | 2 class skills (sheet) | `replaceCantripOnLevelUp: true`. Domain at 1 is correct |
-| **Druid** | Land | Full prepared; rituals when prepared; Wild Shape uses (unlimited 20) + Land CR gates; Land bonus cantrip + 8 terrain lists; Natural Recovery **budget** | Wild Shape combat, Land’s Stride / Nature’s Ward / Sanctuary: **text**. Nonmetal: **text** | 2 class skills (sheet) | Natural Recovery usable **without** a short rest (`slotRecovery.ts`). Cantrip replace on. Swamp 3rd uses id `acid-arrow` |
-| **Fighter** | Battle Master | Fighting Style required at 1; Second Wind; Action Surge; Extra Attack 2/3/4; Indomitable; BM maneuvers `pickByMinLevel` 3→9; superiority dice | Maneuver effects, Know Your Enemy, Relentless: **text**. Fighting Style math not applied | 2 class skills (sheet). Student of War artisan tool is a **record** choice, not `grant-proficiency` | None blocking |
-| **Monk** | Open Hand | Unarmoured Defence AC (no shield); Ki = level, short rest; Martial Arts / movement scaling; Extra Attack; Open Hand Wholeness 1/long rest | Almost all other features **text**, including Flurry/Patient/Step (ki spend is the class pool, effects descriptive) | **Artisan’s tools or one instrument** | Diamond Soul does **not** grant all saves and does **not** offer a 1 ki reroll (text tells the player to tick and spend by hand) |
-| **Paladin** | Devotion | Half caster from 2; Divine Sense; Lay on Hands pool; Channel 1 from 3; Cleansing Touch; fighting style (Paladin list); Devotion always-prepared oath spells; Holy Nimbus optional L20 | Smite, auras, Channel options, Purity: **text** | 2 class skills (sheet) | None blocking. Channel remains 1 use (correct vs Cleric) |
-| **Ranger** | Hunter | Half known from 2; Favoured Enemy / Natural Explorer growing picks; fighting style; Hunter four exclusive picks | All combat features **text**. Primeval Awareness, Land’s Stride, Hide, Vanish, Feral Senses, Foe Slayer: **text** | 3 class skills (sheet). Humanoid Favoured Enemy is **one** id, not two races + language | Humanoid option incomplete. Cantrip replace N/A (no cantrips) |
-| **Rogue** | Thief | 4 class skills **gated and synced**; Expertise 2→4 with prerequisites; Sneak Attack dice readout; Stroke of Luck 1/short rest; thieves’ tools on proficiencies feature | All Thief features **text**. Cunning Action, Uncanny Dodge, Evasion, Reliable Talent, Blindsense, Elusive: **text**. Slippery Mind has `grant-proficiency` Wis saves but Character tab still manual | None at L1 beyond class skills + Expertise | None blocking |
+| **Barbarian** | Berserker | Hit die d12; Str/Con saves; Rage uses (unlimited at 20); Unarmoured Defence AC; Extra Attack ref; subclass at 3 | Reckless, Danger Sense, Fast Movement, Feral Instinct, Brutal Critical, Relentless/Persistent Rage, Indomitable Might, Primal Champion, all Berserker features: **text**. Rage resistances not applied | **2 class skills** (PHB list) — sheet ticks only; **2.8D required choice** | Fast Movement speed not applied (accepted descriptive) |
+| **Bard** | Valor | Full known caster; Bardic Inspiration (Cha, long then short from 5); Jack of All Trades math; Expertise 2→4 **without** proficiency prerequisites; Magical Secrets UI; Valor armour/weapons metadata; Extra Attack at 6 | Combat Inspiration, Battle Magic: **text**. Song of Rest die readout only | **3 instruments**; **3 class skills** (any). Expertise must require proficiency once skills exist | `ritual: 'none'` (PHB: known rituals as rituals). Magical Secrets third pair at **20** not **18**. `replaceCantripOnLevelUp: true` (Tasha, not PHB) |
+| **Cleric** | Light | Full prepared; rituals when prepared; Channel 1/2/3; Destroy Undead CR readout; Light cantrip + domain spells + Warding Flare resource | Turn Undead, Radiance, Improved Flare, Corona, Divine Intervention: **text**. Potent Spellcasting registered, not combat | **2 class skills** (PHB list) — sheet ticks; **2.8D required**. Adrik will show pending until picked; independent ticks stay | `replaceCantripOnLevelUp: true`. Domain at 1 is correct |
+| **Druid** | Land | Full prepared; rituals when prepared; Wild Shape uses (unlimited 20) + Land CR gates; Land bonus cantrip + 8 terrain lists; Natural Recovery **budget** | Wild Shape combat, Land’s Stride / Nature’s Ward / Sanctuary: **text**. Nonmetal: **text** | **2 class skills** — **2.8D required** | Natural Recovery usable **without** a short rest. Must become **during** a short rest (2.8A), not “after finishing.” Cantrip replace on. Swamp 3rd uses id `acid-arrow` |
+| **Fighter** | Battle Master | Fighting Style required at 1; Second Wind; Action Surge; Extra Attack 2/3/4; Indomitable; BM maneuvers `pickByMinLevel` 3→9; superiority dice | Maneuver effects, Know Your Enemy, Relentless: **text**. Fighting Style math not applied | **2 class skills** — **2.8D required**. Student of War artisan tool is a **record** choice, not a sourced grant — **2.8D required grant** | None blocking besides those choices |
+| **Monk** | Open Hand | Unarmoured Defence AC (no shield); Ki = level, short rest; Martial Arts / movement scaling; Extra Attack; Open Hand Wholeness 1/long rest | Almost all other features **text**, including Flurry/Patient/Step (ki spend is the class pool, effects descriptive) | **2 class skills**; **artisan’s tools or one instrument** (exclusive) — both **2.8D required** | Diamond Soul does **not** grant all saves and does **not** offer a 1 ki reroll |
+| **Paladin** | Devotion | Half caster from 2; Divine Sense; Lay on Hands pool; Channel 1 from 3; Cleansing Touch; fighting style (Paladin list); Devotion always-prepared oath spells; Holy Nimbus optional L20 | Smite, auras, Channel options, Purity: **text** | **2 class skills** — **2.8D required** | None blocking. Channel remains 1 use (correct vs Cleric) |
+| **Ranger** | Hunter | Half known from 2; Favoured Enemy / Natural Explorer growing picks; fighting style; Hunter four exclusive picks | All combat features **text**. Primeval Awareness, Land’s Stride, Hide, Vanish, Feral Senses, Foe Slayer: **text** | **3 class skills** — **2.8D required**. Humanoid Favoured Enemy is **one** id — **2.8D** must require two races + one language | Humanoid option incomplete. Cantrip replace N/A (no cantrips) |
+| **Rogue** | Thief | 4 class skills **gated and synced**; Expertise 2→4 with skill/tool prerequisites; Sneak Attack dice readout; Stroke of Luck 1/short rest; thieves’ tools on proficiencies feature | All Thief features **text**. Cunning Action, Uncanny Dodge, Evasion, Reliable Talent, Blindsense, Elusive: **text**. Slippery Mind has `grant-proficiency` Wis saves but Character tab still manual | None at L1 beyond class skills + Expertise (pattern to copy) | None blocking |
 
 ### 2.4 Stored-only and catalogue-only
 
@@ -110,18 +111,18 @@ Status: **1** engine-usable (with listed gaps). **2** incomplete vs PHB while li
 
 | Class | Hit die | Saves | Subclass at | Spellcasting (PHB) | Live status | Mandatory engine choices today | Remaining class-level work | Wave |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Barbarian | d12 | Str, Con | 3 | None | 1 | Subclass at 3 | Totem; optional skill picks stay sheet-only | 2.24 |
-| Bard | d8 | Dex, Cha | 3 | Known full; rituals; Magical Secrets 10/14/**18** | 2 | Cantrips + known; Expertise at 3; Secrets at 10+ | Ritual flag; Secrets 18; instruments; Lore | 2.8D, 2.14 |
-| Cleric | d8 | Wis, Cha | 1 | Prepared full; rituals | 1 / 2 | Domain + cantrips | Six domains; optional cantrip-replace | 2.10–2.13, 2.8D |
-| Druid | d8 | Int, Wis | 2 | Prepared full; rituals | 1 / 2 | Cantrips; Land circle + bonus cantrip at 2 | Natural Recovery eligibility (2.8A); Moon deferred | 2.8A, later Moon |
-| Fighter | d10 | Str, Con | 3 | None (EK later) | 1 | Fighting Style at 1; subclass at 3 | Champion; third-caster + EK | 2.15, 2.17 |
-| Monk | d8 | Str, Dex | 3 | None (ki-to-spell later) | 2 | Subclass at 3 | Diamond Soul; tools; Shadow; Four Elements | 2.8D, 2.25–2.26 |
-| Paladin | d10 | Wis, Cha | 3 | Prepared half from 2 | 1 | Style at 2; subclass at 3 | Ancients; Vengeance | 2.9 |
-| Ranger | d10 | Str, Dex | 3 | Known half from 2 | 1 | Favoured Enemy + Explorer at 1; style at 2 | Beast Master deferred; humanoid races later | later |
+| Barbarian | d12 | Str, Con | 3 | None | 1 / 2 | Subclass at 3 | Totem; **2 class skills** (2.8D) | 2.8D, 2.24 |
+| Bard | d8 | Dex, Cha | 3 | Known full; rituals; Magical Secrets 10/14/**18** | 2 | Cantrips + known; Expertise at 3; Secrets at 10+ | Ritual flag; Secrets 18; **3 skills + 3 instruments**; Expertise prerequisites | 2.8D, 2.14 |
+| Cleric | d8 | Wis, Cha | 1 | Prepared full; rituals | 1 / 2 | Domain + cantrips | Six domains; **2 class skills**; optional cantrip-replace | 2.10–2.13, 2.8D |
+| Druid | d8 | Int, Wis | 2 | Prepared full; rituals | 1 / 2 | Cantrips; Land circle + bonus cantrip at 2 | Natural Recovery **during** short rest (2.8A); **2 class skills**; Moon after 2.27 | 2.8A, 2.8D, **2.28** |
+| Fighter | d10 | Str, Con | 3 | None (EK later) | 1 / 2 | Fighting Style at 1; subclass at 3 | Champion; EK; **2 class skills**; Student of War grant | 2.8D, 2.15, 2.17 |
+| Monk | d8 | Str, Dex | 3 | None (ki-to-spell later) | 2 | Subclass at 3 | Diamond Soul; **2 skills + tool/instrument**; Shadow; Four Elements | 2.8D, 2.25–2.26 |
+| Paladin | d10 | Wis, Cha | 3 | Prepared half from 2 | 1 / 2 | Style at 2; subclass at 3 | Ancients; Vengeance; **2 class skills** | 2.8D, 2.9 |
+| Ranger | d10 | Str, Dex | 3 | Known half from 2 | 1 / 2 | Favoured Enemy + Explorer at 1; style at 2 | **3 class skills**; humanoid two races + language; Beast Master after 2.27 | 2.8D, **2.29** |
 | Rogue | d8 | Dex, Int | 3 | None (AT later) | 1 | 4 skills + Expertise at 1; subclass at 3 | Assassin; AT | 2.16, 2.18 |
-| Sorcerer | d6 | Con, Cha | 1 | Known full; Font of Magic; Metamagic | 4 | — | Entire class | **2.8B**, 2.23 |
-| Warlock | d8 | Wis, Cha | 1 | Pact Magic; invocations; Arcanum | 4 | — | Entire class | **2.8C**, 2.22 |
-| Wizard | d6 | Int, Wis | 2 | Spellbook; prepare from book; Arcane Recovery | 4 | — | Entire class | **2.8A**, 2.19–2.21 |
+| Sorcerer | d6 | Con, Cha | 1 | Known full; Font of Magic; Metamagic | 4 | — | Entire class including **2 class skills** | **2.8B**, 2.23 |
+| Warlock | d8 | Wis, Cha | 1 | Pact Magic; invocations; Arcanum | 4 | — | Entire class including **2 class skills** | **2.8C**, 2.22 |
+| Wizard | d6 | Int, Wis | 2 | Spellbook; prepare from book; Arcane Recovery | 4 | — | Entire class including **2 class skills**; Arcane Recovery **on finishing** a short rest | **2.8A**, 2.19–2.21 |
 
 Wizard / Sorcerer / Warlock field-level chassis, slot tables, and first-subclass specs live in the **approved 2.8 design**. This blueprint does not redesign them.
 
@@ -144,8 +145,8 @@ Honesty column is what the app should do when that subclass is labelled implemen
 | 9 | Tempest Domain | Cleric | 1 | Stored | 2.12 | Domain spells; martial/heavy; Wrath uses = Wis; Destructive Wrath text |
 | 10 | Trickery Domain | Cleric | 1 | Stored | 2.13 | Domain spells; Blessing 1 hour/replace; **no** duplicate token |
 | 11 | War Domain | Cleric | 1 | Stored | 2.12 | Domain spells; martial/heavy; War Priest uses = Wis |
-| 12 | Circle of the Land | Druid | 2 | Engine-true | Live + 2.8A | Terrain lists; bonus cantrip; Natural Recovery **short-rest gated** |
-| 13 | Circle of the Moon | Druid | 2 | Stored | **Defer** | Creature/form model. Do not ship Land CR as Moon |
+| 12 | Circle of the Land | Druid | 2 | Engine-true | Live + 2.8A | Terrain lists; bonus cantrip; Natural Recovery **during** a short rest |
+| 13 | Circle of the Moon | Druid | 2 | Stored | **2.28** (after **2.27**) | Creature/form model. Do not ship Land CR as Moon. Required for final completion |
 | 14 | Champion | Fighter | 3 | Stored | 2.15 | Second Fighter style at 10. Crit range text |
 | 15 | Battle Master | Fighter | 3 | Engine-true | Live | Maneuver picks + dice. Effects text |
 | 16 | Eldritch Knight | Fighter | 3 | Stored | 2.17 | Third-caster; abj/evoc + exceptions 3/8/14/20 |
@@ -155,7 +156,7 @@ Honesty column is what the app should do when that subclass is labelled implemen
 | 20 | Oath of the Ancients | Paladin | 3 | Stored | 2.9 | Always-prepared oath spells; Undying Sentinel 1/long rest |
 | 21 | Oath of Devotion | Paladin | 3 | Engine-true | Live | Oath spells. Channel/aura text |
 | 22 | Oath of Vengeance | Paladin | 3 | Stored | 2.9 | Always-prepared oath spells; Channel text |
-| 23 | Beast Master | Ranger | 3 | Stored | **Defer** | Companion entity. Identity is a required pick |
+| 23 | Beast Master | Ranger | 3 | Stored | **2.29** (after **2.27**) | Companion entity. Identity is a required pick. Required for final completion |
 | 24 | Hunter | Ranger | 3 | Engine-true | Live | Four exclusive picks. Combat text |
 | 25 | Arcane Trickster | Rogue | 3 | Stored | 2.18 | Third-caster; ench/ill + exceptions; granted *mage hand* |
 | 26 | Assassin | Rogue | 3 | Stored | 2.16 | Automatic disguise + poisoner’s kits. Combat text |
@@ -174,7 +175,9 @@ Honesty column is what the app should do when that subclass is labelled implemen
 | 39 | School of Necromancy | Wizard | 2 | Catalogue | 2.21 | *animate dead* in book at 6; no undead roster |
 | 40 | School of Transmutation | Wizard | 2 | Catalogue | 2.20 | Stone benefit changeable on 1st+ transmutation; Shapechanger 1/short rest, *polymorph* prepared, self CR ≤ 1 |
 
-**Counts:** 9 live · 18 stored · 13 catalogue · 2 deferred after that (Moon, Beast Master) · 0 extra-book.
+**Counts today:** 9 live · 18 stored · 13 catalogue · 0 extra-book.
+
+**Interim vs final:** After 2.8A–2.26, **38** subclasses may be implemented while Moon and Beast Master remain stored-only **because 2.27 has not shipped**. That is **interim coverage**, not completion. **Final** 2014 PHB coverage is all **40** implemented: 2.27 then 2.28 Moon then 2.29 Beast Master. The project must not be declared complete while either remains stored-only.
 
 ---
 
@@ -189,7 +192,7 @@ Authoritative: 2.8 design §§3–8.
 | Capability | First consumer | Dependents |
 | --- | --- | --- |
 | `wizardFoundSpellIds` / `spellbookIds`; prepare from book; `ritual: 'book'` | 2.8A Wizard | 2.19–2.21 schools |
-| `slotRecoveryEligible` (short-rest gate) | 2.8A Arcane Recovery **and** Land | — |
+| Slot-recovery **budget helper** (⌈level/2⌉ slot levels, no 6th+) | 2.8A | Land Natural Recovery **and** Wizard Arcane Recovery. **Not** a shared eligibility flag — see §5.6 |
 | Collection UI modes `known` \| `prepared-list` \| `spellbook` \| pact row | 2.8A | 2.8B/C, 2.17 third-caster |
 | `createdSpellSlots` + Font of Magic | 2.8B | 2.23 Bend Luck |
 | Draconic `unarmouredBase` 13 + derived HP bonus | 2.8B | — |
@@ -211,28 +214,31 @@ Authoritative: 2.8 design §§3–8.
 | Domain / oath always-prepared | Remaining Cleric, Ancients, Vengeance | Existing `alwaysPreparedSpells` | Count against prepare cap |
 | Second fighting style | Champion 10 | `pickByMinLevel` `{1:1, 10:2}` or extra L10 choice | Paladin/Ranger styles; AC math |
 | Magical Secrets at 6 | Lore | Extra pair, `countsTowardKnownTable: false` | Steal Valor 10/14/18 budget |
-| Expertise on subclass skills | Knowledge | Same as Rogue/Bard | Wipe independent ticks |
+| **Class proficiency choices** | All 12 classes; Bard instruments; Monk tool/instrument; Student of War; Ranger humanoid extras; Knowledge/Nature/Lore | §5.7 — extend 2.7C `skillProficiencySources` + `toolProficiencySources`; generic `ChoiceDefinition` | Character-tab ticks as the choice; a background system; wipe independent ticks |
+| Expertise on subclass skills | Knowledge; Bard Expertise once class skills exist | Same as Rogue: `requires` skill proficiency | Wipe independent ticks; Bard tool Expertise (PHB is **skills only**) |
 | Ki-to-spell | Shadow, Four Elements | Spend N ki to mark a listed spell (effect descriptive). Four Elements extra ki from **5th** | Create slots; upcast Shadow Arts |
 | Portent store | Divination 2 / 14 | `portentRolls?: number[]` length 2 then 3; long rest; one replaced roll per turn | Spell slots; sorcery points |
 | Arcane Ward pool | Abjuration | Create on 1st+ abjuration 1/long rest; max 2×level+Int; restore **2 × spell level** | Character HP; temp HP |
 | Cast-triggered exclusive pick | Transmuter’s Stone | Change benefit when recording a 1st+ transmutation while stone on person | Fiendish Resilience rest window |
 | Ritual-only grants (no caster class) | Totem Spirit Seeker / Walker | Show granted ritual text; no Barbarian slot table | Pact or Wizard slots |
-| **Creature / form sheet** | Moon, Beast Master, later Chain combat | **New design** (§5.3). Not 2.8 fields | Overload `customResources` as a beast |
+| **Creature / form sheet** | Moon (**2.28**), Beast Master (**2.29**), later Chain combat | **Required milestone 2.27** (§5.3). Not 2.8 fields | Overload `customResources` as a beast; declare PHB complete while Moon/BM are stored-only |
 
-### 5.3 Creature / form sheet (proposed, not started)
+### 5.3 Creature / form sheet (required milestone 2.27)
 
-Moon, Beast Master, and Pact of the Chain **combat** all need a creature record. 2.8C Chain grants ritual *find familiar* only; statistics stay unsupported until this design is approved.
+Moon, Beast Master, and Pact of the Chain **combat** all need a creature record. 2.8C Chain still grants ritual *find familiar* only; statistics wait for 2.27.
 
-**Proposal (for a later design milestone, not this implementation drop):**
+**2.27 is required.** It is a dependency, not an optional extra. Until it ships, Moon and Beast Master stay stored-only (**interim**). After it ships they must be implemented (2.28, 2.29). Shipping Land CR text on a Moon sheet is a rules lie.
 
-- New optional `companions?: CompanionRecord[]` (or a single `formSheet`) on `CharacterState`, omitted on Adrik.
-- Identity fields the player must pick: name, creature kind (PHB list or CR-gated options), size, CR.
-- Combat numbers (HP, AC, attacks) are either looked up from a small PHB-legal table **or** entered manually — decide in that design, do not invent stats here.
-- Moon: current form, remaining form HP, CR cap from **Moon** table (CR 1 at 2; level÷3 from 6), elemental at 10 (costs **two** Wild Shape uses).
-- Beast Master: one companion, Medium or smaller, CR ≤ 1/4 (2014 PHB **allows flyers**).
-- Until that design is approved: Moon and Beast Master stay stored-only. Shipping Land CR text on a Moon sheet is a rules lie.
+**Shape (design in 2.27, not this correction):**
 
-This may need `DATA_VERSION` 4. Ordinary subclass resources must not wait on it.
+- New optional `companions?: CompanionRecord[]` and/or `formSheet` on `CharacterState`, omitted on Adrik and on 2.8A–2.26 sheets.
+- Identity the player must pick: name, creature kind (PHB-legal list or CR-gated options), size, CR.
+- Combat numbers (HP, AC, attacks) from a PHB-legal table **or** manual entry — decide in 2.27, do not invent stats here.
+- Moon: current form, remaining form HP, CR cap from the **Moon** table (CR 1 at 2; level÷3 from 6), elemental at 10 (costs **two** Wild Shape uses).
+- Beast Master: one companion, Medium or smaller, CR ≤ 1/4 (2014 PHB **allows flyers**). Required creature pick at 3.
+- Chain combat later reuses the same record; do not build a one-off familiar block in 2.8C.
+
+May need `DATA_VERSION` 4. Waves 2.8A–2.26 must not wait on it.
 
 ### 5.4 Collection and slot invariants
 
@@ -245,12 +251,15 @@ This may need `DATA_VERSION` 4. Ordinary subclass resources must not wait on it.
 ### 5.5 Dependency graph
 
 ```
-2.8A (book + Land eligibility)
- ├─ 2.8B (known + Font) ─┬─ 2.8C (pact) ─ 2.22 patrons
- │                       └─ 2.23 Wild Magic
+2.7C skillProficiencySources (live Rogue)
+ └─ 2.8D class proficiency pack (live nine) ─┬─ Knowledge / Nature / Lore grants
+                                            └─ Bard Expertise prerequisites
+
+2.8A (book + distinct recovery windows + Wizard 2 skills)
+ ├─ 2.8B (known + Font + Sorcerer 2 skills) ─┬─ 2.8C (pact + Warlock 2 skills) ─ 2.22 patrons
+ │                                          └─ 2.23 Wild Magic
  ├─ 2.19–2.21 remaining Wizard schools
- ├─ 2.9 oaths, 2.10–2.13 domains (Cleric prepare UI lock)
- └─ 2.8D accuracy (Land tests already moving in 2.8A)
+ └─ 2.9 oaths, 2.10–2.13 domains (Cleric prepare UI lock)
 
 2.8B/C known UI
  └─ 2.17 third-caster + EK ─ 2.18 AT
@@ -258,14 +267,76 @@ This may need `DATA_VERSION` 4. Ordinary subclass resources must not wait on it.
 Magical Secrets (live) ─ 2.14 Lore
 Fighting styles (live) ─ 2.15 Champion
 Ki (live) ─ 2.25 Shadow ─ 2.26 Four Elements
-Creature sheet (not started) ─ Moon, Beast Master, later Chain combat
+2.27 creature/form (required) ─ 2.28 Moon ─ 2.29 Beast Master
+                              └─ later Chain combat
 ```
 
-**Sequential:** 2.8A → 2.8B → 2.8C; 2.17 → 2.18; 2.25 → 2.26; creature design → Moon → Beast Master.
+**Sequential:** 2.8A → 2.8B → 2.8C; 2.17 → 2.18; 2.25 → 2.26; **2.27 → 2.28 → 2.29**.
 
-**Parallel after 2.8A:** 2.8D (if approved), 2.9, 2.10. They do not need Pact or Font of Magic.
+**Parallel with 2.8A:** **2.8D** (required; uses 2.7C, not the spellbook), 2.9, 2.10.
 
 **Do not** merge 2.8A/B/C, EK+AT, or Moon+Beast Master.
+
+### 5.6 Slot recovery — two timings, one budget helper (2.8A)
+
+PHB:
+
+- **Natural Recovery** (Land): **during a short rest**, recover expended slots totaling ≤ half Druid level (rounded up); no 6th+; once until a long rest.
+- **Arcane Recovery** (Wizard): **when you finish a short rest**, same budget shape vs Wizard level; once until a long rest.
+
+They may share `applySlotRecoveryBudget` (sum of chosen slot levels, reject 6th+, reject over budget). They must **not** share a boolean that is true for both at the same moment. Do **not** implement 2.8’s single `slotRecoveryEligible` as written.
+
+Use a **discriminated window**, omitted when closed:
+
+```ts
+slotRecoveryWindow?: 'during-short-rest' | 'after-short-rest'
+```
+
+| | Natural Recovery | Arcane Recovery |
+| --- | --- | --- |
+| Daily resource | `druid-land-natural-recovery` max 1, long rest recharges | `wizard-arcane-recovery` max 1, long rest recharges |
+| Window value | `'during-short-rest'` | `'after-short-rest'` |
+| Opens | Player **starts** a short rest (rest modal opens) **and** the daily use remains | Player **completes** a short rest **and** the daily use remains |
+| UI | Recover **inside** the in-progress short-rest modal. Never on Features anytime. Never after the rest is confirmed | Recover as a **post-rest** step after Finish. Never during the rest. Never on Features anytime |
+| Success | Restore slots, spend daily use, **clear** window | Same |
+| Complete rest without recovering | Clear window; daily use **still remaining**. Next qualifying rest that day may open it again | Same (they missed **that** finish window) |
+| **Cancel** rest | Clear window; daily use remaining; **do not** treat as a finished rest (Arcane must not open) | Window never opened |
+| Daily use already spent | Do not open the window | Do not open the window |
+| Long rest | Recharge daily use; clear window. Do not recover slots via this feature | Same |
+| Wrong class | Cleric/Paladin/etc. never open either window | Druid never opens `'after-short-rest'`; Wizard never opens `'during-short-rest'` |
+
+A character cannot be both classes today (no multiclass). Distinct windows still prevent a future helper from offering Land recovery after a rest or Wizard recovery mid-rest.
+
+**Tests:** Land Recover fails before a rest starts, after a cancelled rest, after a completed rest, and when the daily use is spent; succeeds only while a short rest is in progress with remaining use. Wizard Recover fails during a rest, after cancel, and when spent; succeeds only after a **completed** short rest with remaining use. Completing without recovering leaves the daily use; a later short rest the same day can open the correct window again. Adrik never sees a recovery window.
+
+**2.8 design §4.2** remains the budget and “once per long rest” source. This section **replaces** its shared `slotRecoveryEligible` flag for implementation.
+
+### 5.7 Class proficiency choice pack (2.8D + 2.8A–C)
+
+Mandatory PHB picks are generic `ChoiceDefinition`s, stored on `classes[0].choices`, gated by `requiredPendingChoices` / `canCompleteCreation`. Copy Rogue 2.7C: `grantsSkillProficiency` + `skillProficiencySources`. Add `toolProficiencySources?: Record<string, string[]>` (optional, DATA_VERSION 3 checklist) for instruments and artisan’s tools. Independent Character-tab ticks stay `independent` and are **not** removed when a class pick changes.
+
+**Do not** invent backgrounds. Background skills/tools stay whatever the player ticked independently.
+
+| Class | L1 skills (PHB list, pick N) | Other mandatory proficiency choices |
+| --- | --- | --- |
+| Barbarian | 2: Animal Handling, Athletics, Intimidation, Nature, Perception, Survival | — |
+| Bard | 3: **any** skill | **3 musical instruments**. Expertise at 3 and 10: two skills you are **already proficient in** (class skills, Lore extras, independent ticks). PHB Bard Expertise is **skills only**, not tools — reuse Rogue `requires: skill-proficiency`, do not add thieves’ tools |
+| Cleric | 2: History, Insight, Medicine, Persuasion, Religion | Knowledge/Nature extras in 2.11 |
+| Druid | 2: Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion, Survival | — |
+| Fighter | 2: Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception, Survival | Student of War: **one artisan’s tools** as a sourced grant (not “record on the sheet”) |
+| Monk | 2: Acrobatics, Athletics, History, Insight, Religion, Stealth | **One** artisan’s tools **or** one musical instrument (exclusive pick) |
+| Paladin | 2: Athletics, Insight, Intimidation, Medicine, Persuasion, Religion | — |
+| Ranger | 3: Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth, Survival | If Favoured Enemy includes **humanoids**: **two** humanoid races (recorded names) **and one language** (recorded name). Other enemy types stay a single pick |
+| Rogue | 4 (live) | Expertise 2 then 4 including thieves’ tools if proficient (live) |
+| Sorcerer | 2: Arcana, Deception, Insight, Intimidation, Persuasion, Religion | 2.8B |
+| Warlock | 2: Arcana, Deception, History, Intimidation, Investigation, Nature, Religion | 2.8C. Beguiling Influence still grants Deception/Persuasion with sources |
+| Wizard | 2: Arcana, History, Insight, Investigation, Medicine, Religion | 2.8A |
+
+**Subclass extras** (already in §7, still required picks not flavour): Lore 3 skills; Knowledge 2 languages + 2 Expertise skills; Nature 1 skill + druid cantrip; Assassin kits **automatic**; Champion second style; Totem animals; Four Elements disciplines.
+
+**Adrik / backup:** Existing Light Cleric independent skill ticks are preserved. 2.8D adds a pending class-skill choice until two PHB-list skills are selected (overlap allowed; sources stack). Do **not** silently convert independent ticks into class-skill sources. New keys omitted on backups that lack them. Device-test Adrik after 2.8D.
+
+**First consumers:** Rogue already shipped the skill pattern. **2.8D** backfills the live nine (and Bard Expertise prerequisites, Student of War, Ranger humanoids). **2.8A/B/C** include Wizard/Sorcerer/Warlock skill picks on those chassis so new classes are not weaker than 2.8D. If 2.8A lands first, Wizard copies the live Rogue helpers; 2.8D still backfills the other eight.
 
 ---
 
@@ -284,7 +355,7 @@ Combat stays descriptive. Feature lists are 2014 PHB. “Live” means productio
 | 7–20 | Feral Instinct through Primal Champion | Text | Stay text |
 | 4/8/12/16/19 | ASI | Events | Manual scores |
 
-**Skills:** PHB 2 from a list — sheet ticks, not an engine choice (2.7C Rogue-only skill-choice pattern). **Subclass at 3.** Tests already require subclass before L4.
+**Skills:** PHB 2 from the Barbarian list — **2.8D required** engine choice (`grantsSkillProficiency` + sources), not sheet ticks. **Subclass at 3.** Tests already require subclass before L4.
 
 ### 6.2 Bard (live; accuracy 2.8D)
 
@@ -293,10 +364,10 @@ Combat stays descriptive. Feature lists are 2014 PHB. “Live” means productio
 | 1 | Spellcasting | Known full; **no** ritual flag | `ritual: 'known'` or view flag (2.8D) |
 | 1 | Bardic Inspiration | Cha uses; long, then short from 5 | Die is scaling readout |
 | 1 | Cantrips / known | Tables; **cantrip replace on** | New classes must not copy replace. Removal from Bard needs 2.8D approval |
-| 1 | Instruments (3) | Text | Optional 2.8D engine choice |
-| 1 | Class skills (3) | Text | Optional; do not invent backgrounds |
+| 1 | Instruments (3) | Text | **2.8D required** tool-source choice |
+| 1 | Class skills (3, any) | Text | **2.8D required**; not a background |
 | 2 | Jack of All Trades, Song of Rest | JoaT math; die readout | — |
-| 3 | Expertise | 2 then 4 at 10 | — |
+| 3 | Expertise | 2 then 4 at 10; **no** proficiency gate today | **2.8D:** require already-proficient **skills** (Rogue-style `requires`). PHB is skills only |
 | 5 | Font of Inspiration | Short-rest Inspiration | — |
 | 6 | Countercharm | Text | — |
 | 10/14/**18** | Magical Secrets | Live **10/14/20** | Move third pair to **18**, counts toward known table (2.8D) |
@@ -306,27 +377,27 @@ Spells known column (PHB): 4 → 22 at 18 (includes Secrets). Do not add a 20th 
 
 ### 6.3 Cleric (live)
 
-Prepared Wis+level; rituals when prepared; Channel 1/2/3 at 2/6/18 short+long; Destroy Undead CR readout; Divine Intervention text. Domain at **1**. Cantrip replace on (2.8D decision). Light is the lock. Remaining work is domains 2.10–2.13.
+Prepared Wis+level; rituals when prepared; Channel 1/2/3 at 2/6/18 short+long; Destroy Undead CR readout; Divine Intervention text. Domain at **1**. **2 class skills** 2.8D (Adrik pending until picked). Cantrip replace on (separate 2.8D decision). Light is the lock. Remaining work is domains 2.10–2.13.
 
 ### 6.4 Druid (live)
 
-Prepared Wis+level; rituals when prepared; Wild Shape 2 uses short rest, unlimited 20; Land CR table in `wildShapeLimitsAt` (**must not** be reused for Moon). Natural Recovery: generalise helper in 2.8A and **require short rest**. Nonmetal stays text.
+Prepared Wis+level; rituals when prepared; Wild Shape 2 uses short rest, unlimited 20; Land CR table in `wildShapeLimitsAt` (**must not** be reused for Moon). Natural Recovery: 2.8A **during** a short rest (§5.6), not after finishing. **2 class skills** 2.8D. Nonmetal stays text. Moon is **2.28**, required after 2.27.
 
 ### 6.5 Fighter (live)
 
-Fighting Style required at 1 (Fighter list). Second Wind 1/short. Action Surge 1 then 2 at 17. Extra Attack 5/11/20. Indomitable 9/13/17 long rest. Champion and EK are remaining.
+Fighting Style required at 1 (Fighter list). Second Wind 1/short. Action Surge 1 then 2 at 17. Extra Attack 5/11/20. Indomitable 9/13/17 long rest. **2 class skills** 2.8D. Student of War: sourced artisan-tool grant in 2.8D. Champion and EK remaining.
 
 ### 6.6 Monk (live; accuracy 2.8D)
 
-Ki = class level, short rest. Unarmoured Defence Dex+Wis, no shield. Martial Arts die and speed scaling. Diamond Soul 14: **grant all six saves** and **1 ki to reroll a failed save** (2.8D). Tool/instrument: optional 2.8D choice. Ki-to-spell is 2.25, not a class rewrite.
+Ki = class level, short rest. Unarmoured Defence Dex+Wis, no shield. Martial Arts die and speed scaling. Diamond Soul 14: **grant all six saves** and **1 ki to reroll a failed save** (2.8D). **2 class skills** and **artisan’s tools or one instrument** are **2.8D required**. Ki-to-spell is 2.25, not a class rewrite.
 
 ### 6.7 Paladin (live)
 
-Half caster from 2; prepare Cha+⌊level/2⌋. Divine Sense 1+Cha. Lay on Hands level×5 pool. Channel **1** from 3, short rest. Fighting Style at 2 (Paladin subset). Cleansing Touch 14. Ancients and Vengeance are 2.9 (same oath-spell pattern as Devotion).
+Half caster from 2; prepare Cha+⌊level/2⌋. Divine Sense 1+Cha. Lay on Hands level×5 pool. Channel **1** from 3, short rest. Fighting Style at 2 (Paladin subset). Cleansing Touch 14. **2 class skills** 2.8D. Ancients and Vengeance are 2.9.
 
 ### 6.8 Ranger (live)
 
-Known half from 2; replace one known on Ranger level. Favoured Enemy / Natural Explorer growing picks (record only). Humanoid two-races + language later (decision 4). Beast Master deferred.
+Known half from 2; replace one known on Ranger level. Favoured Enemy / Natural Explorer growing picks. **3 class skills** 2.8D. Humanoid Favoured Enemy: **two races + one language** (2.8D required, not later). Beast Master is **2.29** after 2.27.
 
 ### 6.9 Rogue (live)
 
@@ -334,15 +405,15 @@ Four class skills gated and sourced. Expertise with skill/tool prerequisites. Sn
 
 ### 6.10 Wizard (not started — 2.8A)
 
-Do not prepare from the full Wizard list. Chassis, copy/found/inscribe, Arcane Recovery, Evocation, Spell Mastery/Signature Spells **unsupported** in 2.8: see 2.8 design §5.1 and §14. **No** cantrip replacement. Subclass at 2.
+Do not prepare from the full Wizard list. Chassis, copy/found/inscribe, Evocation, **2 class skills** (Wizard list). Arcane Recovery: **when finishing** a short rest (§5.6). Spell Mastery/Signature Spells **unsupported** in 2.8: see 2.8 design §5.1 and §14. **No** cantrip replacement. Subclass at 2.
 
 ### 6.11 Sorcerer (not started — 2.8B)
 
-Known full caster; Font of Magic at 2 (points = level); Flexible Casting; Metamagic 2 at 3, +1 at 10 and 17; **no** cantrip replacement. Draconic first (2.8B); Wild Magic 2.23. See 2.8 §5.2.
+Known full caster; Font of Magic at 2 (points = level); Flexible Casting; Metamagic 2 at 3, +1 at 10 and 17; **2 class skills** (Sorcerer list); **no** cantrip replacement. Draconic first (2.8B); Wild Magic 2.23. See 2.8 §5.2.
 
 ### 6.12 Warlock (not started — 2.8C)
 
-Pact Magic only; invocations from 2 with replace-one per Warlock level; Pact Boon at 3; Mystic Arcanum 11/13/15/17; **no** cantrip replacement. Fiend first. Luck recharge: **short or long rest**. See 2.8 §5.3 (all 32 invocations).
+Pact Magic only; invocations from 2 with replace-one per Warlock level; Pact Boon at 3; Mystic Arcanum 11/13/15/17; **2 class skills** (Warlock list); **no** cantrip replacement. Fiend first. Luck recharge: **short or long rest**. See 2.8 §5.3 (all 32 invocations).
 
 ---
 
@@ -354,9 +425,9 @@ Where this section would repeat the remaining-plan PHB tables, the rules are sta
 
 **Light Domain.** Always-prepared: *burning hands, faerie fire; flaming sphere, scorching ray; daylight, fireball; guardian of faith, wall of fire; flame strike, scrying*. Granted *light*. Warding Flare Wis-mod/long rest. Radiance / Improved Flare / Potent Spellcasting / Corona: text. **Do not** change Adrik without 2.8D approval.
 
-**Battle Master.** Maneuvers `pickByMinLevel`; superiority dice 4/5/6; die size scaling. Student of War: keep as recorded tool unless a later tool-proficiency design lands. Effects text.
+**Battle Master.** Maneuvers `pickByMinLevel`; superiority dice 4/5/6; die size scaling. Student of War: **2.8D required** sourced artisan-tool grant (replace “record on the sheet”). Effects text.
 
-**Thief / Berserker / Open Hand / Devotion / Land / Hunter / Valor.** Keep chassis. Land Recovery eligibility is 2.8A. Valor Secrets 18 is 2.8D. Open Hand does not include Diamond Soul (class 14).
+**Thief / Berserker / Open Hand / Devotion / Land / Hunter / Valor.** Keep chassis. Land Recovery **during** rest is 2.8A. Class skills / instruments / Ranger humanoids / Bard Expertise gates / Secrets 18 / Diamond Soul are 2.8D. Open Hand does not include Diamond Soul (class 14).
 
 ### 7.2 Paladin oaths (2.9)
 
@@ -464,11 +535,13 @@ From **5th**, extra ki may raise a discipline **spell that scales**. Max ki (bas
 
 Complete PHB list: Elemental Attunement (free); Fangs of the Fire Snake 1; Fist of Four Thunders 2 (*thunderwave*); Fist of Unbroken Air 2; Rush of the Gale Spirits 2 (*gust of wind*); Shape the Flowing River 1; Sweeping Cinder Strike 2 (*burning hands*); Water Whip 2; Clench of the North Wind 3 (*hold person*, Monk 6); Gong of the Summit 3 (*shatter*, 6); Flames of the Phoenix 4 (*fireball*, 11); Mist Stance 4 (*gaseous form*, 11); Ride the Wind 4 (*fly*, 11); Breath of Winter 6 (*cone of cold*, 17); Eternal Mountain Defense 5 (*stoneskin* self, 17); River of Hungry Flame 5 (*wall of fire*, 17); Wave of Rolling Earth 6 (*wall of stone*, 17).
 
-### 7.12 Deferred: Moon and Beast Master
+### 7.12 Moon (2.28) and Beast Master (2.29) — required after 2.27
 
-**Moon.** Combat Wild Shape: bonus-action Wild Shape; while shaped, bonus action spend a slot to regain **1d8 HP per slot level**. CR **1** at 2; from 6, CR = level÷3. Primal Strike 6 text. Elemental Wild Shape 10: **two** Wild Shape uses. Thousand Forms 14: *alter self* at will, text. **Requires §5.3.**
+These stay stored-only **until 2.27 ships**. That is a dependency, not a decision to leave them unimplemented. They are part of the **40-subclass completion target**.
 
-**Beast Master.** Required beast pick: Medium or smaller, CR ≤ 1/4, flyers allowed. Exceptional Training 7, Bestial Fury 11, Share Spells 15. **Requires §5.3.**
+**Moon (2.28).** Combat Wild Shape: bonus-action Wild Shape; while shaped, bonus action spend a slot to regain **1d8 HP per slot level**. CR **1** at 2; from 6, CR = level÷3. Primal Strike 6 text. Elemental Wild Shape 10: **two** Wild Shape uses. Thousand Forms 14: *alter self* at will, text. Uses the 2.27 form sheet. Must not reuse Land CR.
+
+**Beast Master (2.29).** Required beast pick: Medium or smaller, CR ≤ 1/4, flyers allowed. Exceptional Training 7, Bestial Fury 11, Share Spells 15. Uses the 2.27 companion record.
 
 ---
 
@@ -485,23 +558,25 @@ A character must not appear complete (`canCompleteCreation`) while mandatory cho
 | When | Choice | System |
 | --- | --- | --- |
 | All engine classes at subclass level | Subclass | Existing `subclass` choice |
+| **Every class at L1** | Class skills (counts and lists in §5.7) | Generic choice + `skillProficiencySources`. Rogue live; others 2.8D or 2.8A–C |
 | Bard L1 | 2 cantrips, 4 known | Spell sections |
-| Bard L1 | 3 instruments | **Missing** — optional 2.8D |
+| Bard L1 | 3 instruments | **2.8D required** `toolProficiencySources` |
+| Bard L3 / L10 | Expertise (proficient skills only) | Existing choice + **2.8D** `requires: skill-proficiency` |
 | Cleric L1 | Domain, 3 cantrips | Existing |
-| Cleric Knowledge | 2 languages + 2 Expertise skills | New domain choices |
-| Cleric Nature | Skill + druid cantrip | New |
+| Cleric Knowledge | 2 languages + 2 Expertise skills | New domain choices (2.11) |
+| Cleric Nature | Skill + druid cantrip | New (2.11) |
 | Druid L1 | Cantrips; at 2 Land: circle + bonus cantrip | Existing |
 | Fighter L1 | Fighting Style | Existing |
-| Fighter BM L3 | Maneuvers + artisan tool record | Existing |
-| Monk L1 | Tools or instrument | **Missing** — optional 2.8D |
+| Fighter BM L3 | Maneuvers + **Student of War artisan grant** | Existing maneuvers; **2.8D** tool source |
+| Monk L1 | Artisan’s tools **or** one instrument | **2.8D required** exclusive tool choice |
 | Paladin L2 | Fighting Style | Existing |
-| Ranger L1 | Favoured Enemy, Natural Explorer | Existing |
+| Ranger L1 | Favoured Enemy, Natural Explorer | Existing; **humanoids** also requires two races + one language (2.8D) |
 | Ranger L2 | Fighting Style, known spells | Existing |
 | Ranger Hunter L3 | Hunter’s Prey | Existing |
 | Rogue L1 | 4 class skills, Expertise | Existing |
-| Wizard (2.8A) | Cantrips; book count 6 or 6+2×(L−1); subclass at 2+ | New `spellbook` creation section |
-| Sorcerer (2.8B) | Origin (+ Draconic ancestor); cantrips; known; Metamagic at 3+ | Known sections + choices |
-| Warlock (2.8C) | Patron; cantrips; known; invocations from 2; Pact Boon at 3; Tome cantrips; Book of Ancient Secrets two rituals if taken | 2.8 design §6.2 |
+| Wizard (2.8A) | **2 class skills**; cantrips; book count 6 or 6+2×(L−1); subclass at 2+ | Skills + new `spellbook` creation section |
+| Sorcerer (2.8B) | **2 class skills**; origin (+ Draconic ancestor); cantrips; known; Metamagic at 3+ | Known sections + choices |
+| Warlock (2.8C) | **2 class skills**; patron; cantrips; known; invocations from 2; Pact Boon at 3; Tome cantrips; Book of Ancient Secrets two rituals if taken | 2.8 design §6.2 |
 
 Prepared lists (Cleric/Druid/Paladin/Wizard prepared subset) do **not** block Finish today; keep that policy unless a later product decision changes it.
 
@@ -517,6 +592,7 @@ Prepared lists (Cleric/Druid/Paladin/Wizard prepared subset) do **not** block Fi
 | Four Elements 6/11/17 | New discipline; optional replace one |
 | Totem 3/6/14 | Animal pick |
 | Champion 10 | Second fighting style |
+| Ranger 6 / 14 | Additional Favoured Enemy; if humanoids, two races + language |
 | Lore 6 / Bard 10/14/18 | Magical Secrets |
 | EK/AT 3/8/14/20 | Any-school exception |
 | Illusion 2 | Extra Wizard cantrip if *minor illusion* already known |
@@ -530,6 +606,8 @@ Prepared lists (Cleric/Druid/Paladin/Wizard prepared subset) do **not** block Fi
 | Third Eye sense | Each use | Yes each use |
 | Portent rolls | After long rest (player enters or rolls) | Yes to use Portent |
 | Wild Magic surge / Tides restore | DM call | Optional tracker |
+| Natural Recovery | **During** a short rest | Daily use remaining |
+| Arcane Recovery | **After finishing** a short rest | Daily use remaining |
 | Spell preparation replace-all | Long rest window | Existing |
 
 ### 8.4 Optional vs mandatory
@@ -538,7 +616,7 @@ Deferrable choices (`deferrable: true`) must not block creation. Invocation **re
 
 ### 8.5 Incomplete-character UX
 
-Keep `PendingChoicesBanner`, creation modal, and disabled level-up when `requiredPending` or spell deficits exist. Upcoming subclass at next level must **not** block reaching that level (already true). After 2.8A, Wizard book deficit must appear in `spellDeficitItems` the same way known-spell deficits do.
+Keep `PendingChoicesBanner`, creation modal, and disabled level-up when `requiredPending` or spell deficits exist. Upcoming subclass at next level must **not** block reaching that level (already true). After 2.8A, Wizard book deficit must appear in `spellDeficitItems` the same way known-spell deficits do. After 2.8D, live sheets (including Adrik) show pending class-skill (and instrument/tool) rows until picked; they must not look complete.
 
 ---
 
@@ -554,20 +632,20 @@ Each wave is one reviewable drop. Files listed are the **main** areas, not an ex
 - Backup: new keys omitted on old sheets.
 - Android: table in §10.
 
-### 2.8A — Wizard + Evocation + slot-recovery eligibility
+### 2.8A — Wizard + Evocation + distinct slot-recovery windows
 
-**Covers:** Wizard 1–20 chassis; School of Evocation; Land Natural Recovery short-rest gate.  
-**Features:** Spellbook found/book/prepare; Arcane Recovery; Evocation text + optional Overchannel uses. **No** cantrip replace. Spell Mastery / Signature Spells stay unsupported.  
-**Shared:** `spellbookIds`, `wizardFoundSpellIds`, `slotRecoveryEligible`, collection UI third mode.  
+**Covers:** Wizard 1–20 chassis including **2 class skills**; School of Evocation; Land Natural Recovery **during**-rest window.  
+**Features:** Spellbook found/book/prepare; Arcane Recovery **on finishing** a short rest; Evocation text + optional Overchannel uses. **No** cantrip replace. Spell Mastery / Signature Spells stay unsupported.  
+**Shared:** `spellbookIds`, `wizardFoundSpellIds`, `applySlotRecoveryBudget`, discriminated `slotRecoveryWindow` (§5.6). **Not** a shared `slotRecoveryEligible` flag. Collection UI third mode. Wizard skills reuse 2.7C helpers (or 2.8D if it lands first).  
 **Depends on:** 2.7C.  
-**Files:** `types.ts`, `validate.ts`, `prepare.ts`, `spellcasting.ts`, `slotRecovery.ts`, `choiceCompletion.ts`, `SpellsScreen.tsx`, `CombatScreen.tsx`, new `wizard2014.ts`, `production/index.ts`, `unarmouredDefence.ts` untouched.  
-**Risks:** Wizard looking like a Cleric if UI still forks on `!== 'known'`; Land Recover button remaining anytime.  
-**Tests / Android / accept:** 2.8 design §§10–11, 13. Adrik HP 38, Light spells, Land Recovery **fails** unless a short rest just finished.
+**Files:** `types.ts`, `validate.ts`, `prepare.ts`, `spellcasting.ts`, `slotRecovery.ts`, `choiceCompletion.ts`, `SpellsScreen.tsx`, `CombatScreen.tsx`, rest modal, new `wizard2014.ts`, `production/index.ts`, `unarmouredDefence.ts` untouched.  
+**Risks:** Wizard looking like a Cleric if UI still forks on `!== 'known'`; Land Recover remaining anytime; **one flag making both recoveries available at the same moment**; Arcane opening after a cancelled rest.  
+**Tests / Android / accept:** 2.8 design §§10–11, 13 plus §5.6 of this document. Adrik HP 38, Light spells. Land Recovery **fails** before a rest starts, after cancel, after complete, and when spent; **succeeds only during** an in-progress short rest with remaining use. Wizard Recovery **fails** during rest / after cancel / when spent; **succeeds only after a completed** short rest with remaining use.
 
 ### 2.8B — Sorcerer + Draconic + Font of Magic
 
-**Covers:** Sorcerer chassis; Draconic Bloodline.  
-**Shared:** `createdSpellSlots`, sorcery points, Metamagic choices, Draconic AC 13+Dex, derived HP.  
+**Covers:** Sorcerer chassis including **2 class skills**; Draconic Bloodline.  
+**Shared:** `createdSpellSlots`, sorcery points, Metamagic choices, Draconic AC 13+Dex, derived HP. Skills reuse 2.7C / 2.8D helpers.  
 **Depends on:** 2.8A UI habits.  
 **Files:** new `sorcerer2014.ts`, `unarmouredDefence.ts` (base 13), HP breakdown UI, Spells/Combat.  
 **Risks:** silently rewriting `maxHp`; copying Bard cantrip replace.  
@@ -575,22 +653,30 @@ Each wave is one reviewable drop. Files listed are the **main** areas, not an ex
 
 ### 2.8C — Warlock + Fiend + Pact + invocations
 
-**Covers:** Warlock chassis; Fiend; all 32 PHB invocations; Pact Boon; Book of Ancient Secrets.  
+**Covers:** Warlock chassis including **2 class skills**; Fiend; all 32 PHB invocations; Pact Boon; Book of Ancient Secrets.  
 **PHB correction vs 2.8 text:** Dark One’s Own Luck **short or long rest**.  
 **Depends on:** 2.8B known UI.  
 **Files:** new `warlock2014.ts`, promote `pact-2014`, `pactMagicUsage`, Combat pact row, invocation catalogue.  
 **Risks:** stuffing pact into `spellSlots[1–9]`; Book of Ancient Secrets as Wizard book.  
 **Accept:** 2.8 §5.3, §10.3, §11. Ordinary slots stay 0. Archfey/GOO stored-only.
 
-### 2.8D — Existing-nine PHB accuracy
+### 2.8D — Existing-nine PHB accuracy + class proficiency pack (**required**)
 
-**Covers:** no new class.  
-**Included (recommended approve):** Bard `ritual` known-as-ritual view; Diamond Soul all-save proficiency **and** 1 ki reroll; Magical Secrets third pair **18** with table-included known.  
-**Optional, separate approvals:** remove cantrip replace from Cleric/Druid/Bard; Bard instruments; Monk tools; Ranger humanoid two-races.  
-**Depends on:** none (Land Recovery is 2.8A). Can run after 2.8A in parallel with 2.9.  
-**Files:** `bard2014.ts`, `monk2014.ts`, tests; possibly `cleric2014.ts` / `druid2014.ts` if replace is removed.  
-**Risks:** changing accepted 2.7C Adrik cantrip replace; Valor Secrets budget.  
-**Accept:** Valor Secrets at 18 not 20; Monk L14 ticks all six saves via engine; Bard ritual badge on known rituals. Device if Adrik or Valor behaviour changes.
+**Covers:** no new class. Shared capability: generic skill/tool/instrument choices with 2.7C sources, so later classes and subclasses reuse it.  
+**Required (this wave):**  
+- Class skill picks for the eight live classes that still use Character-tab ticks (Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger). Rogue already ships.  
+- Bard **3 musical instruments**.  
+- Bard Expertise at 3 and 10: already-proficient **skills** only (`requires: skill-proficiency`).  
+- Monk **artisan’s tools or one instrument** (exclusive).  
+- Battle Master Student of War **artisan’s tools grant** (sourced; not “record on the sheet”).  
+- Ranger Favoured Enemy **humanoids:** two races + one language.  
+- Preserve independent ticks when class/subclass picks change.  
+- Bard `ritual` known-as-ritual view; Diamond Soul all-save proficiency **and** 1 ki reroll; Magical Secrets third pair **18** with table-included known.  
+**Separate approval, not this pack:** remove cantrip replace from Cleric/Druid/Bard.  
+**Depends on:** 2.7C. Land Recovery windows are 2.8A. Can run **in parallel with 2.8A**, and with 2.9 once 2.8A is in flight. If 2.8A ships first, Wizard already has class skills; 2.8D still backfills the eight live classes.  
+**Files:** `bard2014.ts`, `monk2014.ts`, `ranger2014.ts`, `fighter2014.ts`, remaining live `*2014.ts` for skill lists, `choiceCompletion.ts`, source maps, tests. Possibly `cleric2014.ts` / `druid2014.ts` if replace is removed later.  
+**Risks:** silently converting Adrik’s independent skill ticks; treating Bard Expertise as tool-eligible; a generic “class proficiency done” flag that skips lists.  
+**Accept:** pending class-skill / instrument / tool / humanoid-race rows gate creation and level-up; Adrik independent ticks remain and sources stack if overlap; Valor Secrets at 18 not 20; Monk L14 ticks all six saves via engine; Bard ritual badge on known rituals; dropping a class/subclass keeps independently acquired proficiencies. Device-test Adrik after this wave.
 
 ### 2.9 — Ancients and Vengeance
 
@@ -664,9 +750,24 @@ First ki-spell consumer. Flat 2 ki Shadow Arts.
 
 Reuse 2.25; full discipline list; extra ki from 5th with caps.
 
-### Later — Creature-sheet design, Moon, Beast Master
+### 2.27 — Creature / form system (**required**)
 
-Separate design approval. Then Moon (CR table, combat Wild Shape HP), then Beast Master (companion pick + features). Chain familiar combat may follow the same entity.
+Design and ship the companion/form record (§5.3). Not a class drop. **Depends on:** none of 2.8A–2.26, but **final PHB completion depends on this**. May need `DATA_VERSION` 4.  
+**Accept:** a Moon or Beast Master sheet can hold a PHB-legal form or companion without faking it on `customResources`. Chain combat is **not** in this wave.
+
+### 2.28 — Circle of the Moon
+
+**Depends on 2.27.** Combat Wild Shape, Moon CR table, slot-heal while shaped, Elemental Wild Shape two uses. Must not reuse Land CR.  
+**Accept:** Moon is `implemented: true` with a real form sheet. Land isolation. Adrik untouched.
+
+### 2.29 — Beast Master
+
+**Depends on 2.27 and 2.28** (sequence only; do not merge). Required beast pick + Exceptional Training / Bestial Fury / Share Spells.  
+**Accept:** Beast Master is `implemented: true` with a real companion. Hunter isolation.
+
+Pact of the Chain **combat** may reuse 2.27 after 2.29; it is not a substitute for Moon or Beast Master and is not required to declare 2014 PHB class coverage complete.
+
+**Interim checkpoint (not completion):** after 2.8A–2.26, 38 subclasses may be implemented while Moon and Beast Master remain stored-only **because 2.27 has not shipped**. Document that limit in-app. **Do not** declare the project fully 2014 PHB complete at that checkpoint.
 
 ---
 
@@ -692,16 +793,17 @@ Feature ids/levels 1–20; resources/rest; spell lists isolated; creation gate f
 
 | Wave | Device |
 | --- | --- |
-| 2.8A–C | As 2.8 design §11 (book, pact row, Font of Magic, Land Recover only after short rest, Fiendish Resilience after rest, invocation replace) |
-| 2.8D | If Adrik cantrip replace or Valor Secrets level changes |
+| 2.8A–C | As 2.8 design §11 (book, pact row, Font of Magic, Fiendish Resilience after rest, invocation replace) **plus:** Land Recover **only during** an in-progress short rest; Wizard Recover **only after finishing** a short rest; cancel does not open Arcane; spent daily use hides both |
+| 2.8D | Create each live class and confirm class-skill (and Bard instrument / Monk tool / Student of War / Ranger humanoid) gates; Expertise refuses non-proficient skills; Adrik independent ticks remain; pending rows until class skills picked; Valor Secrets 18 if that fix is in the same drop |
 | 2.9–2.16, 2.20–2.24 | Create/switch subclass; Features choices; rest pips |
-| 2.10–2.13 | Domain at creation; always-prepared on Spells tab; Light isolation |
+| 2.10–2.13 | Domain at creation; always-prepared on Spells tab; Light isolation; Knowledge/Nature required picks |
 | 2.14 | Lore 3 skills + Secrets at 6 |
 | 2.17–2.18 | Third-caster pips from 3; school-restricted learn; no pact row |
 | 2.19 | Ward remaining; Portent after long rest; Expert Divination refusals |
 | 2.23 | Tides pip; **no** auto surge |
 | 2.25–2.26 | Ki remaining after Shadow Arts / a discipline / extra-ki upcast |
-| Moon / Beast Master | Entire creature UX after design |
+| 2.27 | Creature record create / rest / backup without a Moon or Beast Master sheet |
+| 2.28–2.29 | Entire Moon form and Beast Master companion UX |
 
 A single screenshot is not verification. Exercise create → choices → rest → switch subclass → backup.
 
@@ -712,14 +814,14 @@ A single screenshot is not verification. Exercise create → choices → rest �
 ### 11.1 Stays unsupported until a later honest design
 
 - Combat resolution of smites, maneuvers, Sneak Attack rolls, Rage resistances, Hunter Prey, Channel damage, invocation riders, Metamagic-on-cast
-- Moon forms and Beast Master / Chain companion statistics
+- Moon forms and Beast Master companion statistics **until 2.27 then 2.28 / 2.29**. Chain combat statistics until a later reuse of 2.27. Do not treat this as permission to skip those subclasses.
 - Wild Magic surge **outcomes** as applied combat
 - Gold/time economies (Wizard copy, Savant, Book of Ancient Secrets extras stay table-confirmed)
 - Spell Mastery / Signature Spells automation (required PHB picks; 2.8A text is not those picks)
 - 2024 classes, Tasha optional features, extra-book subclasses
 - Multiclass slot addition
 - Fighting Style attack/AC math
-- Background skill/tool system (class skills stay Rogue-gated + sheet ticks elsewhere unless a later design)
+- Background skill/tool system (class skills are the 2.8D / 2.8A–C pack; backgrounds stay independent ticks — do not invent a background engine)
 
 ### 11.2 Decisions
 
@@ -728,7 +830,7 @@ A single screenshot is not verification. Exercise create → choices → rest �
 | 1 | Remove cantrip replacement from **existing** Cleric, Druid, Bard? | **Separate 2.8D approval.** 2.7C accepted Light **with** replace. 2.8 classes ship without it |
 | 2 | Bard ritual view flag | **Approve 2.8D.** Do not use Wizard `ritual: 'book'` |
 | 3 | Diamond Soul all saves **and** 1 ki reroll | **Approve 2.8D** (both halves) |
-| 4 | Ranger two-race humanoid + language | **Later**; Hunter stays shippable |
+| 4 | Ranger two-race humanoid + language | **Required 2.8D.** Hunter remains live; the humanoid option is incomplete until this lands |
 | 5 | Champion Improved Critical | **Descriptive** |
 | 6 | Knowledge languages | Recorded names; no language engine |
 | 7 | Preserve Life calculator | Optional numbers; no targeting |
@@ -736,35 +838,51 @@ A single screenshot is not verification. Exercise create → choices → rest �
 | 9 | Patron / domain switch: keep already-known extras? | **Keep** until the player changes them; stop granting new always-prepared from the old subclass immediately |
 | 10 | Totem Elk/Tiger | **Out of scope** |
 | 11 | Four Elements: all PHB disciplines at once? | **Yes**, with ki, level gates, extra-ki upcast from 5th |
-| 12 | Moon / Beast Master | **Stored-only** until creature-sheet design is approved |
+| 12 | Moon / Beast Master | **Required 2.28 / 2.29** after **required 2.27**. Stored-only is **interim** only. Final completion cannot be declared while either remains stored-only |
 | 13 | 2.8A–C sequence | **Unchanged** |
 | 14 | Grouping 2.9, 2.11, 2.12, 2.21, 2.22 | **Approve** same-pattern sets; do not merge EK+AT or Moon+Beast Master |
-| 15 | Magical Secrets third pair 20 → **18** | **2.8D approval.** Changes live Valor |
-| 16 | Creature-sheet design (§5.3) | **Required before Moon / Beast Master / Chain combat.** May bump DATA_VERSION |
-| 17 | Student of War tool as `grant-proficiency` | Optional later with Monk/Bard tool design; not blocking Champion/Assassin |
+| 15 | Magical Secrets third pair 20 → **18** | **2.8D required.** Changes live Valor |
+| 16 | Creature-sheet design (§5.3) | **Required milestone 2.27** before Moon / Beast Master. Chain combat may reuse it later. May bump DATA_VERSION |
+| 17 | Student of War artisan tool | **Required 2.8D** sourced grant, with Monk/Bard tool choices in the same pack |
 | 18 | 2.8C luck recharge | Apply PHB **short or long rest** at implementation |
+| 19 | Arcane vs Natural Recovery windows | **Required 2.8A.** Share the budget helper only. Discriminated `slotRecoveryWindow`. Do **not** ship 2.8’s single `slotRecoveryEligible` |
 
-2.8 §12 answers already approved for Wizard copy, Pact, Font of Magic, and Fiend remain in force, except decision 18 (luck recharge) which is a PHB correction at 2.8C build time.
+2.8 §12 answers already approved for Wizard copy, Pact, Font of Magic, and Fiend remain in force, except decision 18 (luck recharge) which is a PHB correction at 2.8C build time, and decision 19 which replaces 2.8’s shared recovery flag at 2.8A build time. This pass does not reopen the rest of 2.8A–C field design.
+
+### 11.3 Consequences of this correction (no extra scope)
+
+| Surface | Effect |
+| --- | --- |
+| 2.7C choice system | Unchanged. Class skills/tools/instruments **reuse** `ChoiceDefinition`, `requiredPendingChoices`, `grantsSkillProficiency`, and `skillProficiencySources`. Tools add the same source pattern. Independent ticks stay. No background engine. |
+| 2.8 caster architecture | Field design for book / Font / Pact **unchanged**. Slot-recovery **budget** unchanged. Only the **eligibility flag** is replaced by §5.6 windows at 2.8A. Wizard/Sorcerer/Warlock L1 skills are added to those chassis so they match 2.8D. |
+| Creation / level-up gating | Mandatory class proficiency picks become `required-pending` like Rogue skills. Live sheets (including Adrik) can look incomplete until 2.8D picks are made. Upcoming subclass at next level still must not block reaching that level. |
+| Backup / Adrik | New keys omitted on old sheets. Independent skill ticks are **not** rewritten into class sources. Overlap allowed. Device-test Adrik after 2.8D. Creature fields wait on 2.27 / possible DATA_VERSION 4. |
+| Sequence | 2.8A–C order **unchanged**. 2.8D is **required** and parallel with 2.8A (uses 2.7C, not the spellbook). 2.27–2.29 are **required** after 2.26, not an optional later design. |
+| Acceptance | Interim = 38 implemented + Moon/BM stored because 2.27 has not shipped. **Final** = all 40 implemented. No other rulebooks. |
 
 ---
 
 ## 12. Final acceptance criteria for complete 2014 PHB coverage
 
-The 2014 PHB class system is **complete** when all of the following are true.
+Distinguish **interim coverage** from **final completion**.
+
+**Interim checkpoint** (after 2.8A–2.26, before 2.27): all 12 classes dispatch; **38** subclasses are `implemented: true` with honest automation as in §4; Moon and Beast Master remain stored-only **and that limit is documented in-app**. This is **not** 2014 PHB completion.
+
+The 2014 PHB class system is **finally complete** only when all of the following are true.
 
 1. All **12** classes have `origin: 'production'` definitions and live dispatch for `dnd-5e-2014`.
-2. All **40** subclasses are selectable. **38** are `implemented: true` with honest automation as in §4. Moon and Beast Master are either implemented on an approved creature sheet **or** still stored-only with that limitation documented in-app.
+2. All **40** subclasses are selectable **and** `implemented: true` with honest automation as in §4. Moon (2.28) and Beast Master (2.29) sit on the 2.27 creature/form system. The project **must not** be declared complete while either remains stored-only.
 3. Every implemented class/subclass meets the quality bar in the introduction: progression, mandatory choices, resources/recharge, spellcasting where applicable, PHB-accurate features, backup/restore, tests, Android check.
 4. Wizard prepares **from the book**. Warlock uses **Pact Magic**, not `spellSlots[1–9]`. Third-casters use **`third-caster-2014`**. Collections are not collapsed to a known/prepared boolean.
-5. Required picks in §8 gate creation or the level they appear. Descriptive text is never treated as a completed choice.
-6. Live-nine inaccuracies in §2.3 that were approved for 2.8D are fixed (rituals, Diamond Soul both halves, Magical Secrets 18). Remaining accepted descriptive limits (Fighting Style math, smite combat, sheet skill ticks for non-Rogue) are documented, not pretended complete.
-7. Adrik Light Cleric still matches 2.7C behaviour except for changes Marc explicitly approved.
+5. Required picks in §8 and §5.7 gate creation or the level they appear (class skills for all 12; Bard instruments; Bard Expertise prerequisites; Monk tools; Student of War grant; Ranger humanoid races + language; subclass extras). Descriptive text is never treated as a completed choice.
+6. Live-nine inaccuracies in §2.3 that 2.8D requires are fixed (class proficiency pack, rituals, Diamond Soul both halves, Magical Secrets 18). Remaining accepted descriptive limits (Fighting Style math, smite combat) are documented, not pretended complete. Non-Rogue class skills are **not** an accepted sheet-tick gap.
+7. Adrik Light Cleric still matches 2.7C behaviour except for changes Marc explicitly approved (2.8D pending class-skill row is an approved expected change once that wave lands).
 8. No 2024, Tasha optional, SCAG Elk/Tiger, or multiclass slot rules have leaked in.
-9. Moon is not shipped with Land’s CR table. Beast Master is not shipped with a fake companion block.
-10. This blueprint’s waves 2.8A–2.26 (and later creature work if chosen) have each passed their own acceptance list.
+9. Moon is not shipped with Land’s CR table. Beast Master is not shipped with a fake companion block. Arcane Recovery is never offered during a rest; Natural Recovery is never offered after finishing a rest.
+10. Waves **2.8A–2.29** have each passed their own acceptance list. 2.27 is not optional.
 
-Until those exist: stored-only subclass, descriptive feature text, or class `implemented: false`.
+Until those exist: stored-only subclass, descriptive feature text, or class `implemented: false`. Interim stored-only Moon/Beast Master is allowed **only** as the 2.27 dependency, never as the end state.
 
 ---
 
-This document does not start 2.8A. Issue the next implementation milestone from §9. Field-level Wizard / Sorcerer / Warlock chassis remains the approved 2.8 design.
+This document does not start 2.8A. Issue the next implementation milestone from §9. Field-level Wizard / Sorcerer / Warlock chassis remains the approved 2.8 design, with the slot-recovery window correction in §5.6.

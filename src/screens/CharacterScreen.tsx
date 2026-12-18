@@ -50,6 +50,7 @@ export function CharacterScreen({
   const [addCantrip, setAddCantrip] = useState('')
   const [learnCantrip, setLearnCantrip] = useState('')
   const [learnKnown, setLearnKnown] = useState<string[]>([])
+  const [learnBook, setLearnBook] = useState<string[]>([])
   const [dropKnown, setDropKnown] = useState('')
   const [addKnown, setAddKnown] = useState('')
   const [levelUpStep, setLevelUpStep] = useState<'preview' | 'choices'>('preview')
@@ -383,6 +384,7 @@ export function CharacterScreen({
               setAddCantrip('')
               setLearnCantrip('')
               setLearnKnown(Array.from({ length: preview.additionalOrdinaryKnown }, () => ''))
+              setLearnBook(Array.from({ length: preview.additionalSpellbookSpells }, () => ''))
               setDropKnown('')
               setAddKnown('')
               setLevelUpStep('preview')
@@ -742,6 +744,39 @@ export function CharacterScreen({
                 ))}
               </div>
             ) : null}
+            {preview.additionalSpellbookSpells > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  This Wizard level grants {preview.additionalSpellbookSpells} spells of your choice for the spellbook.
+                  These are class-learned, not found copies.
+                </p>
+                {learnBook.map((value, index) => (
+                  <Field key={`book-learn-${index}`} label={`New spellbook spell ${index + 1}`}>
+                    <select
+                      className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+                      value={value}
+                      onChange={(e) =>
+                        setLearnBook((current) => current.map((item, i) => (i === index ? e.target.value : item)))
+                      }
+                    >
+                      <option value="">Choose a spell</option>
+                      {allLibrarySpells(state, caster?.listId)
+                        .filter(
+                          (spell) =>
+                            spell.level > 0 &&
+                            !(state.spellbookIds ?? []).includes(spell.id) &&
+                            (spell.id === value || !learnBook.includes(spell.id)),
+                        )
+                        .map((spell) => (
+                          <option key={spell.id} value={spell.id}>
+                            {spell.name}
+                          </option>
+                        ))}
+                    </select>
+                  </Field>
+                ))}
+              </div>
+            ) : null}
             {preview.replaceKnownSpellOnLevelUp && ordinaryKnown.length ? (
               <div className="space-y-2">
                 <p className="text-sm">
@@ -852,6 +887,12 @@ export function CharacterScreen({
                   setLevelUpError('Choose a replacement known spell, or leave the current list unchanged.')
                   return
                 }
+                if (preview.additionalSpellbookSpells > 0 && learnBook.some((id) => !id)) {
+                  setLevelUpError(
+                    `Choose the ${preview.additionalSpellbookSpells} spellbook spell${preview.additionalSpellbookSpells === 1 ? '' : 's'} this level grants.`,
+                  )
+                  return
+                }
                 const result = store.confirmLevelUp({
                   hpGained,
                   asiNotes,
@@ -862,6 +903,7 @@ export function CharacterScreen({
                     ? { cantripReplace: { removeId: dropCantrip, addId: addCantrip } }
                     : {}),
                   ...(learnKnown.filter(Boolean).length ? { knownLearn: learnKnown.filter(Boolean) } : {}),
+                  ...(learnBook.filter(Boolean).length ? { spellbookLearn: learnBook.filter(Boolean) } : {}),
                   ...(dropKnown && addKnown
                     ? { knownReplace: { removeId: dropKnown, addId: addKnown } }
                     : {}),

@@ -106,9 +106,11 @@ export function savingThrowBonus(state: CharacterState, ability: Ability): numbe
 export function hasSkillExpertise(state: CharacterState, skillId: string): boolean {
   const choices = state.classes[0]?.choices
   if (!choices) return false
-  return Object.entries(choices).some(
-    ([featureId, selected]) => /expertise/i.test(featureId) && selected.includes(skillId),
-  )
+  return Object.entries(choices).some(([featureId, selected]) => {
+    if (!selected.includes(skillId)) return false
+    if (/expertise/i.test(featureId) || /knowledge-blessings/i.test(featureId)) return true
+    return false
+  })
 }
 
 export function skillBonus(state: CharacterState, skillId: string): number {

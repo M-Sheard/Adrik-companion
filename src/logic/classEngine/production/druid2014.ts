@@ -469,7 +469,7 @@ export const DRUID_2014: ClassEngineDefinition = {
     listId: 'druid',
     cantrips: 'table',
     ritual: 'prepared',
-    replaceCantripOnLevelUp: true,
+    replaceCantripOnLevelUp: false,
   },
   resources: DRUID_RESOURCES,
   features: DRUID_FEATURES,

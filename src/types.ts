@@ -317,8 +317,14 @@ export type CharacterState = {
   fiendishResilienceOpen?: boolean
   /** School of Divination Portent d20 results currently held. */
   portentRolls?: number[]
-  /** School of Abjuration Arcane Ward current hit points. */
+  /** True after a long rest until the Diviner records the Portent dice. */
+  portentRollsOpen?: boolean
+  /** School of Abjuration Arcane Ward current hit points. Omitted when the ward is not created. */
   arcaneWardHp?: number
+  /** Evocation Overchannel uses since the last long rest. */
+  overchannelUsesSinceLongRest?: number
+  /** Transmuter's Stone may be changed after a rest or an eligible transmutation cast. */
+  transmuterStoneChangeOpen?: boolean
   /** Active Wild Shape / companion forms. Combat is tracked, not resolved. */
   companions?: CompanionRecord[]
   /** Id of the companion currently used as the character's form, if any. */

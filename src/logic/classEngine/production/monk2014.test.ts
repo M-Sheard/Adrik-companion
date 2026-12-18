@@ -57,7 +57,7 @@ function openHand(level: number, extra?: Partial<CharacterState>): CharacterStat
   const sheet = sheetForFixture(MONK_2014, {
     level,
     subclassId: level >= 3 ? 'monk-open-hand' : null,
-    choices: { 'monk-class-skills': ['acrobatics', 'stealth'] },
+    choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['smiths-tools'] },
     abilities: { str: 12, dex: 16, con: 14, wis: 16 },
     name: 'Synthetic Open Hand',
   })
@@ -183,7 +183,7 @@ describe('2014 Monk progression 1–20', () => {
     let sheet = sheetForFixture(MONK_2014, {
       level: 1,
       subclassId: null,
-      choices: { 'monk-class-skills': ['acrobatics', 'stealth'] },
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['smiths-tools'] },
       abilities: { dex: 16, wis: 16 },
       name: 'Level-up Open Hand',
     })
@@ -216,7 +216,7 @@ describe('2014 Monk progression 1–20', () => {
     const sheet = sheetForFixture(MONK_2014, {
       level: 2,
       subclassId: null,
-      choices: { 'monk-class-skills': ['acrobatics', 'stealth'] },
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['smiths-tools'] },
     })
     const pending = requiredPendingChoices(asSubject(sheet, MONK_2014), MONK_2014)
     expect(pending.ok).toBe(true)

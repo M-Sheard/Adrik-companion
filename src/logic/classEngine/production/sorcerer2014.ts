@@ -346,7 +346,7 @@ export const SORCERER_2014: ClassEngineDefinition = {
     listId: 'sorcerer',
     cantrips: 'table',
     ritual: 'none',
-    replaceCantripOnLevelUp: true,
+    replaceCantripOnLevelUp: false,
   },
   resources: [
     {

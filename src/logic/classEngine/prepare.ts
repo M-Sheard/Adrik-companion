@@ -9,6 +9,7 @@ import { classLevelNumber, engineReadiness } from './definition.ts'
 import { matchEngineSubject } from './context.ts'
 import { effectiveSpellcasting, spellcastingViewUnchecked } from './spellcasting.ts'
 import type { ClassEngineDefinition, EngineSubject, SpellcastingViewCaster } from './types.ts'
+import { signatureSpellIds, spellMasteryIds } from './wizardCasting.ts'
 
 export type EnginePrepareResult =
   | { ok: true; state: CharacterState }
@@ -38,17 +39,62 @@ export function highestPermittedSpellLevel(slotMaxes: number[] | null): number {
   return highest
 }
 
+function permittedSpellLevel(view: SpellcastingViewCaster): number {
+  if (view.pact) return view.pact.slotLevel
+  return highestPermittedSpellLevel(view.slotMaxes)
+}
+
+function spellOnCasterList(view: SpellcastingViewCaster, state: CharacterState, spellId: string): boolean {
+  if (isCustomSpellId(state, spellId)) return true
+  if (isSpellOnList(view.listId, spellId)) return true
+  return view.extraListSpellIds.includes(spellId)
+}
+
+function schoolIsRestricted(
+  restriction: NonNullable<NonNullable<ClassEngineDefinition['spellcasting']>['knownSchoolRestriction']>,
+  school: string,
+): boolean {
+  const schoolName = school.trim().toLowerCase()
+  return restriction.schools.some((allowed) => allowed.toLowerCase() === schoolName)
+}
+
+function unrestrictedKnownAllowance(
+  restriction: NonNullable<NonNullable<ClassEngineDefinition['spellcasting']>['knownSchoolRestriction']>,
+  classLevel: number,
+): number {
+  const quota = restriction.unrestrictedQuota ?? 0
+  const exceptions = restriction.unrestrictedAtClassLevels.filter((level) => classLevel >= level).length
+  return quota + exceptions
+}
+
+function offSchoolKnownCount(
+  state: CharacterState,
+  restriction: NonNullable<NonNullable<ClassEngineDefinition['spellcasting']>['knownSchoolRestriction']>,
+  exceptId?: string,
+): number {
+  let count = 0
+  for (const id of state.knownSpellIds ?? []) {
+    if (id === exceptId) continue
+    const spell = resolveSpell(state, id)
+    if (!spell || spell.level === 0) continue
+    if (!schoolIsRestricted(restriction, spell.school)) count += 1
+  }
+  return count
+}
+
 function knownSchoolRestrictionError(
   state: CharacterState,
   definition: ClassEngineDefinition,
   school: string,
+  replacingId?: string,
 ): string | null {
   const restriction = effectiveSpellcasting(state, definition)?.knownSchoolRestriction
   if (!restriction) return null
-  if (restriction.unrestrictedAtClassLevels.includes(classLevelNumber(state))) return null
-  const schoolName = school.trim().toLowerCase()
-  if (restriction.schools.some((allowed) => allowed.toLowerCase() === schoolName)) return null
-  return `At this level, new known spells must be from ${restriction.schools.join(' or ')}. Any-school spells are learned at class levels ${restriction.unrestrictedAtClassLevels.join(', ')}.`
+  if (schoolIsRestricted(restriction, school)) return null
+  const allow = unrestrictedKnownAllowance(restriction, classLevelNumber(state))
+  const off = offSchoolKnownCount(state, restriction, replacingId)
+  if (off < allow) return null
+  return `At most ${allow} known spell${allow === 1 ? '' : 's'} may come from outside ${restriction.schools.join(' or ')} (the 3rd-level any-school pick plus exceptions at ${restriction.unrestrictedAtClassLevels.join(', ')}).`
 }
 
 /**
@@ -113,7 +159,7 @@ export function selectPrepared(
     }
   }
 
-  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  const permitted = permittedSpellLevel(view)
   if (spell.level > permitted) {
     return {
       ok: false,
@@ -289,9 +335,6 @@ export function learnKnownCantrip(
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
-  if (!view.replaceCantripOnLevelUp) {
-    return { ok: false, errors: ['This class cannot learn an additional cantrip when gaining a level.'] }
-  }
   const state = subject.state
   const spell = resolveSpell(state, spellId)
   if (!spell || spell.level !== 0) {
@@ -366,7 +409,7 @@ export function selectKnownSpell(
   if (view.magicalSecretsIds.includes(spellId)) {
     return { ok: false, errors: ['Magical Secrets spells are chosen separately.'] }
   }
-  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+  if (!spellOnCasterList(view, state, spellId)) {
     return {
       ok: false,
       errors: [`That spell is not on the ${view.listId} list and cannot be learned as an ordinary known spell.`],
@@ -389,7 +432,7 @@ export function selectKnownSpell(
     }
   }
 
-  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  const permitted = permittedSpellLevel(view)
   if (spell.level > permitted) {
     return {
       ok: false,
@@ -442,7 +485,7 @@ export function replaceKnownSpell(
   if (!removeSpell || removeSpell.level === 0 || !addSpell || addSpell.level === 0) {
     return { ok: false, errors: ['Both choices must be 1st-level or higher spells.'] }
   }
-  if (!isCustomSpellId(state, addId) && !isSpellOnList(view.listId, addId)) {
+  if (!spellOnCasterList(view, state, addId)) {
     return { ok: false, errors: [`That spell is not on the ${view.listId} list.`] }
   }
   if (view.magicalSecretsIds.includes(removeId)) {
@@ -455,13 +498,15 @@ export function replaceKnownSpell(
   if (!known.includes(removeId)) {
     return { ok: false, errors: ['You can only replace a spell you already know.'] }
   }
-  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  const permitted = permittedSpellLevel(view)
   if (addSpell.level > permitted) {
     return {
       ok: false,
       errors: ['The replacement must be of a level for which you have spell slots.'],
     }
   }
+  const schoolError = knownSchoolRestrictionError(state, definition, addSpell.school, removeId)
+  if (schoolError) return { ok: false, errors: [schoolError] }
   return {
     ok: true,
     state: {
@@ -488,7 +533,7 @@ export function learnKnownSpell(
   if (!spell || spell.level === 0) {
     return { ok: false, errors: ['Only 1st-level or higher spells can be chosen here.'] }
   }
-  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+  if (!spellOnCasterList(view, state, spellId)) {
     return { ok: false, errors: [`That spell is not on the ${view.listId} list.`] }
   }
   if (alreadyKnows(state, spellId)) {
@@ -496,7 +541,7 @@ export function learnKnownSpell(
   }
   const schoolError = knownSchoolRestrictionError(state, definition, spell.school)
   if (schoolError) return { ok: false, errors: [schoolError] }
-  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  const permitted = permittedSpellLevel(view)
   if (spell.level > permitted) {
     return {
       ok: false,
@@ -554,7 +599,7 @@ export function selectMagicalSecret(
   if (view.ordinaryKnownIds.includes(spellId)) {
     return { ok: false, errors: ['That spell is already among your ordinary known spells.'] }
   }
-  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  const permitted = permittedSpellLevel(view)
   if (spell.level > 0 && spell.level > permitted) {
     return {
       ok: false,
@@ -591,7 +636,7 @@ export function findWizardSpell(
   if (!spell || spell.level === 0) {
     return { ok: false, errors: ['Only 1st-level or higher spells can be found for the spellbook.'] }
   }
-  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+  if (!spellOnCasterList(view, state, spellId)) {
     return { ok: false, errors: [`That spell is not on the ${view.listId} list.`] }
   }
   if ((state.spellbookIds ?? []).includes(spellId)) {
@@ -658,11 +703,19 @@ export function learnSpellbookSpell(
   if (!spell || spell.level === 0) {
     return { ok: false, errors: ['Cantrips are chosen separately and do not go in the spellbook.'] }
   }
-  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+  if (!spellOnCasterList(view, state, spellId)) {
     return { ok: false, errors: [`That spell is not on the ${view.listId} list.`] }
   }
   const book = [...(state.spellbookIds ?? [])]
   if (book.includes(spellId)) {
+    if (spellMasteryIds(state).includes(spellId) || signatureSpellIds(state).includes(spellId)) {
+      return {
+        ok: false,
+        errors: [
+          'Change Spell Mastery or Signature Spells first. Removing this spell from the book would silently drop those selections.',
+        ],
+      }
+    }
     return {
       ok: true,
       state: {
@@ -672,7 +725,7 @@ export function learnSpellbookSpell(
       },
     }
   }
-  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  const permitted = permittedSpellLevel(view)
   if (spell.level > permitted) {
     return {
       ok: false,

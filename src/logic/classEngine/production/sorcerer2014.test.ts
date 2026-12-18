@@ -93,23 +93,34 @@ describe('production 2014 Sorcerer', () => {
 
   it('converts slots into points and refuses to convert created slots back', () => {
     const sheet = applyEngineSheetMigration(draconic(5), RULESET_2014_5E)
-    const created = createSlotFromPoints(sheet, SORCERER_2014, 1)
+    const tableMax = sheet.spellSlots[1].max
+    const spent = {
+      ...sheet,
+      spellSlots: { ...sheet.spellSlots, 1: { max: tableMax, used: tableMax } },
+    }
+    const created = createSlotFromPoints(spent, SORCERER_2014, 1)
     expect(created.ok).toBe(true)
     if (!created.ok) return
     expect(created.state.createdSpellSlots?.[1]).toBe(1)
-    expect(created.state.spellSlots[1].max).toBe(sheet.spellSlots[1].max + 1)
+    expect(created.state.spellSlots[1].max).toBe(tableMax)
+    expect(created.state.spellSlots[1].used).toBe(tableMax - 1)
     const back = convertSlotToPoints(created.state, SORCERER_2014, 1)
     expect(back.ok).toBe(false)
-    const liveCreate = applyCharacterCreateSlot(sheet, RULESET_2014_5E, 2)
+    const overMax = createSlotFromPoints(sheet, SORCERER_2014, 1)
+    expect(overMax.ok).toBe(false)
+    const liveCreate = applyCharacterCreateSlot(spent, RULESET_2014_5E, 1)
     expect(liveCreate.ok).toBe(true)
     const liveConvert = applyCharacterConvertSlot(sheet, RULESET_2014_5E, 1)
-    expect(liveConvert.ok).toBe(true)
-    if (!liveConvert.ok) return
-    expect(liveConvert.state.spellSlots[1].used).toBe(sheet.spellSlots[1].used + 1)
+    expect(liveConvert.ok).toBe(false)
   })
 
   it('round-trips created slots through backup parse', () => {
-    const created = createSlotFromPoints(applyEngineSheetMigration(draconic(5), RULESET_2014_5E), SORCERER_2014, 1)
+    const base = applyEngineSheetMigration(draconic(5), RULESET_2014_5E)
+    const spent = {
+      ...base,
+      spellSlots: { ...base.spellSlots, 1: { ...base.spellSlots[1], used: 1 } },
+    }
+    const created = createSlotFromPoints(spent, SORCERER_2014, 1)
     expect(created.ok).toBe(true)
     if (!created.ok) return
     const backup = toBackup(created.state, '2026-12-18T00:00:00.000Z', RULESET_2014_5E)

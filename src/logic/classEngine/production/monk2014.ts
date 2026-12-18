@@ -10,6 +10,7 @@ import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import { FOUR_ELEMENTS_2014, SHADOW_2014 } from './remainingSubclasses2014.ts'
 import { classSkillFeature } from './skillChoices.ts'
+import { PHB_ARTISAN_TOOLS, PHB_MUSICAL_INSTRUMENTS, withToolGrant } from './phbChoices2014.ts'
 import { valueAtMinLevel } from '../tables.ts'
 import type {
   ClassEngineDefinition,
@@ -65,12 +66,27 @@ const MONK_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Simple weapons and shortswords. Saving throws: Strength and Dexterity. Skills are chosen below. You also have proficiency with artisan’s tools or a musical instrument of your choice — record that on the sheet.',
+      'Simple weapons and shortswords. Saving throws: Strength and Dexterity. Skills are chosen below. You also have proficiency with one type of artisan’s tools or one musical instrument of your choice.',
     mechanics: [
       { mechanicId: 'grant-proficiency', params: { proficiencies: ['simple-weapons', 'shortswords'] } },
     ],
   },
   classSkillFeature('monk-class-skills', 2, MONK_CLASS_SKILL_IDS, 'Choose two Monk skills'),
+  {
+    id: 'monk-tools',
+    name: 'Artisan’s tools or musical instrument',
+    level: 1,
+    source: 'class',
+    grant: 'choice',
+    description: 'You gain proficiency with one type of artisan’s tools or one musical instrument of your choice.',
+    choice: {
+      id: 'monk-tools',
+      prompt: 'Choose artisan’s tools or a musical instrument',
+      pick: 1,
+      deferrable: false,
+      options: withToolGrant([...PHB_ARTISAN_TOOLS, ...PHB_MUSICAL_INSTRUMENTS]),
+    },
+  },
   {
     id: 'monk-unarmoured-defence',
     name: 'Unarmoured Defence',
@@ -412,7 +428,7 @@ export const MONK_2014: ClassEngineDefinition = {
     FOUR_ELEMENTS_2014,
   ],
   progression: completeProgression([
-    { level: 1, featureIds: ['monk-proficiencies', 'monk-class-skills', 'monk-unarmoured-defence', 'monk-martial-arts'] },
+    { level: 1, featureIds: ['monk-proficiencies', 'monk-class-skills', 'monk-tools', 'monk-unarmoured-defence', 'monk-martial-arts'] },
     {
       level: 2,
       featureIds: [

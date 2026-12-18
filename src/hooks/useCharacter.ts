@@ -26,7 +26,16 @@ import {
   upsertCompanion,
 } from '../logic/classEngine/companions.ts'
 import { restorePactSlot, spendPactSlot } from '../logic/classEngine/pactMagic.ts'
-import { applyExpertDivination, applyWizardCast, type WizardCastMode } from '../logic/classEngine/wizardCasting.ts'
+import { spendCreatedAwareSlot } from '../logic/classEngine/sorcererFont.ts'
+import {
+  absorbArcaneWardDamage,
+  applyExpertDivination,
+  applyOverchannel,
+  applyWizardCast,
+  recordPortentRolls,
+  spendPortentRoll,
+  type WizardCastMode,
+} from '../logic/classEngine/wizardCasting.ts'
 import { engineDefinitionFor } from '../logic/classEngine/index.ts'
 import { exportLibraryBackup, inspectBackupText } from '../logic/backup.ts'
 import {
@@ -374,7 +383,10 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
 
   const spendSlot = useCallback(
     (level: SpellSlotLevel) => {
-      patch((current) => ({ ...current, spellSlots: spendSpellSlot(current.spellSlots, level) }), true)
+      patch((current) => {
+        const spent = spendCreatedAwareSlot(current, level)
+        return spent.ok ? spent.state : current
+      }, true)
     },
     [patch],
   )
@@ -713,10 +725,37 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       if (result.ok) commit(result.state, true)
       return result
     },
-    applyExpertDivination: (castSlotLevel: SpellSlotLevel, recoverSlotLevel: SpellSlotLevel) => {
-      const result = applyExpertDivination(state, castSlotLevel, recoverSlotLevel)
+    applyExpertDivination: (castSlotLevel: SpellSlotLevel, recoverSlotLevel: SpellSlotLevel, spellId?: string) => {
+      const result = applyExpertDivination(state, castSlotLevel, recoverSlotLevel, spellId)
       if (result.ok) commit(result.state, true)
       return result
+    },
+    recordPortentRolls: (rolls: number[]) => {
+      const result = recordPortentRolls(state, rolls)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    spendPortentRoll: (roll: number) => {
+      const result = spendPortentRoll(state, roll)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    absorbArcaneWardDamage: (damage: number) => {
+      const result = absorbArcaneWardDamage(state, damage)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    applyOverchannel: (slotLevel: SpellSlotLevel) => {
+      const result = applyOverchannel(state, slotLevel)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    chooseFiendishResilience: (damageType: string) => {
+      if (state.fiendishResilienceOpen !== true) {
+        return { ok: false as const, errors: ['Choose a damage type when you finish a short or long rest.'] }
+      }
+      commit({ ...state, fiendishResilienceType: damageType, fiendishResilienceOpen: false }, true)
+      return { ok: true as const }
     },
     upsertCompanion: (companion: CompanionRecord) => {
       patch((current) => upsertCompanion(current, companion), true)

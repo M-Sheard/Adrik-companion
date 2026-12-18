@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { SpellDetail } from '../components/SpellDetail.tsx'
+import { inscriptionHint } from '../components/WizardSchoolControls.tsx'
 import { BigButton, Field, Modal, Panel, Pip, TextArea, TextInput } from '../components/ui.tsx'
+import { signatureSpellIds, spellMasteryIds, wizardCastModesFor } from '../logic/classEngine/wizardCasting.ts'
 import {
   SRD_ATTRIBUTION,
   allClassListSpells,
@@ -19,6 +21,7 @@ import {
   spellPreparationAvailability,
 } from '../logic/classAutomation.ts'
 import { isLightDomain } from '../logic/identity.ts'
+import { wizardSpellbookTargetAt } from '../logic/classEngine/index.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
 import { ABILITY_LABELS, SPELL_SLOT_LEVELS } from '../types.ts'
@@ -38,6 +41,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState(() => emptyLibrarySpell({ id: crypto.randomUUID(), name: '' }))
   const [prepareMessage, setPrepareMessage] = useState<string | null>(null)
+  const [inscribeId, setInscribeId] = useState<string | null>(null)
+  const [castSlot, setCastSlot] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
 
   const engineView = engineSpellcastingView(state, ruleset)
   const caster = engineView?.kind === 'caster' ? engineView : null
@@ -56,7 +61,14 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     ? (state.knownCantripIds ?? []).filter((id) => !grantedCantrips.has(id)).length
     : cantripCount(state)
   const cantripMax = caster?.cantripLimit ?? cantripLimit(state, ruleset)
-  const library = allLibrarySpells(state, caster?.listId)
+  const library = useMemo(() => {
+    const base = allLibrarySpells(state, caster?.listId)
+    const extra = (caster?.extraListSpellIds ?? [])
+      .map((id) => resolveSpell(state, id))
+      .filter((spell): spell is LibrarySpell => Boolean(spell))
+    const seen = new Set(base.map((spell) => spell.id))
+    return [...base, ...extra.filter((spell) => !seen.has(spell.id))]
+  }, [state, caster?.listId, caster?.extraListSpellIds])
   const domainIds = useMemo(
     () => caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id),
     [caster?.alwaysPreparedIds, state, ruleset],
@@ -154,7 +166,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       return
     }
     if (isSpellbookCaster && !(state.spellbookIds ?? []).includes(spell.id)) {
-      const result = store.toggleSpellbookSpell(spell.id)
+      const result = store.toggleFoundSpell(spell.id)
       setPrepareMessage(result.ok ? null : result.reason)
       return
     }
@@ -254,8 +266,10 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         ) : null}
         {isSpellbookCaster ? (
           <p className="mt-2 text-sm">
-            Spellbook: {(state.spellbookIds ?? []).length} of {6 + 2 * (Math.max(1, state.identity.level) - 1)} for this
-            Wizard level. Found, not yet copied: {(state.wizardFoundSpellIds ?? []).length}.
+            Spellbook: {(state.spellbookIds ?? []).length} of {wizardSpellbookTargetAt(Math.max(1, state.identity.level))}{' '}
+            class-learned spells for this Wizard level (starting six plus two per Wizard level). Found copies are
+            inscribed separately and do not use that quota. Found, not yet copied:{' '}
+            {(state.wizardFoundSpellIds ?? []).length}.
           </p>
         ) : null}
         {isKnownCaster && knownSelection === 'open' ? (
@@ -349,23 +363,21 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       />
       ) : null}
 
-      {isSpellbookCaster && (state.wizardFoundSpellIds ?? []).length ? (
+      {isSpellbookCaster ? (
       <SpellGroup
         title="Found, not yet copied"
-        hint="These spells are found but not in the book. Inscribe them to copy (Savant halves gold and time for your school — confirm at the table)."
+        hint="Mark a wizard spell as found from the catalogue. Inspect it here, then confirm inscription. Starting spells and the two spells gained with a Wizard level are learned directly into the book, not copied from this list."
         spells={(state.wizardFoundSpellIds ?? [])
           .map((id) => resolveSpell(state, id))
           .filter((spell): spell is LibrarySpell => Boolean(spell))
           .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))}
         store={store}
         onOpen={setOpen}
-        onToggle={(spell) => {
-          const result = store.inscribeFoundSpell(spell.id)
-          setPrepareMessage(result.ok ? null : result.reason)
-        }}
+        onToggle={(spell) => setInscribeId(spell.id)}
         allowPreparedChanges
         knownList
-        empty="No found spells waiting to be copied."
+        empty="No found spells waiting to be copied. Use Mark found on the catalogue."
+        foundList
       />
       ) : null}
 
@@ -383,13 +395,24 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         onToggle={quickPrepare}
         allowPreparedChanges={canChangePrepared}
         empty="None prepared yet. Choose from the library below."
+        wizardCast={isSpellbookCaster}
+        castSlot={castSlot}
+        onCastSlot={setCastSlot}
+        onWizardCast={(spell, mode) => {
+          const result = store.castWizardSpell(spell.id, mode, mode === 'slot' ? castSlot : undefined)
+          setPrepareMessage(result.ok ? null : result.errors[0] ?? 'Could not cast that spell.')
+        }}
       />
       ) : null}
 
       {isKnownCaster ? (
       <SpellGroup
         title="Known spells"
-        hint="These are independent of prepared lists. Casting still uses a spell slot."
+        hint={
+          caster?.ritual === 'known'
+            ? 'These are independent of prepared lists. You can cast a known Bard spell as a ritual if it has the ritual tag. Casting a ritual this way does not spend a slot; ordinary casting still does.'
+            : 'These are independent of prepared lists. Casting still uses a spell slot.'
+        }
         spells={knownSpells}
         store={store}
         onOpen={setOpen}
@@ -520,7 +543,15 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           <SpellGroup
             key={group.level}
             title={group.title}
-            hint={group.level === 0 ? 'Choose up to the cantrip limit.' : group.level > 3 ? 'Listed for reference and future levels. You can still prepare only spells you can currently use.' : ''}
+            hint={
+              group.level === 0
+                ? 'Choose up to the cantrip limit.'
+                : isSpellbookCaster
+                  ? 'Mark found to start the copy workflow. Learn adds a class-learned spell while the book is under this Wizard level’s quota. Extra list spells from a patron appear here when you have that feature.'
+                  : group.level > 3
+                    ? 'Listed for reference and future levels. You can still prepare only spells you can currently use.'
+                    : ''
+            }
             spells={group.spells}
             store={store}
             onOpen={setOpen}
@@ -528,6 +559,19 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             allowPreparedChanges={isKnownCaster ? canChangeKnown : canChangePrepared}
             allowCantripChanges={canChangeCantrips}
             knownList={isKnownCaster}
+            foundList={isSpellbookCaster && group.level > 0}
+            classLearn={
+              isSpellbookCaster && group.level > 0
+                ? (spell) => {
+                    const result = store.toggleSpellbookSpell(spell.id)
+                    setPrepareMessage(result.ok ? null : result.reason)
+                  }
+                : undefined
+            }
+            classLearnOpen={
+              isSpellbookCaster &&
+              (state.spellbookIds ?? []).length < wizardSpellbookTargetAt(Math.max(1, state.identity.level))
+            }
             grantedIds={group.level === 0 ? (caster?.grantedCantripIds ?? []) : undefined}
           />
         ) : null,
@@ -600,6 +644,34 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
 
       {open ? <SpellDetail spell={open} store={store} onClose={() => setOpen(null)} /> : null}
 
+      {inscribeId ? (
+        <Modal
+          title="Inscribe found spell"
+          onClose={() => setInscribeId(null)}
+        >
+          <div className="space-y-3">
+            <p className="text-sm">{inscriptionHint(store, inscribeId)}</p>
+            <p className="text-sm panel-muted">
+              Confirm at the table that you spent the gold and time. This removes the spell from Found and adds it to
+              the spellbook. Starting spells and the two spells gained with a Wizard level are learned separately.
+            </p>
+            <BigButton
+              tone="gold"
+              onClick={() => {
+                const result = store.inscribeFoundSpell(inscribeId)
+                setPrepareMessage(result.ok ? null : result.reason)
+                if (result.ok) setInscribeId(null)
+              }}
+            >
+              Confirm inscription
+            </BigButton>
+            <BigButton tone="ink" onClick={() => setInscribeId(null)}>
+              Cancel
+            </BigButton>
+          </div>
+        </Modal>
+      ) : null}
+
       {adding ? (
         <Modal title="Manual spell" onClose={() => setAdding(false)}>
           <div className="space-y-3">
@@ -656,6 +728,13 @@ function SpellGroup({
   allowPreparedChanges = true,
   allowCantripChanges = true,
   knownList = false,
+  foundList = false,
+  classLearn,
+  classLearnOpen = false,
+  wizardCast = false,
+  castSlot = 1,
+  onCastSlot,
+  onWizardCast,
 }: {
   title: string
   hint: string
@@ -669,13 +748,40 @@ function SpellGroup({
   allowPreparedChanges?: boolean
   allowCantripChanges?: boolean
   knownList?: boolean
+  foundList?: boolean
+  classLearn?: (spell: LibrarySpell) => void
+  classLearnOpen?: boolean
+  wizardCast?: boolean
+  castSlot?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  onCastSlot?: (level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9) => void
+  onWizardCast?: (spell: LibrarySpell, mode: 'slot' | 'spell-mastery' | 'signature-free') => void
 }) {
   const { state } = store
   const granted = new Set(grantedIds ?? [])
+  const book = new Set(state.spellbookIds ?? [])
+  const found = new Set(state.wizardFoundSpellIds ?? [])
+  const mastery = new Set(spellMasteryIds(state))
+  const signatures = new Set(signatureSpellIds(state))
   return (
     <div className="space-y-2">
       <h2 className="text-2xl">{title}</h2>
       {hint ? <p className="text-sm text-[var(--muted)]">{hint}</p> : null}
+      {wizardCast ? (
+        <label className="block text-sm">
+          Slot level for ordinary Wizard casting
+          <select
+            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+            value={castSlot}
+            onChange={(e) => onCastSlot?.(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)}
+          >
+            {SPELL_SLOT_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       {spells.length === 0 && empty ? <p className="text-sm text-[var(--muted)]">{empty}</p> : null}
       {spells.map((spell) => {
         const prepared =
@@ -684,49 +790,102 @@ function SpellGroup({
           (state.magicalSecretsIds ?? []).includes(spell.id)
         const known = state.knownCantripIds.includes(spell.id) || granted.has(spell.id)
         const alwaysGranted = granted.has(spell.id)
+        const inBook = book.has(spell.id)
+        const isFound = found.has(spell.id)
+        const modes = wizardCast ? wizardCastModesFor(state, spell.id) : []
+        const buttonLabel = spell.level === 0
+          ? known
+            ? 'Known'
+            : 'Choose'
+          : foundList
+            ? isFound
+              ? 'Found'
+              : 'Mark found'
+            : knownList
+              ? prepared
+                ? 'Known'
+                : 'Learn'
+              : prepared
+                ? 'Prepared'
+                : 'Prepare'
         return (
-          <div key={spell.id} className="panel flex items-stretch gap-2 p-0">
-            <button type="button" onClick={() => onOpen(spell)} className="min-h-14 flex-1 px-4 py-3 text-left">
-              <span className="block font-[Palatino,Georgia,serif] text-lg">{spell.name}</span>
-              <span className="text-sm panel-muted">
-                {spell.level === 0 ? 'Cantrip' : `Level ${spell.level}`}
-                {spell.school ? ` · ${spell.school}` : ''}
-                {spell.concentration ? ' · C' : ''}
-                {spell.ritual ? ' · R' : ''}
-                {domain ? ' · Domain' : ''}
-                {alwaysGranted ? ' · Granted' : ''}
-              </span>
-            </button>
-            {domain || alwaysGranted ? (
-              <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">Always</span>
-            ) : spell.level > 0 && !allowPreparedChanges ? (
-              <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
-                {prepared ? (knownList ? 'Known' : 'Prepared') : 'Locked'}
-              </span>
-            ) : spell.level === 0 && !allowCantripChanges ? (
-              <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
-                {known ? 'Known' : 'Locked'}
-              </span>
-            ) : onToggle ? (
-              <button
-                type="button"
-                onClick={() => onToggle(spell)}
-                className={`min-h-14 min-w-24 px-3 text-sm font-semibold ${
-                  prepared || known ? 'bg-[#d4b45a] text-[#24190f]' : 'text-[#6a563d]'
-                }`}
-              >
-                {spell.level === 0
-                  ? known
-                    ? 'Known'
-                    : 'Choose'
-                  : knownList
-                    ? prepared
-                      ? 'Known'
-                      : 'Learn'
-                    : prepared
-                      ? 'Prepared'
-                      : 'Prepare'}
+          <div key={spell.id} className="panel space-y-0 p-0">
+            <div className="flex items-stretch gap-2">
+              <button type="button" onClick={() => onOpen(spell)} className="min-h-14 flex-1 px-4 py-3 text-left">
+                <span className="block font-[Palatino,Georgia,serif] text-lg">{spell.name}</span>
+                <span className="text-sm panel-muted">
+                  {spell.level === 0 ? 'Cantrip' : `Level ${spell.level}`}
+                  {spell.school ? ` · ${spell.school}` : ''}
+                  {spell.concentration ? ' · C' : ''}
+                  {spell.ritual ? ' · R' : ''}
+                  {domain ? ' · Domain' : ''}
+                  {alwaysGranted ? ' · Granted' : ''}
+                  {inBook ? ' · In book' : ''}
+                  {mastery.has(spell.id) ? ' · Spell Mastery' : ''}
+                  {signatures.has(spell.id) ? ' · Signature' : ''}
+                </span>
               </button>
+              {domain || alwaysGranted ? (
+                <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">Always</span>
+              ) : spell.level > 0 && !allowPreparedChanges && !foundList ? (
+                <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
+                  {prepared ? (knownList ? 'Known' : 'Prepared') : 'Locked'}
+                </span>
+              ) : spell.level === 0 && !allowCantripChanges ? (
+                <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
+                  {known ? 'Known' : 'Locked'}
+                </span>
+              ) : onToggle ? (
+                <button
+                  type="button"
+                  onClick={() => onToggle(spell)}
+                  className={`min-h-14 min-w-24 px-3 text-sm font-semibold ${
+                    prepared || known || isFound ? 'bg-[#d4b45a] text-[#24190f]' : 'text-[#6a563d]'
+                  }`}
+                >
+                  {buttonLabel}
+                </button>
+              ) : null}
+              {classLearn && spell.level > 0 && !inBook && classLearnOpen ? (
+                <button
+                  type="button"
+                  onClick={() => classLearn(spell)}
+                  className="min-h-14 min-w-20 px-3 text-sm font-semibold text-[#6a563d]"
+                >
+                  Learn
+                </button>
+              ) : null}
+            </div>
+            {wizardCast && onWizardCast && spell.level > 0 ? (
+              <div className="flex flex-wrap gap-2 border-t border-[#c9b17a] px-3 py-2">
+                {modes.includes('slot') ? (
+                  <button
+                    type="button"
+                    className="min-h-10 rounded-lg px-3 text-sm font-semibold text-[#6a563d]"
+                    onClick={() => onWizardCast(spell, 'slot')}
+                  >
+                    Cast with slot
+                  </button>
+                ) : null}
+                {modes.includes('spell-mastery') ? (
+                  <button
+                    type="button"
+                    className="min-h-10 rounded-lg px-3 text-sm font-semibold text-[#6a563d]"
+                    onClick={() => onWizardCast(spell, 'spell-mastery')}
+                  >
+                    Spell Mastery (free)
+                  </button>
+                ) : null}
+                {modes.includes('signature-free') ? (
+                  <button
+                    type="button"
+                    className="min-h-10 rounded-lg px-3 text-sm font-semibold text-[#6a563d]"
+                    onClick={() => onWizardCast(spell, 'signature-free')}
+                  >
+                    Signature (free)
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </div>
         )

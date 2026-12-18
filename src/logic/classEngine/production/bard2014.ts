@@ -10,6 +10,7 @@ import { RULESET_2014_5E, SKILLS } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import { LORE_2014 } from './remainingSubclasses2014.ts'
 import { classSkillFeature } from './skillChoices.ts'
+import { PHB_MUSICAL_INSTRUMENTS, withToolGrant } from './phbChoices2014.ts'
 import type {
   ChoiceOption,
   ClassEngineDefinition,
@@ -145,13 +146,28 @@ const BARD_FEATURES: FeatureDefinition[] = [
   },
   classSkillFeature('bard-class-skills', 3, BARD_CLASS_SKILL_IDS, 'Choose any three skills'),
   {
+    id: 'bard-instruments',
+    name: 'Musical instruments',
+    level: 1,
+    source: 'class',
+    grant: 'choice',
+    description: 'You have proficiency with three musical instruments of your choice.',
+    choice: {
+      id: 'musical-instruments',
+      prompt: 'Choose three musical instruments',
+      pick: 3,
+      deferrable: false,
+      options: withToolGrant(PHB_MUSICAL_INSTRUMENTS),
+    },
+  },
+  {
     id: 'bard-spellcasting',
     name: 'Spellcasting',
     level: 1,
     source: 'class',
     grant: 'automatic',
     description:
-      'Charisma is your spellcasting ability. You know bard cantrips and bard spells as shown on the Bard table, chosen from the bard list among levels for which you have slots. You can cast a bard spell you know as a ritual if it has the ritual tag. When you gain a Bard level you may replace one bard spell you know with another from the bard list. You may also replace one ordinary known bard cantrip when you gain a Bard level.',
+      'Charisma is your spellcasting ability. You know bard cantrips and bard spells as shown on the Bard table, chosen from the bard list among levels for which you have slots. You can cast a bard spell you know as a ritual if it has the ritual tag. When you gain a Bard level you may replace one bard spell you know with another from the bard list. 2014 has no general cantrip replacement; additional cantrips come only from the Bard table.',
   },
   {
     id: 'bard-bardic-inspiration',
@@ -408,14 +424,14 @@ export const BARD_2014: ClassEngineDefinition = {
     knownChange: { kind: 'replace', trigger: 'class-level', quantity: 1 },
     listId: 'bard',
     cantrips: 'table',
-    ritual: 'none',
-    replaceCantripOnLevelUp: true,
+    ritual: 'known',
+    replaceCantripOnLevelUp: false,
   },
   resources: BARD_RESOURCES,
   features: BARD_FEATURES,
   subclasses: [LORE_2014, VALOR_2014],
   progression: completeProgression([
-    { level: 1, featureIds: ['bard-proficiencies', 'bard-class-skills', 'bard-spellcasting', 'bard-bardic-inspiration'], cantripsKnown: 2, spellsKnown: 4 },
+    { level: 1, featureIds: ['bard-proficiencies', 'bard-class-skills', 'bard-instruments', 'bard-spellcasting', 'bard-bardic-inspiration'], cantripsKnown: 2, spellsKnown: 4 },
     { level: 2, featureIds: ['bard-jack-of-all-trades', 'bard-song-of-rest'], spellsKnown: 5 },
     { level: 3, featureIds: ['bard-expertise', 'bard-college'], spellsKnown: 6 },
     { level: 4, featureIds: ['bard-asi-4'], events: ['asi'], cantripsKnown: 3, spellsKnown: 7 },

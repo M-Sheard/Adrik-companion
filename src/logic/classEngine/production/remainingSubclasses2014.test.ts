@@ -19,6 +19,7 @@ import {
   productionClassDefinitions,
   RANGER_2014,
   requiredPendingChoices,
+  resolveChoices,
   resolveFeatures,
   ROGUE_2014,
   selectCantrip,
@@ -135,6 +136,19 @@ describe('remaining domains, oaths, and martial subclasses', () => {
       'archery',
     ])
     expect(second.ok).toBe(true)
+    const choices = resolveChoices(asSubject(sheet, FIGHTER_2014), FIGHTER_2014)
+    expect(choices.ok).toBe(true)
+    if (!choices.ok) return
+    const extra = choices.value.find((row) => row.featureId === 'fighter-champion-additional-fighting-style')
+    expect(extra?.eligibleOptionIds).not.toContain('defense')
+    expect(extra?.eligibleOptionIds).toContain('archery')
+    const duplicate = selectChoice(
+      asSubject(sheet, FIGHTER_2014),
+      FIGHTER_2014,
+      'fighter-champion-additional-fighting-style',
+      ['defense'],
+    )
+    expect(duplicate.ok).toBe(false)
   })
 
   it('overlays Eldritch Knight third-caster slots and school restriction', () => {
@@ -157,11 +171,23 @@ describe('remaining domains, oaths, and martial subclasses', () => {
     expect(view.value.slotMaxes?.[0]).toBe(2)
     const shield = learnKnownSpell(asSubject(sheet, FIGHTER_2014), FIGHTER_2014, 'shield')
     expect(shield.ok).toBe(true)
+    if (!shield.ok) return
+    const missile = learnKnownSpell(asSubject(shield.state, FIGHTER_2014), FIGHTER_2014, 'magic-missile')
+    expect(missile.ok).toBe(true)
+    if (!missile.ok) return
     expect(isSpellOnList('wizard', 'charm-person')).toBe(true)
-    const charm = learnKnownSpell(asSubject(sheet, FIGHTER_2014), FIGHTER_2014, 'charm-person')
-    expect(charm.ok).toBe(false)
-    const selectedCharm = selectKnownSpell(asSubject(sheet, FIGHTER_2014), FIGHTER_2014, 'charm-person')
-    expect(selectedCharm.ok).toBe(false)
+    const charm = learnKnownSpell(asSubject(missile.state, FIGHTER_2014), FIGHTER_2014, 'charm-person')
+    expect(charm.ok).toBe(true)
+    if (!charm.ok) return
+    const four = {
+      ...charm.state,
+      identity: { ...charm.state.identity, level: 4 },
+      classes: charm.state.classes.map((row, index) => (index === 0 ? { ...row, levels: 4 } : row)),
+    }
+    const secondAny = learnKnownSpell(asSubject(four, FIGHTER_2014), FIGHTER_2014, 'sleep')
+    expect(secondAny.ok).toBe(false)
+    const school = learnKnownSpell(asSubject(four, FIGHTER_2014), FIGHTER_2014, 'thunderwave')
+    expect(school.ok).toBe(true)
   })
 
   it('grants Arcane Trickster mage hand and Enchantment/Illusion restriction', () => {
@@ -180,8 +206,20 @@ describe('remaining domains, oaths, and martial subclasses', () => {
     expect(view.value.cantripLimit).toBe(2)
     const silent = selectKnownSpell(asSubject(sheet, ROGUE_2014), ROGUE_2014, 'silent-image')
     expect(silent.ok).toBe(true)
-    const missile = selectKnownSpell(asSubject(sheet, ROGUE_2014), ROGUE_2014, 'magic-missile')
-    expect(missile.ok).toBe(false)
+    if (!silent.ok) return
+    const charm = selectKnownSpell(asSubject(silent.state, ROGUE_2014), ROGUE_2014, 'charm-person')
+    expect(charm.ok).toBe(true)
+    if (!charm.ok) return
+    const missile = selectKnownSpell(asSubject(charm.state, ROGUE_2014), ROGUE_2014, 'magic-missile')
+    expect(missile.ok).toBe(true)
+    if (!missile.ok) return
+    const four = {
+      ...missile.state,
+      identity: { ...missile.state.identity, level: 4 },
+      classes: missile.state.classes.map((row, index) => (index === 0 ? { ...row, levels: 4 } : row)),
+    }
+    const secondAny = selectKnownSpell(asSubject(four, ROGUE_2014), ROGUE_2014, 'burning-hands')
+    expect(secondAny.ok).toBe(false)
     const extra = selectCantrip(asSubject(sheet, ROGUE_2014), ROGUE_2014, 'prestidigitation')
     expect(extra.ok).toBe(true)
   })

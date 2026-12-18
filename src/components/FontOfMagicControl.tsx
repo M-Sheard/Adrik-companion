@@ -13,9 +13,10 @@ export function FontOfMagicControl({ store }: { store: CharacterStore }) {
     <Panel>
       <h2 className="text-2xl">Font of Magic</h2>
       <p className="mt-2 text-sm panel-muted">
-        Convert a 1st–5th-level unused slot into that many sorcery points, or spend points to create a slot as a
-        bonus action. A slot you create this way cannot be converted back into points, and leftover created slots
-        vanish when you finish a long rest. Flexible Casting does not cast the spell.
+        Convert an unused ordinary 1st–5th-level slot into that many sorcery points, or spend points to restore an
+        expended table slot of that level as a bonus action. Created slots never raise the Sorcerer table maximum,
+        cannot be converted back into points, and lose their created tag when you finish a long rest. You cannot
+        convert a slot if Sorcery Points are already at maximum.
       </p>
       {hasCreated ? (
         <p className="mt-2 text-sm">

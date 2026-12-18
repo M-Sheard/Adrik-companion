@@ -215,7 +215,15 @@ describe('Wizard skills, cantrips, Spell Mastery, and Signature Spells', () => {
       },
     }
     sheet.spellSlots[1] = { max: 4, used: 0 }
+    sheet.preparedSpellIds = ['magic-missile', 'invisibility']
     expect(spellMasteryIds(sheet)).toEqual(['magic-missile', 'invisibility'])
+    const unprepared = applyWizardCast(
+      { ...sheet, preparedSpellIds: [] },
+      WIZARD_2014,
+      'magic-missile',
+      'spell-mastery',
+    )
+    expect(unprepared.ok).toBe(false)
     const mastery = applyWizardCast(sheet, WIZARD_2014, 'magic-missile', 'spell-mastery')
     expect(mastery.ok).toBe(true)
     if (!mastery.ok) return
@@ -242,7 +250,9 @@ describe('Wizard schools and Expert Divination', () => {
     const features = resolveFeatures(asSubject(evoker(14), WIZARD_2014), WIZARD_2014)
     expect(features.ok && features.value.some((row) => row.id === 'wizard-evocation-overchannel')).toBe(true)
     const resources = listClassResources(asSubject(evoker(14), WIZARD_2014), WIZARD_2014)
-    expect(resources.ok && resources.value.some((row) => row.id === 'wizard-overchannel' && row.max === 8)).toBe(true)
+    expect(
+      resources.ok && resources.value.some((row) => row.id === 'wizard-overchannel' && row.unlimited === true),
+    ).toBe(true)
   })
 
   it('recovers a lower slot only after a 2nd-level or higher divination, not a 1st-level one', () => {

@@ -38,6 +38,11 @@ function hunter(level: number, extra?: Partial<CharacterState>): CharacterState 
     choices: {
       'ranger-class-skills': ['stealth', 'perception', 'survival'],
       'ranger-favored-enemy': ['beasts', ...(level >= 6 ? ['undead'] : []), ...(level >= 14 ? ['fiends'] : [])],
+      'ranger-favored-enemy-languages': [
+        'common',
+        ...(level >= 6 ? ['orc'] : []),
+        ...(level >= 14 ? ['infernal'] : []),
+      ],
       'ranger-natural-explorer': ['forest', ...(level >= 6 ? ['coast'] : []), ...(level >= 10 ? ['mountain'] : [])],
       ...(level >= 2 ? { 'ranger-fighting-style': ['archery'] } : {}),
       ...(level >= 3 ? { 'ranger-hunter-prey': ['colossus-slayer'] } : {}),

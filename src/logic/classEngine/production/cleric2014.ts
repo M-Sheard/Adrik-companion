@@ -345,7 +345,7 @@ export const CLERIC_2014: ClassEngineDefinition = {
     listId: 'cleric',
     cantrips: 'table',
     ritual: 'prepared',
-    replaceCantripOnLevelUp: true,
+    replaceCantripOnLevelUp: false,
   },
   resources: CLERIC_RESOURCES,
   features: CLERIC_FEATURES,

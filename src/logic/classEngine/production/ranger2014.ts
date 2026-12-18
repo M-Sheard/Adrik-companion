@@ -11,6 +11,7 @@ import { completeProgression } from '../definition.ts'
 import { BEAST_MASTER_2014 } from './remainingSubclasses2014.ts'
 import { rangerFightingStyles2014 } from './fightingStyles2014.ts'
 import { classSkillFeature } from './skillChoices.ts'
+import { PHB_HUMANOID_RACES, PHB_LANGUAGES } from './phbChoices2014.ts'
 import type {
   ChoiceOption,
   ClassEngineDefinition,
@@ -103,6 +104,7 @@ const FAVORED_ENEMIES: ChoiceOption[] = [
     name: 'Two humanoid races',
     description:
       'Choose two races of humanoid (such as gnolls and orcs) and record them on the Character tab. You have significant experience studying, tracking, hunting, and even talking to those races.',
+    grantsFeatureIds: ['ranger-favored-humanoid-races'],
   },
 ]
 
@@ -139,7 +141,7 @@ const RANGER_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'choice',
     description:
-      'Choose a type of favored enemy: aberrations, beasts, celestials, constructs, dragons, elementals, fey, fiends, giants, monstrosities, oozes, plants, or undead. Alternatively, you can select two races of humanoid. You have advantage on Wisdom (Survival) checks to track your favored enemies, and on Intelligence checks to recall information about them. You also learn one language of your choice that is spoken by your favored enemies, if they speak one at all. Choose one additional favored enemy at 6th and 14th level. The app records the choice; it does not apply advantage.',
+      'Choose a type of favored enemy: aberrations, beasts, celestials, constructs, dragons, elementals, fey, fiends, giants, monstrosities, oozes, plants, or undead. Alternatively, you can select two races of humanoid. You have advantage on Wisdom (Survival) checks to track your favored enemies, and on Intelligence checks to recall information about them. You also learn one language of your choice that is spoken by your favored enemies, if they speak one at all. Choose one additional favored enemy, and an associated language, at 6th and 14th level. The app records the choice; it does not apply advantage.',
     choice: {
       id: 'favored-enemy',
       prompt: 'Choose Favored Enemy',
@@ -147,6 +149,40 @@ const RANGER_FEATURES: FeatureDefinition[] = [
       pickByMinLevel: RANGER_FAVORED_ENEMY_PICK_BY_MIN_LEVEL,
       deferrable: false,
       options: FAVORED_ENEMIES,
+    },
+  },
+  {
+    id: 'ranger-favored-enemy-languages',
+    name: 'Favored Enemy languages',
+    level: 1,
+    source: 'class',
+    grant: 'choice',
+    description: 'Learn one language spoken by your favored enemies, if they speak one. Choose an additional associated language at 6th and 14th level.',
+    choice: {
+      id: 'favored-enemy-languages',
+      prompt: 'Choose languages spoken by your favored enemies',
+      pick: 1,
+      pickByMinLevel: RANGER_FAVORED_ENEMY_PICK_BY_MIN_LEVEL,
+      deferrable: false,
+      options: PHB_LANGUAGES,
+    },
+  },
+  {
+    id: 'ranger-favored-humanoid-races',
+    name: 'Favored Enemy (two humanoid races)',
+    level: 1,
+    source: 'class',
+    grant: 'automatic',
+    description: 'If you chose two races of humanoid as a favored enemy, record those two races here.',
+    choice: {
+      id: 'favored-humanoid-races',
+      prompt: 'Choose two humanoid races',
+      pick: 2,
+      deferrable: false,
+      options: PHB_HUMANOID_RACES.map((option) => ({
+        ...option,
+        requires: [{ kind: 'choice' as const, featureId: 'ranger-favored-enemy', optionId: 'humanoids' }],
+      })),
     },
   },
   {
@@ -476,7 +512,7 @@ export const RANGER_2014: ClassEngineDefinition = {
   features: RANGER_FEATURES,
   subclasses: [HUNTER_2014, BEAST_MASTER_2014],
   progression: completeProgression([
-    { level: 1, featureIds: ['ranger-proficiencies', 'ranger-class-skills', 'ranger-favored-enemy', 'ranger-natural-explorer'], spellsKnown: 0 },
+    { level: 1, featureIds: ['ranger-proficiencies', 'ranger-class-skills', 'ranger-favored-enemy', 'ranger-favored-enemy-languages', 'ranger-natural-explorer'], spellsKnown: 0 },
     { level: 2, featureIds: ['ranger-fighting-style', 'ranger-spellcasting'], spellsKnown: 2 },
     { level: 3, featureIds: ['ranger-primeval-awareness', 'ranger-archetype'], spellsKnown: 3 },
     { level: 4, featureIds: ['ranger-asi-4'], events: ['asi'] },

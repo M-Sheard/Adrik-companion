@@ -98,7 +98,10 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'fiendishResilienceType',
   'fiendishResilienceOpen',
   'portentRolls',
+  'portentRollsOpen',
   'arcaneWardHp',
+  'overchannelUsesSinceLongRest',
+  'transmuterStoneChangeOpen',
   'companions',
   'activeFormId',
   'toolProficiencySources',
@@ -528,10 +531,18 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const fiendishResilienceOpen =
     raw.fiendishResilienceOpen === true ? true : raw.fiendishResilienceOpen === false ? false : undefined
   const portentRolls = parsePortentRolls(raw.portentRolls)
+  const portentRollsOpen =
+    raw.portentRollsOpen === true ? true : raw.portentRollsOpen === false ? false : undefined
   const arcaneWardHp =
     typeof raw.arcaneWardHp === 'number' && Number.isFinite(raw.arcaneWardHp)
       ? Math.max(0, Math.floor(raw.arcaneWardHp))
       : undefined
+  const overchannelUsesSinceLongRest =
+    typeof raw.overchannelUsesSinceLongRest === 'number' && Number.isFinite(raw.overchannelUsesSinceLongRest)
+      ? Math.max(0, Math.floor(raw.overchannelUsesSinceLongRest))
+      : undefined
+  const transmuterStoneChangeOpen =
+    raw.transmuterStoneChangeOpen === true ? true : raw.transmuterStoneChangeOpen === false ? false : undefined
   const companions = parseCompanions(raw.companions)
   const activeFormId =
     raw.activeFormId === null ? null : typeof raw.activeFormId === 'string' ? raw.activeFormId : undefined
@@ -660,7 +671,10 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(fiendishResilienceType ? { fiendishResilienceType } : {}),
     ...(fiendishResilienceOpen !== undefined ? { fiendishResilienceOpen } : {}),
     ...(portentRolls ? { portentRolls } : {}),
+    ...(portentRollsOpen !== undefined ? { portentRollsOpen } : {}),
     ...(arcaneWardHp !== undefined ? { arcaneWardHp } : {}),
+    ...(overchannelUsesSinceLongRest !== undefined ? { overchannelUsesSinceLongRest } : {}),
+    ...(transmuterStoneChangeOpen !== undefined ? { transmuterStoneChangeOpen } : {}),
     ...(companions ? { companions } : {}),
     ...(activeFormId !== undefined ? { activeFormId } : {}),
     ...(toolProficiencySources ? { toolProficiencySources } : {}),

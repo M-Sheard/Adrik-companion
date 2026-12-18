@@ -167,15 +167,7 @@ export function cancelShortRestWindow(state: CharacterState): CharacterState {
 export function clearRecoveryWindowOnLongRest(state: CharacterState): CharacterState {
   let next = omitRecoveryWindow(state)
   if (next.createdSpellSlots) {
-    const slots = { ...next.spellSlots }
-    for (const level of SPELL_SLOT_LEVELS) {
-      const extra = next.createdSpellSlots[level] ?? 0
-      if (!extra) continue
-      const row = slots[level]
-      const max = Math.max(0, row.max - extra)
-      slots[level] = { max, used: Math.min(max, row.used) }
-    }
-    next = { ...next, spellSlots: slots }
+    next = { ...next }
     delete next.createdSpellSlots
   }
   if (next.pactMagicUsage) {

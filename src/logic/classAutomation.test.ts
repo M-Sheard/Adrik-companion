@@ -620,11 +620,11 @@ describe('2014 Cleric cantrip replacement', () => {
     expect(closed.knownCantripIds).toEqual(started.state.knownCantripIds)
   })
 
-  it('replaces exactly one ordinary cantrip when gaining a Cleric level', () => {
+  it('does not replace ordinary cantrips when gaining a Cleric level', () => {
     const closed = completeCantripSelection(syntheticLight(5, { wis: 18 }), RULESET_2014_5E)
     const preview = previewCharacterProgression(closed, RULESET_2014_5E)
-    expect(preview?.replaceCantripOnLevelUp).toBe(true)
-    const applied = applyCharacterProgression(
+    expect(preview?.replaceCantripOnLevelUp).toBe(false)
+    const refused = applyCharacterProgression(
       closed,
       {
         hpGained: preview?.hpAverage ?? 6,
@@ -635,31 +635,22 @@ describe('2014 Cleric cantrip replacement', () => {
       },
       RULESET_2014_5E,
     )
-    expect(applied.ok).toBe(true)
-    if (!applied.ok) return
-    expect(applied.state.identity.level).toBe(6)
-    expect(applied.state.knownCantripIds).toContain('guidance')
-    expect(applied.state.knownCantripIds).not.toContain('thaumaturgy')
-    expect(applied.state.knownCantripIds).toContain('sacred-flame')
-    const ordinary = (applied.state.knownCantripIds ?? []).filter((id) => id !== 'light')
-    expect(ordinary).toHaveLength(2)
-    expect(applyPreparedCantrip(applied.state, RULESET_2014_5E, 'mending').result.ok).toBe(false)
-    const nextLevel = applyCharacterProgression(
-      applied.state,
+    expect(refused.ok).toBe(false)
+    const applied = applyCharacterProgression(
+      closed,
       {
-        hpGained: 6,
+        hpGained: preview?.hpAverage ?? 6,
         asiNotes: '',
         notes: '',
         date: '2026-12-17',
-        cantripReplace: { removeId: 'guidance', addId: 'mending' },
       },
       RULESET_2014_5E,
     )
-    expect(nextLevel.ok).toBe(true)
-    if (!nextLevel.ok) return
-    expect(nextLevel.state.identity.level).toBe(7)
-    expect(nextLevel.state.knownCantripIds).toContain('mending')
-    expect(nextLevel.state.knownCantripIds).not.toContain('guidance')
+    expect(applied.ok).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.identity.level).toBe(6)
+    expect(applied.state.knownCantripIds).toEqual(closed.knownCantripIds)
+    expect(applyPreparedCantrip(applied.state, RULESET_2014_5E, 'mending').result.ok).toBe(false)
   })
 
   it('does not open cantrip replacement on a long rest', () => {
@@ -700,13 +691,24 @@ describe('2014 Cleric cantrip replacement', () => {
       },
       RULESET_2014_5E,
     )
-    expect(swapped.ok).toBe(true)
-    if (!swapped.ok) return
-    expect(swapped.state.knownCantripIds).toContain('light')
-    expect(swapped.state.knownCantripIds).not.toContain('thaumaturgy')
-    const view = casterOf(swapped.state)
+    expect(swapped.ok).toBe(false)
+    const kept = applyCharacterProgression(
+      closed,
+      {
+        hpGained: 6,
+        asiNotes: '',
+        notes: '',
+        date: '2026-12-17',
+      },
+      RULESET_2014_5E,
+    )
+    expect(kept.ok).toBe(true)
+    if (!kept.ok) return
+    expect(kept.state.knownCantripIds).toContain('light')
+    expect(kept.state.knownCantripIds).toContain('thaumaturgy')
+    const view = casterOf(kept.state)
     expect(view.grantedCantripIds).toContain('light')
-    const ordinary = (swapped.state.knownCantripIds ?? []).filter((id) => !view.grantedCantripIds.includes(id))
+    const ordinary = (kept.state.knownCantripIds ?? []).filter((id) => !view.grantedCantripIds.includes(id))
     expect(ordinary).not.toContain('light')
     expect(ordinary.length).toBeLessThanOrEqual(view.cantripLimit)
   })
@@ -744,9 +746,9 @@ describe('2014 Cleric additional cantrips at 4 and 10', () => {
     expect(applyPreparedCantrip(applied.state, RULESET_2014_5E, 'resistance').result.ok).toBe(false)
   })
 
-  it('allows the additional cantrip alongside an optional one-cantrip replacement at 4', () => {
+  it('grants the additional cantrip at 4 without a 2014 cantrip replacement', () => {
     const closed = closedLight(3, ['guidance'])
-    const applied = applyCharacterProgression(
+    const refused = applyCharacterProgression(
       closed,
       {
         hpGained: 5,
@@ -758,16 +760,27 @@ describe('2014 Cleric additional cantrips at 4 and 10', () => {
       },
       RULESET_2014_5E,
     )
+    expect(refused.ok).toBe(false)
+    const applied = applyCharacterProgression(
+      closed,
+      {
+        hpGained: 5,
+        asiNotes: '+2 Wis',
+        notes: '',
+        date: '2026-12-17',
+        cantripLearn: 'mending',
+      },
+      RULESET_2014_5E,
+    )
     expect(applied.ok, applied.ok ? '' : applied.errors.join('; ')).toBe(true)
     if (!applied.ok) return
     expect(applied.state.identity.level).toBe(4)
     expect(applied.state.knownCantripIds).toContain('mending')
-    expect(applied.state.knownCantripIds).toContain('resistance')
-    expect(applied.state.knownCantripIds).not.toContain('thaumaturgy')
+    expect(applied.state.knownCantripIds).toContain('thaumaturgy')
     expect(applied.state.knownCantripIds).toContain('light')
     const ordinary = ordinaryCantripsOf(applied.state)
     expect(ordinary).toHaveLength(4)
-    expect(ordinary).toEqual(expect.arrayContaining(['sacred-flame', 'guidance', 'mending', 'resistance']))
+    expect(ordinary).toEqual(expect.arrayContaining(['sacred-flame', 'thaumaturgy', 'guidance', 'mending']))
     expect(casterOf(applied.state).grantedCantripIds).toContain('light')
     expect(casterOf(applied.state).cantripLimit).toBe(4)
   })

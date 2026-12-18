@@ -3,6 +3,7 @@ import { ChoiceList } from '../components/ChoiceList.tsx'
 import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
 import { CompanionTracker } from '../components/CompanionTracker.tsx'
 import { FontOfMagicControl } from '../components/FontOfMagicControl.tsx'
+import { FiendishResilienceControl, WizardSchoolControls } from '../components/WizardSchoolControls.tsx'
 import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { effectiveAbilityMod, formatMod } from '../logic/calculations.ts'
@@ -61,8 +62,17 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       <FontOfMagicControl store={store} />
+      <WizardSchoolControls store={store} />
+      <FiendishResilienceControl store={store} />
 
-      {resources.map((resource) => (
+      {resources
+        .filter(
+          (resource) =>
+            !['wizard-overchannel', 'wizard-portent', 'wizard-arcane-ward', 'warlock-fiendish-resilience'].includes(
+              resource.id,
+            ),
+        )
+        .map((resource) => (
         <Panel key={resource.id}>
           {features.find((feature) => feature.name === resource.name)?.description ? (
             <p className="mb-2 text-sm">{features.find((feature) => feature.name === resource.name)?.description}</p>

@@ -130,6 +130,8 @@ export type ChoiceRequirement =
   | { kind: 'tool-proficiency'; toolId: string }
   /** Option id must already be in CharacterState.spellbookIds. */
   | { kind: 'in-spellbook'; spellId: string }
+  /** The character must know this cantrip (ordinary or granted). */
+  | { kind: 'known-cantrip'; spellId: string }
 
 export type ChoicePrerequisiteStatus = 'none' | 'ready' | 'awaiting-choice' | 'unsatisfied'
 
@@ -154,6 +156,10 @@ export type ChoiceOption = {
    * lists. Does not grant Expertise.
    */
   grantsSkillProficiency?: boolean
+  /** When selected, `id` is a tool or instrument proficiency this choice grants. */
+  grantsToolProficiency?: boolean
+  /** When selected with a skill id, proficiency bonus is doubled (Knowledge Domain). */
+  grantsExpertise?: boolean
   alwaysPreparedSpells?: { spellId: string; minClassLevel: number }[]
   grantedCantrips?: { spellId: string; minClassLevel: number }[]
 }
@@ -171,6 +177,23 @@ export type ChoiceDefinition = {
   /** When true, applyLevelUp may proceed with no selection. */
   deferrable: boolean
   options: ChoiceOption[]
+  /**
+   * Option ids already selected on these features are removed from eligible
+   * options (Champion additional Fighting Style).
+   */
+  excludeSelectedFromFeatureIds?: string[]
+  /**
+   * Append eligible spellbook spells of this level, including custom spells.
+   * Used for Spell Mastery and Signature Spells.
+   */
+  includeSpellbookSpellsOfLevel?: number
+  /** When set, selected options of that level are always prepared. */
+  alwaysPreparedSelectedSpells?: boolean
+  /**
+   * Completed selections may be replaced when this flag on CharacterState is true.
+   * Transmuter's Stone uses `transmuterStoneChangeOpen`.
+   */
+  replaceableWhen?: 'always' | 'transmuter-stone'
 }
 
 export type FeatureDefinition = {
@@ -187,6 +210,8 @@ export type FeatureDefinition = {
   alwaysPreparedSpells?: { spellId: string; minClassLevel: number }[]
   /** Cantrips granted by the feature that do not use the class cantrip table. */
   grantedCantrips?: { spellId: string; minClassLevel: number }[]
+  /** Spells added to this caster’s selectable list (expanded patron lists). */
+  extraListSpells?: { spellId: string; minClassLevel: number }[]
   mechanics?: MechanicRef[]
   /** Display text for Features. Architecture fixtures may omit it. */
   description?: string
@@ -206,15 +231,17 @@ export type SpellcastingDefinition = {
   knownChange?: KnownListChange
   listId: string
   cantrips: 'table' | 'none'
-  ritual: 'prepared' | 'book' | 'none'
+  ritual: 'prepared' | 'book' | 'known' | 'none'
   replaceCantripOnLevelUp?: boolean
   /**
    * Eldritch Knight / Arcane Trickster: most new known spells must be from
    * these schools except at the listed class levels (8, 14, 20).
+   * `unrestrictedQuota` is the 3rd-level any-school allowance (1).
    */
   knownSchoolRestriction?: {
     schools: string[]
     unrestrictedAtClassLevels: number[]
+    unrestrictedQuota?: number
   }
 }
 
@@ -311,6 +338,7 @@ export type ResolvedFeature = {
   mechanics: MechanicRef[]
   alwaysPreparedSpells: { spellId: string; minClassLevel: number }[]
   grantedCantrips: { spellId: string; minClassLevel: number }[]
+  extraListSpells: { spellId: string; minClassLevel: number }[]
   description: string
 }
 
@@ -408,6 +436,8 @@ export type SpellcastingViewCaster = {
   slotMaxes: number[] | null
   pact: { slotLevel: number; count: number } | null
   alwaysPreparedIds: string[]
+  /** Expanded list / patron spells selectable as ordinary known spells. */
+  extraListSpellIds: string[]
   /** Over-cap lists, leftover prepared ids on a known caster, etc. */
   issues: string[]
 }

@@ -10,6 +10,7 @@
 import { RULESET_2014_5E } from '../../../types.ts'
 import type { FeatureDefinition, ResourceDefinition, SubclassEngineDefinition } from '../types.ts'
 import { FIGHTING_STYLES_2014 } from './fightingStyles2014.ts'
+import { PHB_LANGUAGES } from './phbChoices2014.ts'
 
 function feature(
   partial: Omit<FeatureDefinition, 'source' | 'grant'> & { source?: FeatureDefinition['source']; grant?: FeatureDefinition['grant'] },
@@ -89,7 +90,8 @@ export const KNOWLEDGE_DOMAIN_2014 = domain(
       name: 'Blessings of Knowledge',
       level: 1,
       grant: 'choice',
-      description: 'Learn two languages. Choose two of Arcana, History, Nature, or Religion; you have double proficiency with those. Languages are recorded in notes; the skill choice grants proficiency.',
+      description:
+        'Choose two of Arcana, History, Nature, or Religion. You gain proficiency with those skills, and your proficiency bonus is doubled for any ability check you make with them.',
       choice: {
         id: 'knowledge-skills',
         prompt: 'Choose two Knowledge Domain skills',
@@ -99,7 +101,22 @@ export const KNOWLEDGE_DOMAIN_2014 = domain(
           id,
           name: id[0]!.toUpperCase() + id.slice(1),
           grantsSkillProficiency: true,
+          grantsExpertise: true,
         })),
+      },
+    }),
+    feature({
+      id: 'cleric-knowledge-languages',
+      name: 'Blessings of Knowledge (Languages)',
+      level: 1,
+      grant: 'choice',
+      description: 'Learn two languages of your choice.',
+      choice: {
+        id: 'knowledge-languages',
+        prompt: 'Choose two languages',
+        pick: 2,
+        deferrable: false,
+        options: PHB_LANGUAGES,
       },
     }),
     feature({
@@ -539,13 +556,14 @@ export const CHAMPION_2014: SubclassEngineDefinition = {
       subclassId: 'fighter-champion',
       grant: 'choice',
       description:
-        'Choose a second Fighting Style. You cannot take the same style twice. The engine lists every PHB style; pick a different one from your 1st-level choice.',
+        'Choose a second Fighting Style. You cannot take the same style twice. The engine excludes the Fighting Style you already chose at 1st level.',
       choice: {
         id: 'additional-fighting-style',
         prompt: 'Choose a second Fighting Style',
         pick: 1,
         deferrable: false,
         options: FIGHTING_STYLES_2014,
+        excludeSelectedFromFeatureIds: ['fighter-fighting-style'],
       },
     }),
     feature({ id: 'fighter-champion-superior-critical', name: 'Superior Critical', level: 15, subclassId: 'fighter-champion', grant: 'improvement', improvesFeatureId: 'fighter-champion-improved-critical', description: 'Your weapon attacks score a critical hit on a roll of 18–20.' }),
@@ -571,11 +589,15 @@ export const ELDRITCH_KNIGHT_2014: SubclassEngineDefinition = {
     listId: 'wizard',
     cantrips: 'table',
     ritual: 'none',
-    replaceCantripOnLevelUp: true,
-    knownSchoolRestriction: { schools: ['Abjuration', 'Evocation'], unrestrictedAtClassLevels: [8, 14, 20] },
+    replaceCantripOnLevelUp: false,
+    knownSchoolRestriction: {
+      schools: ['Abjuration', 'Evocation'],
+      unrestrictedAtClassLevels: [8, 14, 20],
+      unrestrictedQuota: 1,
+    },
   },
   features: [
-    feature({ id: 'fighter-ek-spellcasting', name: 'Spellcasting', level: 3, subclassId: 'fighter-eldritch-knight', description: 'Intelligence is your spellcasting ability. You know wizard cantrips and wizard spells. Two of the three spells you know at 3rd level must be abjuration or evocation, and later spells follow the same restriction except at 8th, 14th, and 20th. You may replace one known wizard spell when you gain a Fighter level.' }),
+    feature({ id: 'fighter-ek-spellcasting', name: 'Spellcasting', level: 3, subclassId: 'fighter-eldritch-knight', description: 'Intelligence is your spellcasting ability. You know wizard cantrips and wizard spells. At 3rd level you know three 1st-level wizard spells: two must be abjuration or evocation, and one may be from any school. Later spells follow the same school restriction except at 8th, 14th, and 20th. You may replace one known wizard spell when you gain a Fighter level. 2014 has no general cantrip replacement.' }),
     feature({ id: 'fighter-ek-bond', name: 'Weapon Bond', level: 3, subclassId: 'fighter-eldritch-knight', description: 'A 1-hour ritual bonds a weapon. You cannot be disarmed of it unless you are incapacitated, and you can summon it as a bonus action. You can have up to two bonded weapons.' }),
     feature({ id: 'fighter-ek-war-magic', name: 'War Magic', level: 7, subclassId: 'fighter-eldritch-knight', description: 'When you use your action to cast a cantrip, you can make one weapon attack as a bonus action.' }),
     feature({ id: 'fighter-ek-eldritch-strike', name: 'Eldritch Strike', level: 10, subclassId: 'fighter-eldritch-knight', description: 'When you hit a creature with a weapon attack, that creature has disadvantage on the next saving throw it makes against a spell you cast before the end of your next turn.' }),
@@ -618,11 +640,15 @@ export const ARCANE_TRICKSTER_2014: SubclassEngineDefinition = {
     listId: 'wizard',
     cantrips: 'table',
     ritual: 'none',
-    replaceCantripOnLevelUp: true,
-    knownSchoolRestriction: { schools: ['Enchantment', 'Illusion'], unrestrictedAtClassLevels: [8, 14, 20] },
+    replaceCantripOnLevelUp: false,
+    knownSchoolRestriction: {
+      schools: ['Enchantment', 'Illusion'],
+      unrestrictedAtClassLevels: [8, 14, 20],
+      unrestrictedQuota: 1,
+    },
   },
   features: [
-    feature({ id: 'rogue-at-spellcasting', name: 'Spellcasting', level: 3, subclassId: 'rogue-arcane-trickster', description: 'Intelligence is your spellcasting ability. You know mage hand, and it is invisible when you cast it. Other cantrips and wizard spells follow the Arcane Trickster table. Most new 1st-level-or-higher spells must be enchantment or illusion except at 8th, 14th, and 20th.', grantedCantrips: [{ spellId: 'mage-hand', minClassLevel: 3 }] }),
+    feature({ id: 'rogue-at-spellcasting', name: 'Spellcasting', level: 3, subclassId: 'rogue-arcane-trickster', description: 'Intelligence is your spellcasting ability. You know mage hand, and it is invisible when you cast it. At 3rd level you know three 1st-level wizard spells: two must be enchantment or illusion, and one may be from any school. Later spells follow the same restriction except at 8th, 14th, and 20th. 2014 has no general cantrip replacement.', grantedCantrips: [{ spellId: 'mage-hand', minClassLevel: 3 }] }),
     feature({ id: 'rogue-at-mage-hand', name: 'Mage Hand Legerdemain', level: 3, subclassId: 'rogue-arcane-trickster', description: 'When you cast mage hand, you can make it invisible, stow or retrieve objects on a creature, and use thieves’ tools at range. Sleight of Hand checks with it are Dexterity (Sleight of Hand) vs Wisdom (Perception).' }),
     feature({ id: 'rogue-at-magical-ambush', name: 'Magical Ambush', level: 9, subclassId: 'rogue-arcane-trickster', description: 'If you are hidden from a creature when you cast a spell on it, it has disadvantage on any saving throw against the spell this turn.' }),
     feature({ id: 'rogue-at-versatile', name: 'Versatile Trickster', level: 13, subclassId: 'rogue-arcane-trickster', description: 'You can use mage hand to distract. Bonus action: a creature within 5 feet of the hand has disadvantage on the next attack roll you make against it before the end of the turn.' }),

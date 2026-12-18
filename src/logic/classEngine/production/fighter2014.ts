@@ -9,6 +9,7 @@ import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import { FIGHTING_STYLES_2014 } from './fightingStyles2014.ts'
 import { CHAMPION_2014, ELDRITCH_KNIGHT_2014 } from './remainingSubclasses2014.ts'
+import { PHB_ARTISAN_TOOLS, withToolGrant } from './phbChoices2014.ts'
 import { classSkillFeature } from './skillChoices.ts'
 import type {
   ChoiceOption,
@@ -191,26 +192,6 @@ export const BATTLE_MASTER_MANEUVERS: ChoiceOption[] = [
     description:
       'When you hit with a weapon attack, add the superiority die to the damage. If the target is Large or smaller, it must make a Strength save or be knocked prone.',
   },
-]
-
-const ARTISAN_TOOLS: ChoiceOption[] = [
-  { id: 'alchemists-supplies', name: "Alchemist's supplies" },
-  { id: 'brewers-supplies', name: "Brewer's supplies" },
-  { id: 'calligraphers-supplies', name: "Calligrapher's supplies" },
-  { id: 'carpenters-tools', name: "Carpenter's tools" },
-  { id: 'cartographers-tools', name: "Cartographer's tools" },
-  { id: 'cobblers-tools', name: "Cobbler's tools" },
-  { id: 'cooks-utensils', name: "Cook's utensils" },
-  { id: 'glassblowers-tools', name: "Glassblower's tools" },
-  { id: 'jewelers-tools', name: "Jeweler's tools" },
-  { id: 'leatherworkers-tools', name: "Leatherworker's tools" },
-  { id: 'masons-tools', name: "Mason's tools" },
-  { id: 'painters-supplies', name: "Painter's supplies" },
-  { id: 'potters-tools', name: "Potter's tools" },
-  { id: 'smiths-tools', name: "Smith's tools" },
-  { id: 'tinkerers-tools', name: "Tinkerer's tools" },
-  { id: 'weavers-tools', name: "Weaver's tools" },
-  { id: 'woodcarvers-tools', name: "Woodcarver's tools" },
 ]
 
 const FIGHTER_FEATURES: FeatureDefinition[] = [
@@ -429,13 +410,13 @@ const BATTLE_MASTER_FEATURES: FeatureDefinition[] = [
     source: 'subclass',
     subclassId: 'fighter-battle-master',
     grant: 'choice',
-    description: 'You gain proficiency with one type of artisan’s tools of your choice. Record the tool on the Character tab if you use it.',
+    description: 'You gain proficiency with one type of artisan’s tools of your choice.',
     choice: {
       id: 'artisan-tools',
       prompt: 'Choose artisan’s tools',
       pick: 1,
       deferrable: false,
-      options: ARTISAN_TOOLS,
+      options: withToolGrant(PHB_ARTISAN_TOOLS),
     },
   },
   {

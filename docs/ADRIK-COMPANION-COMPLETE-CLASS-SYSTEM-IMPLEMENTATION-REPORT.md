@@ -7,7 +7,8 @@ Isolated implementation of all 12 2014 PHB classes (levels 1–20) and all 40 PH
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Isolated branch | `feature/complete-2014-class-system` |
 | Original `main` commit | `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` |
-| Implementation commit | `b95d6a5f271d5cdbbbb1a077238968942264ae43` |
+| First implementation commit | `b95d6a5f271d5cdbbbb1a077238968942264ae43` |
+| Correction pass | See §13. SHA recorded after this pass is pushed. |
 | Adrik-table | Untouched |
 | Ruleset | 2014 PHB only. `CharacterRecord.ruleset` remains the sole ruleset authority. New-character default is still 2024. |
 | `DATA_VERSION` | Still **3**. New fields are optional. |
@@ -110,10 +111,13 @@ Every row below is a production engine definition, not a stub.
 - Champion crit range, Survivor healing (player applies HP).
 - Assassin surprise crit, Death Strike.
 - Totem combat riders, Four Elements discipline effects, Shadow spell-likes beyond the granted cantrip.
-- Warlock Pact of the Tome’s three any-list cantrips (recorded as notes until a later picker).
 - Wild Magic Surge table results.
-- Overchannel extra HP cost; Arcane Ward damage routing at the table.
-- Savant gold/time (confirm on inscribe).
+- Overchannel necrotic HP (dice are calculated; damage is applied on Combat).
+- Arcane Ward leftover damage after the ward is reduced to 0 (ward HP is tracked).
+- Savant gold/time (halved cost is shown; confirm at the table).
+- Portent replacement of a seen roll (numbers are recorded and spent here).
+- Fiendish Resilience (type is chosen; resistance is applied at the table).
+- Transmuter’s Stone numerical benefit (the pick can change after rest or a transmutation slot).
 
 `implemented: true` on a subclass means the definition, choices, resources, and spell overlay exist. It does **not** mean the app plays the combat feature.
 
@@ -127,7 +131,7 @@ Every row below is a production engine definition, not a stub.
 - `classSkillFeature` — PHB class skill lists as required level-1 choices.
 - `projectPactMagicUsage` / `spendPactSlot` / `restorePactSlot`.
 - `createSlotFromPoints` / `convertSlotToPoints` with `createdSpellSlots`.
-- `seedMissingClassSkillChoices` — existing level > 1 sheets without a class-skill pick are filled from ticks when possible, otherwise the first class-list options, **without** changing `skillProficiency` ticks.
+- `seedMissingClassSkillChoices` — existing level > 1 sheets without a class-skill pick are filled from already-ticked class-list skills **only when those ticks already cover the pick**. Otherwise the choice stays available/pending. First-option auto-fill is gone.
 - Five-tab UI: Pact pips on Combat; Font of Magic and creature tracker on Features; spellbook / found / known / prepared on Spells.
 
 ---
@@ -161,14 +165,12 @@ Android storage path is unchanged. No Capacitor Filesystem rewrite.
 
 Followed the master blueprint / 2.8 / 2.8A unless noted.
 
-1. **Eldritch Knight / Arcane Trickster school restriction is stricter than PHB at 3rd level.** PHB lets two of the three 1st-level spells be from the restricted schools (one may be any school). The engine requires every new known spell at restricted levels to be from those schools, except at 8/14/20. Documented for review; not silently loosened.
-2. **Champion additional Fighting Style** lists every PHB style. The engine does not auto-exclude the 1st-level pick. Copy tells the player not to duplicate.
-3. **Beast Master hawk is omitted.** A hawk’s fly speed is illegal for the PHB companion. Options: wolf, panther, boar, giant frog, or “other CR 1/4 or lower, no fly speed”.
-4. **Nature Domain** is two choices (skill + druid cantrip), not a forced Druidcraft.
-5. **Pact of the Tome cantrips** are not a full any-list picker yet. The boon text tells the player to record them as granted; they are not ordinary warlock cantrips.
-6. **Mystic Arcanum option lists** are SRD subsets at each level, not every PHB warlock spell of that level.
-7. **`third-caster-2014` slot table origin** is `production` (EK/AT live). Tests that expected `architecture-fixture` were updated.
-8. **Class-skill grandfathering** was required so existing level 5+ sheets (including Adrik) are not blocked on level-up by a new required pick.
+1. **Font of Magic created slots restore an expended table slot** and never raise `spellSlots[n].max`. That follows the correction review (never exceed the Sorcerer table). It is not a literal extra slot above the table.
+2. **Beast Master hawk is omitted.** A hawk’s fly speed is illegal for the PHB companion. Options: wolf, panther, boar, giant frog, or “other CR 1/4 or lower, no fly speed”.
+3. **Nature Domain** is two choices (skill + druid cantrip), not a forced Druidcraft.
+4. **Some PHB Warlock/expanded-list spells are not in the SRD JSON.** They remain selectable as ids (and as custom library spells). Missing SRD rows added this pass: `dissonant-whispers`, `phantasmal-force`. `arcane-gate` is on the 6th-level Arcanum list.
+5. **`third-caster-2014` slot table origin** is `production` (EK/AT live).
+6. **Class-skill grandfathering** records a completed pick from existing ticks when they already cover the pick. It does not invent first-option skills.
 
 No 2024 rules, Tasha optional features, or multiclassing were added. The new-character default ruleset was not changed.
 
@@ -178,7 +180,7 @@ No 2024 rules, Tasha optional features, or multiclassing were added. The new-cha
 
 | Check | Result |
 | --- | --- |
-| `npm test` (vitest) | **38 files, 473 tests, all passed** |
+| `npm test` (vitest) | **39 files, 494 tests, all passed** (correction pass) |
 | `npm run lint` (oxlint) | Clean |
 | `npm run build` (`tsc -b` + Vite production) | Succeeded |
 | `npx cap sync android` | Succeeded |
@@ -193,21 +195,18 @@ Covered: class 1–20 loops, subclass features, mandatory choices, spellcasting 
 
 - No combat resolution, no concentration automation, no gold/calendar for spellbook copy.
 - Creature tracker does not import Monster Manual math.
-- Pact of the Tome any-list cantrips are notes, not a third collection.
 - Font of Magic UI is on Features; Pact pips are on Combat (not 1–9 slot rows).
-- Existing sheets at level 1 still must pick class skills before engine level-up; only level > 1 (or history present) is grandfathered.
+- Existing sheets at level 1 still must pick class skills (and other required 1st-level choices) before engine level-up; only level > 1 (or history present) is grandfathered, and only from ticks that already cover the pick.
 - This implementation is **not live**. `main` does not contain it.
 
 ---
 
 ## 9. Remaining decisions requiring approval
 
-1. Keep the stricter EK/AT school restriction, or implement PHB’s 3rd-level “one of three any school”?
-2. Auto-exclude the Champion’s first Fighting Style from the 10th-level list?
-3. Should Pact of the Tome get a real any-list cantrip picker before integration?
-4. Expand Mystic Arcanum options to the full PHB warlock list at each level?
-5. Confirm Adrik’s seeded Insight/Religion skills, or leave old backups with empty ticks and only a grandfathered choice?
-6. When to merge this branch into `main` (only after ChatGPT approval).
+1. Confirm Font of Magic as “restore an expended table slot, tagged created” rather than a slot above the table maximum.
+2. Confirm Adrik’s seeded Insight/Religion skills, or leave old backups with empty ticks and only a grandfathered choice.
+3. When to merge this branch into `main` (only after ChatGPT approval).
+4. Whether remaining SRD-missing PHB warlock spells (for example Arcane Gate) should be authored into the grant library before integration.
 
 ---
 
@@ -255,4 +254,59 @@ Adrik-table was not modified.
 
 ## 12. Isolation verification
 
-Before this work, `main` was `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` and clean. All implementation is on `feature/complete-2014-class-system` at `b95d6a5f271d5cdbbbb1a077238968942264ae43`. `main` must still be the original SHA after push. Nothing from this branch is the live production application until ChatGPT approves integration.
+Before this work, `main` was `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` and clean. Implementation and this correction pass stay on `feature/complete-2014-class-system`. `main` must still be the original SHA after push. Nothing from this branch is the live production application until ChatGPT approves integration.
+
+---
+
+## 13. Code-review correction pass
+
+ChatGPT blocking issues from the first implementation, corrected on the same isolated branch. Parent of this pass: `b6ef7ab666bf30c52eaa7969b7ad3140a5833cdb`.
+
+### Corrections made
+
+1. **2014 cantrip replacement.** Bard, Sorcerer, Warlock, Cleric, Druid, Eldritch Knight, and Arcane Trickster no longer replace cantrips on level-up. Additional cantrips from the class table still grant via `cantripLearn`. Ordinary 1st-level-or-higher known-spell replacement is unchanged. The cantrip selection window still exists for table casters so starting and additional cantrips can be chosen; it is not a replacement window.
+
+2. **Wizard found-then-inscribe.** Spells catalogue **Mark found** writes `wizardFoundSpellIds`. The found list is always shown. Inscription is a confirm step with Savant halved hours/gp. **Learn** is class-learning only while the book is under `6 + 2×(level−1)`. Starting spells and the two spells gained with a Wizard level use `spellbookLearn` / Learn, not found copies. Removing a spell that is Spell Mastery or Signature is refused. Custom wizard spells can be found and inscribed.
+
+3. **Spell Mastery and Signature Spells.** Spells screen exposes Cast with slot, Spell Mastery (free), and Signature (free). Mastery is Wizard 18+, 1st and 2nd from the book, must be prepared for the free cast, free cast at lowest level, higher uses a slot. Signature is Wizard 20, two distinct 3rd-level book spells, always prepared, per-spell free-use resources that return on short or long rest; an ordinary slot does not consume the free use. Custom book spells are eligible. Eight-hour replacement uses `replaceableWhen: 'always'` on the mastery choices.
+
+4. **Font of Magic.** Creating a 1st–5th-level slot restores an expended table slot and tags it created. Maximum never exceeds the Sorcerer table. Created slots cannot convert back. Conversion is refused if Sorcery Points are already at maximum (the slot is not spent). Created tags disappear on a long rest without changing max. Casting spends created unused slots first.
+
+5. **Eldritch Knight / Arcane Trickster.** `unrestrictedQuota: 1` plus exceptions at 8/14/20. At 3rd, two restricted-school spells plus one any-school spell is legal; a second any-school spell is not until an exception level.
+
+6. **Warlock.** Fiendish Resilience copy no longer claims magical or silver weapons bypass it; type is chosen after rest. Agonizing Blast, Eldritch Spear, and Repelling Blast require Eldritch Blast known. Pact of the Tome grants three any-list cantrips stored as granted cantrips, not counting against the Warlock cantrip table, only when Tome is selected. Mystic Arcanum lists are the 2014 PHB warlock spells at 6–9. Expanded patron spells are on `extraListSpellIds` and can be learned as ordinary known warlock spells (pact slot level is the permitted level).
+
+7. **Wizard schools.** Portent, Arcane Ward, Overchannel (repeated uses, increasing necrotic dice), Expert Divination (Divination 6+, 2nd-level-or-higher divination slot, lower recovered slot), and Transmuter’s Stone (change after rest or a transmutation slot) have Features UI and engine operations. Dedicated resources are hidden from the generic pip list where the dedicated panel replaces them.
+
+8. **Mandatory choices.** Bard three instruments; Bard ritual casting for known ritual-tagged bard spells; Monk artisan tool or instrument; Battle Master Student of War tools; Ranger Favoured Enemy including two humanoid races (required only when that option is chosen) plus associated languages; Knowledge Domain two languages and two skills with double proficiency; Champion additional Fighting Style excludes the already-selected style. Class-skill grandfathering no longer invents first-option picks.
+
+### Remaining limitations / still descriptive
+
+- Combat rolls, damage, saves, concentration, smite HP, sneak attack rolling, crit confirmation.
+- Creature tracker has no Monster Manual stat-block validation.
+- Savant gold/calendar, Portent replacement of a seen d20, Fiendish Resilience, Overchannel necrotic HP, and leftover Arcane Ward damage are applied at the table.
+- Transmuter’s Stone benefit is a recorded pick, not auto-added to checks.
+- Some PHB warlock spells are ids without a full SRD card; custom spells cover the gap.
+- Font of Magic follows “never exceed the table max” (restore expended), not a slot above the printed maximum.
+
+### Features that remain descriptive/manual
+
+Unchanged from §3 for combat-facing riders (Totem, Four Elements, Assassin surprise, Champion crit range, Wild Magic surge table, Divine Smite HP, etc.). The correction pass did not turn those into combat resolution.
+
+### Test results (this pass)
+
+| Check | Result |
+| --- | --- |
+| `npm test` (vitest) | **39 files, 494 tests, all passed** |
+| `npm run lint` (oxlint) | Clean (one Fast Refresh export warning in `WizardSchoolControls.tsx`) |
+| `npm run build` | Succeeded |
+| `npx cap sync android` | Succeeded |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
+
+### Unresolved PHB rules questions
+
+1. Font of Magic: restore expended table slots vs a true extra slot above the table. This pass follows the review instruction not to exceed the table maximum.
+2. Whether SRD-missing PHB warlock spells should be fully authored before merge.
+3. When to merge (only after ChatGPT approval). Do not merge, release, or deploy from this pass.
+
+Adrik-table was not modified. `main` was not merged.

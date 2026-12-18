@@ -36,6 +36,26 @@ export function withSkillProficiencySources(
   return { ...rest, skillProficiency }
 }
 
+export function sourcesForTool(state: CharacterState, toolId: string): string[] {
+  return uniqueSourceIds(state.toolProficiencySources?.[toolId] ?? [])
+}
+
+export function withToolProficiencySources(
+  state: CharacterState,
+  toolId: string,
+  nextSources: string[],
+): CharacterState {
+  const sources = { ...(state.toolProficiencySources ?? {}) }
+  const cleaned = uniqueSourceIds(nextSources)
+  if (cleaned.length) sources[toolId] = cleaned
+  else delete sources[toolId]
+  if (Object.keys(sources).length) {
+    return { ...state, toolProficiencySources: sources }
+  }
+  const { toolProficiencySources: _removed, ...rest } = state
+  return rest
+}
+
 /** Character-tab tick: add or remove only the independent source. */
 export function applyIndependentSkillTick(
   state: CharacterState,

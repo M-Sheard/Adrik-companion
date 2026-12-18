@@ -5,6 +5,7 @@
  * choices are required. Combat resolution stays player-facing.
  */
 
+import { allClassListSpells } from '../../../data/spellLibrary.ts'
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import type {
@@ -14,6 +15,12 @@ import type {
   SubclassEngineDefinition,
 } from '../types.ts'
 import { skillChoiceOptions } from './skillChoices.ts'
+import {
+  ARCHFEY_EXPANDED_SPELLS,
+  FIEND_EXPANDED_SPELLS,
+  GREAT_OLD_ONE_EXPANDED_SPELLS,
+  MYSTIC_ARCANUM_BY_LEVEL,
+} from './phbChoices2014.ts'
 
 export const WARLOCK_MYSTIC_ARCANUM_6_ID = 'warlock-mystic-arcanum-6' as const
 export const WARLOCK_MYSTIC_ARCANUM_7_ID = 'warlock-mystic-arcanum-7' as const
@@ -51,7 +58,7 @@ function inv(
 }
 
 const INVOCATIONS: ChoiceOption[] = [
-  inv('agonizing-blast', 'Agonizing Blast', 'Prerequisite: eldritch blast. Add Charisma modifier to the cantrip’s damage.', [{ kind: 'class-level', min: 2 }]),
+  inv('agonizing-blast', 'Agonizing Blast', 'Prerequisite: eldritch blast known. Add Charisma modifier to the cantrip’s damage.', [{ kind: 'class-level', min: 2 }, { kind: 'known-cantrip', spellId: 'eldritch-blast' }]),
   inv('armor-of-shadows', 'Armor of Shadows', 'Cast mage armor on yourself at will, without a slot or components.'),
   inv('ascendant-step', 'Ascendant Step', 'Prerequisite: 9th level. Cast levitate on yourself at will, without a slot or components.', [{ kind: 'class-level', min: 9 }]),
   inv('beast-speech', 'Beast Speech', 'Cast speak with animals at will, without a slot.'),
@@ -62,7 +69,7 @@ const INVOCATIONS: ChoiceOption[] = [
   inv('devils-sight', "Devil's Sight", 'See normally in darkness, magical or not, to 120 feet.'),
   inv('dreadful-word', 'Dreadful Word', 'Prerequisite: 7th level. Cast confusion once using a warlock slot. Regain after a long rest.', [{ kind: 'class-level', min: 7 }]),
   inv('eldritch-sight', 'Eldritch Sight', 'Cast detect magic at will, without a slot.'),
-  inv('eldritch-spear', 'Eldritch Spear', 'Prerequisite: eldritch blast. The cantrip’s range is 300 feet.'),
+  inv('eldritch-spear', 'Eldritch Spear', 'Prerequisite: eldritch blast known. The cantrip’s range is 300 feet.', [{ kind: 'known-cantrip', spellId: 'eldritch-blast' }]),
   inv('eyes-of-the-rune-keeper', 'Eyes of the Rune Keeper', 'You can read all writing.'),
   inv('fiendish-vigor', 'Fiendish Vigor', 'Cast false life on yourself at will as a 1st-level spell, without a slot or components.'),
   inv('gaze-of-two-minds', 'Gaze of Two Minds', 'Action. Touch a willing humanoid and perceive through its senses until the end of your next turn. Use your action each turn to maintain it.'),
@@ -74,7 +81,7 @@ const INVOCATIONS: ChoiceOption[] = [
   inv('misty-visions', 'Misty Visions', 'Cast silent image at will, without a slot or components.'),
   inv('one-with-shadows', 'One with Shadows', 'Prerequisite: 5th level. When you are in an area of dim light or darkness, you can become invisible until you move or take an action or reaction.', [{ kind: 'class-level', min: 5 }]),
   inv('otherworldly-leap', 'Otherworldly Leap', 'Prerequisite: 9th level. Cast jump on yourself at will, without a slot or components.', [{ kind: 'class-level', min: 9 }]),
-  inv('repelling-blast', 'Repelling Blast', 'Prerequisite: eldritch blast. When you hit a creature with the cantrip, you can push it 10 feet away.'),
+  inv('repelling-blast', 'Repelling Blast', 'Prerequisite: eldritch blast known. When you hit a creature with the cantrip, you can push it 10 feet away.', [{ kind: 'known-cantrip', spellId: 'eldritch-blast' }]),
   inv('sculptor-of-flesh', 'Sculptor of Flesh', 'Prerequisite: 7th level. Cast polymorph once using a warlock slot. Regain after a long rest.', [{ kind: 'class-level', min: 7 }]),
   inv('sign-of-ill-omen', 'Sign of Ill Omen', 'Prerequisite: 5th level. Cast bestow curse once using a warlock slot. Regain after a long rest.', [{ kind: 'class-level', min: 5 }]),
   inv('thief-of-five-fates', 'Thief of Five Fates', 'Cast bane once using a warlock slot. Regain after a long rest.'),
@@ -102,7 +109,8 @@ const PACTS: ChoiceOption[] = [
     id: 'tome',
     name: 'Pact of the Tome',
     description:
-      'Your Book of Shadows holds three cantrips of your choice from any class list. They do not count against warlock cantrips known. Record those cantrips as granted cantrips in notes until a later picker; they are not ordinary known cantrips.',
+      'Your Book of Shadows holds three cantrips of your choice from any class list. They do not count against warlock cantrips known.',
+    grantsFeatureIds: ['warlock-tome-cantrips'],
   },
 ]
 
@@ -120,8 +128,9 @@ export const FIEND_2014: SubclassEngineDefinition = {
       source: 'subclass',
       subclassId: 'warlock-fiend',
       grant: 'automatic',
+      extraListSpells: FIEND_EXPANDED_SPELLS,
       description:
-        'Burning Hands, Command, Blindness/Deafness, Scorching Ray, Fireball, Stinking Cloud, Fire Shield, Wall of Fire, Flame Strike, and Insect Plague are added to the warlock list for you. They are not automatically known.',
+        'Burning Hands, Command, Blindness/Deafness, Scorching Ray, Fireball, Stinking Cloud, Fire Shield, Wall of Fire, Flame Strike, and Insect Plague are added to the warlock list for you. They are not automatically known; choose them as ordinary known warlock spells.',
     },
     {
       id: 'warlock-dark-ones-blessing',
@@ -153,7 +162,7 @@ export const FIEND_2014: SubclassEngineDefinition = {
       grant: 'automatic',
       resourceIds: [WARLOCK_FIENDISH_RESILIENCE_ID],
       description:
-        'When you finish a short or long rest, choose one damage type. You have resistance to it until you choose a different type after a rest. Magical or silver weapons ignore this. Record the current type on the sheet; apply resistance at the table.',
+        'When you finish a short or long rest, choose one damage type. You have resistance to that damage type until you choose a different type after another rest. The 2014 feature does not say that magical or silver weapons bypass this resistance. Apply resistance at the table.',
     },
     {
       id: 'warlock-hurl-through-hell',
@@ -211,8 +220,9 @@ export const ARCHFEY_2014: SubclassEngineDefinition = {
       source: 'subclass',
       subclassId: 'warlock-archfey',
       grant: 'automatic',
+      extraListSpells: ARCHFEY_EXPANDED_SPELLS,
       description:
-        'Faerie Fire, Sleep, Calm Emotions, Phantasmal Force, Blink, Plant Growth, Dominate Beast, Greater Invisibility, Dominate Person, and Seeming are added to the warlock list for you.',
+        'Faerie Fire, Sleep, Calm Emotions, Phantasmal Force, Blink, Plant Growth, Dominate Beast, Greater Invisibility, Dominate Person, and Seeming are added to the warlock list for you. Choose them as ordinary known warlock spells.',
     },
     {
       id: 'warlock-fey-presence',
@@ -279,8 +289,9 @@ export const GREAT_OLD_ONE_2014: SubclassEngineDefinition = {
       source: 'subclass',
       subclassId: 'warlock-great-old-one',
       grant: 'automatic',
+      extraListSpells: GREAT_OLD_ONE_EXPANDED_SPELLS,
       description:
-        'Dissonant Whispers, Tasha’s Hideous Laughter, Detect Thoughts, Phantasmal Force, Clairvoyance, Sending, Dominate Beast, Black Tentacles, Dominate Person, and Telekinesis are added to the warlock list for you.',
+        'Dissonant Whispers, Tasha’s Hideous Laughter, Detect Thoughts, Phantasmal Force, Clairvoyance, Sending, Dominate Beast, Black Tentacles, Dominate Person, and Telekinesis are added to the warlock list for you. Choose them as ordinary known warlock spells.',
     },
     {
       id: 'warlock-awakened-mind',
@@ -372,7 +383,7 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Charisma is your spellcasting ability. Pact Magic slots are a separate table from 1st–9th-level spell slots. All pact slots are the same level, and they return when you finish a short or long rest. You know warlock spells and may replace one when you gain a Warlock level. Cantrips are known separately. Rituals are not part of this class unless an invocation grants them.',
+      'Charisma is your spellcasting ability. Pact Magic slots are a separate table from 1st–9th-level spell slots. All pact slots are the same level, and they return when you finish a short or long rest. You know warlock spells and may replace one when you gain a Warlock level. Cantrips are known separately. 2014 has no general cantrip replacement. Rituals are not part of this class unless an invocation grants them.',
   },
   {
     id: 'warlock-eldritch-invocations',
@@ -389,6 +400,30 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
       pickByMinLevel: { 2: 2, 5: 3, 7: 4, 9: 5, 12: 6, 15: 7, 18: 8 },
       deferrable: false,
       options: INVOCATIONS,
+    },
+  },
+  {
+    id: 'warlock-tome-cantrips',
+    name: 'Pact of the Tome cantrips',
+    level: 3,
+    source: 'class',
+    grant: 'automatic',
+    description:
+      'Choose three cantrips from any class list. They are stored in your Book of Shadows, do not count against warlock cantrips known, and are granted cantrips.',
+    choice: {
+      id: 'tome-cantrips',
+      prompt: 'Choose three cantrips from any class list',
+      pick: 3,
+      deferrable: false,
+      options: allClassListSpells()
+        .filter((spell) => spell.level === 0)
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((spell) => ({
+          id: spell.id,
+          name: `${spell.name} (${spell.school})`,
+          grantedCantrips: [{ spellId: spell.id, minClassLevel: 3 }],
+        })),
     },
   },
   {
@@ -435,7 +470,7 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
       prompt: 'Choose a 6th-level Mystic Arcanum',
       pick: 1,
       deferrable: false,
-      options: [{ id: 'circle-of-death', name: 'Circle of Death' }, { id: 'eyebite', name: 'Eyebite' }, { id: 'true-seeing', name: 'True Seeing' }],
+      options: MYSTIC_ARCANUM_BY_LEVEL[6],
     },
   },
   {
@@ -459,7 +494,7 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
       prompt: 'Choose a 7th-level Mystic Arcanum',
       pick: 1,
       deferrable: false,
-      options: [{ id: 'finger-of-death', name: 'Finger of Death' }, { id: 'forcecage', name: 'Forcecage' }],
+      options: MYSTIC_ARCANUM_BY_LEVEL[7],
     },
   },
   {
@@ -475,7 +510,7 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
       prompt: 'Choose an 8th-level Mystic Arcanum',
       pick: 1,
       deferrable: false,
-      options: [{ id: 'feeblemind', name: 'Feeblemind' }, { id: 'glibness', name: 'Glibness' }, { id: 'power-word-stun', name: 'Power Word Stun' }],
+      options: MYSTIC_ARCANUM_BY_LEVEL[8],
     },
   },
   {
@@ -499,7 +534,7 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
       prompt: 'Choose a 9th-level Mystic Arcanum',
       pick: 1,
       deferrable: false,
-      options: [{ id: 'foresight', name: 'Foresight' }, { id: 'imprisonment', name: 'Imprisonment' }, { id: 'true-polymorph', name: 'True Polymorph' }],
+      options: MYSTIC_ARCANUM_BY_LEVEL[9],
     },
   },
   {
@@ -542,7 +577,7 @@ export const WARLOCK_2014: ClassEngineDefinition = {
     listId: 'warlock',
     cantrips: 'table',
     ritual: 'none',
-    replaceCantripOnLevelUp: true,
+    replaceCantripOnLevelUp: false,
   },
   resources: [
     { id: WARLOCK_MYSTIC_ARCANUM_6_ID, name: 'Mystic Arcanum (6th)', minLevel: 11, grantedByFeatureId: 'warlock-mystic-6', recharge: { short: 'none', long: 'all' }, max: { kind: 'fixed', value: 1 } },

@@ -1,8 +1,11 @@
 import type { CharacterState } from '../../types.ts'
+import { resolveSpell } from '../../data/spellLibrary.ts'
 import {
   INDEPENDENT_SKILL_SOURCE,
   sourcesForSkill,
+  sourcesForTool,
   withSkillProficiencySources,
+  withToolProficiencySources,
 } from '../skillProficiencySources.ts'
 import { allFeatures, classLevelNumber, featureById, primaryClassLevel, subclassOf } from './definition.ts'
 import { inspectMechanics } from './mechanics.ts'
@@ -42,6 +45,10 @@ function selectedIds(state: CharacterState, featureId: string): string[] {
 
 function optionGrantsSkill(option: ChoiceOption): boolean {
   return option.grantsSkillProficiency === true
+}
+
+function optionGrantsTool(option: ChoiceOption): boolean {
+  return option.grantsToolProficiency === true
 }
 
 function skillsGrantedByChoices(state: CharacterState, definition: ClassEngineDefinition): Set<string> {
@@ -90,6 +97,20 @@ function requirementMet(
   }
   if (requirement.kind === 'in-spellbook') {
     return (state.spellbookIds ?? []).includes(requirement.spellId)
+  }
+  if (requirement.kind === 'known-cantrip') {
+    if ((state.knownCantripIds ?? []).includes(requirement.spellId)) return true
+    for (const feature of allFeatures(definition)) {
+      if (!grantedIds.has(feature.id)) continue
+      if (feature.grantedCantrips?.some((grant) => grant.spellId === requirement.spellId)) return true
+      if (!feature.choice) continue
+      const pickedForFeature = selectedIds(state, feature.id)
+      for (const option of feature.choice.options) {
+        if (!pickedForFeature.includes(option.id)) continue
+        if (option.grantedCantrips?.some((grant) => grant.spellId === requirement.spellId)) return true
+      }
+    }
+    return false
   }
   const picked = selectedIds(state, requirement.featureId)
   return picked.includes(requirement.optionId)
@@ -211,26 +232,46 @@ export function syncGrantedSkillProficiencies(
   const feature = featureById(definition, featureId)
   if (!feature?.choice) return state
   const granting = new Set(feature.choice.options.filter(optionGrantsSkill).map((option) => option.id))
-  if (!granting.size) return state
+  const grantingTools = new Set(feature.choice.options.filter(optionGrantsTool).map((option) => option.id))
   let next = state
   const remainingGrants = skillsGrantedByChoices(state, definition)
 
-  for (const id of previousIds) {
-    if (!granting.has(id) || nextIds.includes(id)) continue
-    const remaining = sourcesForSkill(next, id).filter((source) => source !== featureId)
-    const keep = remaining.length > 0 || remainingGrants.has(id)
-    next = withSkillProficiencySources(next, id, remaining, keep)
+  if (granting.size) {
+    for (const id of previousIds) {
+      if (!granting.has(id) || nextIds.includes(id)) continue
+      const remaining = sourcesForSkill(next, id).filter((source) => source !== featureId)
+      const keep = remaining.length > 0 || remainingGrants.has(id)
+      next = withSkillProficiencySources(next, id, remaining, keep)
+    }
+
+    for (const id of nextIds) {
+      if (!granting.has(id)) continue
+      let sources = sourcesForSkill(next, id)
+      const alreadyFromThis = sources.includes(featureId)
+      if (next.skillProficiency[id] && !alreadyFromThis && !sources.length) {
+        sources = [INDEPENDENT_SKILL_SOURCE]
+      }
+      if (!sources.includes(featureId)) sources = [...sources, featureId]
+      next = withSkillProficiencySources(next, id, sources, true)
+    }
   }
 
-  for (const id of nextIds) {
-    if (!granting.has(id)) continue
-    let sources = sourcesForSkill(next, id)
-    const alreadyFromThis = sources.includes(featureId)
-    if (next.skillProficiency[id] && !alreadyFromThis && !sources.length) {
-      sources = [INDEPENDENT_SKILL_SOURCE]
+  if (grantingTools.size) {
+    for (const id of previousIds) {
+      if (!grantingTools.has(id) || nextIds.includes(id)) continue
+      const remaining = sourcesForTool(next, id).filter((source) => source !== featureId)
+      next = withToolProficiencySources(next, id, remaining)
     }
-    if (!sources.includes(featureId)) sources = [...sources, featureId]
-    next = withSkillProficiencySources(next, id, sources, true)
+    for (const id of nextIds) {
+      if (!grantingTools.has(id)) continue
+      let sources = sourcesForTool(next, id)
+      if (!sources.includes(featureId)) sources = [...sources, featureId]
+      next = withToolProficiencySources(next, id, sources)
+    }
+  }
+
+  if (feature.choice.replaceableWhen === 'transmuter-stone') {
+    next = { ...next, transmuterStoneChangeOpen: false }
   }
 
   return next
@@ -337,6 +378,7 @@ export function resolveFeaturesUnchecked(
       mechanics: featureMechanics(state, definition, feature, grantedIds, grantedSkills),
       alwaysPreparedSpells: grantedAlwaysPrepared(state, definition, feature, grantedIds, grantedSkills, level),
       grantedCantrips: grantedBonusCantrips(state, definition, feature, grantedIds, grantedSkills),
+      extraListSpells: grantedExtraListSpells(state, definition, feature, grantedIds, grantedSkills, level),
       description: feature.description ?? '',
     }
   })
@@ -351,7 +393,7 @@ function pickedEligibleOptions(
 ): ChoiceOption[] {
   if (!feature.choice) return []
   const picked = selectedIds(state, feature.id)
-  return feature.choice.options.filter(
+  return expandedChoiceOptions(state, feature.choice).filter(
     (option) =>
       picked.includes(option.id) && optionEligible(option, state, definition, grantedIds, grantedSkills),
   )
@@ -390,6 +432,25 @@ function grantedBonusCantrips(
     }
   }
   return grants
+}
+
+function grantedExtraListSpells(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  feature: FeatureDefinition,
+  grantedIds: Set<string>,
+  grantedSkills: Set<string>,
+  atLevel: number,
+): { spellId: string; minClassLevel: number }[] {
+  const grants = [...(feature.extraListSpells ?? [])]
+  for (const option of pickedEligibleOptions(state, definition, feature, grantedIds, grantedSkills)) {
+    for (const grant of option.alwaysPreparedSpells ?? []) {
+      if (grant.minClassLevel <= atLevel && !grants.some((row) => row.spellId === grant.spellId)) {
+        grants.push(grant)
+      }
+    }
+  }
+  return grants.filter((grant) => grant.minClassLevel <= atLevel)
 }
 
 function featureMechanics(
@@ -466,6 +527,7 @@ export function resolveChoices(
   for (const feature of allFeatures(definition)) {
     if (!feature.choice) continue
     if (feature.level > level) continue
+    if (!grantedIds.has(feature.id)) continue
     if (feature.source === 'subclass') {
       const subclassId = primaryClassLevel(state)?.subclassId
       if (!subclassId || feature.subclassId !== subclassId) continue
@@ -484,6 +546,45 @@ function bumpClassLevel(state: CharacterState, level: number): CharacterState['c
   const primary = primaryClassLevel(state)
   if (!primary) return state.classes
   return state.classes.map((row, index) => (index === 0 ? { ...row, levels: level } : row))
+}
+
+function excludedOptionIds(state: CharacterState, choice: ChoiceDefinition, currentFeatureId: string): Set<string> {
+  const excluded = new Set<string>()
+  for (const featureId of choice.excludeSelectedFromFeatureIds ?? []) {
+    if (featureId === currentFeatureId) continue
+    for (const id of selectedIds(state, featureId)) excluded.add(id)
+  }
+  return excluded
+}
+
+function expandedChoiceOptions(
+  state: CharacterState,
+  choice: ChoiceDefinition,
+): ChoiceOption[] {
+  const options = [...choice.options]
+  const level = choice.includeSpellbookSpellsOfLevel
+  if (level == null) return options
+  const seen = new Set(options.map((option) => option.id))
+  for (const spellId of state.spellbookIds ?? []) {
+    if (seen.has(spellId)) continue
+    const spell = resolveSpell(state, spellId)
+    if (!spell || spell.level !== level) continue
+    seen.add(spellId)
+    options.push({
+      id: spell.id,
+      name: `${spell.name}${spell.school ? ` (${spell.school})` : ''}`,
+      description: 'Must already be in your spellbook.',
+      requires: [{ kind: 'in-spellbook', spellId: spell.id }],
+      alwaysPreparedSpells: choice.alwaysPreparedSelectedSpells
+        ? [{ spellId: spell.id, minClassLevel: 20 }]
+        : undefined,
+    })
+  }
+  return options
+}
+
+function existingSheetWithoutClassSkillPick(state: CharacterState): boolean {
+  return state.identity.level > 1 || (state.progression.history?.length ?? 0) > 0
 }
 
 function choiceStatusFor(
@@ -513,8 +614,11 @@ function choiceStatusFor(
   }
   const pick = choicePick(choice, classLevel)
   const selected = selectedIds(state, feature.id)
-  const allOptionIds = choice.options.map((option) => option.id)
-  const eligibleOptionIds = choice.options
+  const options = expandedChoiceOptions(state, choice)
+  const excluded = excludedOptionIds(state, choice, feature.id)
+  const allOptionIds = options.map((option) => option.id)
+  const eligibleOptionIds = options
+    .filter((option) => !excluded.has(option.id))
     .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const reasons: string[] = []
@@ -526,14 +630,25 @@ function choiceStatusFor(
   if (ineligible.length) reasons.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
   if (selected.length > pick) reasons.push(`Selected ${selected.length}; at most ${pick} allowed.`)
 
+  const grandfatherClassSkills =
+    choice.id === 'class-skills' &&
+    selected.length === 0 &&
+    existingSheetWithoutClassSkillPick(state)
+
   let kind: ChoiceStatus['kind']
   if (reasons.length) {
     kind = 'invalid'
   } else if (selected.length === pick) {
     kind = 'completed'
-  } else if (choice.deferrable) {
+  } else if (choice.deferrable || grandfatherClassSkills) {
     kind = 'available'
-    if (selected.length === 0) reasons.push('Choice is optional until selected.')
+    if (selected.length === 0) {
+      reasons.push(
+        grandfatherClassSkills
+          ? 'Existing skill ticks were kept. This class-skill pick was not invented for you.'
+          : 'Choice is optional until selected.',
+      )
+    }
   } else {
     kind = 'required-pending'
     reasons.push(`Select ${pick} option(s).`)
@@ -544,11 +659,11 @@ function choiceStatusFor(
     choiceId: choice.id,
     prompt: choice.prompt,
     pick,
-    deferrable: choice.deferrable,
+    deferrable: choice.deferrable || grandfatherClassSkills,
     selected,
     eligibleOptionIds,
     allOptionIds,
-    options: choice.options.map((option) => ({
+    options: options.map((option) => ({
       id: option.id,
       name: option.name,
       description: option.description ?? '',
@@ -591,8 +706,11 @@ export function choiceSelectionErrors(
   }
   const grantedIds = new Set(resolveFeaturesUnchecked(state, definition).map((row) => row.id))
   const grantedSkills = skillsGrantedByChoices(state, definition)
-  const allOptionIds = feature.choice.options.map((option) => option.id)
-  const eligibleOptionIds = feature.choice.options
+  const options = expandedChoiceOptions(state, feature.choice)
+  const excluded = excludedOptionIds(state, feature.choice, featureId)
+  const allOptionIds = options.map((option) => option.id)
+  const eligibleOptionIds = options
+    .filter((option) => !excluded.has(option.id))
     .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const pick = choicePick(feature.choice, classLevelNumber(state))
@@ -605,6 +723,17 @@ export function choiceSelectionErrors(
   if (ineligible.length) errors.push(`Option(s) not currently eligible: ${ineligible.join(', ')}.`)
   if (optionIds.length > pick) {
     errors.push(`Selected ${optionIds.length}; at most ${pick} allowed.`)
+  }
+  const current = selectedIds(state, featureId)
+  if (
+    feature.choice.replaceableWhen === 'transmuter-stone' &&
+    current.length === pick &&
+    optionIds.join('|') !== current.join('|') &&
+    state.transmuterStoneChangeOpen !== true
+  ) {
+    errors.push(
+      'You may change the Transmuter’s Stone after a short or long rest, or after you cast a transmutation spell of 1st level or higher.',
+    )
   }
   return errors
 }
@@ -647,8 +776,7 @@ export function inspectFeatureMechanicsUnchecked(
 /**
  * Existing sheets created before class-skill choices existed must not be
  * blocked on level-up. Record a completed pick from already-ticked skills when
- * possible, otherwise the first class-list options, without changing
- * skillProficiency ticks.
+ * those ticks already cover the pick. Never invent the first class-list options.
  */
 export function seedMissingClassSkillChoices(
   state: CharacterState,
@@ -656,7 +784,7 @@ export function seedMissingClassSkillChoices(
 ): CharacterState {
   const primary = primaryClassLevel(state)
   if (!primary) return state
-  const existing = state.identity.level > 1 || (state.progression.history?.length ?? 0) > 0
+  const existing = existingSheetWithoutClassSkillPick(state)
   if (!existing) return state
   let choices = { ...primary.choices }
   let changed = false
@@ -669,9 +797,8 @@ export function seedMissingClassSkillChoices(
     const fromTicks = choice.options
       .filter((option) => Boolean(state.skillProficiency[option.id]))
       .map((option) => option.id)
-    const ids = (fromTicks.length >= pick ? fromTicks : choice.options.map((option) => option.id)).slice(0, pick)
-    if (ids.length !== pick) continue
-    choices = { ...choices, [feature.id]: ids }
+    if (fromTicks.length < pick) continue
+    choices = { ...choices, [feature.id]: fromTicks.slice(0, pick) }
     changed = true
   }
   if (!changed) return state

@@ -157,6 +157,8 @@ export type LevelUpApply = {
   knownLearn?: string[]
   /** Optional one-for-one ordinary known-spell swap when the class allows it. */
   knownReplace?: { removeId: string; addId: string }
+  /** Two free Wizard spells copied into the spellbook when gaining a Wizard level. */
+  spellbookLearn?: string[]
 }
 
 export function applyLevelUp(state: CharacterState, apply: LevelUpApply, ruleset: RulesetId): CharacterState {

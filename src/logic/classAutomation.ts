@@ -61,6 +61,7 @@ import {
   type SpellcastingView,
 } from './classEngine/index.ts'
 import { createSlotFromPoints, convertSlotToPoints } from './classEngine/sorcererFont.ts'
+import { applySchoolFeatureRest } from './classEngine/wizardCasting.ts'
 import { projectPactMagicUsage } from './classEngine/pactMagic.ts'
 import { unarmouredDefenceContributions } from './classEngine/unarmouredDefence.ts'
 
@@ -102,9 +103,18 @@ function usesCantripLevelReplace(automation: ClassAutomation): boolean {
   return automation.definition.spellcasting?.replaceCantripOnLevelUp === true
 }
 
+function usesCantripSelectionWindow(automation: ClassAutomation): boolean {
+  return usesCantripTable(automation)
+}
+
+function usesCantripTable(automation: ClassAutomation): boolean {
+  if (automation.kind !== 'engine') return false
+  return automation.definition.spellcasting?.cantrips === 'table'
+}
+
 function additionalOrdinaryCantripsFor(state: CharacterState, ruleset: RulesetId): number {
   const automation = resolveClassAutomation(state, ruleset)
-  if (automation.kind !== 'engine' || !usesCantripLevelReplace(automation)) return 0
+  if (automation.kind !== 'engine' || !usesCantripTable(automation)) return 0
   const previewed = previewEngineProgression(engineSubject(state, ruleset), automation.definition)
   if (!previewed.ok) return 0
   const from = previewed.preview.spellcasting?.cantripsKnown?.from
@@ -113,16 +123,25 @@ function additionalOrdinaryCantripsFor(state: CharacterState, ruleset: RulesetId
   return Math.max(0, to - from)
 }
 
+function additionalSpellbookSpellsFor(state: CharacterState, ruleset: RulesetId): number {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') return 0
+  if (automation.definition.spellcasting?.collection.kind !== 'spellbook') return 0
+  const previewed = previewEngineProgression(engineSubject(state, ruleset), automation.definition)
+  if (!previewed.ok) return 0
+  return previewed.preview.to > previewed.preview.from ? 2 : 0
+}
+
 export function cantripSelectionAvailability(
   state: CharacterState,
   ruleset: RulesetId,
 ): SpellPreparationAvailability {
-  if (!usesCantripLevelReplace(resolveClassAutomation(state, ruleset))) return 'unrestricted'
+  if (!usesCantripSelectionWindow(resolveClassAutomation(state, ruleset))) return 'unrestricted'
   return state.cantripSelectionOpen === false ? 'closed' : 'open'
 }
 
 function seedCantripSelection(state: CharacterState, ruleset: RulesetId): CharacterState {
-  if (!usesCantripLevelReplace(resolveClassAutomation(state, ruleset))) return state
+  if (!usesCantripSelectionWindow(resolveClassAutomation(state, ruleset))) return state
   if (state.cantripSelectionOpen !== undefined) return state
   return { ...state, cantripSelectionOpen: true }
 }
@@ -319,6 +338,8 @@ export type CharacterProgressionPreview = {
   replaceKnownSpellOnLevelUp: boolean
   /** Ordinary known-spell slots granted by this class level (Ranger 1→2 is 2). */
   additionalOrdinaryKnown: number
+  /** Two free Wizard spells gained with a class level. Independent of found-then-inscribe. */
+  additionalSpellbookSpells: number
 }
 
 function withHillDwarf(state: CharacterState, hpAverage: number, hpFormula: string): {
@@ -387,6 +408,7 @@ export function previewCharacterProgression(
       additionalOrdinaryCantrips: additionalOrdinaryCantripsFor(state, ruleset),
       replaceKnownSpellOnLevelUp: caster?.replaceKnownSpellOnLevelUp === true,
       additionalOrdinaryKnown: additionalOrdinaryKnownFor(state, ruleset),
+      additionalSpellbookSpells: additionalSpellbookSpellsFor(state, ruleset),
     }
   }
 
@@ -416,6 +438,7 @@ export function previewCharacterProgression(
     additionalOrdinaryCantrips: 0,
     replaceKnownSpellOnLevelUp: false,
     additionalOrdinaryKnown: 0,
+    additionalSpellbookSpells: 0,
   }
 }
 
@@ -460,30 +483,57 @@ export function applyCharacterProgression(
   }
 
   const after = resolveClassAutomation(next, ruleset)
-  if (apply.cantripLearn || apply.cantripReplace) {
-    if (after.kind !== 'engine' || !usesCantripLevelReplace(after)) {
-      return { ok: false, errors: ['This character cannot change cantrips when gaining a level.'] }
+  if (apply.cantripLearn) {
+    if (after.kind !== 'engine' || !usesCantripTable(after)) {
+      return { ok: false, errors: ['This character cannot learn an additional cantrip when gaining a level.'] }
     }
-    if (apply.cantripLearn) {
-      if (apply.cantripReplace && apply.cantripLearn === apply.cantripReplace.addId) {
-        return {
-          ok: false,
-          errors: ['The additional cantrip and the replacement must be different spells.'],
-        }
+    if (apply.cantripReplace && apply.cantripLearn === apply.cantripReplace.addId) {
+      return {
+        ok: false,
+        errors: ['The additional cantrip and the replacement must be different spells.'],
       }
-      const learned = learnKnownCantrip(engineSubject(next, ruleset), after.definition, apply.cantripLearn)
+    }
+    const learned = learnKnownCantrip(engineSubject(next, ruleset), after.definition, apply.cantripLearn)
+    if (!learned.ok) return learned
+    next = learned.state
+  }
+  if (apply.cantripReplace) {
+    if (after.kind !== 'engine' || !usesCantripLevelReplace(after)) {
+      return { ok: false, errors: ['This character cannot replace a cantrip when gaining a level.'] }
+    }
+    const swapped = replaceKnownCantrip(
+      engineSubject(next, ruleset),
+      after.definition,
+      apply.cantripReplace.removeId,
+      apply.cantripReplace.addId,
+    )
+    if (!swapped.ok) return swapped
+    next = swapped.state
+  }
+
+  const additionalBook = additionalSpellbookSpellsFor(state, ruleset)
+  const bookLearn = apply.spellbookLearn ?? []
+  if (bookLearn.length && additionalBook <= 0) {
+    return { ok: false, errors: ['This level does not grant free spellbook spells.'] }
+  }
+  if (additionalBook > 0 && bookLearn.length !== additionalBook) {
+    return {
+      ok: false,
+      errors: [`Choose the ${additionalBook} wizard spells this level grants directly into the spellbook.`],
+    }
+  }
+  if (new Set(bookLearn).size !== bookLearn.length) {
+    return { ok: false, errors: ['Each newly learned spellbook spell must be different.'] }
+  }
+  if (bookLearn.length) {
+    const bookAfter = resolveClassAutomation(next, ruleset)
+    if (bookAfter.kind !== 'engine') {
+      return { ok: false, errors: ['This character has no spellbook.'] }
+    }
+    for (const spellId of bookLearn) {
+      const learned = learnSpellbookSpell(engineSubject(next, ruleset), bookAfter.definition, spellId)
       if (!learned.ok) return learned
       next = learned.state
-    }
-    if (apply.cantripReplace) {
-      const swapped = replaceKnownCantrip(
-        engineSubject(next, ruleset),
-        after.definition,
-        apply.cantripReplace.removeId,
-        apply.cantripReplace.addId,
-      )
-      if (!swapped.ok) return swapped
-      next = swapped.state
     }
   }
 
@@ -545,6 +595,7 @@ export function applyCharacterRest(
         ? afterShortRestWindow(next, automation.definition)
         : clearRecoveryWindowOnLongRest(next)
   }
+  next = applySchoolFeatureRest(next, rest)
   if (rest === 'long' && usesReplaceAllOnLongRest(resolveClassAutomation(next, ruleset))) {
     return { ...next, spellPreparationOpen: true }
   }

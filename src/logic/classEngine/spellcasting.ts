@@ -174,6 +174,23 @@ export function grantedCantripIdsFor(
   return ids
 }
 
+export function extraListSpellIdsFor(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  atLevel: number,
+): string[] {
+  const features = resolveFeaturesUnchecked(state, definition, atLevel)
+  const ids: string[] = []
+  for (const feature of features) {
+    for (const grant of feature.extraListSpells) {
+      if (grant.minClassLevel <= atLevel && !ids.includes(grant.spellId)) {
+        ids.push(grant.spellId)
+      }
+    }
+  }
+  return ids
+}
+
 export function knownChangeFromSpec(spec: SpellcastingDefinition): KnownListChange {
   return spec.knownChange ?? { kind: 'none' }
 }
@@ -228,6 +245,7 @@ export function spellcastingViewUnchecked(
   const abilityMod = effectiveAbilityMod(state, spec.ability)
   const alwaysPreparedIds = alwaysPreparedIdsFor(state, definition, level)
   const grantedCantripIds = grantedCantripIdsFor(state, definition, level)
+  const extraListSpellIds = extraListSpellIdsFor(state, definition, level)
   const ordinaryPreparedIds = (state.preparedSpellIds ?? []).filter((id) => !alwaysPreparedIds.includes(id))
   const knownCantripIds = [...(state.knownCantripIds ?? [])]
   const ordinaryCantripCount = knownCantripIds.filter((id) => !grantedCantripIds.includes(id)).length
@@ -326,6 +344,7 @@ export function spellcastingViewUnchecked(
     slotMaxes,
     pact: pactFrom(spec, level),
     alwaysPreparedIds,
+    extraListSpellIds,
     issues,
   }
   return view

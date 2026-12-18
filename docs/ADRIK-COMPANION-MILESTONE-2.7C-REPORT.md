@@ -10,6 +10,7 @@ Production 2014 PHB Ranger (Hunter) and Bard (College of Valor) through the exis
 | Implementation commit | `8a1ce91` |
 | Creation-gate correction | `c1091cc` |
 | Prerequisite correction | `6522ee0` |
+| Proficiency-source correction | `4961a7b` |
 
 ---
 

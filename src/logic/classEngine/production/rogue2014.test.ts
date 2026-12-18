@@ -4,7 +4,9 @@ import { classDefinition, subclassDefinition } from '../../../data/classCatalog.
 import { DATA_VERSION, RULESET_2014_5E, RULESET_2024_5E, SKILLS } from '../../../types.ts'
 import type { CharacterState } from '../../../types.ts'
 import { hasSkillExpertise, skillBonus } from '../../calculations.ts'
+import { canCompleteCreation } from '../../choiceCompletion.ts'
 import { wrapCharacter } from '../../characterLibrary.ts'
+import { applyIndependentSkillTick, INDEPENDENT_SKILL_SOURCE } from '../../skillProficiencySources.ts'
 import { parseCharacter, toBackup, validateBackup } from '../../validate.ts'
 import {
   applyEngineProgression,
@@ -446,5 +448,80 @@ describe('2014 Rogue class skills and Expertise prerequisites', () => {
     const roundTrip = parseCharacter(JSON.parse(JSON.stringify(parsed.character)) as unknown, errors)
     expect(errors).toEqual([])
     expect(roundTrip?.skillProficiency.arcana).toBe(true)
+  })
+
+  it('removes only the class-skill grant and keeps an independent proficiency', () => {
+    const independent = withSkills(sheetForFixture(ROGUE_2014, { level: 1, subclassId: null }), ['stealth'])
+    const selected = mustSelect(independent, 'rogue-class-skills', [
+      'stealth',
+      'acrobatics',
+      'perception',
+      'investigation',
+    ])
+    expect(selected.skillProficiency.stealth).toBe(true)
+    expect(selected.skillProficiency.acrobatics).toBe(true)
+    expect(selected.skillProficiencySources?.stealth).toEqual(
+      expect.arrayContaining([INDEPENDENT_SKILL_SOURCE, 'rogue-class-skills']),
+    )
+    const swapped = mustSelect(selected, 'rogue-class-skills', [
+      'athletics',
+      'acrobatics',
+      'perception',
+      'investigation',
+    ])
+    expect(swapped.skillProficiency.stealth).toBe(true)
+    expect(swapped.skillProficiency.acrobatics).toBe(true)
+    expect(swapped.skillProficiency.athletics).toBe(true)
+    expect(swapped.skillProficiencySources?.stealth).toEqual([INDEPENDENT_SKILL_SOURCE])
+    expect(swapped.skillProficiencySources?.acrobatics).toEqual(['rogue-class-skills'])
+  })
+
+  it('clears a class-skill grant that had no independent source', () => {
+    const blank = sheetForFixture(ROGUE_2014, { level: 1, subclassId: null })
+    const selected = mustSelect(blank, 'rogue-class-skills', [...ROGUE_FOUR_SKILLS])
+    expect(selected.skillProficiency.stealth).toBe(true)
+    const swapped = mustSelect(selected, 'rogue-class-skills', [
+      'athletics',
+      'acrobatics',
+      'perception',
+      'investigation',
+    ])
+    expect(swapped.skillProficiency.stealth).toBe(false)
+    expect(swapped.skillProficiency.athletics).toBe(true)
+  })
+
+  it('keeps manually recorded ticks through load, Character-tab edits, and backup', () => {
+    const existing = withSkills(sheetForFixture(ROGUE_2014, { level: 1, subclassId: null, name: 'Nix' }), [
+      'stealth',
+      'arcana',
+    ])
+    const errors: string[] = []
+    const loaded = parseCharacter(JSON.parse(JSON.stringify(existing)) as unknown, errors)
+    expect(errors).toEqual([])
+    expect(loaded?.skillProficiency.stealth).toBe(true)
+    expect(loaded?.skillProficiency.arcana).toBe(true)
+    expect(loaded?.skillProficiencySources).toBeUndefined()
+    const edited = applyIndependentSkillTick(loaded!, 'insight', true)
+    expect(edited.skillProficiency.insight).toBe(true)
+    expect(edited.skillProficiency.stealth).toBe(true)
+    const clearedInsight = applyIndependentSkillTick(edited, 'insight', false)
+    expect(clearedInsight.skillProficiency.insight).toBe(false)
+    expect(clearedInsight.skillProficiency.stealth).toBe(true)
+    const backup = toBackup(clearedInsight, '2026-12-17T00:00:00.000Z', RULESET_2014_5E)
+    const parsed = validateBackup(backup)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.character.skillProficiency.stealth).toBe(true)
+    expect(parsed.character.skillProficiency.arcana).toBe(true)
+    expect(parsed.character.skillProficiency.insight).toBe(false)
+  })
+
+  it('still treats class-skill grants as legitimate Expertise proficiencies', () => {
+    const blank = sheetForFixture(ROGUE_2014, { level: 1, subclassId: null })
+    const skilled = mustSelect(blank, 'rogue-class-skills', [...ROGUE_FOUR_SKILLS])
+    const expertise = mustSelect(skilled, 'rogue-expertise', ['stealth', 'thieves-tools'])
+    expect(expertise.classes[0]?.choices['rogue-expertise']).toEqual(['stealth', 'thieves-tools'])
+    expect(hasSkillExpertise(expertise, 'stealth')).toBe(true)
+    expect(canCompleteCreation(expertise, RULESET_2014_5E).ok).toBe(true)
   })
 })

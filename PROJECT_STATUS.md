@@ -92,7 +92,7 @@ Storage:
 Adrik’s confirmed numbers live in `createDefaultAdrik()` as a **test/export fixture** only: level 5 Hill Dwarf Light Domain Cleric, 38 HP, AC override 18, Wis 18. The app does not seed him. Restore is JSON backup. Existing library rows may still use id `local-adrik-frostbeard`. On load/import, dedicated Channel/Flare used counts migrate once into `classResourceUsage`.
 
 Dev: `npm run dev` → `http://127.0.0.1:4321`.  
-Checks on 17 Dec 2026 (2.7C prerequisite correction, not complete): `npm test` **429/429**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
+Checks on 18 Dec 2026 (2.7C proficiency-source correction, not complete): `npm test` **434/434**, `npm run lint` pass, `npm run build` pass, `cap sync android` pass, `assembleDebug` pass. No physical Android device in this environment.
 
 ## Implemented
 
@@ -158,7 +158,8 @@ Full Adrik-table Milestone 1 audit (17 Dec 2026): [docs/ADRIK-TABLE-MILESTONE-1-
 
 ## Most recent completed work
 
-- **This commit:** 2.7C validated-prerequisites correction (`6522ee0`) — Rogue class skills, Expertise tool/skill requirements, generic prerequisite ordering, mandatory choices cannot be skipped. 2.7C is not marked complete. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md).
+- **This commit:** 2.7C proficiency-source correction — class-skill grants no longer wipe independent ticks; optional `skillProficiencySources`; 2.7C is not marked complete. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7C-REPORT.md).
+- **Previous:** 2.7C validated-prerequisites correction (`6522ee0`) — Rogue class skills, Expertise tool/skill requirements, generic prerequisite ordering, mandatory choices cannot be skipped.
 - **Previous:** Milestone 2.7C (`8a1ce91`, creation-gate correction `c1091cc`) — 2014 Ranger + Hunter and Bard + College of Valor, known-spell storage, Magical Secrets, generic choice-completion including spell selections at creation.
 - **Previous:** Milestone 2.7B (`820c159`) — 2014 Paladin + Oath of Devotion and Druid + Circle of the Land, class-specific spell lists, half-caster production table. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).
 - **Previous:** Milestone 2.7A (`14b1614` / SHA pointer `e56e9de`) — remaining 2014 class architecture investigation (docs only). Report: [docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md](docs/ADRIK-COMPANION-MILESTONE-2.7A-INVESTIGATION.md).

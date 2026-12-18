@@ -5,11 +5,13 @@ import { engineChoices } from '../classAutomation.ts'
 import {
   ROGUE_2014,
   asSubject,
+  completeProgression,
   orderChoicesByPrerequisites,
   resolveChoices,
   selectChoice,
   sheetForFixture,
   type ChoiceStatus,
+  type ClassEngineDefinition,
 } from './index.ts'
 
 function status(partial: Partial<ChoiceStatus> & Pick<ChoiceStatus, 'featureId' | 'kind'>): ChoiceStatus {
@@ -107,5 +109,77 @@ describe('generic prerequisite ordering', () => {
     expect(picked.ok).toBe(true)
     if (!picked.ok) return
     expect(canCompleteCreation(picked.state, RULESET_2014_5E).ok).toBe(true)
+  })
+})
+
+describe('source-aware skill proficiency grants', () => {
+  const MULTI_GRANT: ClassEngineDefinition = {
+    id: 'multi-grant',
+    name: 'Multi Grant',
+    ruleset: RULESET_2014_5E,
+    hitDie: 8,
+    savingThrows: ['dex', 'int'],
+    subclassLevel: 3,
+    implemented: true,
+    origin: 'architecture-fixture',
+    spellcasting: null,
+    resources: [],
+    subclasses: [],
+    features: [
+      {
+        id: 'grant-a',
+        name: 'Grant A',
+        level: 1,
+        source: 'class',
+        grant: 'choice',
+        choice: {
+          id: 'a',
+          prompt: 'Choose A',
+          pick: 1,
+          deferrable: true,
+          options: [{ id: 'stealth', name: 'Stealth', grantsSkillProficiency: true }],
+        },
+      },
+      {
+        id: 'grant-b',
+        name: 'Grant B',
+        level: 1,
+        source: 'class',
+        grant: 'choice',
+        choice: {
+          id: 'b',
+          prompt: 'Choose B',
+          pick: 1,
+          deferrable: true,
+          options: [{ id: 'stealth', name: 'Stealth', grantsSkillProficiency: true }],
+        },
+      },
+    ],
+    progression: completeProgression([
+      { level: 1, featureIds: ['grant-a', 'grant-b'] },
+    ]),
+  }
+
+  it('keeps a proficiency until every granting class choice is removed', () => {
+    let sheet = sheetForFixture(MULTI_GRANT, { level: 1, subclassId: null })
+    const first = selectChoice(asSubject(sheet, MULTI_GRANT), MULTI_GRANT, 'grant-a', ['stealth'])
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    sheet = first.state
+    expect(sheet.skillProficiency.stealth).toBe(true)
+    const second = selectChoice(asSubject(sheet, MULTI_GRANT), MULTI_GRANT, 'grant-b', ['stealth'])
+    expect(second.ok).toBe(true)
+    if (!second.ok) return
+    sheet = second.state
+    expect(sheet.skillProficiencySources?.stealth).toEqual(['grant-a', 'grant-b'])
+    const dropA = selectChoice(asSubject(sheet, MULTI_GRANT), MULTI_GRANT, 'grant-a', [])
+    expect(dropA.ok).toBe(true)
+    if (!dropA.ok) return
+    expect(dropA.state.skillProficiency.stealth).toBe(true)
+    expect(dropA.state.skillProficiencySources?.stealth).toEqual(['grant-b'])
+    const dropB = selectChoice(asSubject(dropA.state, MULTI_GRANT), MULTI_GRANT, 'grant-b', [])
+    expect(dropB.ok).toBe(true)
+    if (!dropB.ok) return
+    expect(dropB.state.skillProficiency.stealth).toBe(false)
   })
 })

@@ -80,6 +80,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'overrides',
   'savingThrowProficiency',
   'skillProficiency',
+  'skillProficiencySources',
   'spells',
   'preparedSpellIds',
   'knownCantripIds',
@@ -170,6 +171,17 @@ function ensureDomainSpells(spells: Spell[]): Spell[] {
     }
   }
   return next
+}
+
+function parseSkillProficiencySources(raw: unknown): Record<string, string[]> | undefined {
+  if (!isRecord(raw)) return undefined
+  const sources: Record<string, string[]> = {}
+  for (const [skillId, value] of Object.entries(raw)) {
+    if (!skillId || !Array.isArray(value)) continue
+    const ids = value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    if (ids.length) sources[skillId] = ids
+  }
+  return Object.keys(sources).length ? sources : undefined
 }
 
 function parseClassResourceUsage(raw: unknown): Record<string, { used: number }> | undefined {
@@ -423,6 +435,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   let knownCantripIds = stringList(raw.knownCantripIds)
   const knownSpellIds = Array.isArray(raw.knownSpellIds) ? stringList(raw.knownSpellIds) : undefined
   const magicalSecretsIds = Array.isArray(raw.magicalSecretsIds) ? stringList(raw.magicalSecretsIds) : undefined
+  const skillProficiencySources = parseSkillProficiencySources(raw.skillProficiencySources)
   if (!Array.isArray(raw.preparedSpellIds)) {
     preparedSpellIds = spells
       .filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0)
@@ -531,6 +544,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     },
     savingThrowProficiency,
     skillProficiency,
+    ...(skillProficiencySources ? { skillProficiencySources } : {}),
     spells,
     preparedSpellIds,
     knownCantripIds,

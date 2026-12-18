@@ -246,6 +246,12 @@ export type CharacterState = {
   overrides: Overrides
   savingThrowProficiency: Record<Ability, boolean>
   skillProficiency: Record<string, boolean>
+  /**
+   * Source ids that currently grant each skill. `independent` is a sheet tick
+   * already present on the character; other ids are class-choice feature ids.
+   * Omitted on older records; those ticks stay valid without reinterpretation.
+   */
+  skillProficiencySources?: Record<string, string[]>
   spells: Spell[]
   preparedSpellIds: string[]
   knownCantripIds: string[]

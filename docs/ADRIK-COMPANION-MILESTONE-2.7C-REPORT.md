@@ -133,20 +133,29 @@ This is a correction to 2.7C, not a new milestone. **Do not treat 2.7C as comple
 1. Resolve eligible options from requirements against current sheet ticks, skills already granted by other selected `grantsSkillProficiency` options, granted features, and tool grants.
 2. If a required choice still cannot be completed, collect other features whose options can grant the missing skill. Those become `awaiting-choice` with `sourceFeatureIds`. If nothing in the definition can grant it, status is `unsatisfied`.
 3. Topological order puts source choices first. The engine never skips a mandatory choice because it is not yet completable.
-4. Selecting a granting option writes the skill tick; deselecting it clears only that choice’s grant (other remaining grants are kept).
+4. Selecting a granting option writes the skill tick and records that choice as a source. Deselecting it removes only that source. Independent ticks and other class grants remain.
 
 ### Remaining limitations
 
 - Bard Expertise still uses Character-tab skill ticks; this correction did not add a Bard class-skill choice.
 - There is still no background/race proficiency model. Manual ticks on the Character tab remain valid existing data and can satisfy Expertise, but creation no longer offers an all-skill checkbox panel.
-- Deselecting a class skill that overlapped a pre-existing tick may clear that tick; new characters cannot farm extra proficiencies by cycling the class-skill list.
+- Older records without `skillProficiencySources` are not reinterpreted. A tick that is already selected as a class skill when sources are absent is treated as that choice’s grant until an overlapping independent tick is observed on a later add.
 - Physical-device testing has not been done.
+
+## 3c. Proficiency-source preservation (correction — not complete)
+
+Narrow fix on `6522ee0`. Optional `skillProficiencySources` maps each skill to source ids (`independent` for a sheet tick, or a class-choice feature id). `DATA_VERSION` stays 3; older backups omit the field and remain valid.
+
+- Adding a class-skill grant stamps the feature id. If the skill was already ticked with no recorded sources, `independent` is recorded as well.
+- Removing a class-skill grant removes only that feature id. The tick stays if `independent` or another granting choice remains.
+- Character-tab checkboxes add or remove only the independent source, so they cannot wipe a class grant.
+- Two class choices granting the same skill keep the tick until both grants are removed.
 
 ## 4. Checks
 
 | Check | Result |
 | --- | --- |
-| `npm test` | **429/429** passed (prerequisite correction) |
+| `npm test` | **434/434** passed (proficiency-source correction) |
 | `npm run lint` | pass |
 | `npm run build` (`tsc -b && vite build`) | pass |
 | `npx cap sync android` | pass |
@@ -163,5 +172,7 @@ Independent Ranger and Bard production tests cover 1–20 unlock, distinct known
 Generic `choiceCompletion.test.ts`: level-1 Bard blocked on cantrips and known spells; level-1 Cleric blocked on cantrips; Ranger still gated on Favoured Enemy / Natural Explorer with no known-spell requirement at 1; Bard 10 blocked on Magical Secrets; Paladin not blocked by empty prepared lists; completed creation spells survive parse/restore; Rogue creation blocked until four class skills and Expertise are chosen; Cleric / Fighter / Barbarian / Monk / Paladin / Druid / Bard / Ranger creation still works; existing classes and custom/2024 unflagged.
 
 Prerequisite tests: Rogue class-skill list and rejection of off-list picks; Expertise two skills or one skill plus thieves’ tools; Expertise cannot select non-proficient skills; mandatory Expertise cannot be finished around; Rogue 6 additional Expertise; existing ticks/backups preserved; generic ordering without class-specific bypasses.
+
+Proficiency-source tests: removing a class-skill grant clears only that grant; independent ticks remain; two class choices keep a shared skill until both are removed; manual ticks survive load/edit/backup; Expertise still recognises class-skill grants.
 
 Regression: Cleric / Fighter / Rogue / Barbarian / Monk / Paladin / Druid registry, Adrik, class-list isolation, both-ruleset creation, unsupported classes/subclasses. Existing tests were not weakened. Production registry expectation now includes `bard` and `ranger`.

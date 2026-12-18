@@ -1,4 +1,9 @@
 import type { CharacterState } from '../../types.ts'
+import {
+  INDEPENDENT_SKILL_SOURCE,
+  sourcesForSkill,
+  withSkillProficiencySources,
+} from '../skillProficiencySources.ts'
 import { allFeatures, classLevelNumber, featureById, primaryClassLevel, subclassOf } from './definition.ts'
 import { inspectMechanics } from './mechanics.ts'
 import type {
@@ -204,14 +209,28 @@ export function syncGrantedSkillProficiencies(
   if (!feature?.choice) return state
   const granting = new Set(feature.choice.options.filter(optionGrantsSkill).map((option) => option.id))
   if (!granting.size) return state
-  const skillProficiency = { ...state.skillProficiency }
+  let next = state
+  const remainingGrants = skillsGrantedByChoices(state, definition)
+
   for (const id of previousIds) {
-    if (granting.has(id) && !nextIds.includes(id)) skillProficiency[id] = false
+    if (!granting.has(id) || nextIds.includes(id)) continue
+    const remaining = sourcesForSkill(next, id).filter((source) => source !== featureId)
+    const keep = remaining.length > 0 || remainingGrants.has(id)
+    next = withSkillProficiencySources(next, id, remaining, keep)
   }
+
   for (const id of nextIds) {
-    if (granting.has(id)) skillProficiency[id] = true
+    if (!granting.has(id)) continue
+    let sources = sourcesForSkill(next, id)
+    const alreadyFromThis = sources.includes(featureId)
+    if (next.skillProficiency[id] && !alreadyFromThis && !sources.length) {
+      sources = [INDEPENDENT_SKILL_SOURCE]
+    }
+    if (!sources.includes(featureId)) sources = [...sources, featureId]
+    next = withSkillProficiencySources(next, id, sources, true)
   }
-  return { ...state, skillProficiency }
+
+  return next
 }
 
 function duplicateOptionIds(optionIds: string[]): string[] {

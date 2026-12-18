@@ -21,6 +21,7 @@ import {
   engineSpellcastingView,
   previewCharacterProgression,
 } from '../logic/classAutomation.ts'
+import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
 import { allLibrarySpells, resolveSpell } from '../data/spellLibrary.ts'
@@ -313,10 +314,7 @@ export function CharacterScreen({
                 className="mr-2"
                 checked={Boolean(state.skillProficiency[skill.id])}
                 onChange={(e) =>
-                  store.patch((c) => ({
-                    ...c,
-                    skillProficiency: { ...c.skillProficiency, [skill.id]: e.target.checked },
-                  }))
+                  store.patch((c) => applyIndependentSkillTick(c, skill.id, e.target.checked))
                 }
               />
               {skill.name}{' '}

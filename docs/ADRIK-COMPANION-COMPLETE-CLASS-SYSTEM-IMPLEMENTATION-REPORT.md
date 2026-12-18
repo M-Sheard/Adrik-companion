@@ -7,6 +7,7 @@ Isolated implementation of all 12 2014 PHB classes (levels 1–20) and all 40 PH
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Isolated branch | `feature/complete-2014-class-system` |
 | Original `main` commit | `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` |
+| Implementation commit | `b95d6a5f271d5cdbbbb1a077238968942264ae43` |
 | Adrik-table | Untouched |
 | Ruleset | 2014 PHB only. `CharacterRecord.ruleset` remains the sole ruleset authority. New-character default is still 2024. |
 | `DATA_VERSION` | Still **3**. New fields are optional. |
@@ -254,4 +255,4 @@ Adrik-table was not modified.
 
 ## 12. Isolation verification
 
-Before this work, `main` was `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` and clean. All implementation is on `feature/complete-2014-class-system`. This report’s commit is the implementation commit. `main` must still be that SHA after push. Nothing from this branch is the live production application until ChatGPT approves integration.
+Before this work, `main` was `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` and clean. All implementation is on `feature/complete-2014-class-system` at `b95d6a5f271d5cdbbbb1a077238968942264ae43`. `main` must still be the original SHA after push. Nothing from this branch is the live production application until ChatGPT approves integration.

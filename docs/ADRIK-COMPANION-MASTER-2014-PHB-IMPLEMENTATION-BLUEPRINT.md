@@ -12,7 +12,8 @@ Planning and investigation only. **No application, data-model, registry, or test
 | Still authoritative | [2.8 caster architecture](ADRIK-COMPANION-2.8-CASTER-ARCHITECTURE-DESIGN.md) (`512ba84`, **approved**) for Wizard / Sorcerer / Warlock **first-wave field design**; [Complete class/subclass audit](ADRIK-COMPANION-COMPLETE-2014-CLASS-SUBCLASS-AUDIT.md) (`62ba38e`) as the baseline proof of live dispatch |
 | PHB accuracy source for remaining specs | Remaining-plan revisions `071533e` and `774b266` (Expert Divination **2nd+**) are incorporated here |
 | Production HEAD when written | `774b266` |
-| This correction | Documentation pass on `9b75a98`: distinct Arcane vs Natural Recovery windows; mandatory class proficiency choices; all 40 subclasses as the completion target |
+| Previous correction | `e092a8a`: distinct Arcane vs Natural Recovery windows; mandatory class proficiency choices; all 40 subclasses as the completion target |
+| This correction | Documentation pass on `e092a8a`: Spell Mastery and Signature Spells in **2.8A**; remaining base-class features given a destination |
 
 This is the single plan from which implementation milestones can be issued. Do not reopen 2.8A–C grouping. Do not rewrite the class engine. Do not implement a subclass merely because it can appear in a picker. **2.8A slot recovery** is a PHB timing correction to the approved 2.8 design (decision 19): share the budget helper, not a single eligibility flag.
 
@@ -28,7 +29,7 @@ The engine does **not** need a rewrite. Reuse production dispatch, `alwaysPrepar
 
 **Additive work, in order:**
 
-1. **2.8A–C** (approved, sequential): Wizard spellbook; Sorcerer Font of Magic; Warlock Pact Magic. First subclasses Evocation, Draconic, Fiend. Arcane Recovery and Natural Recovery share a **budget helper**, not one eligibility flag (§5.6).
+1. **2.8A–C** (approved, sequential): Wizard spellbook **including Spell Mastery (18) and Signature Spells (20)**; Sorcerer Font of Magic **including Sorcerous Restoration (20)**; Warlock Pact Magic **including Eldritch Master (20)**. First subclasses Evocation, Draconic, Fiend. Arcane Recovery and Natural Recovery share a **budget helper**, not one eligibility flag (§5.6).
 2. **2.8D** (existing-nine accuracy, **required**): class skill/tool/instrument choices; Bard Expertise prerequisites; Student of War grant; Ranger humanoid two races + language; rituals; Diamond Soul; Magical Secrets 18. Cantrip-replace removal stays a separate approval.
 3. **2.9–2.26**: remaining stored-only and catalogue subclasses, grouped only where a shared primitive or identical pattern justifies it.
 4. **2.27 creature/form system** (required), then **2.28 Moon**, then **2.29 Beast Master**. Pact of the Chain combat may reuse 2.27 later. **Final** 2014 PHB completion requires all **40** subclasses implemented. Stored-only Moon/Beast Master is **interim** coverage only.
@@ -120,9 +121,9 @@ Status: **1** engine-usable (with listed gaps). **2** incomplete vs PHB while li
 | Paladin | d10 | Wis, Cha | 3 | Prepared half from 2 | 1 / 2 | Style at 2; subclass at 3 | Ancients; Vengeance; **2 class skills** | 2.8D, 2.9 |
 | Ranger | d10 | Str, Dex | 3 | Known half from 2 | 1 / 2 | Favoured Enemy + Explorer at 1; style at 2 | **3 class skills**; humanoid two races + language; Beast Master after 2.27 | 2.8D, **2.29** |
 | Rogue | d8 | Dex, Int | 3 | None (AT later) | 1 | 4 skills + Expertise at 1; subclass at 3 | Assassin; AT | 2.16, 2.18 |
-| Sorcerer | d6 | Con, Cha | 1 | Known full; Font of Magic; Metamagic | 4 | — | Entire class including **2 class skills** | **2.8B**, 2.23 |
-| Warlock | d8 | Wis, Cha | 1 | Pact Magic; invocations; Arcanum | 4 | — | Entire class including **2 class skills** | **2.8C**, 2.22 |
-| Wizard | d6 | Int, Wis | 2 | Spellbook; prepare from book; Arcane Recovery | 4 | — | Entire class including **2 class skills**; Arcane Recovery **on finishing** a short rest | **2.8A**, 2.19–2.21 |
+| Sorcerer | d6 | Con, Cha | 1 | Known full; Font of Magic; Metamagic; Sorcerous Restoration 20 | 4 | — | Entire class including **2 class skills**; **Sorcerous Restoration** | **2.8B**, 2.23 |
+| Warlock | d8 | Wis, Cha | 1 | Pact Magic; invocations; Arcanum; Eldritch Master 20 | 4 | — | Entire class including **2 class skills**; **Eldritch Master** | **2.8C**, 2.22 |
+| Wizard | d6 | Int, Wis | 2 | Spellbook; prepare from book; Arcane Recovery; Spell Mastery 18; Signature Spells 20 | 4 | — | Entire class including **2 class skills**; Arcane Recovery **on finishing** a short rest; **Spell Mastery + Signature Spells** | **2.8A**, 2.19–2.21 |
 
 Wizard / Sorcerer / Warlock field-level chassis, slot tables, and first-subclass specs live in the **approved 2.8 design**. This blueprint does not redesign them.
 
@@ -170,7 +171,7 @@ Honesty column is what the app should do when that subclass is labelled implemen
 | 34 | School of Conjuration | Wizard | 2 | Catalogue | 2.21 | Benign Transposition recharges by 1st+ conjuration, not a long-rest pip |
 | 35 | School of Divination | Wizard | 2 | Catalogue | 2.19 | Portent; Expert Divination **2nd+** slot cast; Third Eye pick |
 | 36 | School of Enchantment | Wizard | 2 | Catalogue | 2.21 | Instinctive Charm per-attacker long-rest lock, not a daily pip |
-| 37 | School of Evocation | Wizard | 2 | Catalogue | **2.8A** | Spellbook chassis; school text; Overchannel uses optional |
+| 37 | School of Evocation | Wizard | 2 | Catalogue | **2.8A** | Spellbook chassis including Spell Mastery / Signature Spells; school text; Overchannel uses optional |
 | 38 | School of Illusion | Wizard | 2 | Catalogue | 2.21 | *minor illusion* or **other Wizard cantrip if already known**; Illusory Self 1/short rest |
 | 39 | School of Necromancy | Wizard | 2 | Catalogue | 2.21 | *animate dead* in book at 6; no undead roster |
 | 40 | School of Transmutation | Wizard | 2 | Catalogue | 2.20 | Stone benefit changeable on 1st+ transmutation; Shapechanger 1/short rest, *polymorph* prepared, self CR ≤ 1 |
@@ -202,7 +203,9 @@ Authoritative: 2.8 design §§3–8.
 | Fiendish Resilience rest window | 2.8C | Do **not** reuse for Transmuter’s Stone |
 | `expandedSpellIds` (learnable, not auto-known) | 2.8C Fiend | 2.22 |
 
-**2.8C PHB correction at implementation (do not rewrite the 2.8 document):** Dark One’s Own Luck is **1/short or long rest**, not long-rest-only.
+**2.8A PHB correction at implementation (do not rewrite the 2.8 document):** Spell Mastery and Signature Spells are **§5.8**, not text-only.
+
+**2.8C PHB correction at implementation (do not rewrite the 2.8 document):** Dark One’s Own Luck is **1/short or long rest**, not long-rest-only. Eldritch Master is the **§6.12** 1/long-rest pact restore, not deferred text.
 
 ### 5.2 Must be built once for remaining work
 
@@ -255,7 +258,7 @@ May need `DATA_VERSION` 4. Waves 2.8A–2.26 must not wait on it.
  └─ 2.8D class proficiency pack (live nine) ─┬─ Knowledge / Nature / Lore grants
                                             └─ Bard Expertise prerequisites
 
-2.8A (book + distinct recovery windows + Wizard 2 skills)
+2.8A (book + distinct recovery windows + Wizard 2 skills + Spell Mastery/Signature)
  ├─ 2.8B (known + Font + Sorcerer 2 skills) ─┬─ 2.8C (pact + Warlock 2 skills) ─ 2.22 patrons
  │                                          └─ 2.23 Wild Magic
  ├─ 2.19–2.21 remaining Wizard schools
@@ -338,6 +341,42 @@ Mandatory PHB picks are generic `ChoiceDefinition`s, stored on `classes[0].choic
 
 **First consumers:** Rogue already shipped the skill pattern. **2.8D** backfills the live nine (and Bard Expertise prerequisites, Student of War, Ranger humanoids). **2.8A/B/C** include Wizard/Sorcerer/Warlock skill picks on those chassis so new classes are not weaker than 2.8D. If 2.8A lands first, Wizard copies the live Rogue helpers; 2.8D still backfills the other eight.
 
+### 5.8 Spell Mastery and Signature Spells (2.8A)
+
+These are **Wizard class chassis**, not schools. They stay in **2.8A**. They reuse the spellbook, generic choices, `alwaysPreparedSpells`, and rest-recharging resources. They do not wait on 2.19–2.21. Splitting them out would ship a Wizard that still lacks its 18th- and 20th-level required picks.
+
+**2.8 design** §5.1 / §12 decision 5 / §14 said text-only. This section **replaces** that for implementation (decision 20). Do not rewrite the 2.8 document.
+
+#### Spell Mastery (Wizard 18)
+
+PHB: choose one 1st-level and one 2nd-level **Wizard** spell **in your spellbook**. You can cast those spells at their **lowest level without a spell slot** while they **remain prepared**. Casting at a higher level spends a slot as normal. After **eight hours of study**, you may change either selection.
+
+| Piece | Rule |
+| --- | --- |
+| Selections | Two required picks at Wizard 18 (and on create-at-18+): one 1st-level and one 2nd-level. Each id must be in `spellbookIds`, on the Wizard list, and of that exact level. Cantrips, 3rd+, other lists, and found-only ids are illegal |
+| Preparation | Mastery spells **count against** the Int + Wizard-level cap. They are **not** always-prepared. Free lowest-level casting is allowed **only while that spell is in `preparedSpellIds`**. Unpreparing it disables the free cast until it is prepared again; the selection stays |
+| Free cast | No daily pip (at-will). Combat/Spells: casting a prepared mastery spell at its **lowest** level does **not** expend a slot. Higher-level casting expends a slot and does not consume a special resource |
+| Change | Explicit **restudy** action (table confirms eight hours, same honesty as inscribe). Reopens one or both pickers. Not a rest. Does not open on short/long rest. New picks must still be in the book at 1st/2nd |
+| Drop Wizard | Clear both picks. Independent known/prepared from other classes does not apply (single class today) |
+
+#### Signature Spells (Wizard 20)
+
+PHB: choose two **3rd-level Wizard** spells **in your spellbook** as signature spells. They are **always prepared** and **do not count** against the preparation limit. Each can be cast **once at 3rd level without a spell slot**. Both free uses return after a **short or long rest**. Slot casting remains available.
+
+| Piece | Rule |
+| --- | --- |
+| Selections | Two required picks at Wizard 20 (and on create-at-20). Each id must be in `spellbookIds`, Wizard list, **exactly 3rd**. Cannot duplicate the same id. No restudy / no later change |
+| Preparation | Engine always-prepared from the two ids. They **do not** consume the prepare cap. They remain on the prepared list if the player unprepares other spells |
+| Free-cast tracking | One remaining free use **per signature id** (two independent pips). Spending the free use casts that spell at **3rd** and does not expend a slot. Casting the same spell **with a slot** (3rd or upcast) does **not** spend the free use |
+| Rest | Both remaining free uses refill on **short rest and long rest**. Cancelled rest does not refill. Completing a rest with a use still remaining leaves it remaining (not a spend) |
+| Drop Wizard | Clear ids and free-use state |
+
+**Storage (DATA_VERSION 3 optional fields, omitted on Adrik and on pre-2.8A sheets):** mastery ids on `classes[0].choices` (or dedicated optional fields); signature ids the same; signature free uses as two 1-max resources that recharge `{ short: 'all', long: 'all' }` keyed to those ids. Do not store a “generic high-level Wizard complete” flag.
+
+**UI:** pending rows at 18 and 20 until picked (`requiredPendingChoices` / `canCompleteCreation` / disabled level-up). Spells tab marks mastery (at-will at lowest **if prepared**) and signatures (always prepared; free 3rd remaining). Cast UI must offer free vs slot where both apply. No Features-tab “text only” stand-in.
+
+**Tests:** reject not-in-book, wrong level, other lists, cantrips, found-only; L17 has no pending mastery; L18 pending until both picks; L19 pending signature only at 20; unprepared mastery cannot free-cast; prepared mastery lowest-level does not decrement slots; upcast mastery decrements a slot; signatures always prepared and excluded from cap; each signature free use is independent; short **or** long rest refills both; cancelled rest does not; slot-casting a signature leaves the free use; restudy changes mastery only after the study action; Evocation isolation; Adrik has none of these keys.
+
 ---
 
 ## 6. Class-by-class implementation specifications
@@ -405,15 +444,47 @@ Four class skills gated and sourced. Expertise with skill/tool prerequisites. Sn
 
 ### 6.10 Wizard (not started — 2.8A)
 
-Do not prepare from the full Wizard list. Chassis, copy/found/inscribe, Evocation, **2 class skills** (Wizard list). Arcane Recovery: **when finishing** a short rest (§5.6). Spell Mastery/Signature Spells **unsupported** in 2.8: see 2.8 design §5.1 and §14. **No** cantrip replacement. Subclass at 2.
+Do not prepare from the full Wizard list. Chassis, copy/found/inscribe, Evocation, **2 class skills** (Wizard list). Arcane Recovery: **when finishing** a short rest (§5.6). **Spell Mastery (18)** and **Signature Spells (20)** are **required 2.8A** automation (§5.8), not descriptive text. **No** cantrip replacement. Subclass at 2.
+
+| Level | Feature | 2.8A |
+| ---: | --- | --- |
+| 1 | Spellcasting | Book / found / prepare-from-book; rituals from book |
+| 1 | Arcane Recovery | After **finishing** a short rest (§5.6) |
+| 2 | Arcane Tradition | Required subclass |
+| 18 | Spell Mastery | Required 1st + 2nd from book; free lowest-level while prepared; 8-hour restudy |
+| 20 | Signature Spells | Required two 3rds from book; always prepared; 1 free 3rd each; short **or** long rest |
 
 ### 6.11 Sorcerer (not started — 2.8B)
 
-Known full caster; Font of Magic at 2 (points = level); Flexible Casting; Metamagic 2 at 3, +1 at 10 and 17; **2 class skills** (Sorcerer list); **no** cantrip replacement. Draconic first (2.8B); Wild Magic 2.23. See 2.8 §5.2.
+Known full caster; Font of Magic at 2 (points = level); Flexible Casting; Metamagic 2 at 3, +1 at 10 and 17; **2 class skills** (Sorcerer list); **no** cantrip replacement. **Sorcerous Restoration (20):** when the Sorcerer **finishes a short rest**, regain **4 expended** sorcery points, not above max. Long rest already restores all points — do not add 4 on top. Cancelled rest grants nothing. Draconic first (2.8B); Wild Magic 2.23. See 2.8 §5.2 plus this restoration rule.
 
 ### 6.12 Warlock (not started — 2.8C)
 
-Pact Magic only; invocations from 2 with replace-one per Warlock level; Pact Boon at 3; Mystic Arcanum 11/13/15/17; **2 class skills** (Warlock list); **no** cantrip replacement. Fiend first. Luck recharge: **short or long rest**. See 2.8 §5.3 (all 32 invocations).
+Pact Magic only; invocations from 2 with replace-one per Warlock level; Pact Boon at 3; Mystic Arcanum 11/13/15/17; **2 class skills** (Warlock list); **no** cantrip replacement. Fiend first. Luck recharge: **short or long rest**. **Eldritch Master (20):** 1/long-rest **action** (1-minute rite at the table) that restores **all expended pact slots**. Not automatic on rest (pact slots already return on short rest). Resource max 1, long-rest recharge; spending it zeros `pactMagicUsage.used`. See 2.8 §5.3 (all 32 invocations). 2.8 design decision 14’s “text unless cheap” is this one-line restore — **required in 2.8C**, not a later wave.
+
+### 6.13 Base-class feature destinations (this correction’s review)
+
+Targeted review of **base-class** features the blueprint called unsupported, incomplete, deferred, or left implicit. Subclasses stay on their waves in §4 / §7. Combat resolution stays descriptive unless a use, list, choice, or number can be stored honestly. No extra automation for its own sake.
+
+| Class | Feature | Destination |
+| --- | --- | --- |
+| All live | Combat riders (Rage resistances, smites, maneuvers-on-hit, Sneak Attack rolls, Channel damage, Hunter Prey, Fighting Style attack/AC math, Fast Movement speed) | **Intentional descriptive.** Existing uses/lists already tracked. No further wave |
+| All live | ASI | **Existing mechanic:** Character-tab scores |
+| Barbarian | Rage uses, Unarmoured Defence, Extra Attack, subclass at 3 | **Live.** Skills **2.8D**. Totem **2.24** |
+| Barbarian | Reckless through Primal Champion (including Brutal Critical, Relentless/Persistent Rage, Indomitable Might) | **Intentional descriptive.** Primal Champion +4 Str/Con is entered as scores (same as ASI). No further wave |
+| Bard | Inspiration, JoaT, Song of Rest die, Expertise slots, Secrets UI, Superior Inspiration | **Live.** Rituals, Secrets **18**, skills, instruments, Expertise `requires` → **2.8D**. Cantrip replace removal → separate 2.8D approval. Lore **2.14**. Countercharm stays text |
+| Cleric | Prepare, Channel uses, Destroy Undead CR, domain at 1 | **Live.** Skills **2.8D**. Domains **2.10–2.13**. Divine Intervention **intentional descriptive** (no weekly automation). Cantrip replace → separate approval |
+| Druid | Prepare, Wild Shape **uses** (unlimited 20 = Archdruid), Land CR gates | **Live.** Natural Recovery window **2.8A**. Skills **2.8D**. Moon forms **2.28** after **2.27**. Land form combat, Druidic, nonmetal, Timeless Body, Beast Spells: **intentional descriptive** (uses already tracked). Archdruid unlimited uses is the live cap at 20 |
+| Fighter | Fighting Style, Second Wind, Action Surge, Extra Attack, Indomitable | **Live.** Skills **2.8D**. Student of War grant **2.8D**. Champion **2.15**. EK **2.17** |
+| Monk | Ki pool, Unarmoured Defence, Martial Arts die/speed, Extra Attack, Wholeness | **Live.** Skills + tool/instrument **2.8D**. Diamond Soul both halves **2.8D**. Shadow/Four Elements **2.25–2.26**. Flurry/Patient/Step **existing Ki** + text. Stunning Strike, Evasion, Stillness, Purity, Tongue, Timeless Body, Perfect Self (regain 4 ki at 0): **intentional descriptive** / player spends or restores Ki manually. **Empty Body** (4 ki invisibility / 8 ki *astral projection*): existing Ki; **2.25** may list it as a class-level ki-to-spell consumer when that helper exists, not a new wave |
+| Paladin | Half caster, Divine Sense, Lay on Hands, Channel 1, Fighting Style, Cleansing Touch | **Live.** Skills **2.8D**. Oaths **2.9**. Smite, Divine Health, auras, Improved Divine Smite: **intentional descriptive** |
+| Ranger | Known half, Favoured Enemy / Explorer picks, Fighting Style | **Live.** Skills + humanoid two races + language **2.8D**. Beast Master **2.29** after **2.27**. Primeval Awareness, Land’s Stride, Hide, Vanish, Feral Senses, Foe Slayer: **intentional descriptive** |
+| Rogue | Skills, Expertise `requires`, Sneak Attack dice, Stroke of Luck | **Live.** Assassin **2.16**. AT **2.18**. Thieves’ Cant, Cunning Action, Uncanny Dodge, Evasion, Reliable Talent, Blindsense, Elusive: **intentional descriptive**. **Slippery Mind** already `grant-proficiency` Wis saves — **2.8D** must show engine-granted saves on the Character tab (same grant display Diamond Soul needs), not a new wave |
+| Sorcerer | Chassis, Font, Flexible Casting, Metamagic picks, skills | **2.8B**. Wild Magic **2.23**. **Sorcerous Restoration (20)** **2.8B** (§6.11). Metamagic-on-cast **intentional descriptive** (picks recorded) |
+| Warlock | Chassis, Pact Magic, invocations, Pact Boon, Arcanum, skills | **2.8C**. Patrons **2.22**. Chain *find familiar* grant **2.8C**; companion statistics **2.27** later. **Eldritch Master (20)** **2.8C** (§6.12). Invocation combat riders **intentional descriptive** |
+| Wizard | Spellbook, Arcane Recovery, skills, Evocation | **2.8A**. Remaining schools **2.19–2.21**. **Spell Mastery + Signature Spells** **2.8A** (§5.8). Copy gold/time **table-side** (found → inscribe already 2.8A) |
+
+Nothing in this table is “acknowledged missing with no wave.” Out of scope remains 2024, Tasha optional, extra-book subclasses, multiclass slot addition, and a background system.
 
 ---
 
@@ -574,7 +645,7 @@ A character must not appear complete (`canCompleteCreation`) while mandatory cho
 | Ranger L2 | Fighting Style, known spells | Existing |
 | Ranger Hunter L3 | Hunter’s Prey | Existing |
 | Rogue L1 | 4 class skills, Expertise | Existing |
-| Wizard (2.8A) | **2 class skills**; cantrips; book count 6 or 6+2×(L−1); subclass at 2+ | Skills + new `spellbook` creation section |
+| Wizard (2.8A) | **2 class skills**; cantrips; book count 6 or 6+2×(L−1); subclass at 2+; **Spell Mastery at 18+**; **Signature Spells at 20** | Skills + `spellbook` section + §5.8 picks |
 | Sorcerer (2.8B) | **2 class skills**; origin (+ Draconic ancestor); cantrips; known; Metamagic at 3+ | Known sections + choices |
 | Warlock (2.8C) | **2 class skills**; patron; cantrips; known; invocations from 2; Pact Boon at 3; Tome cantrips; Book of Ancient Secrets two rituals if taken | 2.8 design §6.2 |
 
@@ -587,6 +658,8 @@ Prepared lists (Cleric/Druid/Paladin/Wizard prepared subset) do **not** block Fi
 | ASI levels | Manual ability scores (existing events) |
 | Known casters | Learn additional; optional replace one known |
 | Wizard | Add 2 book spells; **no** cantrip replace; gain cantrip only at 4 and 10 |
+| Wizard 18 | Spell Mastery: 1st + 2nd from the book |
+| Wizard 20 | Signature Spells: two 3rds from the book |
 | Bard/Cleric/Druid live | Cantrip replace **on** until 2.8D removes it |
 | Warlock | Invocation pick increase when the table says so; **optional** replace one invocation every Warlock level from 2 |
 | Four Elements 6/11/17 | New discipline; optional replace one |
@@ -608,6 +681,10 @@ Prepared lists (Cleric/Druid/Paladin/Wizard prepared subset) do **not** block Fi
 | Wild Magic surge / Tides restore | DM call | Optional tracker |
 | Natural Recovery | **During** a short rest | Daily use remaining |
 | Arcane Recovery | **After finishing** a short rest | Daily use remaining |
+| Spell Mastery restudy | Eight-hour study action (not a rest) | Optional change |
+| Signature Spell free uses | After short **or** long rest | Auto refill both |
+| Sorcerous Restoration | **Finishing** a short rest at 20 | Auto +4 expended points, cap at max |
+| Eldritch Master | Player action, 1/long rest | Restores expended pact slots |
 | Spell preparation replace-all | Long rest window | Existing |
 
 ### 8.4 Optional vs mandatory
@@ -616,7 +693,7 @@ Deferrable choices (`deferrable: true`) must not block creation. Invocation **re
 
 ### 8.5 Incomplete-character UX
 
-Keep `PendingChoicesBanner`, creation modal, and disabled level-up when `requiredPending` or spell deficits exist. Upcoming subclass at next level must **not** block reaching that level (already true). After 2.8A, Wizard book deficit must appear in `spellDeficitItems` the same way known-spell deficits do. After 2.8D, live sheets (including Adrik) show pending class-skill (and instrument/tool) rows until picked; they must not look complete.
+Keep `PendingChoicesBanner`, creation modal, and disabled level-up when `requiredPending` or spell deficits exist. Upcoming subclass at next level must **not** block reaching that level (already true). After 2.8A, Wizard book deficit must appear in `spellDeficitItems` the same way known-spell deficits do, and Wizard 18/20 sheets stay incomplete until Spell Mastery / Signature Spells are picked. After 2.8D, live sheets (including Adrik) show pending class-skill (and instrument/tool) rows until picked; they must not look complete.
 
 ---
 
@@ -634,31 +711,31 @@ Each wave is one reviewable drop. Files listed are the **main** areas, not an ex
 
 ### 2.8A — Wizard + Evocation + distinct slot-recovery windows
 
-**Covers:** Wizard 1–20 chassis including **2 class skills**; School of Evocation; Land Natural Recovery **during**-rest window.  
-**Features:** Spellbook found/book/prepare; Arcane Recovery **on finishing** a short rest; Evocation text + optional Overchannel uses. **No** cantrip replace. Spell Mastery / Signature Spells stay unsupported.  
-**Shared:** `spellbookIds`, `wizardFoundSpellIds`, `applySlotRecoveryBudget`, discriminated `slotRecoveryWindow` (§5.6). **Not** a shared `slotRecoveryEligible` flag. Collection UI third mode. Wizard skills reuse 2.7C helpers (or 2.8D if it lands first).  
+**Covers:** Wizard 1–20 chassis including **2 class skills**, **Spell Mastery**, and **Signature Spells**; School of Evocation; Land Natural Recovery **during**-rest window.  
+**Features:** Spellbook found/book/prepare; Arcane Recovery **on finishing** a short rest; Evocation text + optional Overchannel uses; Spell Mastery and Signature Spells as **§5.8** (not text). **No** cantrip replace.  
+**Shared:** `spellbookIds`, `wizardFoundSpellIds`, `applySlotRecoveryBudget`, discriminated `slotRecoveryWindow` (§5.6). **Not** a shared `slotRecoveryEligible` flag. Collection UI third mode. Wizard skills reuse 2.7C helpers (or 2.8D if it lands first). Always-prepared for signatures; mastery uses the ordinary prepare list.  
 **Depends on:** 2.7C.  
 **Files:** `types.ts`, `validate.ts`, `prepare.ts`, `spellcasting.ts`, `slotRecovery.ts`, `choiceCompletion.ts`, `SpellsScreen.tsx`, `CombatScreen.tsx`, rest modal, new `wizard2014.ts`, `production/index.ts`, `unarmouredDefence.ts` untouched.  
-**Risks:** Wizard looking like a Cleric if UI still forks on `!== 'known'`; Land Recover remaining anytime; **one flag making both recoveries available at the same moment**; Arcane opening after a cancelled rest.  
-**Tests / Android / accept:** 2.8 design §§10–11, 13 plus §5.6 of this document. Adrik HP 38, Light spells. Land Recovery **fails** before a rest starts, after cancel, after complete, and when spent; **succeeds only during** an in-progress short rest with remaining use. Wizard Recovery **fails** during rest / after cancel / when spent; **succeeds only after a completed** short rest with remaining use.
+**Risks:** Wizard looking like a Cleric if UI still forks on `!== 'known'`; Land Recover remaining anytime; **one flag making both recoveries available at the same moment**; Arcane opening after a cancelled rest; treating mastery as always-prepared; treating signature free uses as at-will.  
+**Tests / Android / accept:** 2.8 design §§10–11, 13 plus §5.6 and **§5.8** of this document. Adrik HP 38, Light spells. Land Recovery **fails** before a rest starts, after cancel, after complete, and when spent; **succeeds only during** an in-progress short rest with remaining use. Wizard Recovery **fails** during rest / after cancel / when spent; **succeeds only after a completed** short rest with remaining use. L18/L20 pending until mastery/signature picks; free-cast and rest tests in §5.8.
 
 ### 2.8B — Sorcerer + Draconic + Font of Magic
 
-**Covers:** Sorcerer chassis including **2 class skills**; Draconic Bloodline.  
+**Covers:** Sorcerer chassis including **2 class skills** and **Sorcerous Restoration (20)**; Draconic Bloodline.  
 **Shared:** `createdSpellSlots`, sorcery points, Metamagic choices, Draconic AC 13+Dex, derived HP. Skills reuse 2.7C / 2.8D helpers.  
 **Depends on:** 2.8A UI habits.  
-**Files:** new `sorcerer2014.ts`, `unarmouredDefence.ts` (base 13), HP breakdown UI, Spells/Combat.  
-**Risks:** silently rewriting `maxHp`; copying Bard cantrip replace.  
-**Accept:** 2.8 §5.2, §10.2, §11. Wild Magic stored-only.
+**Files:** new `sorcerer2014.ts`, `unarmouredDefence.ts` (base 13), HP breakdown UI, Spells/Combat, rest complete.  
+**Risks:** silently rewriting `maxHp`; copying Bard cantrip replace; adding 4 points on a long rest that already restored all.  
+**Accept:** 2.8 §5.2, §10.2, §11 plus §6.11. L20 short rest restores 4 expended points only; cancel does not; L19 does not. Wild Magic stored-only.
 
 ### 2.8C — Warlock + Fiend + Pact + invocations
 
-**Covers:** Warlock chassis including **2 class skills**; Fiend; all 32 PHB invocations; Pact Boon; Book of Ancient Secrets.  
-**PHB correction vs 2.8 text:** Dark One’s Own Luck **short or long rest**.  
+**Covers:** Warlock chassis including **2 class skills** and **Eldritch Master (20)**; Fiend; all 32 PHB invocations; Pact Boon; Book of Ancient Secrets.  
+**PHB correction vs 2.8 text:** Dark One’s Own Luck **short or long rest**. Eldritch Master is the 1/long-rest pact restore (§6.12), not deferred text.  
 **Depends on:** 2.8B known UI.  
 **Files:** new `warlock2014.ts`, promote `pact-2014`, `pactMagicUsage`, Combat pact row, invocation catalogue.  
-**Risks:** stuffing pact into `spellSlots[1–9]`; Book of Ancient Secrets as Wizard book.  
-**Accept:** 2.8 §5.3, §10.3, §11. Ordinary slots stay 0. Archfey/GOO stored-only.
+**Risks:** stuffing pact into `spellSlots[1–9]`; Book of Ancient Secrets as Wizard book; auto-firing Eldritch Master on rest (it is a player action).  
+**Accept:** 2.8 §5.3, §10.3, §11 plus §6.12. Ordinary slots stay 0. L20 Eldritch Master spends its daily use and zeros pact used; short rest still restores pact without spending Eldritch Master. Archfey/GOO stored-only.
 
 ### 2.8D — Existing-nine PHB accuracy + class proficiency pack (**required**)
 
@@ -672,11 +749,12 @@ Each wave is one reviewable drop. Files listed are the **main** areas, not an ex
 - Ranger Favoured Enemy **humanoids:** two races + one language.  
 - Preserve independent ticks when class/subclass picks change.  
 - Bard `ritual` known-as-ritual view; Diamond Soul all-save proficiency **and** 1 ki reroll; Magical Secrets third pair **18** with table-included known.  
+- Character tab shows engine-granted saves (**Diamond Soul**, **Slippery Mind**).  
 **Separate approval, not this pack:** remove cantrip replace from Cleric/Druid/Bard.  
 **Depends on:** 2.7C. Land Recovery windows are 2.8A. Can run **in parallel with 2.8A**, and with 2.9 once 2.8A is in flight. If 2.8A ships first, Wizard already has class skills; 2.8D still backfills the eight live classes.  
 **Files:** `bard2014.ts`, `monk2014.ts`, `ranger2014.ts`, `fighter2014.ts`, remaining live `*2014.ts` for skill lists, `choiceCompletion.ts`, source maps, tests. Possibly `cleric2014.ts` / `druid2014.ts` if replace is removed later.  
 **Risks:** silently converting Adrik’s independent skill ticks; treating Bard Expertise as tool-eligible; a generic “class proficiency done” flag that skips lists.  
-**Accept:** pending class-skill / instrument / tool / humanoid-race rows gate creation and level-up; Adrik independent ticks remain and sources stack if overlap; Valor Secrets at 18 not 20; Monk L14 ticks all six saves via engine; Bard ritual badge on known rituals; dropping a class/subclass keeps independently acquired proficiencies. Device-test Adrik after this wave.
+**Accept:** pending class-skill / instrument / tool / humanoid-race rows gate creation and level-up; Adrik independent ticks remain and sources stack if overlap; Valor Secrets at 18 not 20; Monk L14 ticks all six saves via engine **and** the Character tab shows them; Rogue 15 Slippery Mind Wis save shows the same way; Bard ritual badge on known rituals; dropping a class/subclass keeps independently acquired proficiencies. Device-test Adrik after this wave.
 
 ### 2.9 — Ancients and Vengeance
 
@@ -787,13 +865,13 @@ Pact of the Chain **combat** may reuse 2.27 after 2.29; it is not a substitute f
 
 ### 10.2 Per implemented subclass (minimum)
 
-Feature ids/levels 1–20; resources/rest; spell lists isolated; creation gate for required picks; extra cases in §7 (Expert Divination rejections; Shapechanger short rest + prepared; Four Elements ki caps; Lore 6 not reducing known cap; EK no slots at Fighter 2; etc.).
+Feature ids/levels 1–20; resources/rest; spell lists isolated; creation gate for required picks; extra cases in §5.8 (Spell Mastery / Signature rejections and rest) and §7 (Expert Divination rejections; Shapechanger short rest + prepared; Four Elements ki caps; Lore 6 not reducing known cap; EK no slots at Fighter 2; etc.).
 
 ### 10.3 Android
 
 | Wave | Device |
 | --- | --- |
-| 2.8A–C | As 2.8 design §11 (book, pact row, Font of Magic, Fiendish Resilience after rest, invocation replace) **plus:** Land Recover **only during** an in-progress short rest; Wizard Recover **only after finishing** a short rest; cancel does not open Arcane; spent daily use hides both |
+| 2.8A–C | As 2.8 design §11 (book, pact row, Font of Magic, Fiendish Resilience after rest, invocation replace) **plus:** Land Recover **only during** an in-progress short rest; Wizard Recover **only after finishing** a short rest; cancel does not open Arcane; spent daily use hides both; **Wizard 18/20** mastery and signature picks, free-cast vs slot, restudy, signature rest refill; **Sorcerer 20** short rest +4 points; **Warlock 20** Eldritch Master action restores pact without firing on rest |
 | 2.8D | Create each live class and confirm class-skill (and Bard instrument / Monk tool / Student of War / Ranger humanoid) gates; Expertise refuses non-proficient skills; Adrik independent ticks remain; pending rows until class skills picked; Valor Secrets 18 if that fix is in the same drop |
 | 2.9–2.16, 2.20–2.24 | Create/switch subclass; Features choices; rest pips |
 | 2.10–2.13 | Domain at creation; always-prepared on Spells tab; Light isolation; Knowledge/Nature required picks |
@@ -813,11 +891,12 @@ A single screenshot is not verification. Exercise create → choices → rest �
 
 ### 11.1 Stays unsupported until a later honest design
 
+These are **product limits** or **named later waves**, not unassigned class features. Base-class destinations are §6.13.
+
 - Combat resolution of smites, maneuvers, Sneak Attack rolls, Rage resistances, Hunter Prey, Channel damage, invocation riders, Metamagic-on-cast
 - Moon forms and Beast Master companion statistics **until 2.27 then 2.28 / 2.29**. Chain combat statistics until a later reuse of 2.27. Do not treat this as permission to skip those subclasses.
 - Wild Magic surge **outcomes** as applied combat
 - Gold/time economies (Wizard copy, Savant, Book of Ancient Secrets extras stay table-confirmed)
-- Spell Mastery / Signature Spells automation (required PHB picks; 2.8A text is not those picks)
 - 2024 classes, Tasha optional features, extra-book subclasses
 - Multiclass slot addition
 - Fighting Style attack/AC math
@@ -846,15 +925,18 @@ A single screenshot is not verification. Exercise create → choices → rest �
 | 17 | Student of War artisan tool | **Required 2.8D** sourced grant, with Monk/Bard tool choices in the same pack |
 | 18 | 2.8C luck recharge | Apply PHB **short or long rest** at implementation |
 | 19 | Arcane vs Natural Recovery windows | **Required 2.8A.** Share the budget helper only. Discriminated `slotRecoveryWindow`. Do **not** ship 2.8’s single `slotRecoveryEligible` |
+| 20 | Spell Mastery / Signature Spells | **Required 2.8A** as §5.8. Not descriptive text. Supersedes 2.8 design decision 5 |
+| 21 | Sorcerous Restoration | **Required 2.8B.** Finish a short rest at 20: regain 4 expended sorcery points, cap at max |
+| 22 | Eldritch Master | **Required 2.8C.** 1/long-rest action restores expended pact slots. Supersedes 2.8 design decision 14’s “text unless” |
 
-2.8 §12 answers already approved for Wizard copy, Pact, Font of Magic, and Fiend remain in force, except decision 18 (luck recharge) which is a PHB correction at 2.8C build time, and decision 19 which replaces 2.8’s shared recovery flag at 2.8A build time. This pass does not reopen the rest of 2.8A–C field design.
+2.8 §12 answers already approved for Wizard copy, Pact, Font of Magic, and Fiend remain in force, except: decision 18 (luck recharge) at 2.8C; decision 19 (recovery windows) at 2.8A; decision 20 (Spell Mastery / Signature Spells) at 2.8A, replacing 2.8’s text-only deferral; decisions 21–22 (Sorcerous Restoration, Eldritch Master). This pass does not reopen the rest of 2.8A–C field design.
 
 ### 11.3 Consequences of this correction (no extra scope)
 
 | Surface | Effect |
 | --- | --- |
 | 2.7C choice system | Unchanged. Class skills/tools/instruments **reuse** `ChoiceDefinition`, `requiredPendingChoices`, `grantsSkillProficiency`, and `skillProficiencySources`. Tools add the same source pattern. Independent ticks stay. No background engine. |
-| 2.8 caster architecture | Field design for book / Font / Pact **unchanged**. Slot-recovery **budget** unchanged. Only the **eligibility flag** is replaced by §5.6 windows at 2.8A. Wizard/Sorcerer/Warlock L1 skills are added to those chassis so they match 2.8D. |
+| 2.8 caster architecture | Field design for book / Font / Pact **unchanged**. Slot-recovery **budget** unchanged. Eligibility flag → §5.6 windows. Wizard/Sorcerer/Warlock L1 skills stay on those chassis. **Spell Mastery / Signature Spells** join 2.8A (book-dependent; not a new wave). **Sorcerous Restoration** joins 2.8B. **Eldritch Master** joins 2.8C. |
 | Creation / level-up gating | Mandatory class proficiency picks become `required-pending` like Rogue skills. Live sheets (including Adrik) can look incomplete until 2.8D picks are made. Upcoming subclass at next level still must not block reaching that level. |
 | Backup / Adrik | New keys omitted on old sheets. Independent skill ticks are **not** rewritten into class sources. Overlap allowed. Device-test Adrik after 2.8D. Creature fields wait on 2.27 / possible DATA_VERSION 4. |
 | Sequence | 2.8A–C order **unchanged**. 2.8D is **required** and parallel with 2.8A (uses 2.7C, not the spellbook). 2.27–2.29 are **required** after 2.26, not an optional later design. |
@@ -873,7 +955,7 @@ The 2014 PHB class system is **finally complete** only when all of the following
 1. All **12** classes have `origin: 'production'` definitions and live dispatch for `dnd-5e-2014`.
 2. All **40** subclasses are selectable **and** `implemented: true` with honest automation as in §4. Moon (2.28) and Beast Master (2.29) sit on the 2.27 creature/form system. The project **must not** be declared complete while either remains stored-only.
 3. Every implemented class/subclass meets the quality bar in the introduction: progression, mandatory choices, resources/recharge, spellcasting where applicable, PHB-accurate features, backup/restore, tests, Android check.
-4. Wizard prepares **from the book**. Warlock uses **Pact Magic**, not `spellSlots[1–9]`. Third-casters use **`third-caster-2014`**. Collections are not collapsed to a known/prepared boolean.
+4. Wizard prepares **from the book**. Spell Mastery and Signature Spells work as §5.8. Warlock uses **Pact Magic**, not `spellSlots[1–9]`, and Eldritch Master restores pact uses as §6.12. Sorcerous Restoration restores 4 sorcery points as §6.11. Third-casters use **`third-caster-2014`**. Collections are not collapsed to a known/prepared boolean.
 5. Required picks in §8 and §5.7 gate creation or the level they appear (class skills for all 12; Bard instruments; Bard Expertise prerequisites; Monk tools; Student of War grant; Ranger humanoid races + language; subclass extras). Descriptive text is never treated as a completed choice.
 6. Live-nine inaccuracies in §2.3 that 2.8D requires are fixed (class proficiency pack, rituals, Diamond Soul both halves, Magical Secrets 18). Remaining accepted descriptive limits (Fighting Style math, smite combat) are documented, not pretended complete. Non-Rogue class skills are **not** an accepted sheet-tick gap.
 7. Adrik Light Cleric still matches 2.7C behaviour except for changes Marc explicitly approved (2.8D pending class-skill row is an approved expected change once that wave lands).
@@ -885,4 +967,4 @@ Until those exist: stored-only subclass, descriptive feature text, or class `imp
 
 ---
 
-This document does not start 2.8A. Issue the next implementation milestone from §9. Field-level Wizard / Sorcerer / Warlock chassis remains the approved 2.8 design, with the slot-recovery window correction in §5.6.
+This document does not start 2.8A. Issue the next implementation milestone from §9. Field-level Wizard / Sorcerer / Warlock chassis remains the approved 2.8 design, with the slot-recovery window correction in §5.6 and Spell Mastery / Signature Spells in §5.8.

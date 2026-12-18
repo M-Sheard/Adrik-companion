@@ -4,6 +4,7 @@ import {
   applyCreationCantrip,
   applyCreationKnownSpell,
   applyCreationMagicalSecret,
+  applyCreationSpellbookSpell,
   creationSpellSections,
 } from '../logic/choiceCompletion.ts'
 import { highestPermittedSpellLevel } from '../logic/classEngine/index.ts'
@@ -23,7 +24,7 @@ export function CreationSpellChoices({
 }) {
   const sections = creationSpellSections(state, ruleset)
   const view = sections.view
-  if (!view || (!sections.cantrips && !sections.known && !sections.secrets)) return null
+  if (!view || (!sections.cantrips && !sections.known && !sections.spellbook && !sections.secrets)) return null
 
   const permitted = highestPermittedSpellLevel(view.slotMaxes)
   const list = allLibrarySpells(state, view.listId)
@@ -59,6 +60,19 @@ export function CreationSpellChoices({
           selectedLabel="Known"
           onToggle={(spell) =>
             apply(applyCreationCantrip(state, ruleset, spell.id), 'Could not change that cantrip.')
+          }
+        />
+      ) : null}
+      {sections.spellbook ? (
+        <FilteredSpellPickGroup
+          title="Spellbook"
+          detail={`${(state.spellbookIds ?? []).length} of ${6 + 2 * (Math.max(1, state.identity.level) - 1)} wizard spells in the book. Six 1st-level spells at 1st level, then two of a level you can prepare each Wizard level. These are not known spells.`}
+          spells={knownOptions}
+          selected={new Set(state.spellbookIds ?? [])}
+          action="Add"
+          selectedLabel="In book"
+          onToggle={(spell) =>
+            apply(applyCreationSpellbookSpell(state, ruleset, spell.id), 'Could not change the spellbook.')
           }
         />
       ) : null}

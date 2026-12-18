@@ -50,10 +50,10 @@ describe('creation class and race options', () => {
     expect(options.find((row) => row.id === 'druid')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'ranger')?.implemented).toBe(true)
     expect(options.find((row) => row.id === 'bard')?.implemented).toBe(true)
-    expect(options.find((row) => row.id === 'wizard')?.implemented).toBe(false)
+    expect(options.find((row) => row.id === 'wizard')?.implemented).toBe(true)
     expect(options.find((row) => row.id === CUSTOM_CLASS_ID)?.implemented).toBe(false)
     expect(classSelectLabel(options.find((row) => row.id === 'fighter')!)).toBe('Fighter (automated)')
-    expect(classSelectLabel(options.find((row) => row.id === 'wizard')!)).toBe('Wizard (not automated)')
+    expect(classSelectLabel(options.find((row) => row.id === 'wizard')!)).toBe('Wizard (automated)')
     expect(classSelectLabel(options.find((row) => row.id === CUSTOM_CLASS_ID)!)).toBe('Custom / Homebrew')
   })
 
@@ -72,28 +72,28 @@ describe('creation class and race options', () => {
     expect(fighter.subclasses.map((row) => row.id)).toContain('fighter-battle-master')
     expect(fighter.subclasses.map((row) => row.id)).not.toContain('rogue-thief')
     expect(fighter.subclasses.find((row) => row.id === 'fighter-battle-master')?.implemented).toBe(true)
-    expect(fighter.subclasses.find((row) => row.id === 'fighter-champion')?.implemented).toBe(false)
+    expect(fighter.subclasses.find((row) => row.id === 'fighter-champion')?.implemented).toBe(true)
     expect(cleric.subclasses.find((row) => row.id === 'cleric-light')?.implemented).toBe(true)
     const barbarian = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'barbarian')!
     const monk = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'monk')!
     expect(barbarian.subclasses.find((row) => row.id === 'barbarian-berserker')?.implemented).toBe(true)
-    expect(barbarian.subclasses.find((row) => row.id === 'barbarian-totem')?.implemented).toBe(false)
+    expect(barbarian.subclasses.find((row) => row.id === 'barbarian-totem')?.implemented).toBe(true)
     expect(monk.subclasses.find((row) => row.id === 'monk-open-hand')?.implemented).toBe(true)
-    expect(monk.subclasses.find((row) => row.id === 'monk-shadow')?.implemented).toBe(false)
-    expect(monk.subclasses.find((row) => row.id === 'monk-four-elements')?.implemented).toBe(false)
+    expect(monk.subclasses.find((row) => row.id === 'monk-shadow')?.implemented).toBe(true)
+    expect(monk.subclasses.find((row) => row.id === 'monk-four-elements')?.implemented).toBe(true)
     const paladin = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'paladin')!
     const druid = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'druid')!
     expect(paladin.subclasses.find((row) => row.id === 'paladin-devotion')?.implemented).toBe(true)
-    expect(paladin.subclasses.find((row) => row.id === 'paladin-ancients')?.implemented).toBe(false)
-    expect(paladin.subclasses.find((row) => row.id === 'paladin-vengeance')?.implemented).toBe(false)
+    expect(paladin.subclasses.find((row) => row.id === 'paladin-ancients')?.implemented).toBe(true)
+    expect(paladin.subclasses.find((row) => row.id === 'paladin-vengeance')?.implemented).toBe(true)
     expect(druid.subclasses.find((row) => row.id === 'druid-land')?.implemented).toBe(true)
-    expect(druid.subclasses.find((row) => row.id === 'druid-moon')?.implemented).toBe(false)
+    expect(druid.subclasses.find((row) => row.id === 'druid-moon')?.implemented).toBe(true)
     const ranger = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'ranger')!
     const bard = creationClassOptions(RULESET_2014_5E).find((row) => row.id === 'bard')!
     expect(ranger.subclasses.find((row) => row.id === 'ranger-hunter')?.implemented).toBe(true)
-    expect(ranger.subclasses.find((row) => row.id === 'ranger-beast-master')?.implemented).toBe(false)
+    expect(ranger.subclasses.find((row) => row.id === 'ranger-beast-master')?.implemented).toBe(true)
     expect(bard.subclasses.find((row) => row.id === 'bard-valor')?.implemented).toBe(true)
-    expect(bard.subclasses.find((row) => row.id === 'bard-lore')?.implemented).toBe(false)
+    expect(bard.subclasses.find((row) => row.id === 'bard-lore')?.implemented).toBe(true)
     expect(subclassRequiredFor('ranger', 2, RULESET_2014_5E)).toBe(false)
     expect(subclassRequiredFor('ranger', 3, RULESET_2014_5E)).toBe(true)
     expect(subclassRequiredFor('bard', 3, RULESET_2014_5E)).toBe(true)
@@ -105,7 +105,7 @@ describe('creation class and race options', () => {
     expect(subclassRequiredFor('barbarian', 3, RULESET_2014_5E)).toBe(true)
     expect(subclassRequiredFor('monk', 3, RULESET_2014_5E)).toBe(true)
     expect(subclassSelectLabel(fighter.subclasses.find((row) => row.id === 'fighter-champion')!)).toBe(
-      'Champion (not automated)',
+      'Champion (automated)',
     )
     expect(subclassRequiredFor('fighter', 1, RULESET_2014_5E)).toBe(false)
     expect(subclassRequiredFor('fighter', 3, RULESET_2014_5E)).toBe(true)
@@ -278,15 +278,28 @@ describe('created sheets', () => {
     if (clericAuto.kind === 'engine') expect(clericAuto.definition.id).toBe('cleric')
   })
 
-  it('stores an unsupported class without implying an engine', () => {
+  it('stores a custom class without implying an engine', () => {
+    const draft = buildNewCharacterDraft(
+      form({ name: 'Ilyra', raceId: 'high-elf', classId: CUSTOM_CLASS_ID, customClass: 'Witch Knight' }),
+    )
+    expect(draft.ok).toBe(true)
+    if (!draft.ok) return
+    const custom = createBlankCharacter(draft.draft)
+    expect(custom.classes).toEqual([])
+    expect(custom.identity.className).toBe('Witch Knight')
+    expect(engineDefinitionFor('custom', RULESET_2014_5E)).toBeNull()
+    expect(resolveClassAutomation(custom, RULESET_2014_5E).kind).toBe('none')
+  })
+
+  it('resolves 2014 Wizard to the production engine', () => {
     const draft = buildNewCharacterDraft(form({ name: 'Ilyra', raceId: 'high-elf', classId: 'wizard' }))
     expect(draft.ok).toBe(true)
     if (!draft.ok) return
     const wizard = createBlankCharacter(draft.draft)
     expect(wizard.classes[0]?.classId).toBe('wizard')
     expect(wizard.hitDice.die).toBe(6)
-    expect(engineDefinitionFor('wizard', RULESET_2014_5E)).toBeNull()
-    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
+    expect(engineDefinitionFor('wizard', RULESET_2014_5E)?.id).toBe('wizard')
+    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('engine')
   })
 
   it('drops a subclass that belongs to another class even if classId is passed directly', () => {

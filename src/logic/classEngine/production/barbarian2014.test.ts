@@ -58,6 +58,7 @@ function berserker(level: number, extra?: Partial<CharacterState>): CharacterSta
   const sheet = sheetForFixture(BARBARIAN_2014, {
     level,
     subclassId: level >= 3 ? 'barbarian-berserker' : null,
+    choices: { 'barbarian-class-skills': ['athletics', 'survival'] },
     abilities: { str: 16, dex: 14, con: 16, wis: 10 },
     name: 'Synthetic Berserker',
   })
@@ -105,7 +106,7 @@ describe('production 2014 Barbarian registry', () => {
     expect(productionClassDefinitions().includes(BARBARIAN_2014)).toBe(true)
     expect(classDefinition('barbarian', RULESET_2014_5E)?.implemented).toBe(true)
     expect(subclassDefinition('barbarian', 'barbarian-berserker', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('barbarian', 'barbarian-totem', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('barbarian', 'barbarian-totem', RULESET_2014_5E)?.implemented).toBe(true)
     expect(BERSERKER_2014.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
   })
@@ -165,6 +166,7 @@ describe('2014 Barbarian progression 1–20', () => {
     let sheet = sheetForFixture(BARBARIAN_2014, {
       level: 1,
       subclassId: null,
+      choices: { 'barbarian-class-skills': ['athletics', 'survival'] },
       abilities: { str: 16, con: 16, dex: 14 },
       name: 'Level-up Berserker',
     })
@@ -194,7 +196,11 @@ describe('2014 Barbarian progression 1–20', () => {
   })
 
   it('does not require a subclass until 3rd level and keeps Totem Warrior stored-only', () => {
-    const sheet = sheetForFixture(BARBARIAN_2014, { level: 2, subclassId: null })
+    const sheet = sheetForFixture(BARBARIAN_2014, {
+      level: 2,
+      subclassId: null,
+      choices: { 'barbarian-class-skills': ['athletics', 'survival'] },
+    })
     const pending = requiredPendingChoices(asSubject(sheet, BARBARIAN_2014), BARBARIAN_2014)
     expect(pending.ok).toBe(true)
     if (pending.ok) {

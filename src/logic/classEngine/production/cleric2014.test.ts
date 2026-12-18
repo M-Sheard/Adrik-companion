@@ -46,6 +46,7 @@ function lightCleric(level: number, abilities?: { wis?: number }): CharacterStat
   return sheetForFixture(CLERIC_2014, {
     level,
     subclassId: 'cleric-light',
+    choices: { 'cleric-class-skills': ['insight', 'religion'] },
     abilities: abilities?.wis != null ? { wis: abilities.wis } : { wis: 16 },
     name: 'Synthetic Light Cleric',
   })
@@ -95,7 +96,7 @@ describe('production registry', () => {
     expect(engineDefinitionFor('cleric', RULESET_2014_5E)).toBe(CLERIC_2014)
     expect(engineDefinitionFor('cleric', RULESET_2014_5E)).not.toBe(FIXTURE_CLERIC_2014)
     expect(engineDefinitionFor('cleric', RULESET_2024_5E)).toBeNull()
-    expect(engineDefinitionFor('wizard', RULESET_2014_5E)).toBeNull()
+    expect(engineDefinitionFor('wizard', RULESET_2014_5E)?.id).toBe('wizard')
     expect(productionClassDefinitions().map((row) => row.id).sort()).toEqual([
       'barbarian',
       'bard',
@@ -106,6 +107,9 @@ describe('production registry', () => {
       'paladin',
       'ranger',
       'rogue',
+      'sorcerer',
+      'warlock',
+      'wizard',
     ])
     expect(productionClassDefinitions()).toContain(CLERIC_2014)
     expect(productionClassDefinitions(RULESET_2024_5E)).toEqual([])
@@ -120,8 +124,10 @@ describe('production registry', () => {
   it('does not treat catalog stubs as engine production classes', () => {
     expect(classDefinition('cleric', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
-    expect(classDefinition('wizard', RULESET_2014_5E)?.implemented).toBe(false)
-    expect(engineDefinitionFor('wizard', RULESET_2014_5E)).toBeNull()
+    expect(classDefinition('wizard', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(engineDefinitionFor('wizard', RULESET_2014_5E)?.id).toBe('wizard')
+    expect(classDefinition('sorcerer', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(engineDefinitionFor('sorcerer', RULESET_2014_5E)?.id).toBe('sorcerer')
   })
 
   it('is engine-ready', () => {
@@ -341,7 +347,7 @@ describe('Divine Domain choice', () => {
     expect(sheet.classes[0]?.subclassId).toBeNull()
   })
 
-  it('stores an unimplemented PHB domain without granting Light Domain features', () => {
+  it('stores Life Domain without granting Light Domain features', () => {
     const sheet = sheetForFixture(CLERIC_2014, { level: 5, subclassId: null })
     const chosen = selectSubclass(asSubject(sheet, CLERIC_2014), CLERIC_2014, 'cleric-life')
     expect(chosen.ok).toBe(true)
@@ -349,10 +355,12 @@ describe('Divine Domain choice', () => {
     expect(chosen.state.classes[0]?.subclassId).toBe('cleric-life')
     const ids = featuresOf(chosen.state).map((row) => row.id)
     expect(ids).toContain('cleric-spellcasting')
+    expect(ids).toContain('cleric-life-disciple')
     expect(ids).not.toContain('cleric-light-warding-flare')
-    expect(viewOf(chosen.state).alwaysPreparedIds).toEqual([])
-    expect(viewOf(chosen.state).grantedCantripIds).toEqual([])
-    expect(CLERIC_2014.subclasses.find((row) => row.id === 'cleric-life')?.implemented).toBe(false)
+    expect(viewOf(chosen.state).alwaysPreparedIds).toEqual(
+      expect.arrayContaining(['bless', 'cure-wounds', 'lesser-restoration', 'spiritual-weapon']),
+    )
+    expect(CLERIC_2014.subclasses.find((row) => row.id === 'cleric-life')?.implemented).toBe(true)
   })
 })
 

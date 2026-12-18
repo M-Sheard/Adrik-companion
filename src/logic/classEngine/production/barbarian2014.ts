@@ -1,13 +1,14 @@
 /**
- * Production 2014 PHB Barbarian + Path of the Berserker for the class engine.
+ * Production 2014 PHB Barbarian + Path of the Berserker and Totem Warrior.
  *
- * Totem Warrior can be stored. It grants no automated features.
  * Rage damage, Reckless Attack, Brutal Critical, Relentless Rage, and
  * Berserker combat effects are displayed, not executed.
  */
 
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
+import { TOTEM_2014 } from './remainingSubclasses2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import { valueAtMinLevel } from '../tables.ts'
 import type {
   ClassEngineDefinition,
@@ -15,6 +16,15 @@ import type {
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const BARBARIAN_CLASS_SKILL_IDS = [
+  'animal-handling',
+  'athletics',
+  'intimidation',
+  'nature',
+  'perception',
+  'survival',
+] as const
 
 export const BARBARIAN_RAGE_ID = 'rage' as const
 
@@ -51,18 +61,6 @@ export function barbarianBrutalCriticalDiceAt(classLevel: number): number {
   return valueAtMinLevel(BARBARIAN_BRUTAL_CRITICAL_DICE_BY_MIN_LEVEL, classLevel) ?? 0
 }
 
-function unimplementedPrimalPath(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'barbarian',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
-
 const BARBARIAN_FEATURES: FeatureDefinition[] = [
   {
     id: 'barbarian-proficiencies',
@@ -71,7 +69,7 @@ const BARBARIAN_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Light and medium armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Constitution. Skills remain on the character sheet (choose two from Animal Handling, Athletics, Intimidation, Nature, Perception, and Survival).',
+      'Light and medium armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Constitution. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
       {
@@ -80,6 +78,7 @@ const BARBARIAN_FEATURES: FeatureDefinition[] = [
       },
     ],
   },
+  classSkillFeature('barbarian-class-skills', 2, BARBARIAN_CLASS_SKILL_IDS, 'Choose two Barbarian skills'),
   {
     id: 'barbarian-rage',
     name: 'Rage',
@@ -131,7 +130,7 @@ const BARBARIAN_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Choose a Primal Path. Path of the Berserker is automated. Path of the Totem Warrior can be stored but grants no engine features yet.',
+      'Choose a Primal Path: Path of the Berserker or Path of the Totem Warrior.',
   },
   {
     id: 'barbarian-asi-4',
@@ -351,9 +350,9 @@ export const BARBARIAN_2014: ClassEngineDefinition = {
   spellcasting: null,
   resources: BARBARIAN_RESOURCES,
   features: BARBARIAN_FEATURES,
-  subclasses: [BERSERKER_2014, unimplementedPrimalPath('barbarian-totem', 'Path of the Totem Warrior')],
+  subclasses: [BERSERKER_2014, TOTEM_2014],
   progression: completeProgression([
-    { level: 1, featureIds: ['barbarian-proficiencies', 'barbarian-rage', 'barbarian-unarmoured-defence'], resourceValues: { [BARBARIAN_RAGE_ID]: 2 } },
+    { level: 1, featureIds: ['barbarian-proficiencies', 'barbarian-class-skills', 'barbarian-rage', 'barbarian-unarmoured-defence'], resourceValues: { [BARBARIAN_RAGE_ID]: 2 } },
     { level: 2, featureIds: ['barbarian-reckless-attack', 'barbarian-danger-sense'] },
     { level: 3, featureIds: ['barbarian-primal-path'], resourceValues: { [BARBARIAN_RAGE_ID]: 3 } },
     { level: 4, featureIds: ['barbarian-asi-4'], events: ['asi'] },

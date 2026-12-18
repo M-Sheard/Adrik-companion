@@ -8,6 +8,7 @@ export {
   resolveFeatures,
   resourceMaximum,
   restoreClassResource,
+  seedMissingClassSkillChoices,
   selectChoice,
   selectSubclass,
   spendClassResource,
@@ -23,6 +24,9 @@ export {
   learnKnownSpell,
   selectMagicalSecret,
   highestPermittedSpellLevel,
+  findWizardSpell,
+  inscribeFoundSpell,
+  learnSpellbookSpell,
 } from './prepare.ts'
 export { matchEngineSubject, matchLegacyClericResources } from './context.ts'
 export type { EngineListResult, EngineMutateResult } from './api.ts'
@@ -114,8 +118,18 @@ export {
   ROGUE_STROKE_OF_LUCK_ID,
   SNEAK_ATTACK_DICE_BY_MIN_LEVEL,
   THIEF_2014,
+  SORCERER_2014,
   VALOR_2014,
+  WARLOCK_2014,
   WILD_SHAPE_CR_BY_MIN_LEVEL,
+  WIZARD_2014,
+  WIZARD_ARCANE_RECOVERY_ID,
+  WIZARD_ARCANE_WARD_ID,
+  WIZARD_CLASS_SKILL_IDS,
+  WIZARD_OVERCHANNEL_ID,
+  WIZARD_SCHOOL_LABEL,
+  wizardCantripsKnownAt,
+  wizardSpellbookTargetAt,
   barbarianBrutalCriticalDiceAt,
   barbarianRageDamageAt,
   barbarianRageUsesAt,
@@ -147,8 +161,35 @@ export {
   wildShapeCrAt,
   wildShapeLimitsAt,
 } from './production/index.ts'
-export { applyNaturalRecovery, naturalRecoveryBudget, naturalRecoveryPlanCost } from './slotRecovery.ts'
+export {
+  applyArcaneRecovery,
+  applyNaturalRecovery,
+  applySlotRecovery,
+  applySlotRecoveryBudget,
+  afterShortRestWindow,
+  beginShortRestWindow,
+  cancelShortRestWindow,
+  clearRecoveryWindowOnLongRest,
+  naturalRecoveryBudget,
+  naturalRecoveryPlanCost,
+  slotRecoveryBudget,
+  slotRecoveryPlanCost,
+} from './slotRecovery.ts'
 export type { SlotRestorePlan } from './slotRecovery.ts'
+export {
+  convertSlotToPoints,
+  createSlotFromPoints,
+  unusedCreatedSlots,
+  SLOT_CREATION_COST,
+  SORCERER_SORCERY_POINTS_ID,
+} from './sorcererFont.ts'
+export {
+  projectPactMagicUsage,
+  remainingPactSlots,
+  restorePactSlot,
+  spendPactSlot,
+} from './pactMagic.ts'
+export { moonWildShapeCrAt, upsertCompanion, removeCompanion, applyCompanionHp, setActiveForm } from './companions.ts'
 export { scalingReadoutsFromFeatures } from './scaling.ts'
 export type { ScalingReadout } from './scaling.ts'
 export { unarmouredDefenceContributions } from './unarmouredDefence.ts'

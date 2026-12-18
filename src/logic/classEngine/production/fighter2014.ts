@@ -1,13 +1,15 @@
 /**
- * Production 2014 PHB Fighter + Battle Master for the class engine.
+ * Production 2014 PHB Fighter + Battle Master, Champion, and Eldritch Knight.
  *
- * Champion and Eldritch Knight can be stored. They grant no automated features.
  * Combat rolls, Second Wind healing, and maneuver effects are displayed, not executed.
+ * Eldritch Knight spellcasting is tracked; the app does not resolve combat spells.
  */
 
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import { FIGHTING_STYLES_2014 } from './fightingStyles2014.ts'
+import { CHAMPION_2014, ELDRITCH_KNIGHT_2014 } from './remainingSubclasses2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import type {
   ChoiceOption,
   ClassEngineDefinition,
@@ -15,6 +17,17 @@ import type {
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const FIGHTER_CLASS_SKILL_IDS = [
+  'acrobatics',
+  'animal-handling',
+  'athletics',
+  'history',
+  'insight',
+  'intimidation',
+  'perception',
+  'survival',
+] as const
 
 export const FIGHTER_SECOND_WIND_ID = 'fighter-second-wind' as const
 export const FIGHTER_ACTION_SURGE_ID = 'fighter-action-surge' as const
@@ -200,18 +213,6 @@ const ARTISAN_TOOLS: ChoiceOption[] = [
   { id: 'woodcarvers-tools', name: "Woodcarver's tools" },
 ]
 
-function unimplementedMartialArchetype(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'fighter',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
-
 const FIGHTER_FEATURES: FeatureDefinition[] = [
   {
     id: 'fighter-proficiencies',
@@ -220,7 +221,7 @@ const FIGHTER_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'All armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Constitution. Skills remain on the character sheet (choose two from Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception, and Survival).',
+      'All armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Constitution. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium', 'heavy'] } },
       { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons'] } },
@@ -269,9 +270,14 @@ const FIGHTER_FEATURES: FeatureDefinition[] = [
     level: 3,
     source: 'class',
     grant: 'automatic',
-    description:
-      'Choose a Martial Archetype. Battle Master is automated. Champion and Eldritch Knight can be stored but grant no engine features yet. Eldritch Knight spellcasting is not in this milestone.',
+    description: 'Choose a Martial Archetype: Champion, Battle Master, or Eldritch Knight.',
   },
+  classSkillFeature(
+    'fighter-class-skills',
+    2,
+    FIGHTER_CLASS_SKILL_IDS,
+    'Choose two Fighter skills',
+  ),
   {
     id: 'fighter-asi-4',
     name: 'Ability Score Improvement',
@@ -557,12 +563,12 @@ export const FIGHTER_2014: ClassEngineDefinition = {
   resources: FIGHTER_RESOURCES,
   features: FIGHTER_FEATURES,
   subclasses: [
-    unimplementedMartialArchetype('fighter-champion', 'Champion'),
+    CHAMPION_2014,
     BATTLE_MASTER_2014,
-    unimplementedMartialArchetype('fighter-eldritch-knight', 'Eldritch Knight'),
+    ELDRITCH_KNIGHT_2014,
   ],
   progression: completeProgression([
-    { level: 1, featureIds: ['fighter-proficiencies', 'fighter-fighting-style', 'fighter-second-wind'] },
+    { level: 1, featureIds: ['fighter-proficiencies', 'fighter-class-skills', 'fighter-fighting-style', 'fighter-second-wind'] },
     {
       level: 2,
       featureIds: ['fighter-action-surge'],
@@ -572,41 +578,46 @@ export const FIGHTER_2014: ClassEngineDefinition = {
       level: 3,
       featureIds: ['fighter-martial-archetype'],
       resourceValues: { [FIGHTER_BM_SUPERIORITY_DICE_ID]: 4 },
+      cantripsKnown: 2,
+      spellsKnown: 3,
     },
-    { level: 4, featureIds: ['fighter-asi-4'], events: ['asi'] },
+    { level: 4, featureIds: ['fighter-asi-4'], events: ['asi'], spellsKnown: 4 },
     { level: 5, featureIds: ['fighter-extra-attack'] },
     { level: 6, featureIds: ['fighter-asi-6'], events: ['asi'] },
     {
       level: 7,
       resourceValues: { [FIGHTER_BM_SUPERIORITY_DICE_ID]: 5 },
+      spellsKnown: 5,
     },
-    { level: 8, featureIds: ['fighter-asi-8'], events: ['asi'] },
+    { level: 8, featureIds: ['fighter-asi-8'], events: ['asi'], spellsKnown: 6 },
     {
       level: 9,
       featureIds: ['fighter-indomitable'],
       resourceValues: { [FIGHTER_INDOMITABLE_ID]: 1 },
     },
-    { level: 11, featureIds: ['fighter-extra-attack-11'] },
+    { level: 10, cantripsKnown: 3, spellsKnown: 7 },
+    { level: 11, featureIds: ['fighter-extra-attack-11'], spellsKnown: 8 },
     { level: 12, featureIds: ['fighter-asi-12'], events: ['asi'] },
     {
       level: 13,
       featureIds: ['fighter-indomitable-13'],
       resourceValues: { [FIGHTER_INDOMITABLE_ID]: 2 },
+      spellsKnown: 9,
     },
-    { level: 14, featureIds: ['fighter-asi-14'], events: ['asi'] },
+    { level: 14, featureIds: ['fighter-asi-14'], events: ['asi'], spellsKnown: 10 },
     {
       level: 15,
       resourceValues: { [FIGHTER_BM_SUPERIORITY_DICE_ID]: 6 },
     },
-    { level: 16, featureIds: ['fighter-asi-16'], events: ['asi'] },
+    { level: 16, featureIds: ['fighter-asi-16'], events: ['asi'], spellsKnown: 11 },
     {
       level: 17,
       featureIds: ['fighter-action-surge-17', 'fighter-indomitable-17'],
       resourceValues: { [FIGHTER_ACTION_SURGE_ID]: 2, [FIGHTER_INDOMITABLE_ID]: 3 },
     },
-    { level: 19, featureIds: ['fighter-asi-19'], events: ['asi'] },
-    { level: 20, featureIds: ['fighter-extra-attack-20'] },
+    { level: 19, featureIds: ['fighter-asi-19'], events: ['asi'], cantripsKnown: 4, spellsKnown: 12 },
+    { level: 20, featureIds: ['fighter-extra-attack-20'], spellsKnown: 13 },
   ]),
   notes:
-    'Production 2014 Fighter. Battle Master is implemented. Champion and Eldritch Knight are named only. Second Wind healing, maneuver rolls, and Defense AC are displayed rather than applied automatically. Wired through resolveClassAutomation.',
+    'Production 2014 Fighter. Battle Master, Champion, and Eldritch Knight are implemented. Second Wind healing, maneuver rolls, and Defense AC are displayed rather than applied automatically. Eldritch Knight uses the third-caster table and a wizard known list.',
 }

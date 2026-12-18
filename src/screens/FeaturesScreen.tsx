@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
+import { CompanionTracker } from '../components/CompanionTracker.tsx'
+import { FontOfMagicControl } from '../components/FontOfMagicControl.tsx'
 import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { effectiveAbilityMod, formatMod } from '../logic/calculations.ts'
@@ -35,6 +37,12 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const superiorityDie = combatSuperiority ? superiorityDieAt(state.identity.level) : null
   const channel = resources.find((row) => row.name === 'Channel Divinity')
   const timedPreparation = spellPreparationAvailability(state, ruleset) !== 'unrestricted'
+  const duringRecovery = resources.find(
+    (row) => row.slotRecoveryWindow === 'during-short-rest' && row.remaining > 0,
+  )
+  const afterRecovery = resources.find(
+    (row) => row.slotRecoveryWindow === 'after-short-rest' && row.remaining > 0,
+  )
 
   return (
     <div className="space-y-4">
@@ -51,6 +59,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           <p className="text-sm">{rulesetLimitation}</p>
         </Panel>
       ) : null}
+
+      <FontOfMagicControl store={store} />
 
       {resources.map((resource) => (
         <Panel key={resource.id}>
@@ -155,7 +165,13 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         <h2 className="text-2xl">Rest</h2>
         <p className="text-sm panel-muted">Rests do not change prepared spells, equipment, or notes.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <BigButton tone="gold" onClick={() => setRest('short')}>
+          <BigButton
+            tone="gold"
+            onClick={() => {
+              store.beginShortRest()
+              setRest('short')
+            }}
+          >
             Short rest
           </BigButton>
           <BigButton tone="ember" onClick={() => setRest('long')}>
@@ -205,7 +221,13 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       </Panel>
 
       {rest === 'short' ? (
-        <Modal title="Short rest" onClose={() => setRest(null)}>
+        <Modal
+          title="Short rest"
+          onClose={() => {
+            store.cancelShortRest()
+            setRest(null)
+          }}
+        >
           <ul className="mb-4 list-disc space-y-1 pl-5 text-sm">
             {resources
               .filter((row) => row.recharge.short !== 'none')
@@ -217,7 +239,10 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
               .map((row) => (
                 <li key={`skip-${row.id}`}>Do not restore {row.name}</li>
               ))}
-            <li>Do not restore spell slots</li>
+            <li>Do not restore spell slots automatically</li>
+            {duringRecovery ? (
+              <li>Natural Recovery is available now. Use Recover slots on the Natural Recovery control above before you finish this rest.</li>
+            ) : null}
             <li>Hit Dice stay as they are until you spend them below</li>
             <li>Custom resources that recharge on a short rest are restored</li>
           </ul>
@@ -231,6 +256,18 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           </BigButton>
         </Modal>
       ) : null}
+
+      {afterRecovery && state.slotRecoveryWindow === 'after-short-rest' ? (
+        <Panel>
+          <h2 className="text-2xl">Arcane Recovery is ready</h2>
+          <p className="text-sm">
+            You finished a short rest. Use Recover slots on the Arcane Recovery control above. This is not available
+            during a rest, and it is not the same moment as Natural Recovery.
+          </p>
+        </Panel>
+      ) : null}
+
+      <CompanionTracker store={store} />
 
       {rest === 'long' ? (
         <Modal title="Long rest" onClose={() => setRest(null)}>

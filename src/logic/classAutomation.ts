@@ -6,7 +6,7 @@
  * including every 2024 sheet, is `none`.
  */
 
-import { type CharacterState, type RulesetId } from '../types.ts'
+import { type CharacterState, type RulesetId, type SpellSlotLevel } from '../types.ts'
 import { calculatedEquipmentAc, effectiveAbilityMod, effectiveProficiency, skillBonus } from './calculations.ts'
 import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
@@ -16,9 +16,17 @@ import { toggleCantrip, togglePrepared } from './spellbook.ts'
 import {
   CLERIC_CHANNEL_DIVINITY_ID,
   CLERIC_LIGHT_WARDING_FLARE_ID,
+  applyArcaneRecovery,
   applyEngineProgression,
   applyNaturalRecovery,
   applyResourceRest,
+  afterShortRestWindow,
+  beginShortRestWindow,
+  cancelShortRestWindow,
+  clearRecoveryWindowOnLongRest,
+  findWizardSpell,
+  inscribeFoundSpell,
+  learnSpellbookSpell,
   destroyUndeadCrAt,
   engineDefinitionFor,
   engineIsReady,
@@ -39,6 +47,7 @@ import {
   selectKnownSpell,
   selectMagicalSecret,
   selectPrepared,
+  seedMissingClassSkillChoices,
   selectSubclass,
   spendClassResource,
   spellcastingView,
@@ -51,6 +60,8 @@ import {
   type ResolvedFeature,
   type SpellcastingView,
 } from './classEngine/index.ts'
+import { createSlotFromPoints, convertSlotToPoints } from './classEngine/sorcererFont.ts'
+import { projectPactMagicUsage } from './classEngine/pactMagic.ts'
 import { unarmouredDefenceContributions } from './classEngine/unarmouredDefence.ts'
 
 export type ClassAutomation =
@@ -254,7 +265,8 @@ function projectEngineSlots(
 ): CharacterState {
   const view = spellcastingView(engineSubject(state, ruleset), definition)
   if (!view.ok || view.value.kind !== 'caster') return state
-  return { ...state, spellSlots: projectSlotUsage(state.spellSlots, view.value.slotMaxes) }
+  const withSlots = { ...state, spellSlots: projectSlotUsage(state.spellSlots, view.value.slotMaxes) }
+  return projectPactMagicUsage(withSlots, view.value.pact)
 }
 
 /** Parse/load migration: dedicated resources + derived slot maxes for engine Clerics. */
@@ -266,7 +278,14 @@ export function applyEngineSheetMigration(state: CharacterState, ruleset: Rulese
   }
   return seedKnownSpellSelection(
     seedCantripSelection(
-      seedSpellPreparation(projectEngineSlots(migrated, ruleset, automation.definition), ruleset),
+      seedSpellPreparation(
+        projectEngineSlots(
+          seedMissingClassSkillChoices(migrated, automation.definition),
+          ruleset,
+          automation.definition,
+        ),
+        ruleset,
+      ),
       ruleset,
     ),
     ruleset,
@@ -323,7 +342,10 @@ export function previewCharacterProgression(
   if (from >= 20) return null
   const automation = resolveClassAutomation(state, ruleset)
   if (automation.kind === 'engine') {
-    const previewed = previewEngineProgression(engineSubject(state, ruleset), automation.definition)
+    const previewed = previewEngineProgression(
+      engineSubject(seedMissingClassSkillChoices(state, automation.definition), ruleset),
+      automation.definition,
+    )
     if (!previewed.ok) return null
     const { preview } = previewed
     const hill = withHillDwarf(state, preview.hpAverage, preview.hpFormula)
@@ -405,7 +427,10 @@ export function applyCharacterProgression(
   const automation = resolveClassAutomation(state, ruleset)
   let next: CharacterState
   if (automation.kind === 'engine') {
-    const migrated = migrateLegacyClassResources(state, ruleset)
+    const migrated = seedMissingClassSkillChoices(
+      migrateLegacyClassResources(state, ruleset),
+      automation.definition,
+    )
     const applied = applyEngineProgression(engineSubject(migrated, ruleset), automation.definition, apply)
     if (!applied.ok) return applied
     next = projectEngineSlots(applied.state, ruleset, automation.definition)
@@ -515,11 +540,25 @@ export function applyCharacterRest(
     const migrated = migrateLegacyClassResources(afterLive, ruleset)
     const result = applyResourceRest(engineSubject(migrated, ruleset), automation.definition, rest)
     next = result.ok ? result.state : migrated
+    next =
+      rest === 'short'
+        ? afterShortRestWindow(next, automation.definition)
+        : clearRecoveryWindowOnLongRest(next)
   }
   if (rest === 'long' && usesReplaceAllOnLongRest(resolveClassAutomation(next, ruleset))) {
     return { ...next, spellPreparationOpen: true }
   }
   return next
+}
+
+export function beginCharacterShortRest(state: CharacterState, ruleset: RulesetId): CharacterState {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') return state
+  return beginShortRestWindow(state, automation.definition)
+}
+
+export function cancelCharacterShortRest(state: CharacterState): CharacterState {
+  return cancelShortRestWindow(state)
 }
 
 export function engineSpellcastingView(
@@ -606,6 +645,104 @@ export function applyCharacterNaturalRecovery(
   }
   const migrated = migrateLegacyClassResources(state, ruleset)
   return applyNaturalRecovery(migrated, automation.definition, plan)
+}
+
+export function applyCharacterArcaneRecovery(
+  state: CharacterState,
+  ruleset: RulesetId,
+  plan: SlotRestorePlan,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return { ok: false, errors: ['Arcane Recovery is only available to Wizards.'] }
+  }
+  const migrated = migrateLegacyClassResources(state, ruleset)
+  return applyArcaneRecovery(migrated, automation.definition, plan)
+}
+
+export function applyCharacterCreateSlot(
+  state: CharacterState,
+  ruleset: RulesetId,
+  slotLevel: 1 | 2 | 3 | 4 | 5,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return { ok: false, errors: ['Font of Magic is only available to Sorcerers.'] }
+  }
+  return createSlotFromPoints(migrateLegacyClassResources(state, ruleset), automation.definition, slotLevel)
+}
+
+export function applyCharacterConvertSlot(
+  state: CharacterState,
+  ruleset: RulesetId,
+  slotLevel: SpellSlotLevel,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return { ok: false, errors: ['Font of Magic is only available to Sorcerers.'] }
+  }
+  return convertSlotToPoints(migrateLegacyClassResources(state, ruleset), automation.definition, slotLevel)
+}
+
+function bookResult(
+  next: { ok: true; state: CharacterState } | { ok: false; errors: string[] },
+  fallback: CharacterState,
+): { result: PrepareResult; state: CharacterState } {
+  if (!next.ok) {
+    return {
+      result: { ok: false, reason: next.errors[0] ?? 'That spell cannot be changed.', preparedSpellIds: fallback.preparedSpellIds ?? [] },
+      state: fallback,
+    }
+  }
+  return {
+    result: { ok: true, preparedSpellIds: next.state.preparedSpellIds ?? [] },
+    state: next.state,
+  }
+}
+
+export function applyFoundWizardSpell(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { result: PrepareResult; state: CharacterState } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return {
+      result: { ok: false, reason: 'Only Wizards keep a found-spell list.', preparedSpellIds: state.preparedSpellIds ?? [] },
+      state,
+    }
+  }
+  return bookResult(findWizardSpell(engineSubject(state, ruleset), automation.definition, spellId), state)
+}
+
+export function applyInscribeWizardSpell(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { result: PrepareResult; state: CharacterState } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return {
+      result: { ok: false, reason: 'Only Wizards inscribe a spellbook.', preparedSpellIds: state.preparedSpellIds ?? [] },
+      state,
+    }
+  }
+  return bookResult(inscribeFoundSpell(engineSubject(state, ruleset), automation.definition, spellId), state)
+}
+
+export function applySpellbookSpell(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { result: PrepareResult; state: CharacterState } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return {
+      result: { ok: false, reason: 'Only Wizards use a spellbook.', preparedSpellIds: state.preparedSpellIds ?? [] },
+      state,
+    }
+  }
+  return bookResult(learnSpellbookSpell(engineSubject(state, ruleset), automation.definition, spellId), state)
 }
 
 export function applyPreparedSpell(

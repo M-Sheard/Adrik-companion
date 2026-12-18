@@ -1,0 +1,257 @@
+# Adrik Companion — Complete 2014 PHB class system implementation report
+
+Isolated implementation of all 12 2014 PHB classes (levels 1–20) and all 40 PHB subclasses. **This branch must not be merged, cherry-picked into `main`, released, or activated as the live app until ChatGPT reviews the actual code and explicitly approves.**
+
+| | |
+| --- | --- |
+| Repository | https://github.com/M-Sheard/Adrik-companion |
+| Isolated branch | `feature/complete-2014-class-system` |
+| Original `main` commit | `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` |
+| Adrik-table | Untouched |
+| Ruleset | 2014 PHB only. `CharacterRecord.ruleset` remains the sole ruleset authority. New-character default is still 2024. |
+| `DATA_VERSION` | Still **3**. New fields are optional. |
+
+---
+
+## 1. What this branch is
+
+Working TypeScript on an isolated branch. Catalog `implemented: true` matches a production engine definition (`origin: 'production'`). Fixtures are never dispatched.
+
+The five-tab UI is unchanged. Combat is still not resolved. Where a PHB feature needs a table result, the engine tracks uses/choices/slots and the copy says so.
+
+---
+
+## 2. Completed classes and subclasses (12 / 40)
+
+Every row below is a production engine definition, not a stub.
+
+### Barbarian
+- Base 1–20: Rage uses (unlimited at 20), rage damage, Reckless Attack, Danger Sense, Extra Attack, Feral Instinct, Brutal Critical, Relentless Rage, Persistent Rage, Indomitable Might, Primal Champion. Combat effects are tracked/described, not rolled.
+- **Berserker** — Frenzy, Mindless Rage, Intimidating Presence, Retaliation.
+- **Totem Warrior** — required Totem Spirit / Aspect / Totemic Attunement picks. Combat benefits are descriptive.
+
+### Bard
+- Base 1–20: full caster, known list, Bardic Inspiration, Jack of All Trades, Song of Rest, Expertise, Magical Secrets, Countercharm, Superior Inspiration.
+- **Valor** — armour/weapons recorded; Combat Inspiration and Battle Magic not auto-resolved.
+- **Lore** — bonus proficiencies; extra Magical Secrets at 6 without shrinking the ordinary known table; Cutting Words descriptive.
+
+### Cleric
+- Base 1–20: prepared caster, Channel Divinity, Destroy Undead, Divine Intervention.
+- **Knowledge, Life, Light, Nature, Tempest, Trickery, War** — domain spells always prepared; domain resources where PHB grants uses (Warding Flare, War Priest, etc.). Combat resolution remains manual.
+
+### Druid
+- Base 1–20: prepared caster, Wild Shape uses and CR/movement limits as text, Natural Recovery during a short rest.
+- **Land** — circle spells, bonus cantrip, Natural Recovery.
+- **Moon** — Combat Wild Shape, Circle Forms CR table, Elemental Wild Shape as two-use note, creature tracker for forms. The app does not validate an individual beast stat block.
+
+### Fighter
+- Base 1–20: Fighting Style, Second Wind, Action Surge, Extra Attack (including 20th), Indomitable.
+- **Battle Master** — maneuvers, superiority dice, Student of War.
+- **Champion** — Improved/Superior Critical, Remarkable Athlete, additional Fighting Style at 10, Survivor. Crit range is descriptive.
+- **Eldritch Knight** — third-caster overlay, Int, wizard list, Abjuration/Evocation school restriction except 8/14/20, War Magic / Eldritch Strike / Arcane Charge / Improved War Magic as text.
+
+### Monk
+- Base 1–20: Martial Arts die, Ki, Unarmoured Movement, Deflect Missiles, Slow Fall, Extra Attack, Stunning Strike, Ki-Empowered Strikes, Evasion, Stillness of Mind, Purity of Body, Tongue of the Sun and Moon, Diamond Soul, Timeless Body, Empty Body, Perfect Self. Techniques are tracked, not resolved.
+- **Open Hand** — Open Hand Technique, Wholeness of Body, Tranquility, Quivering Palm (resource; effect manual).
+- **Shadow** — Shadow Arts (grants *minor illusion*), Shadow Step, Cloak of Shadows, Opportunist. Spell effects from ki are descriptive.
+- **Four Elements** — required discipline picks; elemental spell-likes are descriptive.
+
+### Paladin
+- Base 1–20: Divine Sense, Lay on Hands, Fighting Style, spellcasting (half), Divine Smite (described), Extra Attack, Aura of Protection/Courage, Cleansing Touch. Smite HP and aura math are not auto-applied.
+- **Devotion, Ancients, Vengeance** — oath spells always prepared; Channel Divinity options and 20th-level transformations are resources plus table copy.
+
+### Ranger
+- Base 1–20: Favoured Enemy, Natural Explorer, Fighting Style, half-caster known list, Primeval Awareness, Extra Attack, Land’s Stride, Hide in Plain Sight, Vanish, Feral Senses, Foe Slayer.
+- **Hunter** — exclusive picks at 3/7/11/15.
+- **Beast Master** — required companion choice (no fly speed); Exceptional Training / Bestial Fury / Share Spells descriptive. Companion lives on the creature tracker.
+
+### Rogue
+- Base 1–20: class skills, Expertise, Sneak Attack dice (displayed, not rolled), Cunning Action, Uncanny Dodge, Evasion, Reliable Talent, Blindsense, Slippery Mind, Elusive, Stroke of Luck.
+- **Thief** — Fast Hands, Second-Story Work, Supreme Sneak, Use Magic Device, Thief’s Reflexes.
+- **Assassin** — Bonus Proficiencies, Assassinate, Infiltration Expertise, Impostor, Death Strike. Auto-crit and disguise are descriptive.
+- **Arcane Trickster** — third-caster overlay, Int, wizard list, Enchantment/Illusion restriction except 8/14/20, granted *mage hand*. Ordinary cantrip table is 2 at 3rd / 3 at 10th so PHB totals including mage hand are 3/4.
+
+### Sorcerer
+- Base 1–20: full caster, known list, Font of Magic, Metamagic (grows at 3/10/17), Sorcerous Restoration.
+- **Draconic Bloodline** — ancestor pick, Draconic Resilience AC, Elemental Affinity / Dragon Wings / Draconic Presence descriptive.
+- **Wild Magic** — Tides of Chaos resource; surge table is player-facing.
+
+### Warlock
+- Base 1–20: Pact Magic (off `spellSlots[1–9]`), invocations, Pact Boon, Mystic Arcanum 6–9, Eldritch Master.
+- **Fiend, Archfey, Great Old One** — expanded lists (not auto-known); patron features as resources/text.
+
+### Wizard
+- Base 1–20: spellbook, found-then-inscribe, prepare from the book, Arcane Recovery *after* a short rest, Spell Mastery (two 1st/2nd picks), Signature Spells (always prepared from the choice).
+- All eight schools: **Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation.** Savant copy is confirmation text (half time/gold). Portent rolls, Arcane Ward HP, Overchannel *uses* are tracked. Overchannel HP cost is not auto-applied. Expert Divination recovers a slot of 2nd level or higher, not 1st.
+
+---
+
+## 3. Genuinely implemented vs descriptive / manual
+
+### Implemented (engine enforces)
+
+- Class and subclass registration, 1–20 progression, hit dice, ASI events.
+- Required and growing choices (skills, Fighting Style, domain, oath, maneuvers, Metamagic, invocations, Pact Boon, Mystic Arcanum, Spell Mastery, Signature Spells, Nature skill + druid cantrip, Beast Master companion, Totem picks, Four Elements disciplines).
+- Resource max/used and rest recovery (including Land Natural Recovery *during* a short rest and Wizard Arcane Recovery *after* one, discriminated `slotRecoveryWindow`).
+- Spell collections: prepared list, known list, spellbook, found-then-inscribe. `wizardFoundSpellIds` ≠ `spellbookIds` ≠ `preparedSpellIds`.
+- Always-prepared domain/oath/signature spells; granted cantrips (Light, mage hand, Land bonus cantrip, Nature pick, Shadow *minor illusion*).
+- Eldritch Knight / Arcane Trickster subclass `spellcasting` overlay and school restriction on both `selectKnownSpell` and `learnKnownSpell`.
+- Pact Magic on `pactMagicUsage` (Combat pips). Font of Magic: create slots from points; `createdSpellSlots` cannot convert back.
+- Companion/form records: create, edit HP/AC/CR/notes, set active form. No combat AI.
+- Backup/restore of the new optional fields. Class-skill grandfathering for existing sheets at level > 1.
+- Catalog `implemented: true` only when the production engine is ready.
+
+### Descriptive / player-facing (honest copy, not silent fakes)
+
+- Attack rolls, damage, saving throws, concentration, aura HP, Divine Smite HP, Sneak Attack rolling, crit confirmation.
+- Wild Shape / Moon forms: tracker + CR/speed text; no MM stat-block validation.
+- Beast Master companion combat, share-spells targeting.
+- Champion crit range, Survivor healing (player applies HP).
+- Assassin surprise crit, Death Strike.
+- Totem combat riders, Four Elements discipline effects, Shadow spell-likes beyond the granted cantrip.
+- Warlock Pact of the Tome’s three any-list cantrips (recorded as notes until a later picker).
+- Wild Magic Surge table results.
+- Overchannel extra HP cost; Arcane Ward damage routing at the table.
+- Savant gold/time (confirm on inscribe).
+
+`implemented: true` on a subclass means the definition, choices, resources, and spell overlay exist. It does **not** mean the app plays the combat feature.
+
+---
+
+## 4. Shared architecture
+
+- `engineDefinitionFor` / `resolveClassAutomation` — all 12 PHB classes, 2014 only.
+- `effectiveSpellcasting` — subclass overlay for EK/AT.
+- `applySlotRecoveryBudget` — shared Land / Arcane Recovery.
+- `classSkillFeature` — PHB class skill lists as required level-1 choices.
+- `projectPactMagicUsage` / `spendPactSlot` / `restorePactSlot`.
+- `createSlotFromPoints` / `convertSlotToPoints` with `createdSpellSlots`.
+- `seedMissingClassSkillChoices` — existing level > 1 sheets without a class-skill pick are filled from ticks when possible, otherwise the first class-list options, **without** changing `skillProficiency` ticks.
+- Five-tab UI: Pact pips on Combat; Font of Magic and creature tracker on Features; spellbook / found / known / prepared on Spells.
+
+---
+
+## 5. Data model and migration
+
+`DATA_VERSION` remains 3. Optional fields on `CharacterState`:
+
+| Field | Use |
+| --- | --- |
+| `wizardFoundSpellIds` | Found, not yet inscribed |
+| `spellbookIds` | Wizard book |
+| `slotRecoveryWindow` | `'during-short-rest'` \| `'after-short-rest'` |
+| `createdSpellSlots` | Font of Magic slots that cannot convert back |
+| `pactMagicUsage` | Pact Magic remaining uses |
+| `bookOfAncientSecretsIds` | Tome rituals |
+| `fiendishResilienceType` / `fiendishResilienceOpen` | Fiend 10th |
+| `portentRolls` | Divination Portent |
+| `arcaneWardHp` | Abjuration ward |
+| `companions` / `activeFormId` | Creature / form tracker |
+
+Parse/backup in `validate.ts` round-trips these fields. Older records omit them.
+
+**Adrik default sheet:** `cleric-class-skills` is now `insight` + `religion`, and those two skill ticks are set. That completes missing PHB Cleric skills on the default character. Old backups without the choice are grandfathered (choice recorded, ticks unchanged unless they already matched).
+
+Android storage path is unchanged. No Capacitor Filesystem rewrite.
+
+---
+
+## 6. Architectural deviations from the approved design
+
+Followed the master blueprint / 2.8 / 2.8A unless noted.
+
+1. **Eldritch Knight / Arcane Trickster school restriction is stricter than PHB at 3rd level.** PHB lets two of the three 1st-level spells be from the restricted schools (one may be any school). The engine requires every new known spell at restricted levels to be from those schools, except at 8/14/20. Documented for review; not silently loosened.
+2. **Champion additional Fighting Style** lists every PHB style. The engine does not auto-exclude the 1st-level pick. Copy tells the player not to duplicate.
+3. **Beast Master hawk is omitted.** A hawk’s fly speed is illegal for the PHB companion. Options: wolf, panther, boar, giant frog, or “other CR 1/4 or lower, no fly speed”.
+4. **Nature Domain** is two choices (skill + druid cantrip), not a forced Druidcraft.
+5. **Pact of the Tome cantrips** are not a full any-list picker yet. The boon text tells the player to record them as granted; they are not ordinary warlock cantrips.
+6. **Mystic Arcanum option lists** are SRD subsets at each level, not every PHB warlock spell of that level.
+7. **`third-caster-2014` slot table origin** is `production` (EK/AT live). Tests that expected `architecture-fixture` were updated.
+8. **Class-skill grandfathering** was required so existing level 5+ sheets (including Adrik) are not blocked on level-up by a new required pick.
+
+No 2024 rules, Tasha optional features, or multiclassing were added. The new-character default ruleset was not changed.
+
+---
+
+## 7. Test and build results
+
+| Check | Result |
+| --- | --- |
+| `npm test` (vitest) | **38 files, 473 tests, all passed** |
+| `npm run lint` (oxlint) | Clean |
+| `npm run build` (`tsc -b` + Vite production) | Succeeded |
+| `npx cap sync android` | Succeeded |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
+| Physical Android device | **Not tested** |
+
+Covered: class 1–20 loops, subclass features, mandatory choices, spellcasting (including third-caster and Pact), resource/rest recovery, companions, backup/restore, Adrik Light Cleric regression, catalog `implemented` flags.
+
+---
+
+## 8. Known limitations
+
+- No combat resolution, no concentration automation, no gold/calendar for spellbook copy.
+- Creature tracker does not import Monster Manual math.
+- Pact of the Tome any-list cantrips are notes, not a third collection.
+- Font of Magic UI is on Features; Pact pips are on Combat (not 1–9 slot rows).
+- Existing sheets at level 1 still must pick class skills before engine level-up; only level > 1 (or history present) is grandfathered.
+- This implementation is **not live**. `main` does not contain it.
+
+---
+
+## 9. Remaining decisions requiring approval
+
+1. Keep the stricter EK/AT school restriction, or implement PHB’s 3rd-level “one of three any school”?
+2. Auto-exclude the Champion’s first Fighting Style from the 10th-level list?
+3. Should Pact of the Tome get a real any-list cantrip picker before integration?
+4. Expand Mystic Arcanum options to the full PHB warlock list at each level?
+5. Confirm Adrik’s seeded Insight/Religion skills, or leave old backups with empty ticks and only a grandfathered choice?
+6. When to merge this branch into `main` (only after ChatGPT approval).
+
+---
+
+## 10. How to review and test this branch
+
+```bash
+git fetch origin
+git checkout feature/complete-2014-class-system
+git log --oneline 6bc19f4f786bede0e9d5c1dd143b8b05e871c132..HEAD
+npm test
+npm run lint
+npm run build
+```
+
+Create 2014 characters for each of the 12 classes. Confirm subclass picks, class skills, spell collections, rest recovery, Pact pips, Font of Magic, and the creature tracker. Restore an Adrik backup and confirm Light Domain still levels.
+
+Do **not** merge to `main`. Do **not** deploy as production.
+
+---
+
+## 11. Changed files
+
+### New
+
+- `src/logic/classEngine/production/wizard2014.ts` (+ test)
+- `src/logic/classEngine/production/sorcerer2014.ts` (+ test)
+- `src/logic/classEngine/production/warlock2014.ts` (+ test)
+- `src/logic/classEngine/production/remainingSubclasses2014.ts` (+ test)
+- `src/logic/classEngine/production/skillChoices.ts`
+- `src/logic/classEngine/wizardCasting.ts`
+- `src/logic/classEngine/sorcererFont.ts`
+- `src/logic/classEngine/pactMagic.ts`
+- `src/logic/classEngine/companions.ts` (+ test)
+- `src/components/FontOfMagicControl.tsx`
+- `src/components/CompanionTracker.tsx`
+- `docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md`
+
+### Modified (engine, catalog, UI, tests)
+
+`src/types.ts`, `src/logic/validate.ts`, `src/data/defaults.ts`, `src/data/classCatalog.ts`, `src/logic/classAutomation.ts`, `src/logic/choiceCompletion.ts`, `src/hooks/useCharacter.ts`, `src/logic/classEngine/{api,index,prepare,resolve,resources,slotRecovery,slotTables,spellcasting,types}.ts`, all nine previously live production class files, `src/screens/{Combat,Features,Spells}Screen.tsx`, supporting components, and matching tests.
+
+Adrik-table was not modified.
+
+---
+
+## 12. Isolation verification
+
+Before this work, `main` was `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` and clean. All implementation is on `feature/complete-2014-class-system`. This report’s commit is the implementation commit. `main` must still be that SHA after push. Nothing from this branch is the live production application until ChatGPT approves integration.

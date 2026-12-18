@@ -42,6 +42,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const engineView = engineSpellcastingView(state, ruleset)
   const caster = engineView?.kind === 'caster' ? engineView : null
   const isKnownCaster = caster?.collection.kind === 'known'
+  const isSpellbookCaster = caster?.collection.kind === 'spellbook'
   const used = isKnownCaster
     ? (caster?.ordinaryKnownCount ?? 0)
     : caster
@@ -152,6 +153,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       setPrepareMessage(result.ok ? null : result.reason)
       return
     }
+    if (isSpellbookCaster && !(state.spellbookIds ?? []).includes(spell.id)) {
+      const result = store.toggleSpellbookSpell(spell.id)
+      setPrepareMessage(result.ok ? null : result.reason)
+      return
+    }
     const result = store.togglePrepared(spell.id)
     setPrepareMessage(result.ok ? null : result.reason)
   }
@@ -180,7 +186,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {isCaster ? (
       <Panel>
         <p className="font-[Palatino,Georgia,serif] text-2xl">
-          {isKnownCaster ? 'Known spells' : 'Prepared spells'}: {used} / {limit ?? 0}
+          {isKnownCaster ? 'Known spells' : isSpellbookCaster ? 'Prepared from the spellbook' : 'Prepared spells'}: {used} / {limit ?? 0}
         </p>
         <p className="text-sm">
           {showCantrips ? `Cantrips: ${cantripsUsed} / ${cantripMax}. ` : 'This class has no cantrips. '}
@@ -196,7 +202,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         {caster ? (
           <p className="mt-1 text-sm panel-muted">
             Spell save DC {caster.saveDc} · spell attack {caster.spellAttack >= 0 ? '+' : ''}
-            {caster.spellAttack}. {isKnownCaster ? 'Learning a spell does not spend a slot.' : 'Preparation does not spend a slot.'}
+            {caster.spellAttack}. {isKnownCaster ? 'Learning a spell does not spend a slot.' : isSpellbookCaster ? 'The spellbook is not a known-spell list. Prepare from the book; finding a spell does not inscribe it.' : 'Preparation does not spend a slot.'}
           </p>
         ) : null}
         {preparation === 'open' ? (
@@ -223,8 +229,10 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           <div className="mt-3 space-y-2">
             <p className="text-sm">
               Choose your starting cantrips now. Granted bonus cantrips do not use a slot and cannot be dropped. Tap
-              Finish choosing cantrips when the list is ready. After that you may replace one ordinary cantrip when you
-              gain a class level.
+              Finish choosing cantrips when the list is ready.{' '}
+              {caster?.replaceCantripOnLevelUp
+                ? 'After that you may replace one ordinary cantrip when you gain a class level.'
+                : 'This class does not replace cantrips when gaining a level.'}
             </p>
             <BigButton
               tone="gold"
@@ -239,7 +247,15 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         ) : null}
         {showCantrips && cantripSelection === 'closed' ? (
           <p className="mt-2 text-sm">
-            Ordinary cantrips are locked. You may replace one when you gain a class level.
+            {caster?.replaceCantripOnLevelUp
+              ? 'Ordinary cantrips are locked. You may replace one when you gain a class level.'
+              : 'Ordinary cantrips are locked. This class does not replace cantrips when gaining a level.'}
+          </p>
+        ) : null}
+        {isSpellbookCaster ? (
+          <p className="mt-2 text-sm">
+            Spellbook: {(state.spellbookIds ?? []).length} of {6 + 2 * (Math.max(1, state.identity.level) - 1)} for this
+            Wizard level. Found, not yet copied: {(state.wizardFoundSpellIds ?? []).length}.
           </p>
         ) : null}
         {isKnownCaster && knownSelection === 'open' ? (
@@ -311,6 +327,46 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           )
         })}
       </Panel>
+      ) : null}
+
+      {isSpellbookCaster ? (
+      <SpellGroup
+        title="Spellbook"
+        hint="Ordinary prepared spells come from this list. Finding a spell does not inscribe it. These are not known spells."
+        spells={(state.spellbookIds ?? [])
+          .map((id) => resolveSpell(state, id))
+          .filter((spell): spell is LibrarySpell => spell != null && spell.level > 0)
+          .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))}
+        store={store}
+        onOpen={setOpen}
+        onToggle={(spell) => {
+          const result = store.toggleSpellbookSpell(spell.id)
+          setPrepareMessage(result.ok ? null : result.reason)
+        }}
+        allowPreparedChanges
+        knownList
+        empty="The spellbook is empty. Add six 1st-level wizard spells at 1st level."
+      />
+      ) : null}
+
+      {isSpellbookCaster && (state.wizardFoundSpellIds ?? []).length ? (
+      <SpellGroup
+        title="Found, not yet copied"
+        hint="These spells are found but not in the book. Inscribe them to copy (Savant halves gold and time for your school — confirm at the table)."
+        spells={(state.wizardFoundSpellIds ?? [])
+          .map((id) => resolveSpell(state, id))
+          .filter((spell): spell is LibrarySpell => Boolean(spell))
+          .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))}
+        store={store}
+        onOpen={setOpen}
+        onToggle={(spell) => {
+          const result = store.inscribeFoundSpell(spell.id)
+          setPrepareMessage(result.ok ? null : result.reason)
+        }}
+        allowPreparedChanges
+        knownList
+        empty="No found spells waiting to be copied."
+      />
       ) : null}
 
       {isCaster && !isKnownCaster ? (

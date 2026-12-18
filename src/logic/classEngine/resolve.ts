@@ -88,6 +88,9 @@ function requirementMet(
   if (requirement.kind === 'tool-proficiency') {
     return toolProficiencyGranted(definition, grantedIds, requirement.toolId)
   }
+  if (requirement.kind === 'in-spellbook') {
+    return (state.spellbookIds ?? []).includes(requirement.spellId)
+  }
   const picked = selectedIds(state, requirement.featureId)
   return picked.includes(requirement.optionId)
 }
@@ -639,4 +642,41 @@ export function inspectFeatureMechanicsUnchecked(
 ): MechanicInspection[] {
   const features = resolveFeaturesUnchecked(state, definition)
   return inspectMechanics(features.flatMap((feature) => feature.mechanics))
+}
+
+/**
+ * Existing sheets created before class-skill choices existed must not be
+ * blocked on level-up. Record a completed pick from already-ticked skills when
+ * possible, otherwise the first class-list options, without changing
+ * skillProficiency ticks.
+ */
+export function seedMissingClassSkillChoices(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+): CharacterState {
+  const primary = primaryClassLevel(state)
+  if (!primary) return state
+  const existing = state.identity.level > 1 || (state.progression.history?.length ?? 0) > 0
+  if (!existing) return state
+  let choices = { ...primary.choices }
+  let changed = false
+  for (const feature of allFeatures(definition)) {
+    const choice = feature.choice
+    if (!choice || choice.id !== 'class-skills') continue
+    if ((choices[feature.id] ?? []).length) continue
+    const pick = choicePick(choice, classLevelNumber(state))
+    if (pick <= 0) continue
+    const fromTicks = choice.options
+      .filter((option) => Boolean(state.skillProficiency[option.id]))
+      .map((option) => option.id)
+    const ids = (fromTicks.length >= pick ? fromTicks : choice.options.map((option) => option.id)).slice(0, pick)
+    if (ids.length !== pick) continue
+    choices = { ...choices, [feature.id]: ids }
+    changed = true
+  }
+  if (!changed) return state
+  return {
+    ...state,
+    classes: state.classes.map((row, index) => (index === 0 ? { ...row, choices } : row)),
+  }
 }

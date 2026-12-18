@@ -1,14 +1,16 @@
 /**
- * Production 2014 PHB Druid + Circle of the Land for the class engine.
+ * Production 2014 PHB Druid + Circle of the Land and Circle of the Moon.
  *
- * Circle of the Moon can be stored. It grants no automated features. Wild Shape
- * tracks uses and CR/movement limits as text. The app does not validate or
- * manage individual beast forms.
+ * Wild Shape tracks uses and CR/movement limits as text. The app does not
+ * validate or manage individual beast forms. Moon extra uses and elemental
+ * forms are player-facing on the creature tracker.
  */
 
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import { DRUID_NATURAL_RECOVERY_ID } from '../slotRecovery.ts'
+import { MOON_2014 } from './remainingSubclasses2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import type {
   ChoiceOption,
   ClassEngineDefinition,
@@ -16,6 +18,17 @@ import type {
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const DRUID_CLASS_SKILL_IDS = [
+  'arcana',
+  'animal-handling',
+  'insight',
+  'medicine',
+  'nature',
+  'perception',
+  'religion',
+  'survival',
+] as const
 
 export const DRUID_WILD_SHAPE_ID = 'druid-wild-shape' as const
 export { DRUID_NATURAL_RECOVERY_ID }
@@ -167,17 +180,6 @@ const LAND_CIRCLES: ChoiceOption[] = [
   ]),
 ]
 
-function unimplementedCircle(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'druid',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
 
 const DRUID_FEATURES: FeatureDefinition[] = [
   {
@@ -187,7 +189,7 @@ const DRUID_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Light and medium armour (nonmetal), shields (nonmetal), clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, and spears. Saving throws: Intelligence and Wisdom. Skills remain on the character sheet (choose two from Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion, and Survival).',
+      'Light and medium armour (nonmetal), shields (nonmetal), clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, and spears. Saving throws: Intelligence and Wisdom. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
       {
@@ -196,6 +198,7 @@ const DRUID_FEATURES: FeatureDefinition[] = [
       },
     ],
   },
+  classSkillFeature('druid-class-skills', 2, DRUID_CLASS_SKILL_IDS, 'Choose two Druid skills'),
   {
     id: 'druid-druidic',
     name: 'Druidic',
@@ -232,7 +235,7 @@ const DRUID_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Choose a circle. Circle of the Land is automated in this production definition; Circle of the Moon can be stored but grants no engine features yet.',
+      'Choose a circle: Circle of the Land or Circle of the Moon.',
   },
   {
     id: 'druid-wild-shape-4',
@@ -348,7 +351,7 @@ const LAND_FEATURES: FeatureDefinition[] = [
     grant: 'automatic',
     resourceIds: [DRUID_NATURAL_RECOVERY_ID],
     description:
-      'During a short rest, you choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your Druid level (rounded up), and none of the slots can be 6th level or higher. You can’t use this feature again until you finish a long rest. Use the Natural Recovery control to choose which slots to restore.',
+      'During a short rest, before that rest finishes, you choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your Druid level (rounded up), and none of the slots can be 6th level or higher. You can’t use this feature again until you finish a long rest. Open a short rest on this tab to recover slots; the control is not available after the rest has finished.',
   },
   {
     id: 'druid-land-circle-spells',
@@ -407,6 +410,7 @@ const LAND_RESOURCES: ResourceDefinition[] = [
     grantedByFeatureId: 'druid-land-natural-recovery',
     recharge: { short: 'none', long: 'all' },
     max: { kind: 'fixed', value: 1 },
+    slotRecoveryWindow: 'during-short-rest',
   },
 ]
 
@@ -469,11 +473,11 @@ export const DRUID_2014: ClassEngineDefinition = {
   },
   resources: DRUID_RESOURCES,
   features: DRUID_FEATURES,
-  subclasses: [CIRCLE_OF_THE_LAND_2014, unimplementedCircle('druid-moon', 'Circle of the Moon')],
+  subclasses: [CIRCLE_OF_THE_LAND_2014, MOON_2014],
   progression: completeProgression([
     {
       level: 1,
-      featureIds: ['druid-proficiencies', 'druid-druidic', 'druid-spellcasting'],
+      featureIds: ['druid-proficiencies', 'druid-class-skills', 'druid-druidic', 'druid-spellcasting'],
       cantripsKnown: 2,
     },
     { level: 2, featureIds: ['druid-wild-shape', 'druid-druid-circle'] },

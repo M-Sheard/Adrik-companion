@@ -1,20 +1,30 @@
 /**
- * Production 2014 PHB Paladin + Oath of Devotion for the class engine.
+ * Production 2014 PHB Paladin + Oath of Devotion, Ancients, and Vengeance.
  *
- * Oath of the Ancients and Oath of Vengeance can be stored. They grant no
- * automated features. Divine Smite damage, aura effects, and Channel Divinity
- * combat resolution are displayed, not executed.
+ * Divine Smite damage, aura effects, and Channel Divinity combat resolution
+ * are displayed, not executed.
  */
 
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import { paladinFightingStyles2014 } from './fightingStyles2014.ts'
+import { ANCIENTS_2014, VENGEANCE_2014 } from './remainingSubclasses2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import type {
   ClassEngineDefinition,
   FeatureDefinition,
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const PALADIN_CLASS_SKILL_IDS = [
+  'athletics',
+  'insight',
+  'intimidation',
+  'medicine',
+  'persuasion',
+  'religion',
+] as const
 
 export const PALADIN_DIVINE_SENSE_ID = 'paladin-divine-sense' as const
 export const PALADIN_LAY_ON_HANDS_ID = 'paladin-lay-on-hands' as const
@@ -43,18 +53,6 @@ export function paladinDivineSenseAt(chaMod: number): number {
   return Math.max(0, 1 + chaMod)
 }
 
-function unimplementedOath(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'paladin',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
-
 const PALADIN_FEATURES: FeatureDefinition[] = [
   {
     id: 'paladin-proficiencies',
@@ -63,12 +61,13 @@ const PALADIN_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'All armour, shields, simple weapons, and martial weapons. Saving throws: Wisdom and Charisma. Skills remain on the character sheet (choose two from Athletics, Insight, Intimidation, Medicine, Persuasion, and Religion).',
+      'All armour, shields, simple weapons, and martial weapons. Saving throws: Wisdom and Charisma. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium', 'heavy'] } },
       { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons'] } },
     ],
   },
+  classSkillFeature('paladin-class-skills', 2, PALADIN_CLASS_SKILL_IDS, 'Choose two Paladin skills'),
   {
     id: 'paladin-divine-sense',
     name: 'Divine Sense',
@@ -138,7 +137,7 @@ const PALADIN_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'You swear the oath that binds you as a paladin. Oath of Devotion is automated in this production definition; other PHB oaths can be stored but grant no engine features yet.',
+      'You swear the oath that binds you as a paladin. Choose Oath of Devotion, the Ancients, or Vengeance.',
   },
   {
     id: 'paladin-channel-divinity',
@@ -421,11 +420,11 @@ export const PALADIN_2014: ClassEngineDefinition = {
   features: PALADIN_FEATURES,
   subclasses: [
     DEVOTION_2014,
-    unimplementedOath('paladin-ancients', 'Oath of the Ancients'),
-    unimplementedOath('paladin-vengeance', 'Oath of Vengeance'),
+    ANCIENTS_2014,
+    VENGEANCE_2014,
   ],
   progression: completeProgression([
-    { level: 1, featureIds: ['paladin-proficiencies', 'paladin-divine-sense', 'paladin-lay-on-hands'] },
+    { level: 1, featureIds: ['paladin-proficiencies', 'paladin-class-skills', 'paladin-divine-sense', 'paladin-lay-on-hands'] },
     { level: 2, featureIds: ['paladin-fighting-style', 'paladin-spellcasting', 'paladin-divine-smite'] },
     { level: 3, featureIds: ['paladin-divine-health', 'paladin-sacred-oath', 'paladin-channel-divinity'] },
     { level: 4, featureIds: ['paladin-asi-4'], events: ['asi'] },

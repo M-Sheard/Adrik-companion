@@ -16,6 +16,9 @@ import { MONK_2014 } from './monk2014.ts'
 import { PALADIN_2014 } from './paladin2014.ts'
 import { RANGER_2014 } from './ranger2014.ts'
 import { ROGUE_2014 } from './rogue2014.ts'
+import { SORCERER_2014 } from './sorcerer2014.ts'
+import { WARLOCK_2014 } from './warlock2014.ts'
+import { WIZARD_2014 } from './wizard2014.ts'
 
 const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [
   BARBARIAN_2014,
@@ -27,6 +30,9 @@ const PRODUCTION_DEFINITIONS: ClassEngineDefinition[] = [
   PALADIN_2014,
   RANGER_2014,
   ROGUE_2014,
+  SORCERER_2014,
+  WARLOCK_2014,
+  WIZARD_2014,
 ]
 
 function isProduction(definition: ClassEngineDefinition): boolean {
@@ -146,3 +152,36 @@ export {
   rogueExpertisePickAt,
   sneakAttackDiceAt,
 } from './rogue2014.ts'
+export {
+  ANCIENTS_2014,
+  ARCANE_TRICKSTER_2014,
+  ASSASSIN_2014,
+  BEAST_MASTER_2014,
+  CHAMPION_2014,
+  ELDRITCH_KNIGHT_2014,
+  FOUR_ELEMENTS_2014,
+  KNOWLEDGE_DOMAIN_2014,
+  LIFE_DOMAIN_2014,
+  LORE_2014,
+  MOON_2014,
+  NATURE_DOMAIN_2014,
+  SHADOW_2014,
+  TEMPEST_DOMAIN_2014,
+  TOTEM_2014,
+  TRICKERY_DOMAIN_2014,
+  VENGEANCE_2014,
+  WAR_DOMAIN_2014,
+} from './remainingSubclasses2014.ts'
+export { DRACONIC_2014, SORCERER_2014, SORCERER_CLASS_SKILL_IDS, WILD_MAGIC_2014 } from './sorcerer2014.ts'
+export { ARCHFEY_2014, FIEND_2014, GREAT_OLD_ONE_2014, WARLOCK_2014, WARLOCK_CLASS_SKILL_IDS } from './warlock2014.ts'
+export {
+  SCHOOL_OF_EVOCATION_2014,
+  WIZARD_2014,
+  WIZARD_ARCANE_RECOVERY_ID,
+  WIZARD_ARCANE_WARD_ID,
+  WIZARD_CLASS_SKILL_IDS,
+  WIZARD_OVERCHANNEL_ID,
+  WIZARD_SCHOOL_LABEL,
+  wizardCantripsKnownAt,
+  wizardSpellbookTargetAt,
+} from './wizard2014.ts'

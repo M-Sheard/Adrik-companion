@@ -34,10 +34,17 @@ describe('class catalog (Milestone 2 shape for later 2024 / multiclass work)', (
 
   it('keeps class definitions off the character record', () => {
     const adrik = createDefaultAdrik()
-    expect(adrik.classes).toEqual([{ classId: 'cleric', subclassId: 'cleric-light', levels: 5, choices: {} }])
+    expect(adrik.classes).toEqual([
+      {
+        classId: 'cleric',
+        subclassId: 'cleric-light',
+        levels: 5,
+        choices: { 'cleric-class-skills': ['insight', 'religion'] },
+      },
+    ])
     expect(classDefinition('cleric', RULESET_2014_5E)?.hitDie).toBe(8)
     expect(subclassDefinition('cleric', 'cleric-light', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('cleric', 'cleric-life', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('cleric', 'cleric-life', RULESET_2014_5E)?.implemented).toBe(true)
   })
 
   it('can hold two class levels on one character without changing identity fields', () => {

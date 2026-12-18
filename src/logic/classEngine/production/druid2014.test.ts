@@ -40,6 +40,7 @@ function landDruid(level: number, extra?: Partial<CharacterState>): CharacterSta
     level,
     subclassId: level >= 2 ? 'druid-land' : null,
     choices: {
+      'druid-class-skills': ['nature', 'survival'],
       ...(level >= 2
         ? {
             'druid-land-bonus-cantrip': ['produce-flame'],
@@ -103,7 +104,7 @@ describe('production 2014 Druid registry', () => {
     expect(productionClassDefinitions().includes(DRUID_2014)).toBe(true)
     expect(classDefinition('druid', RULESET_2014_5E)?.implemented).toBe(true)
     expect(subclassDefinition('druid', 'druid-land', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('druid', 'druid-moon', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('druid', 'druid-moon', RULESET_2014_5E)?.implemented).toBe(true)
     expect(CIRCLE_OF_THE_LAND_2014.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
   })
@@ -245,6 +246,8 @@ describe('Natural Recovery', () => {
     sheet.spellSlots[1] = { max: 4, used: 2 }
     sheet.spellSlots[2] = { max: 3, used: 1 }
     sheet.spellSlots[3] = { max: 2, used: 1 }
+    expect(applyNaturalRecovery(sheet, DRUID_2014, { 1: 1 }).ok).toBe(false)
+    sheet.slotRecoveryWindow = 'during-short-rest'
     const recovered = applyNaturalRecovery(sheet, DRUID_2014, { 1: 1, 2: 1 })
     expect(recovered.ok).toBe(true)
     if (!recovered.ok) return

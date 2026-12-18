@@ -1,12 +1,13 @@
 /**
- * Production 2014 PHB Rogue + Thief for the class engine.
+ * Production 2014 PHB Rogue + Thief, Assassin, and Arcane Trickster.
  *
- * Assassin can be stored. Arcane Trickster is stored only — it needs spellcasting
- * support and is out of this milestone. Sneak Attack dice are displayed, not rolled.
+ * Sneak Attack dice are displayed, not rolled. Arcane Trickster spellcasting is
+ * tracked; the app does not resolve combat spells.
  */
 
 import { RULESET_2014_5E, SKILLS } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
+import { ARCANE_TRICKSTER_2014, ASSASSIN_2014 } from './remainingSubclasses2014.ts'
 import type {
   ChoiceOption,
   ClassEngineDefinition,
@@ -95,18 +96,6 @@ const EXPERTISE_OPTIONS: ChoiceOption[] = [
     requires: [{ kind: 'tool-proficiency' as const, toolId: 'thieves-tools' }],
   },
 ]
-
-function unimplementedRoguishArchetype(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'rogue',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
 
 const ROGUE_FEATURES: FeatureDefinition[] = [
   {
@@ -201,7 +190,7 @@ const ROGUE_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Choose a Roguish Archetype. Thief is automated. Assassin can be stored. Arcane Trickster is stored only; its spellcasting is not in this milestone.',
+      'Choose a Roguish Archetype: Thief, Assassin, or Arcane Trickster.',
   },
   {
     id: 'rogue-asi-4',
@@ -413,8 +402,8 @@ export const ROGUE_2014: ClassEngineDefinition = {
   features: ROGUE_FEATURES,
   subclasses: [
     THIEF_2014,
-    unimplementedRoguishArchetype('rogue-assassin', 'Assassin'),
-    unimplementedRoguishArchetype('rogue-arcane-trickster', 'Arcane Trickster'),
+    ASSASSIN_2014,
+    ARCANE_TRICKSTER_2014,
   ],
   progression: completeProgression([
     {
@@ -428,22 +417,23 @@ export const ROGUE_2014: ClassEngineDefinition = {
       ],
     },
     { level: 2, featureIds: ['rogue-cunning-action'] },
-    { level: 3, featureIds: ['rogue-roguish-archetype'] },
-    { level: 4, featureIds: ['rogue-asi-4'], events: ['asi'] },
+    { level: 3, featureIds: ['rogue-roguish-archetype'], cantripsKnown: 2, spellsKnown: 3 },
+    { level: 4, featureIds: ['rogue-asi-4'], events: ['asi'], spellsKnown: 4 },
     { level: 5, featureIds: ['rogue-uncanny-dodge'] },
     { level: 6, featureIds: ['rogue-expertise-6'] },
-    { level: 7, featureIds: ['rogue-evasion'] },
-    { level: 8, featureIds: ['rogue-asi-8'], events: ['asi'] },
-    { level: 10, featureIds: ['rogue-asi-10'], events: ['asi'] },
-    { level: 11, featureIds: ['rogue-reliable-talent'] },
+    { level: 7, featureIds: ['rogue-evasion'], spellsKnown: 5 },
+    { level: 8, featureIds: ['rogue-asi-8'], events: ['asi'], spellsKnown: 6 },
+    { level: 10, featureIds: ['rogue-asi-10'], events: ['asi'], cantripsKnown: 3, spellsKnown: 7 },
+    { level: 11, featureIds: ['rogue-reliable-talent'], spellsKnown: 8 },
     { level: 12, featureIds: ['rogue-asi-12'], events: ['asi'] },
-    { level: 14, featureIds: ['rogue-blindsense'] },
+    { level: 13, spellsKnown: 9 },
+    { level: 14, featureIds: ['rogue-blindsense'], spellsKnown: 10 },
     { level: 15, featureIds: ['rogue-slippery-mind'] },
-    { level: 16, featureIds: ['rogue-asi-16'], events: ['asi'] },
+    { level: 16, featureIds: ['rogue-asi-16'], events: ['asi'], spellsKnown: 11 },
     { level: 18, featureIds: ['rogue-elusive'] },
-    { level: 19, featureIds: ['rogue-asi-19'], events: ['asi'] },
-    { level: 20, featureIds: ['rogue-stroke-of-luck'] },
+    { level: 19, featureIds: ['rogue-asi-19'], events: ['asi'], cantripsKnown: 3, spellsKnown: 12 },
+    { level: 20, featureIds: ['rogue-stroke-of-luck'], spellsKnown: 13 },
   ]),
   notes:
-    'Production 2014 Rogue. Thief is implemented. Assassin is named only. Arcane Trickster is stored only and has no spellcasting. Expertise doubles proficiency on the Character tab for selected skills. Sneak Attack dice are displayed. Wired through resolveClassAutomation.',
+    'Production 2014 Rogue. Thief, Assassin, and Arcane Trickster are implemented. Arcane Trickster uses the third-caster table and a wizard known list. Expertise doubles proficiency on the Character tab for selected skills. Sneak Attack dice are displayed.',
 }

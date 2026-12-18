@@ -1,13 +1,15 @@
 /**
- * Production 2014 PHB Monk + Way of the Open Hand for the class engine.
+ * Production 2014 PHB Monk + Open Hand, Shadow, and Four Elements.
  *
- * Way of Shadow and Way of the Four Elements can be stored. They grant no
- * automated features. Ki techniques, Stunning Strike, Open Hand combat options,
- * and Quivering Palm are displayed, not resolved automatically.
+ * Ki techniques, Stunning Strike, Open Hand combat options, and Quivering Palm
+ * are displayed, not resolved automatically. Four Elements disciplines are
+ * chosen; the app does not resolve their combat effects.
  */
 
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
+import { FOUR_ELEMENTS_2014, SHADOW_2014 } from './remainingSubclasses2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import { valueAtMinLevel } from '../tables.ts'
 import type {
   ClassEngineDefinition,
@@ -15,6 +17,15 @@ import type {
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const MONK_CLASS_SKILL_IDS = [
+  'acrobatics',
+  'athletics',
+  'history',
+  'insight',
+  'religion',
+  'stealth',
+] as const
 
 export const MONK_KI_ID = 'ki' as const
 export const MONK_WHOLENESS_ID = 'monk-open-hand-wholeness' as const
@@ -46,18 +57,6 @@ export function monkKiMaximumAt(classLevel: number): number {
   return classLevel >= 2 ? classLevel : 0
 }
 
-function unimplementedMonasticTradition(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'monk',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
-
 const MONK_FEATURES: FeatureDefinition[] = [
   {
     id: 'monk-proficiencies',
@@ -66,11 +65,12 @@ const MONK_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Simple weapons and shortswords. Saving throws: Strength and Dexterity. Skills remain on the character sheet (choose two from Acrobatics, Athletics, History, Insight, Religion, and Stealth). You also have proficiency with artisan’s tools or a musical instrument of your choice — record that on the sheet.',
+      'Simple weapons and shortswords. Saving throws: Strength and Dexterity. Skills are chosen below. You also have proficiency with artisan’s tools or a musical instrument of your choice — record that on the sheet.',
     mechanics: [
       { mechanicId: 'grant-proficiency', params: { proficiencies: ['simple-weapons', 'shortswords'] } },
     ],
   },
+  classSkillFeature('monk-class-skills', 2, MONK_CLASS_SKILL_IDS, 'Choose two Monk skills'),
   {
     id: 'monk-unarmoured-defence',
     name: 'Unarmoured Defence',
@@ -148,7 +148,7 @@ const MONK_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Choose a Monastic Tradition. Way of the Open Hand is automated. Way of Shadow and Way of the Four Elements can be stored but grant no engine features yet. Four Elements spellcasting is not in this milestone.',
+      'Choose a Monastic Tradition: Way of the Open Hand, Way of Shadow, or Way of the Four Elements.',
   },
   {
     id: 'monk-deflect-missiles',
@@ -408,11 +408,11 @@ export const MONK_2014: ClassEngineDefinition = {
   features: MONK_FEATURES,
   subclasses: [
     OPEN_HAND_2014,
-    unimplementedMonasticTradition('monk-shadow', 'Way of Shadow'),
-    unimplementedMonasticTradition('monk-four-elements', 'Way of the Four Elements'),
+    SHADOW_2014,
+    FOUR_ELEMENTS_2014,
   ],
   progression: completeProgression([
-    { level: 1, featureIds: ['monk-proficiencies', 'monk-unarmoured-defence', 'monk-martial-arts'] },
+    { level: 1, featureIds: ['monk-proficiencies', 'monk-class-skills', 'monk-unarmoured-defence', 'monk-martial-arts'] },
     {
       level: 2,
       featureIds: [

@@ -76,7 +76,12 @@ describe('character library envelope (not yet written to localStorage)', () => {
     expect(record.campaignId).toBeNull()
     expect(record.ruleset).toBe('dnd-5e-2014')
     expect(record.state.classes).toEqual([
-      { classId: 'cleric', subclassId: 'cleric-light', levels: 5, choices: {} },
+      {
+        classId: 'cleric',
+        subclassId: 'cleric-light',
+        levels: 5,
+        choices: { 'cleric-class-skills': ['insight', 'religion'] },
+      },
     ])
     expect(record.archived).toBe(false)
     expect(unwrapCharacter(record).currentHp).toBe(22)

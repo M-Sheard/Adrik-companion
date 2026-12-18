@@ -1,14 +1,16 @@
 /**
- * Production 2014 PHB Ranger + Hunter for the class engine.
+ * Production 2014 PHB Ranger + Hunter and Beast Master.
  *
- * Beast Master can be stored. It grants no automated features. Favoured Enemy,
- * terrain, and Hunter choices are recorded. The app does not resolve attacks,
- * Primeval Awareness sensing, or combat effects.
+ * Favoured Enemy, terrain, Hunter choices, and the Beast Master companion
+ * tracker are recorded. The app does not resolve attacks, Primeval Awareness
+ * sensing, or combat effects.
  */
 
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
+import { BEAST_MASTER_2014 } from './remainingSubclasses2014.ts'
 import { rangerFightingStyles2014 } from './fightingStyles2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import type {
   ChoiceOption,
   ClassEngineDefinition,
@@ -16,6 +18,17 @@ import type {
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const RANGER_CLASS_SKILL_IDS = [
+  'animal-handling',
+  'athletics',
+  'insight',
+  'investigation',
+  'nature',
+  'perception',
+  'stealth',
+  'survival',
+] as const
 
 export const RANGER_SPELLS_KNOWN_BY_LEVEL: Record<number, number> = {
   1: 0,
@@ -104,18 +117,6 @@ const NATURAL_EXPLORER_TERRAINS: ChoiceOption[] = [
   { id: 'underdark', name: 'Underdark' },
 ]
 
-function unimplementedArchetype(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'ranger',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
-
 const RANGER_FEATURES: FeatureDefinition[] = [
   {
     id: 'ranger-proficiencies',
@@ -124,12 +125,13 @@ const RANGER_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Light and medium armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Dexterity. Skills remain on the character sheet (choose three from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth, and Survival).',
+      'Light and medium armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Dexterity. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
       { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons'] } },
     ],
   },
+  classSkillFeature('ranger-class-skills', 3, RANGER_CLASS_SKILL_IDS, 'Choose three Ranger skills'),
   {
     id: 'ranger-favored-enemy',
     name: 'Favored Enemy',
@@ -205,7 +207,7 @@ const RANGER_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'You choose an archetype that emulates the ideals and training of a ranger. Hunter is automated in this production definition; Beast Master can be stored but grants no engine features yet.',
+      'You choose an archetype that emulates the ideals and training of a ranger: Hunter or Beast Master.',
   },
   {
     id: 'ranger-asi-4',
@@ -472,9 +474,9 @@ export const RANGER_2014: ClassEngineDefinition = {
   },
   resources: [] as ResourceDefinition[],
   features: RANGER_FEATURES,
-  subclasses: [HUNTER_2014, unimplementedArchetype('ranger-beast-master', 'Beast Master')],
+  subclasses: [HUNTER_2014, BEAST_MASTER_2014],
   progression: completeProgression([
-    { level: 1, featureIds: ['ranger-proficiencies', 'ranger-favored-enemy', 'ranger-natural-explorer'], spellsKnown: 0 },
+    { level: 1, featureIds: ['ranger-proficiencies', 'ranger-class-skills', 'ranger-favored-enemy', 'ranger-natural-explorer'], spellsKnown: 0 },
     { level: 2, featureIds: ['ranger-fighting-style', 'ranger-spellcasting'], spellsKnown: 2 },
     { level: 3, featureIds: ['ranger-primeval-awareness', 'ranger-archetype'], spellsKnown: 3 },
     { level: 4, featureIds: ['ranger-asi-4'], events: ['asi'] },

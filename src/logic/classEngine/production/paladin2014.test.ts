@@ -45,6 +45,7 @@ function devotion(level: number, extra?: Partial<CharacterState>): CharacterStat
     level,
     subclassId: level >= 3 ? 'paladin-devotion' : null,
     choices: {
+      'paladin-class-skills': ['athletics', 'persuasion'],
       ...(level >= 2 ? { 'paladin-fighting-style': ['defense'] } : {}),
     },
     abilities: { str: 16, dex: 10, con: 14, cha: 16 },
@@ -98,8 +99,8 @@ describe('production 2014 Paladin registry', () => {
     expect(productionClassDefinitions().includes(PALADIN_2014)).toBe(true)
     expect(classDefinition('paladin', RULESET_2014_5E)?.implemented).toBe(true)
     expect(subclassDefinition('paladin', 'paladin-devotion', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('paladin', 'paladin-ancients', RULESET_2014_5E)?.implemented).toBe(false)
-    expect(subclassDefinition('paladin', 'paladin-vengeance', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('paladin', 'paladin-ancients', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(subclassDefinition('paladin', 'paladin-vengeance', RULESET_2014_5E)?.implemented).toBe(true)
     expect(DEVOTION_2014.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
   })
@@ -183,7 +184,20 @@ describe('Oath of Devotion', () => {
     expect(ids).toContain('paladin-channel-divinity')
     expect(ids).not.toContain('paladin-devotion-oath-spells')
     expect(ids).not.toContain('paladin-devotion-holy-nimbus')
-    expect(viewOf(sheet).alwaysPreparedIds).toEqual([])
+    expect(viewOf(sheet).alwaysPreparedIds).toEqual(
+      expect.arrayContaining([
+        'ensnaring-strike',
+        'speak-with-animals',
+        'moonbeam',
+        'misty-step',
+        'plant-growth',
+        'protection-from-energy',
+        'ice-storm',
+        'stoneskin',
+        'commune-with-nature',
+        'tree-stride',
+      ]),
+    )
   })
 })
 

@@ -9,6 +9,8 @@ import type {
   ArmorKind,
   BackupFile,
   CharacterState,
+  CompanionKind,
+  CompanionRecord,
   ClassLevel,
   CombatEffect,
   CustomResource,
@@ -20,6 +22,7 @@ import type {
   RulesetId,
   Spell,
   SpellKind,
+  SpellSlotLevel,
 } from '../types.ts'
 import {
   ABILITIES,
@@ -86,6 +89,19 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'knownCantripIds',
   'knownSpellIds',
   'magicalSecretsIds',
+  'wizardFoundSpellIds',
+  'spellbookIds',
+  'slotRecoveryWindow',
+  'createdSpellSlots',
+  'pactMagicUsage',
+  'bookOfAncientSecretsIds',
+  'fiendishResilienceType',
+  'fiendishResilienceOpen',
+  'portentRolls',
+  'arcaneWardHp',
+  'companions',
+  'activeFormId',
+  'toolProficiencySources',
   'customLibrarySpells',
   'spellNotes',
   'spellSlots',
@@ -193,6 +209,65 @@ function parseClassResourceUsage(raw: unknown): Record<string, { used: number }>
     usage[id] = { used: Math.max(0, Math.floor(asNumber(value.used, 0))) }
   }
   return Object.keys(usage).length ? usage : undefined
+}
+
+const COMPANION_KINDS: CompanionKind[] = [
+  'wild-shape',
+  'beast-companion',
+  'familiar',
+  'undead-thrall',
+  'other',
+]
+
+function parseCreatedSpellSlots(raw: unknown): Partial<Record<SpellSlotLevel, number>> | undefined {
+  if (!isRecord(raw)) return undefined
+  const next: Partial<Record<SpellSlotLevel, number>> = {}
+  for (const level of SPELL_SLOT_LEVELS) {
+    const value = raw[String(level)]
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      next[level] = Math.floor(value)
+    }
+  }
+  return Object.keys(next).length ? next : undefined
+}
+
+function parsePactMagicUsage(raw: unknown): { max: number; used: number; slotLevel: number } | undefined {
+  if (!isRecord(raw)) return undefined
+  const max = Math.max(0, Math.floor(asNumber(raw.max, 0)))
+  const used = Math.min(max, Math.max(0, Math.floor(asNumber(raw.used, 0))))
+  const slotLevel = Math.min(9, Math.max(1, Math.floor(asNumber(raw.slotLevel, 1))))
+  if (max <= 0 && used <= 0) return undefined
+  return { max, used, slotLevel }
+}
+
+function parsePortentRolls(raw: unknown): number[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const rolls = raw
+    .filter((item): item is number => typeof item === 'number' && Number.isInteger(item))
+    .map((item) => Math.min(20, Math.max(1, item)))
+  return rolls.length ? rolls : undefined
+}
+
+function parseCompanions(raw: unknown): CompanionRecord[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const companions = raw.filter(isRecord).map((item, index) => {
+    const kind = COMPANION_KINDS.includes(item.kind as CompanionKind) ? (item.kind as CompanionKind) : 'other'
+    const maxHp = Math.max(0, Math.floor(asNumber(item.maxHp, 0)))
+    return {
+      id: asString(item.id, `companion-${index}`),
+      kind,
+      name: asString(item.name, 'Companion'),
+      creatureType: asString(item.creatureType),
+      size: asString(item.size),
+      cr: asString(item.cr),
+      maxHp,
+      currentHp: Math.min(maxHp, Math.max(0, Math.floor(asNumber(item.currentHp, maxHp)))),
+      ac: Math.floor(asNumber(item.ac, 10)),
+      speed: asString(item.speed),
+      notes: asString(item.notes),
+    }
+  })
+  return companions.length ? companions : undefined
 }
 
 function parseClassLevels(
@@ -435,6 +510,32 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   let knownCantripIds = stringList(raw.knownCantripIds)
   const knownSpellIds = Array.isArray(raw.knownSpellIds) ? stringList(raw.knownSpellIds) : undefined
   const magicalSecretsIds = Array.isArray(raw.magicalSecretsIds) ? stringList(raw.magicalSecretsIds) : undefined
+  const wizardFoundSpellIds = Array.isArray(raw.wizardFoundSpellIds) ? stringList(raw.wizardFoundSpellIds) : undefined
+  const spellbookIds = Array.isArray(raw.spellbookIds) ? stringList(raw.spellbookIds) : undefined
+  const bookOfAncientSecretsIds = Array.isArray(raw.bookOfAncientSecretsIds)
+    ? stringList(raw.bookOfAncientSecretsIds)
+    : undefined
+  const slotRecoveryWindow =
+    raw.slotRecoveryWindow === 'during-short-rest' || raw.slotRecoveryWindow === 'after-short-rest'
+      ? raw.slotRecoveryWindow
+      : undefined
+  const createdSpellSlots = parseCreatedSpellSlots(raw.createdSpellSlots)
+  const pactMagicUsage = parsePactMagicUsage(raw.pactMagicUsage)
+  const fiendishResilienceType =
+    typeof raw.fiendishResilienceType === 'string' && raw.fiendishResilienceType.trim()
+      ? raw.fiendishResilienceType.trim()
+      : undefined
+  const fiendishResilienceOpen =
+    raw.fiendishResilienceOpen === true ? true : raw.fiendishResilienceOpen === false ? false : undefined
+  const portentRolls = parsePortentRolls(raw.portentRolls)
+  const arcaneWardHp =
+    typeof raw.arcaneWardHp === 'number' && Number.isFinite(raw.arcaneWardHp)
+      ? Math.max(0, Math.floor(raw.arcaneWardHp))
+      : undefined
+  const companions = parseCompanions(raw.companions)
+  const activeFormId =
+    raw.activeFormId === null ? null : typeof raw.activeFormId === 'string' ? raw.activeFormId : undefined
+  const toolProficiencySources = parseSkillProficiencySources(raw.toolProficiencySources)
   const skillProficiencySources = parseSkillProficiencySources(raw.skillProficiencySources)
   if (!Array.isArray(raw.preparedSpellIds)) {
     preparedSpellIds = spells
@@ -550,6 +651,19 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     knownCantripIds,
     ...(knownSpellIds ? { knownSpellIds } : {}),
     ...(magicalSecretsIds ? { magicalSecretsIds } : {}),
+    ...(wizardFoundSpellIds ? { wizardFoundSpellIds } : {}),
+    ...(spellbookIds ? { spellbookIds } : {}),
+    ...(slotRecoveryWindow ? { slotRecoveryWindow } : {}),
+    ...(createdSpellSlots ? { createdSpellSlots } : {}),
+    ...(pactMagicUsage ? { pactMagicUsage } : {}),
+    ...(bookOfAncientSecretsIds ? { bookOfAncientSecretsIds } : {}),
+    ...(fiendishResilienceType ? { fiendishResilienceType } : {}),
+    ...(fiendishResilienceOpen !== undefined ? { fiendishResilienceOpen } : {}),
+    ...(portentRolls ? { portentRolls } : {}),
+    ...(arcaneWardHp !== undefined ? { arcaneWardHp } : {}),
+    ...(companions ? { companions } : {}),
+    ...(activeFormId !== undefined ? { activeFormId } : {}),
+    ...(toolProficiencySources ? { toolProficiencySources } : {}),
     customLibrarySpells,
     spellNotes,
     spellSlots,

@@ -236,6 +236,35 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <p className="rounded-xl border border-[#a07d2c] bg-[#2a231c] p-3 text-sm">{rulesetLimitation}</p>
       ) : null}
 
+      {state.pactMagicUsage ? (
+      <Panel>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xl">Pact Magic</h2>
+          <span className="text-sm">
+            {state.pactMagicUsage.max - state.pactMagicUsage.used}/{state.pactMagicUsage.max} · level{' '}
+            {state.pactMagicUsage.slotLevel}
+          </span>
+        </div>
+        <p className="mt-2 text-sm panel-muted">
+          These slots are independent of the 1st–9th-level table. They return when you finish a short or long rest.
+          Eldritch Master restores them after a 1-minute entreaty; tick them back here when you finish that minute.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {Array.from({ length: state.pactMagicUsage.max }, (_, i) => {
+            const remaining = state.pactMagicUsage!.max - state.pactMagicUsage!.used
+            return (
+              <Pip
+                key={i}
+                filled={i < remaining}
+                label={i < remaining ? 'Spend a Pact Magic slot' : 'Restore a Pact Magic slot'}
+                onClick={() => (i < remaining ? store.spendPact() : store.restorePact())}
+              />
+            )
+          })}
+        </div>
+      </Panel>
+      ) : null}
+
       {isSpellcaster(state, ruleset) || SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max > 0) ? (
       <Panel>
         <div className="flex items-center justify-between gap-2">

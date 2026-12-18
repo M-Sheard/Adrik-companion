@@ -7,7 +7,7 @@ import {
 import type { CharacterState } from '../../types.ts'
 import { classLevelNumber, engineReadiness } from './definition.ts'
 import { matchEngineSubject } from './context.ts'
-import { spellcastingViewUnchecked } from './spellcasting.ts'
+import { effectiveSpellcasting, spellcastingViewUnchecked } from './spellcasting.ts'
 import type { ClassEngineDefinition, EngineSubject, SpellcastingViewCaster } from './types.ts'
 
 export type EnginePrepareResult =
@@ -38,6 +38,19 @@ export function highestPermittedSpellLevel(slotMaxes: number[] | null): number {
   return highest
 }
 
+function knownSchoolRestrictionError(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+  school: string,
+): string | null {
+  const restriction = effectiveSpellcasting(state, definition)?.knownSchoolRestriction
+  if (!restriction) return null
+  if (restriction.unrestrictedAtClassLevels.includes(classLevelNumber(state))) return null
+  const schoolName = school.trim().toLowerCase()
+  if (restriction.schools.some((allowed) => allowed.toLowerCase() === schoolName)) return null
+  return `At this level, new known spells must be from ${restriction.schools.join(' or ')}. Any-school spells are learned at class levels ${restriction.unrestrictedAtClassLevels.join(', ')}.`
+}
+
 /**
  * Toggle an ordinary prepared spell. Always-prepared grants cannot be toggled.
  * 2014 Cleric policy is a full-list replace after a long rest: when
@@ -57,7 +70,14 @@ export function selectPrepared(
   if (spell.level === 0) {
     return { ok: false, errors: ['Cantrips are chosen separately and do not use preparation slots.'] }
   }
-  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+  if (view.collection.kind === 'spellbook') {
+    if (!(state.spellbookIds ?? []).includes(spellId)) {
+      return {
+        ok: false,
+        errors: ['Wizards prepare ordinary spells from the spellbook, not from the class list at large.'],
+      }
+    }
+  } else if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
     return {
       ok: false,
       errors: [`That spell is not on the ${view.listId} list and cannot be prepared as an ordinary spell.`],
@@ -152,10 +172,14 @@ export function selectCantrip(
   }
 
   if (known.includes(spellId)) {
-    if (view.replaceCantripOnLevelUp && state.cantripSelectionOpen === false) {
+    if (state.cantripSelectionOpen === false) {
       return {
         ok: false,
-        errors: ['Ordinary cantrips can only be replaced when you gain a class level.'],
+        errors: [
+          view.replaceCantripOnLevelUp
+            ? 'Ordinary cantrips can only be replaced when you gain a class level.'
+            : 'This class does not replace cantrips when gaining a level. Ordinary cantrips can only be chosen while the cantrip window is open.',
+        ],
       }
     }
     return {
@@ -173,10 +197,14 @@ export function selectCantrip(
     }
   }
 
-  if (view.replaceCantripOnLevelUp && state.cantripSelectionOpen === false) {
+  if (state.cantripSelectionOpen === false) {
     return {
       ok: false,
-        errors: ['Ordinary cantrips can only be replaced when you gain a class level.'],
+      errors: [
+        view.replaceCantripOnLevelUp
+          ? 'Ordinary cantrips can only be replaced when you gain a class level.'
+          : 'This class does not replace cantrips when gaining a level. Ordinary cantrips can only be chosen while the cantrip window is open.',
+      ],
     }
   }
 
@@ -344,6 +372,8 @@ export function selectKnownSpell(
       errors: [`That spell is not on the ${view.listId} list and cannot be learned as an ordinary known spell.`],
     }
   }
+  const schoolError = knownSchoolRestrictionError(state, definition, spell.school)
+  if (schoolError) return { ok: false, errors: [schoolError] }
 
   const current = view.ordinaryKnownIds
   if (current.includes(spellId)) {
@@ -464,6 +494,8 @@ export function learnKnownSpell(
   if (alreadyKnows(state, spellId)) {
     return { ok: false, errors: ['You already know that spell.'] }
   }
+  const schoolError = knownSchoolRestrictionError(state, definition, spell.school)
+  if (schoolError) return { ok: false, errors: [schoolError] }
   const permitted = highestPermittedSpellLevel(view.slotMaxes)
   if (spell.level > permitted) {
     return {
@@ -536,4 +568,125 @@ export function selectMagicalSecret(
     }
   }
   return { ok: true, state: { ...state, magicalSecretsIds: [...current, spellId] } }
+}
+
+export function wizardSpellbookTargetAt(classLevel: number): number {
+  const level = Math.max(1, Math.min(20, Math.floor(classLevel) || 1))
+  return 6 + 2 * (level - 1)
+}
+
+export function findWizardSpell(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  spellId: string,
+): EnginePrepareResult {
+  const viewed = casterView(subject, definition)
+  if (!viewed.ok) return viewed
+  const { view } = viewed
+  if (view.collection.kind !== 'spellbook') {
+    return { ok: false, errors: ['Only Wizards keep a found-then-inscribe list.'] }
+  }
+  const state = subject.state
+  const spell = resolveSpell(state, spellId)
+  if (!spell || spell.level === 0) {
+    return { ok: false, errors: ['Only 1st-level or higher spells can be found for the spellbook.'] }
+  }
+  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+    return { ok: false, errors: [`That spell is not on the ${view.listId} list.`] }
+  }
+  if ((state.spellbookIds ?? []).includes(spellId)) {
+    return { ok: false, errors: ['That spell is already in the spellbook.'] }
+  }
+  const found = [...(state.wizardFoundSpellIds ?? [])]
+  if (found.includes(spellId)) {
+    return { ok: true, state: { ...state, wizardFoundSpellIds: found.filter((id) => id !== spellId) } }
+  }
+  return { ok: true, state: { ...state, wizardFoundSpellIds: [...found, spellId] } }
+}
+
+export function inscribeFoundSpell(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  spellId: string,
+): EnginePrepareResult {
+  const viewed = casterView(subject, definition)
+  if (!viewed.ok) return viewed
+  const { view } = viewed
+  if (view.collection.kind !== 'spellbook') {
+    return { ok: false, errors: ['Only Wizards inscribe a spellbook.'] }
+  }
+  const state = subject.state
+  const found = state.wizardFoundSpellIds ?? []
+  if (!found.includes(spellId)) {
+    return { ok: false, errors: ['Find the spell first, then inscribe it. Copying from a found spell is not the same as adding it to the book.'] }
+  }
+  if ((state.spellbookIds ?? []).includes(spellId)) {
+    return {
+      ok: true,
+      state: { ...state, wizardFoundSpellIds: found.filter((id) => id !== spellId) },
+    }
+  }
+  const book = [...(state.spellbookIds ?? []), spellId]
+  return {
+    ok: true,
+    state: {
+      ...state,
+      spellbookIds: book,
+      wizardFoundSpellIds: found.filter((id) => id !== spellId),
+    },
+  }
+}
+
+/**
+ * Add a wizard-list spell directly to the spellbook (creation and the two
+ * free spells gained with a Wizard level). Does not write knownSpellIds.
+ */
+export function learnSpellbookSpell(
+  subject: EngineSubject,
+  definition: ClassEngineDefinition,
+  spellId: string,
+  options: { enforceTarget?: boolean } = {},
+): EnginePrepareResult {
+  const viewed = casterView(subject, definition)
+  if (!viewed.ok) return viewed
+  const { view } = viewed
+  if (view.collection.kind !== 'spellbook') {
+    return { ok: false, errors: ['Only Wizards use a spellbook.'] }
+  }
+  const state = subject.state
+  const spell = resolveSpell(state, spellId)
+  if (!spell || spell.level === 0) {
+    return { ok: false, errors: ['Cantrips are chosen separately and do not go in the spellbook.'] }
+  }
+  if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+    return { ok: false, errors: [`That spell is not on the ${view.listId} list.`] }
+  }
+  const book = [...(state.spellbookIds ?? [])]
+  if (book.includes(spellId)) {
+    return {
+      ok: true,
+      state: {
+        ...state,
+        spellbookIds: book.filter((id) => id !== spellId),
+        preparedSpellIds: (state.preparedSpellIds ?? []).filter((id) => id !== spellId),
+      },
+    }
+  }
+  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  if (spell.level > permitted) {
+    return {
+      ok: false,
+      errors: ['The two free spells gained with a Wizard level must be of a level you can prepare.'],
+    }
+  }
+  if (options.enforceTarget !== false) {
+    const target = wizardSpellbookTargetAt(classLevelNumber(state))
+    if (book.length >= target) {
+      return {
+        ok: false,
+        errors: [`The spellbook holds ${book.length} of ${target} spells for this Wizard level. Remove one first, or copy a found spell instead.`],
+      }
+    }
+  }
+  return { ok: true, state: { ...state, spellbookIds: [...book, spellId] } }
 }

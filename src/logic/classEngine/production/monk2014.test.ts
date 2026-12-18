@@ -57,6 +57,7 @@ function openHand(level: number, extra?: Partial<CharacterState>): CharacterStat
   const sheet = sheetForFixture(MONK_2014, {
     level,
     subclassId: level >= 3 ? 'monk-open-hand' : null,
+    choices: { 'monk-class-skills': ['acrobatics', 'stealth'] },
     abilities: { str: 12, dex: 16, con: 14, wis: 16 },
     name: 'Synthetic Open Hand',
   })
@@ -104,8 +105,8 @@ describe('production 2014 Monk registry', () => {
     expect(productionClassDefinitions().includes(MONK_2014)).toBe(true)
     expect(classDefinition('monk', RULESET_2014_5E)?.implemented).toBe(true)
     expect(subclassDefinition('monk', 'monk-open-hand', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('monk', 'monk-shadow', RULESET_2014_5E)?.implemented).toBe(false)
-    expect(subclassDefinition('monk', 'monk-four-elements', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('monk', 'monk-shadow', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(subclassDefinition('monk', 'monk-four-elements', RULESET_2014_5E)?.implemented).toBe(true)
     expect(OPEN_HAND_2014.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
   })
@@ -182,6 +183,7 @@ describe('2014 Monk progression 1–20', () => {
     let sheet = sheetForFixture(MONK_2014, {
       level: 1,
       subclassId: null,
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'] },
       abilities: { dex: 16, wis: 16 },
       name: 'Level-up Open Hand',
     })
@@ -211,7 +213,11 @@ describe('2014 Monk progression 1–20', () => {
   })
 
   it('does not require a subclass until 3rd level and keeps Shadow stored-only', () => {
-    const sheet = sheetForFixture(MONK_2014, { level: 2, subclassId: null })
+    const sheet = sheetForFixture(MONK_2014, {
+      level: 2,
+      subclassId: null,
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'] },
+    })
     const pending = requiredPendingChoices(asSubject(sheet, MONK_2014), MONK_2014)
     expect(pending.ok).toBe(true)
     if (pending.ok) {

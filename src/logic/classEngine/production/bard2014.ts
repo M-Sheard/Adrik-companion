@@ -1,14 +1,15 @@
 /**
- * Production 2014 PHB Bard + College of Valor for the class engine.
+ * Production 2014 PHB Bard + College of Valor and College of Lore.
  *
- * College of Lore can be stored. It grants no automated features. Bardic
- * Inspiration uses and die size are tracked. Magical Secrets are chosen from
- * any class list. The app does not add inspiration dice to rolls or resolve
- * Combat Inspiration, Countercharm, or Battle Magic in combat.
+ * Bardic Inspiration uses and die size are tracked. Magical Secrets are chosen
+ * from any class list. The app does not add inspiration dice to rolls or
+ * resolve Combat Inspiration, Countercharm, or Battle Magic in combat.
  */
 
 import { RULESET_2014_5E, SKILLS } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
+import { LORE_2014 } from './remainingSubclasses2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import type {
   ChoiceOption,
   ClassEngineDefinition,
@@ -16,6 +17,8 @@ import type {
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const BARD_CLASS_SKILL_IDS = SKILLS.map((row) => row.id)
 
 export const BARD_BARDIC_INSPIRATION_ID = 'bard-bardic-inspiration' as const
 
@@ -121,18 +124,6 @@ const EXPERTISE_OPTIONS: ChoiceOption[] = SKILLS.map((skill) => ({
   requires: [{ kind: 'skill-proficiency' as const, skillId: skill.id }],
 }))
 
-function unimplementedCollege(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'bard',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
-
 const BARD_FEATURES: FeatureDefinition[] = [
   {
     id: 'bard-proficiencies',
@@ -141,7 +132,7 @@ const BARD_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Light armour, simple weapons, hand crossbows, longswords, rapiers, and shortswords. Saving throws: Dexterity and Charisma. Skills remain on the character sheet (choose any three).',
+      'Light armour, simple weapons, hand crossbows, longswords, rapiers, and shortswords. Saving throws: Dexterity and Charisma. Skills are chosen below (any three).',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light'] } },
       {
@@ -152,6 +143,7 @@ const BARD_FEATURES: FeatureDefinition[] = [
       },
     ],
   },
+  classSkillFeature('bard-class-skills', 3, BARD_CLASS_SKILL_IDS, 'Choose any three skills'),
   {
     id: 'bard-spellcasting',
     name: 'Spellcasting',
@@ -218,7 +210,7 @@ const BARD_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'You delve into the advanced techniques of a bard college. College of Valor is automated in this production definition; College of Lore can be stored but grants no engine features yet.',
+      'You delve into the advanced techniques of a bard college. Choose College of Valor or College of Lore.',
   },
   {
     id: 'bard-asi-4',
@@ -421,9 +413,9 @@ export const BARD_2014: ClassEngineDefinition = {
   },
   resources: BARD_RESOURCES,
   features: BARD_FEATURES,
-  subclasses: [unimplementedCollege('bard-lore', 'College of Lore'), VALOR_2014],
+  subclasses: [LORE_2014, VALOR_2014],
   progression: completeProgression([
-    { level: 1, featureIds: ['bard-proficiencies', 'bard-spellcasting', 'bard-bardic-inspiration'], cantripsKnown: 2, spellsKnown: 4 },
+    { level: 1, featureIds: ['bard-proficiencies', 'bard-class-skills', 'bard-spellcasting', 'bard-bardic-inspiration'], cantripsKnown: 2, spellsKnown: 4 },
     { level: 2, featureIds: ['bard-jack-of-all-trades', 'bard-song-of-rest'], spellsKnown: 5 },
     { level: 3, featureIds: ['bard-expertise', 'bard-college'], spellsKnown: 6 },
     { level: 4, featureIds: ['bard-asi-4'], events: ['asi'], cantripsKnown: 3, spellsKnown: 7 },

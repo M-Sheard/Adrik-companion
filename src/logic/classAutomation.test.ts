@@ -40,6 +40,7 @@ function syntheticLight(level: number, abilities?: { wis?: number; con?: number 
   const sheet = sheetForFixture(CLERIC_2014, {
     level,
     subclassId: 'cleric-light',
+    choices: { 'cleric-class-skills': ['insight', 'religion'] },
     abilities: {
       wis: abilities?.wis ?? 18,
       con: abilities?.con ?? 14,
@@ -132,20 +133,20 @@ describe('class automation dispatcher', () => {
   })
 
   it('leaves unsupported classes on the manual path', () => {
-    const wizard = createBlankCharacter({
+    const custom = createBlankCharacter({
       name: 'Ilyra',
       race: 'Human',
-      className: 'Wizard',
+      className: 'Witch Knight',
       subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
-    const preview = previewCharacterProgression(wizard, RULESET_2014_5E)
+    expect(resolveClassAutomation(custom, RULESET_2014_5E).kind).toBe('none')
+    const preview = previewCharacterProgression(custom, RULESET_2014_5E)
     expect(preview?.automation).toBe('none')
     expect(preview?.preparedLimit).toBeNull()
     const next = applyCharacterProgression(
-      wizard,
+      custom,
       { hpGained: 5, asiNotes: '', notes: '', date: '2026-12-17' },
       RULESET_2014_5E,
     )
@@ -183,7 +184,16 @@ describe('class automation dispatcher', () => {
       level: 3,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
+    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('engine')
+    const custom = createBlankCharacter({
+      name: 'Homebrew',
+      race: 'Human',
+      className: 'Witch Knight',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(resolveClassAutomation(custom, RULESET_2014_5E).kind).toBe('none')
     const twentyTwentyFour = createBlankCharacter({
       name: 'Cleric 2024',
       race: 'Human',
@@ -378,8 +388,14 @@ describe('progression, spellcasting, and rests', () => {
     expect(chosen.ok).toBe(true)
     if (!chosen.ok) return
     expect(chosen.state.identity.subclass).toBe('Light Domain')
+    const skilled = applyFeatureChoice(chosen.state, RULESET_2014_5E, 'cleric-class-skills', [
+      'insight',
+      'religion',
+    ])
+    expect(skilled.ok).toBe(true)
+    if (!skilled.ok) return
     const after = applyCharacterProgression(
-      chosen.state,
+      skilled.state,
       { hpGained: 5, asiNotes: '', notes: '', date: '2026-12-17' },
       RULESET_2014_5E,
     )
@@ -914,22 +930,22 @@ describe('2014 Cleric additional cantrips at 4 and 10', () => {
 })
 
 describe('library isolation', () => {
-  it('keeps Adrik engine-backed and a wizard unautomated in one library', () => {
+  it('keeps Adrik engine-backed and a custom class unautomated in one library', () => {
     const library = emptyAdrikLibrary()
     const adrik = migrateCharacter(library.characters[0]!.state, RULESET_2014_5E)
-    const wizard = createBlankCharacter({
+    const custom = createBlankCharacter({
       name: 'Ilyra',
       race: 'Human',
-      className: 'Wizard',
+      className: 'Witch Knight',
       subclass: '',
       level: 3,
       ruleset: RULESET_2014_5E,
     })
     expect(resolveClassAutomation(adrik, RULESET_2014_5E).kind).toBe('engine')
-    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
-    const wrapped = wrapCharacter(wizard, { ruleset: RULESET_2014_5E })
+    expect(resolveClassAutomation(custom, RULESET_2014_5E).kind).toBe('none')
+    const wrapped = wrapCharacter(custom, { ruleset: RULESET_2014_5E })
     expect(wrapped.ruleset).toBe(RULESET_2014_5E)
-    expect(listCharacterResources(wizard, RULESET_2014_5E)).toEqual([])
+    expect(listCharacterResources(custom, RULESET_2014_5E)).toEqual([])
   })
 })
 
@@ -1024,7 +1040,7 @@ describe('Milestone 2.5 Fighter and Rogue dispatcher', () => {
       level: 1,
       ruleset: RULESET_2014_5E,
     })
-    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('none')
+    expect(resolveClassAutomation(wizard, RULESET_2014_5E).kind).toBe('engine')
   })
 
   it('restores Fighter resources on a short rest through the dispatcher', () => {

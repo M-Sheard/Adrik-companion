@@ -6,12 +6,18 @@ import type { SlotRestorePlan } from '../logic/classEngine/index.ts'
 import { SPELL_SLOT_LEVELS, type SpellSlotLevel } from '../types.ts'
 import { BigButton, Modal } from './ui.tsx'
 
-export function NaturalRecoveryModal({
+export function SlotRecoveryModal({
   store,
+  title,
+  copy,
   onClose,
+  apply,
 }: {
   store: CharacterStore
+  title: string
+  copy: string
   onClose: () => void
+  apply: (plan: SlotRestorePlan) => { ok: true } | { ok: false; errors: string[] }
 }) {
   const { state } = store
   const budget = naturalRecoveryBudget(state.identity.level)
@@ -31,11 +37,8 @@ export function NaturalRecoveryModal({
   }
 
   return (
-    <Modal title="Natural Recovery" onClose={onClose}>
-      <p className="text-sm">
-        Recover expended spell slots whose combined level is {budget} or less. 6th-level and higher slots cannot be
-        recovered. You regain this feature after a long rest.
-      </p>
+    <Modal title={title} onClose={onClose}>
+      <p className="text-sm">{copy}</p>
       <p className="mt-2 text-sm font-semibold">
         Combined level {cost} / {budget}
       </p>
@@ -64,7 +67,7 @@ export function NaturalRecoveryModal({
           tone="gold"
           disabled={cost === 0}
           onClick={() => {
-            const result = store.applyNaturalRecovery(plan)
+            const result = apply(plan)
             if (result.ok) onClose()
             else setMessage(result.errors[0] ?? 'Could not recover those slots.')
           }}
@@ -76,5 +79,41 @@ export function NaturalRecoveryModal({
         </BigButton>
       </div>
     </Modal>
+  )
+}
+
+export function NaturalRecoveryModal({
+  store,
+  onClose,
+}: {
+  store: CharacterStore
+  onClose: () => void
+}) {
+  return (
+    <SlotRecoveryModal
+      store={store}
+      title="Natural Recovery"
+      copy="Recover expended spell slots during this short rest, before it finishes. Combined level cannot exceed half your Druid level (rounded up). 6th-level and higher slots cannot be recovered. This returns after a long rest."
+      onClose={onClose}
+      apply={(plan) => store.applyNaturalRecovery(plan)}
+    />
+  )
+}
+
+export function ArcaneRecoveryModal({
+  store,
+  onClose,
+}: {
+  store: CharacterStore
+  onClose: () => void
+}) {
+  return (
+    <SlotRecoveryModal
+      store={store}
+      title="Arcane Recovery"
+      copy="After you finish a short rest, recover expended spell slots whose combined level is at most half your Wizard level (rounded up). 6th-level and higher slots cannot be recovered. This returns after a long rest."
+      onClose={onClose}
+      apply={(plan) => store.applyArcaneRecovery(plan)}
+    />
   )
 }

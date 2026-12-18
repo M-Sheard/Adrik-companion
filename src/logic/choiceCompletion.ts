@@ -11,6 +11,7 @@ import {
   applyKnownSpell,
   applyMagicalSecret,
   applyPreparedCantrip,
+  applySpellbookSpell,
   applySubclassSelection,
   completeCantripSelection,
   completeKnownSpellSelection,
@@ -92,16 +93,18 @@ export function creationSpellSections(
   view: SpellcastingViewCaster | null
   cantrips: boolean
   known: boolean
+  spellbook: boolean
   secrets: boolean
 } {
   const view = engineSpellcastingView(state, ruleset)
   if (view?.kind !== 'caster') {
-    return { view: null, cantrips: false, known: false, secrets: false }
+    return { view: null, cantrips: false, known: false, spellbook: false, secrets: false }
   }
   return {
     view,
     cantrips: view.cantrips === 'table' && view.cantripLimit > 0,
     known: view.collection.kind === 'known' && (view.ordinaryKnownLimit ?? 0) > 0,
+    spellbook: view.collection.kind === 'spellbook',
     secrets: view.magicalSecretsLimit > 0,
   }
 }
@@ -149,6 +152,16 @@ export function applyCreationMagicalSecret(
   spellId: string,
 ): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
   const { result, state: next } = applyMagicalSecret(state, ruleset, spellId)
+  if (!result.ok) return { ok: false, errors: [result.reason] }
+  return { ok: true, state: next }
+}
+
+export function applyCreationSpellbookSpell(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const { result, state: next } = applySpellbookSpell(state, ruleset, spellId)
   if (!result.ok) return { ok: false, errors: [result.reason] }
   return { ok: true, state: next }
 }
@@ -208,6 +221,22 @@ function spellDeficitItems(state: CharacterState, ruleset: RulesetId): PendingCh
         id: 'spell:cantrips',
         prompt: 'Known cantrips',
         detail: `${ordinary} of ${view.cantripLimit} ordinary cantrips chosen. ${missing} still to choose.`,
+        kind: 'spell',
+        featureId: null,
+        route: 'spells',
+        completable: true,
+      })
+    }
+  }
+  if (view.collection.kind === 'spellbook') {
+    const target = 6 + 2 * (Math.max(1, state.identity.level) - 1)
+    const have = (state.spellbookIds ?? []).length
+    const missing = target - have
+    if (missing > 0) {
+      items.push({
+        id: 'spell:spellbook',
+        prompt: 'Spellbook',
+        detail: `${have} of ${target} wizard spells in the spellbook. ${missing} still to add (six at 1st level, then two per Wizard level).`,
         kind: 'spell',
         featureId: null,
         route: 'spells',

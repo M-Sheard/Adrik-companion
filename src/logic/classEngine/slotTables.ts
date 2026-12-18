@@ -1,10 +1,8 @@
 /**
  * Authoritative ordinary-slot and Pact Magic tables for the class engine.
  *
- * ClassLevelRow must not duplicate these vectors. The 2014 full-caster and
- * half-caster tables are production math used by 2014 Cleric, Paladin, and
- * Druid. Other tables remain architecture-fixture until their production
- * classes exist.
+ * ClassLevelRow must not duplicate these vectors. The 2014 full-caster,
+ * half-caster, third-caster, and Pact Magic tables are production math.
  */
 
 import { RULESET_2014_5E, RULESET_2024_5E, type RulesetId } from '../../types.ts'
@@ -221,7 +219,7 @@ const SLOT_TABLES: Record<string, SlotTableEntry> = {
   'third-caster-2014': {
     id: 'third-caster-2014',
     ruleset: RULESET_2014_5E,
-    origin: 'architecture-fixture',
+    origin: 'production',
     levels: THIRD_CASTER_2014,
   },
 }
@@ -230,7 +228,7 @@ const PACT_TABLES: Record<string, PactTableEntry> = {
   'pact-2014': {
     id: 'pact-2014',
     ruleset: RULESET_2014_5E,
-    origin: 'architecture-fixture',
+    origin: 'production',
     levels: PACT_2014,
   },
   'pact-2024': {

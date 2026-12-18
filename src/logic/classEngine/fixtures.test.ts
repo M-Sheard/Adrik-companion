@@ -84,8 +84,8 @@ describe('architecture fixtures are not production content', () => {
     expect(classDefinition('druid', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('monk', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('rogue', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(classDefinition('wizard', RULESET_2014_5E)?.implemented).toBe(false)
-    expect(classDefinition('warlock', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(classDefinition('wizard', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(classDefinition('warlock', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classDefinition('fighter', RULESET_2014_5E)?.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
     for (const fixture of ALL_ARCHITECTURE_FIXTURES) {

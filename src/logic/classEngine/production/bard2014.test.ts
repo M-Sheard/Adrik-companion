@@ -41,6 +41,7 @@ function valor(level: number, extra?: Partial<CharacterState>): CharacterState {
     level,
     subclassId: level >= 3 ? 'bard-valor' : null,
     choices: {
+      'bard-class-skills': ['performance', 'persuasion', 'insight'],
       ...(level >= 3
         ? {
             'bard-expertise': ['performance', 'persuasion', ...(level >= 10 ? ['deception', 'insight'] : [])],
@@ -93,7 +94,7 @@ describe('production 2014 Bard registry', () => {
     expect(productionClassDefinitions().includes(BARD_2014)).toBe(true)
     expect(classDefinition('bard', RULESET_2014_5E)?.implemented).toBe(true)
     expect(subclassDefinition('bard', 'bard-valor', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('bard', 'bard-lore', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('bard', 'bard-lore', RULESET_2014_5E)?.implemented).toBe(true)
     expect(VALOR_2014.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
   })

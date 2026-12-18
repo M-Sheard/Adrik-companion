@@ -16,6 +16,7 @@ import {
   requiredPendingChoices as requiredPendingChoicesUnchecked,
   resolveChoices,
   resolveFeaturesUnchecked,
+  seedMissingClassSkillChoices as seedMissingClassSkillChoicesUnchecked,
   selectChoiceUnchecked,
   selectSubclassUnchecked,
   syncGrantedSkillProficiencies,
@@ -218,6 +219,13 @@ export function selectSubclass(
       identity: { ...next.identity, subclass: subclass?.name ?? '' },
     },
   }
+}
+
+export function seedMissingClassSkillChoices(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+): CharacterState {
+  return seedMissingClassSkillChoicesUnchecked(state, definition)
 }
 
 export function applyResourceRest(

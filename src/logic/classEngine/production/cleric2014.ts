@@ -1,19 +1,30 @@
 /**
- * Production 2014 PHB Cleric + Light Domain for the class engine.
+ * Production 2014 PHB Cleric and all seven PHB domains.
  *
- * Not wired to live UI. Resource ids are engine-owned and must not be the
- * dedicated live `channel-divinity` / `warding-flare` keys.
+ * Resource ids are engine-owned. Channel Divinity and domain combat effects
+ * are tracked; the app does not resolve combat.
  */
 
 import { LIGHT_DOMAIN_UNLOCKS } from '../../../data/spellLibrary.ts'
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
+import {
+  KNOWLEDGE_DOMAIN_2014,
+  LIFE_DOMAIN_2014,
+  NATURE_DOMAIN_2014,
+  TEMPEST_DOMAIN_2014,
+  TRICKERY_DOMAIN_2014,
+  WAR_DOMAIN_2014,
+} from './remainingSubclasses2014.ts'
+import { classSkillFeature } from './skillChoices.ts'
 import type {
   ClassEngineDefinition,
   FeatureDefinition,
   ResourceDefinition,
   SubclassEngineDefinition,
 } from '../types.ts'
+
+export const CLERIC_CLASS_SKILL_IDS = ['history', 'insight', 'medicine', 'persuasion', 'religion'] as const
 
 export const CLERIC_CHANNEL_DIVINITY_ID = 'cleric-channel-divinity' as const
 export const CLERIC_LIGHT_WARDING_FLARE_ID = 'cleric-light-warding-flare' as const
@@ -37,28 +48,6 @@ export function destroyUndeadCrAt(classLevel: number): string | null {
   return null
 }
 
-const PHB_2014_DOMAINS: { id: string; name: string }[] = [
-  { id: 'cleric-knowledge', name: 'Knowledge Domain' },
-  { id: 'cleric-life', name: 'Life Domain' },
-  { id: 'cleric-light', name: 'Light Domain' },
-  { id: 'cleric-nature', name: 'Nature Domain' },
-  { id: 'cleric-tempest', name: 'Tempest Domain' },
-  { id: 'cleric-trickery', name: 'Trickery Domain' },
-  { id: 'cleric-war', name: 'War Domain' },
-]
-
-function unimplementedDomain(id: string, name: string): SubclassEngineDefinition {
-  return {
-    id,
-    classId: 'cleric',
-    name,
-    ruleset: RULESET_2014_5E,
-    implemented: false,
-    features: [],
-    resources: [],
-  }
-}
-
 const CLERIC_FEATURES: FeatureDefinition[] = [
   {
     id: 'cleric-proficiencies',
@@ -67,7 +56,7 @@ const CLERIC_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Light and medium armour, shields, and simple weapons. Saving throws: Wisdom and Charisma. Skills remain on the character sheet (choose two from History, Insight, Medicine, Persuasion, and Religion).',
+      'Light and medium armour, shields, and simple weapons. Saving throws: Wisdom and Charisma. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
       { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons'] } },
@@ -89,8 +78,9 @@ const CLERIC_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Choose a Divine Domain. Domain spells are always prepared and do not count against the prepared limit. Only Light Domain is automated in this production definition; other PHB domains can be stored but grant no engine features yet.',
+      'Choose a Divine Domain. Domain spells are always prepared and do not count against the prepared limit.',
   },
+  classSkillFeature('cleric-class-skills', 2, CLERIC_CLASS_SKILL_IDS, 'Choose two Cleric skills'),
   {
     id: 'cleric-channel-divinity',
     name: 'Channel Divinity',
@@ -359,13 +349,19 @@ export const CLERIC_2014: ClassEngineDefinition = {
   },
   resources: CLERIC_RESOURCES,
   features: CLERIC_FEATURES,
-  subclasses: PHB_2014_DOMAINS.map((row) =>
-    row.id === 'cleric-light' ? LIGHT_DOMAIN_2014 : unimplementedDomain(row.id, row.name),
-  ),
+  subclasses: [
+    KNOWLEDGE_DOMAIN_2014,
+    LIFE_DOMAIN_2014,
+    LIGHT_DOMAIN_2014,
+    NATURE_DOMAIN_2014,
+    TEMPEST_DOMAIN_2014,
+    TRICKERY_DOMAIN_2014,
+    WAR_DOMAIN_2014,
+  ],
   progression: completeProgression([
     {
       level: 1,
-      featureIds: ['cleric-proficiencies', 'cleric-spellcasting', 'cleric-divine-domain'],
+      featureIds: ['cleric-proficiencies', 'cleric-class-skills', 'cleric-spellcasting', 'cleric-divine-domain'],
       cantripsKnown: 3,
     },
     {
@@ -392,5 +388,5 @@ export const CLERIC_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['cleric-divine-intervention-20'] },
   ]),
   notes:
-    'Production 2014 Cleric. Light Domain is implemented. Other PHB domains are named only. Wired to live UI through resolveClassAutomation. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields. Ordinary cantrips may be replaced one-for-one when gaining a Cleric level.',
+    'Production 2014 Cleric. All seven PHB domains are implemented. Wired to live UI through resolveClassAutomation. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields. Ordinary cantrips may be replaced one-for-one when gaining a Cleric level.',
 }

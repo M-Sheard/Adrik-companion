@@ -9,8 +9,9 @@ import { RULESET_2014_5E } from '../types.ts'
  * The reusable class engine (Milestone 2.4B) uses `ClassEngineDefinition` in
  * `src/logic/classEngine/`. This catalog remains the production stub list.
  * `implemented: true` means a production class engine definition is wired.
- * 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, Druid, Ranger, and Bard
- * are engine-backed. Other catalog rows remain stubs.
+ * 2014 Cleric, Fighter, Rogue, Barbarian, Monk, Paladin, Druid, Ranger, Bard,
+ * and Wizard are engine-backed. Catalog `implemented` must match the production
+ * class engine.
  */
 
 export type SpellcastingProgression = 'full' | 'half' | 'third' | 'pact' | 'none'
@@ -80,6 +81,15 @@ function stubSubclass(classId: string, id: string, name: string, ruleset: Rulese
   }
 }
 
+function implementedSubclass(
+  classId: string,
+  id: string,
+  name: string,
+  ruleset: RulesetId = RULESET_2014_5E,
+): SubclassDefinition {
+  return { ...stubSubclass(classId, id, name, ruleset), implemented: true }
+}
+
 const LIGHT_DOMAIN: SubclassDefinition = {
   id: 'cleric-light',
   classId: 'cleric',
@@ -128,10 +138,10 @@ const PHB_2014: ClassDefinition[] = [
         resources: [],
         features: [{ id: 'barbarian-berserker-frenzy', name: 'Frenzy', level: 3, subclassId: 'barbarian-berserker', choiceCount: 0 }],
       },
-      stubSubclass('barbarian', 'barbarian-totem', 'Path of the Totem Warrior'),
+      implementedSubclass('barbarian', 'barbarian-totem', 'Path of the Totem Warrior'),
     ],
     implemented: true,
-    notes: '2014 Barbarian is automated by the production class engine. Path of the Berserker is implemented; Path of the Totem Warrior can be stored. Rage is unlimited at 20th level.',
+    notes: '2014 Barbarian is automated by the production class engine. Path of the Berserker and Path of the Totem Warrior are implemented. Rage is unlimited at 20th level.',
   },
   {
     id: 'bard',
@@ -144,7 +154,7 @@ const PHB_2014: ClassDefinition[] = [
     resources: [{ id: 'bardic-inspiration', name: 'Bardic Inspiration', recharge: 'long', maxFormula: 'ability-mod', ability: 'cha' }],
     features: [],
     subclasses: [
-      stubSubclass('bard', 'bard-lore', 'College of Lore'),
+      implementedSubclass('bard', 'bard-lore', 'College of Lore'),
       {
         id: 'bard-valor',
         classId: 'bard',
@@ -158,7 +168,7 @@ const PHB_2014: ClassDefinition[] = [
       },
     ],
     implemented: true,
-    notes: '2014 Bard is automated by the production class engine. College of Valor is implemented; College of Lore can be stored. Known spells and Magical Secrets are tracked separately from prepared casters.',
+    notes: '2014 Bard is automated by the production class engine. College of Valor and College of Lore are implemented. Known spells and Magical Secrets are tracked separately from prepared casters.',
   },
   {
     id: 'cleric',
@@ -177,16 +187,16 @@ const PHB_2014: ClassDefinition[] = [
       { id: 'cleric-channel', name: 'Channel Divinity', level: 2, choiceCount: 0 },
     ],
     subclasses: [
-      stubSubclass('cleric', 'cleric-knowledge', 'Knowledge Domain'),
-      stubSubclass('cleric', 'cleric-life', 'Life Domain'),
+      implementedSubclass('cleric', 'cleric-knowledge', 'Knowledge Domain'),
+      implementedSubclass('cleric', 'cleric-life', 'Life Domain'),
       LIGHT_DOMAIN,
-      stubSubclass('cleric', 'cleric-nature', 'Nature Domain'),
-      stubSubclass('cleric', 'cleric-tempest', 'Tempest Domain'),
-      stubSubclass('cleric', 'cleric-trickery', 'Trickery Domain'),
-      stubSubclass('cleric', 'cleric-war', 'War Domain'),
+      implementedSubclass('cleric', 'cleric-nature', 'Nature Domain'),
+      implementedSubclass('cleric', 'cleric-tempest', 'Tempest Domain'),
+      implementedSubclass('cleric', 'cleric-trickery', 'Trickery Domain'),
+      implementedSubclass('cleric', 'cleric-war', 'War Domain'),
     ],
     implemented: true,
-    notes: '2014 Cleric is automated by the production class engine. Light Domain is implemented; other PHB domains can be stored.',
+    notes: '2014 Cleric is automated by the production class engine. All seven PHB domains are implemented.',
   },
   {
     id: 'druid',
@@ -208,10 +218,10 @@ const PHB_2014: ClassDefinition[] = [
         resources: [{ id: 'druid-land-natural-recovery', name: 'Natural Recovery', recharge: 'long', maxFormula: 'fixed', fixedMax: 1 }],
         features: [{ id: 'druid-land-natural-recovery', name: 'Natural Recovery', level: 2, subclassId: 'druid-land', choiceCount: 0 }],
       },
-      stubSubclass('druid', 'druid-moon', 'Circle of the Moon'),
+      implementedSubclass('druid', 'druid-moon', 'Circle of the Moon'),
     ],
     implemented: true,
-    notes: '2014 Druid is automated by the production class engine. Circle of the Land is implemented; Circle of the Moon can be stored. Wild Shape uses are unlimited at 20th level. Beast forms are not validated.',
+    notes: '2014 Druid is automated by the production class engine. Circle of the Land and Circle of the Moon are implemented. Wild Shape uses are unlimited at 20th level. Beast forms are tracked, not simulated.',
   },
   {
     id: 'fighter',
@@ -232,7 +242,7 @@ const PHB_2014: ClassDefinition[] = [
       { id: 'fighter-action-surge', name: 'Action Surge', level: 2, choiceCount: 0 },
     ],
     subclasses: [
-      stubSubclass('fighter', 'fighter-champion', 'Champion'),
+      implementedSubclass('fighter', 'fighter-champion', 'Champion'),
       {
         id: 'fighter-battle-master',
         classId: 'fighter',
@@ -253,10 +263,10 @@ const PHB_2014: ClassDefinition[] = [
           { id: 'fighter-bm-student-of-war', name: 'Student of War', level: 3, subclassId: 'fighter-battle-master', choiceCount: 1 },
         ],
       },
-      stubSubclass('fighter', 'fighter-eldritch-knight', 'Eldritch Knight'),
+      implementedSubclass('fighter', 'fighter-eldritch-knight', 'Eldritch Knight'),
     ],
     implemented: true,
-    notes: '2014 Fighter is automated by the production class engine. Battle Master is implemented; Champion and Eldritch Knight can be stored.',
+    notes: '2014 Fighter is automated by the production class engine. Champion, Battle Master, and Eldritch Knight are implemented.',
   },
   {
     id: 'monk',
@@ -291,11 +301,11 @@ const PHB_2014: ClassDefinition[] = [
           { id: 'monk-open-hand-technique', name: 'Open Hand Technique', level: 3, subclassId: 'monk-open-hand', choiceCount: 0 },
         ],
       },
-      stubSubclass('monk', 'monk-shadow', 'Way of Shadow'),
-      stubSubclass('monk', 'monk-four-elements', 'Way of the Four Elements'),
+      implementedSubclass('monk', 'monk-shadow', 'Way of Shadow'),
+      implementedSubclass('monk', 'monk-four-elements', 'Way of the Four Elements'),
     ],
     implemented: true,
-    notes: '2014 Monk is automated by the production class engine. Way of the Open Hand is implemented; Way of Shadow and Way of the Four Elements can be stored.',
+    notes: '2014 Monk is automated by the production class engine. Way of the Open Hand, Way of Shadow, and Way of the Four Elements are implemented.',
   },
   {
     id: 'paladin',
@@ -317,11 +327,11 @@ const PHB_2014: ClassDefinition[] = [
         resources: [],
         features: [{ id: 'paladin-devotion-sacred-weapon', name: 'Sacred Weapon', level: 3, subclassId: 'paladin-devotion', choiceCount: 0 }],
       },
-      stubSubclass('paladin', 'paladin-ancients', 'Oath of the Ancients'),
-      stubSubclass('paladin', 'paladin-vengeance', 'Oath of Vengeance'),
+      implementedSubclass('paladin', 'paladin-ancients', 'Oath of the Ancients'),
+      implementedSubclass('paladin', 'paladin-vengeance', 'Oath of Vengeance'),
     ],
     implemented: true,
-    notes: '2014 Paladin is automated by the production class engine. Oath of Devotion is implemented; Ancients and Vengeance can be stored. Half-caster slots begin at 2nd level. 2014 Paladin replaces the whole prepared list after a long rest.',
+    notes: '2014 Paladin is automated by the production class engine. Devotion, Ancients, and Vengeance are implemented. Half-caster slots begin at 2nd level. 2014 Paladin replaces the whole prepared list after a long rest.',
   },
   {
     id: 'ranger',
@@ -343,10 +353,10 @@ const PHB_2014: ClassDefinition[] = [
         resources: [],
         features: [{ id: 'ranger-hunter-prey', name: "Hunter's Prey", level: 3, subclassId: 'ranger-hunter', choiceCount: 1 }],
       },
-      stubSubclass('ranger', 'ranger-beast-master', 'Beast Master'),
+      implementedSubclass('ranger', 'ranger-beast-master', 'Beast Master'),
     ],
     implemented: true,
-    notes: '2014 Ranger is automated by the production class engine. Hunter is implemented; Beast Master can be stored. Half-caster known spells begin at 2nd level. 2014 Ranger replaces one known spell when gaining a Ranger level.',
+    notes: '2014 Ranger is automated by the production class engine. Hunter and Beast Master are implemented. Half-caster known spells begin at 2nd level. 2014 Ranger replaces one known spell when gaining a Ranger level.',
   },
   {
     id: 'rogue',
@@ -374,11 +384,11 @@ const PHB_2014: ClassDefinition[] = [
           { id: 'rogue-thief-second-story-work', name: 'Second-Story Work', level: 3, subclassId: 'rogue-thief', choiceCount: 0 },
         ],
       },
-      stubSubclass('rogue', 'rogue-assassin', 'Assassin'),
-      stubSubclass('rogue', 'rogue-arcane-trickster', 'Arcane Trickster'),
+      implementedSubclass('rogue', 'rogue-assassin', 'Assassin'),
+      implementedSubclass('rogue', 'rogue-arcane-trickster', 'Arcane Trickster'),
     ],
     implemented: true,
-    notes: '2014 Rogue is automated by the production class engine. Thief is implemented. Arcane Trickster spellcasting is not wired.',
+    notes: '2014 Rogue is automated by the production class engine. Thief, Assassin, and Arcane Trickster are implemented. Arcane Trickster uses the third-caster table.',
   },
   {
     id: 'sorcerer',
@@ -390,9 +400,12 @@ const PHB_2014: ClassDefinition[] = [
     spellcasting: { ability: 'cha', progression: 'full', preparedStyle: 'known' },
     resources: [{ id: 'sorcery-points', name: 'Sorcery Points', recharge: 'long', maxFormula: 'level' }],
     features: [],
-    subclasses: [stubSubclass('sorcerer', 'sorcerer-draconic', 'Draconic Bloodline'), stubSubclass('sorcerer', 'sorcerer-wild', 'Wild Magic')],
-    implemented: false,
-    notes: 'Sorcery points and Metamagic choices are not automated.',
+    subclasses: [
+      implementedSubclass('sorcerer', 'sorcerer-draconic', 'Draconic Bloodline'),
+      implementedSubclass('sorcerer', 'sorcerer-wild', 'Wild Magic'),
+    ],
+    implemented: true,
+    notes: '2014 Sorcerer is automated by the production class engine. Draconic Bloodline and Wild Magic are implemented. Font of Magic converts points and slots.',
   },
   {
     id: 'warlock',
@@ -405,12 +418,12 @@ const PHB_2014: ClassDefinition[] = [
     resources: [],
     features: [],
     subclasses: [
-      stubSubclass('warlock', 'warlock-archfey', 'The Archfey'),
-      stubSubclass('warlock', 'warlock-fiend', 'The Fiend'),
-      stubSubclass('warlock', 'warlock-great-old-one', 'The Great Old One'),
+      implementedSubclass('warlock', 'warlock-archfey', 'The Archfey'),
+      implementedSubclass('warlock', 'warlock-fiend', 'The Fiend'),
+      implementedSubclass('warlock', 'warlock-great-old-one', 'The Great Old One'),
     ],
-    implemented: false,
-    notes: 'Pact Magic slots are a separate table and are not automated.',
+    implemented: true,
+    notes: '2014 Warlock is automated by the production class engine. Pact Magic is independent of ordinary slots. All 32 PHB invocations and three patrons are implemented.',
   },
   {
     id: 'wizard',
@@ -420,20 +433,23 @@ const PHB_2014: ClassDefinition[] = [
     savingThrows: ['int', 'wis'],
     subclassLevel: 2,
     spellcasting: { ability: 'int', progression: 'full', preparedStyle: 'prepared' },
-    resources: [{ id: 'arcane-recovery', name: 'Arcane Recovery', recharge: 'long', maxFormula: 'fixed', fixedMax: 1 }],
-    features: [],
-    subclasses: [
-      stubSubclass('wizard', 'wizard-abjuration', 'School of Abjuration'),
-      stubSubclass('wizard', 'wizard-conjuration', 'School of Conjuration'),
-      stubSubclass('wizard', 'wizard-divination', 'School of Divination'),
-      stubSubclass('wizard', 'wizard-enchantment', 'School of Enchantment'),
-      stubSubclass('wizard', 'wizard-evocation', 'School of Evocation'),
-      stubSubclass('wizard', 'wizard-illusion', 'School of Illusion'),
-      stubSubclass('wizard', 'wizard-necromancy', 'School of Necromancy'),
-      stubSubclass('wizard', 'wizard-transmutation', 'School of Transmutation'),
+    resources: [{ id: 'wizard-arcane-recovery', name: 'Arcane Recovery', recharge: 'long', maxFormula: 'fixed', fixedMax: 1 }],
+    features: [
+      { id: 'wizard-class-skills', name: 'Skills', level: 1, choiceCount: 2, choicePrompt: 'Choose two Wizard skills' },
+      { id: 'wizard-arcane-recovery', name: 'Arcane Recovery', level: 1, choiceCount: 0 },
     ],
-    implemented: false,
-    notes: 'Spellbook and school features are not automated. Prepared limit uses Intelligence.',
+    subclasses: [
+      implementedSubclass('wizard', 'wizard-abjuration', 'School of Abjuration'),
+      implementedSubclass('wizard', 'wizard-conjuration', 'School of Conjuration'),
+      implementedSubclass('wizard', 'wizard-divination', 'School of Divination'),
+      implementedSubclass('wizard', 'wizard-enchantment', 'School of Enchantment'),
+      implementedSubclass('wizard', 'wizard-evocation', 'School of Evocation'),
+      implementedSubclass('wizard', 'wizard-illusion', 'School of Illusion'),
+      implementedSubclass('wizard', 'wizard-necromancy', 'School of Necromancy'),
+      implementedSubclass('wizard', 'wizard-transmutation', 'School of Transmutation'),
+    ],
+    implemented: true,
+    notes: '2014 Wizard is automated by the production class engine. All eight PHB schools are implemented. The spellbook is independent of known spells. Arcane Recovery is used after a short rest finishes.',
   },
 ]
 

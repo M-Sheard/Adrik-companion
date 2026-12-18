@@ -229,7 +229,12 @@ export function createDefaultAdrik(): CharacterState {
       wis: true,
       cha: true,
     },
-    skillProficiency: skillProficiency(),
+    skillProficiency: (() => {
+      const map = skillProficiency()
+      map.insight = true
+      map.religion = true
+      return map
+    })(),
     spells: [
       spell({ id: 'cantrip-light', name: 'Light', level: 0, kind: 'cantrip' }),
       spell({ id: 'cantrip-sacred-flame', name: 'Sacred Flame', level: 0, kind: 'cantrip' }),
@@ -346,7 +351,10 @@ export function createDefaultAdrik(): CharacterState {
     customResources: [],
     journal: { storySoFar: '', sessions: [] },
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
-    classes: classLevelsFromIdentity('Cleric', 'Light Domain', 5, RULESET_2014_5E),
+    classes: (() => {
+      const [row] = classLevelsFromIdentity('Cleric', 'Light Domain', 5, RULESET_2014_5E)
+      return row ? [{ ...row, choices: { 'cleric-class-skills': ['insight', 'religion'] } }] : []
+    })(),
     unrecognized: {},
   }
 }

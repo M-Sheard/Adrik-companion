@@ -41,6 +41,7 @@ function battleMaster(level: number, extra?: Partial<CharacterState>): Character
     level,
     subclassId: level >= 3 ? 'fighter-battle-master' : null,
     choices: {
+      'fighter-class-skills': ['athletics', 'perception'],
       'fighter-fighting-style': ['defense'],
       ...(level >= 3
         ? {
@@ -96,7 +97,8 @@ describe('production 2014 Fighter registry', () => {
     expect(productionClassDefinitions().includes(FIGHTER_2014)).toBe(true)
     expect(classDefinition('fighter', RULESET_2014_5E)?.implemented).toBe(true)
     expect(subclassDefinition('fighter', 'fighter-battle-master', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('fighter', 'fighter-champion', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('fighter', 'fighter-champion', RULESET_2014_5E)?.implemented).toBe(true)
+    expect(subclassDefinition('fighter', 'fighter-eldritch-knight', RULESET_2014_5E)?.implemented).toBe(true)
     expect(BATTLE_MASTER_2014.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
   })
@@ -161,6 +163,7 @@ describe('2014 Fighter progression 1–20', () => {
       abilities: { str: 16, con: 14 },
       name: 'Level-up Battle Master',
     })
+    sheet = mustSelect(sheet, 'fighter-class-skills', ['athletics', 'perception'])
     sheet = mustSelect(sheet, 'fighter-fighting-style', ['archery'])
     for (let to = 2; to <= 20; to += 1) {
       const applied = applyEngineProgression(asSubject(sheet, FIGHTER_2014), FIGHTER_2014, {
@@ -227,7 +230,10 @@ describe('Fighting Style and Battle Master maneuvers', () => {
 
   it('does not require a subclass until the character is already 3rd level', () => {
     const sheet = mustSelect(
-      sheetForFixture(FIGHTER_2014, { level: 2, subclassId: null }),
+      mustSelect(sheetForFixture(FIGHTER_2014, { level: 2, subclassId: null }), 'fighter-class-skills', [
+        'athletics',
+        'perception',
+      ]),
       'fighter-fighting-style',
       ['dueling'],
     )

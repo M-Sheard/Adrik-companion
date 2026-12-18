@@ -58,7 +58,7 @@ describe('slot and pact registries', () => {
     expect(slotTableEntry('full-caster-2024')?.ruleset).toBe(RULESET_2024_5E)
     expect(slotTableEntry('full-caster-2014')?.origin).toBe('production')
     expect(slotTableEntry('half-caster-2014')?.origin).toBe('production')
-    expect(slotTableEntry('third-caster-2014')?.origin).toBe('architecture-fixture')
+    expect(slotTableEntry('third-caster-2014')?.origin).toBe('production')
   })
 
   it('does not treat a 2014 table as valid on a 2024 definition', () => {

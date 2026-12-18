@@ -19,6 +19,15 @@ import {
   type DamageApplyOptions,
   type TempHpChoice,
 } from '../logic/resources.ts'
+import {
+  applyCompanionHp,
+  removeCompanion,
+  setActiveForm,
+  upsertCompanion,
+} from '../logic/classEngine/companions.ts'
+import { restorePactSlot, spendPactSlot } from '../logic/classEngine/pactMagic.ts'
+import { applyExpertDivination, applyWizardCast, type WizardCastMode } from '../logic/classEngine/wizardCasting.ts'
+import { engineDefinitionFor } from '../logic/classEngine/index.ts'
 import { exportLibraryBackup, inspectBackupText } from '../logic/backup.ts'
 import {
   exportFullLibraryBackup,
@@ -28,10 +37,18 @@ import {
 } from '../logic/libraryBackupOperations.ts'
 import { getBackupDocuments } from '../platform/backupDocuments.ts'
 import {
+  applyCharacterArcaneRecovery,
+  applyCharacterConvertSlot,
+  applyCharacterCreateSlot,
   applyCharacterNaturalRecovery,
   applyCharacterProgression,
   applyCharacterRest,
   applyFeatureChoice,
+  applyFoundWizardSpell,
+  applyInscribeWizardSpell,
+  applySpellbookSpell,
+  beginCharacterShortRest,
+  cancelCharacterShortRest,
   applyKnownSpell,
   applyMagicalSecret,
   applyPreparedCantrip,
@@ -71,6 +88,7 @@ import type {
   CharacterRecord,
   CharacterState,
   CombatEffect,
+  CompanionRecord,
   CustomResource,
   ExtraWeapon,
   JournalSession,
@@ -368,6 +386,14 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     [patch],
   )
 
+  const spendPact = useCallback(() => {
+    patch((current) => spendPactSlot(current), true)
+  }, [patch])
+
+  const restorePact = useCallback(() => {
+    patch((current) => restorePactSlot(current), true)
+  }, [patch])
+
   const spendClassResource = useCallback(
     (resourceId: string, amount = 1) => {
       patch((current) => spendCharacterResource(current, ruleset, resourceId, amount), true)
@@ -633,6 +659,18 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     fullHeal,
     addTempHp,
     spendSlot,
+    spendPact,
+    restorePact,
+    createSpellSlotFromPoints: (slotLevel: 1 | 2 | 3 | 4 | 5) => {
+      const result = applyCharacterCreateSlot(state, ruleset, slotLevel)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    convertSlotToPoints: (slotLevel: SpellSlotLevel) => {
+      const result = applyCharacterConvertSlot(state, ruleset, slotLevel)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
     castSpell,
     restoreSlot,
     spendClassResource,
@@ -641,6 +679,56 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       const result = applyCharacterNaturalRecovery(state, ruleset, plan)
       if (result.ok) commit(result.state, true)
       return result
+    },
+    applyArcaneRecovery: (plan: Parameters<typeof applyCharacterArcaneRecovery>[2]) => {
+      const result = applyCharacterArcaneRecovery(state, ruleset, plan)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    beginShortRest: () => {
+      patch((current) => beginCharacterShortRest(current, ruleset), true)
+    },
+    cancelShortRest: () => {
+      patch((current) => cancelCharacterShortRest(current), true)
+    },
+    toggleFoundSpell: (spellId: string) => {
+      const { result, state: next } = applyFoundWizardSpell(state, ruleset, spellId)
+      if (result.ok) commit(next, false)
+      return result
+    },
+    inscribeFoundSpell: (spellId: string) => {
+      const { result, state: next } = applyInscribeWizardSpell(state, ruleset, spellId)
+      if (result.ok) commit(next, true)
+      return result
+    },
+    toggleSpellbookSpell: (spellId: string) => {
+      const { result, state: next } = applySpellbookSpell(state, ruleset, spellId)
+      if (result.ok) commit(next, false)
+      return result
+    },
+    castWizardSpell: (spellId: string, mode: WizardCastMode, slotLevel?: SpellSlotLevel) => {
+      const definition = engineDefinitionFor(state.classes[0]?.classId ?? '', ruleset)
+      if (!definition) return { ok: false as const, errors: ['No class engine is wired for this character.'] }
+      const result = applyWizardCast(state, definition, spellId, mode, slotLevel)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    applyExpertDivination: (castSlotLevel: SpellSlotLevel, recoverSlotLevel: SpellSlotLevel) => {
+      const result = applyExpertDivination(state, castSlotLevel, recoverSlotLevel)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    upsertCompanion: (companion: CompanionRecord) => {
+      patch((current) => upsertCompanion(current, companion), true)
+    },
+    removeCompanion: (id: string) => {
+      patch((current) => removeCompanion(current, id), true)
+    },
+    setCompanionHp: (id: string, hp: number) => {
+      patch((current) => applyCompanionHp(current, id, hp), true)
+    },
+    setActiveForm: (id: string | null) => {
+      patch((current) => setActiveForm(current, id), true)
     },
     shortRest,
     longRest,

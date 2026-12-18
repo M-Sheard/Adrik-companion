@@ -36,6 +36,7 @@ function hunter(level: number, extra?: Partial<CharacterState>): CharacterState 
     level,
     subclassId: level >= 3 ? 'ranger-hunter' : null,
     choices: {
+      'ranger-class-skills': ['stealth', 'perception', 'survival'],
       'ranger-favored-enemy': ['beasts', ...(level >= 6 ? ['undead'] : []), ...(level >= 14 ? ['fiends'] : [])],
       'ranger-natural-explorer': ['forest', ...(level >= 6 ? ['coast'] : []), ...(level >= 10 ? ['mountain'] : [])],
       ...(level >= 2 ? { 'ranger-fighting-style': ['archery'] } : {}),
@@ -83,7 +84,7 @@ describe('production 2014 Ranger registry', () => {
     expect(productionClassDefinitions().includes(RANGER_2014)).toBe(true)
     expect(classDefinition('ranger', RULESET_2014_5E)?.implemented).toBe(true)
     expect(subclassDefinition('ranger', 'ranger-hunter', RULESET_2014_5E)?.implemented).toBe(true)
-    expect(subclassDefinition('ranger', 'ranger-beast-master', RULESET_2014_5E)?.implemented).toBe(false)
+    expect(subclassDefinition('ranger', 'ranger-beast-master', RULESET_2014_5E)?.implemented).toBe(true)
     expect(HUNTER_2014.implemented).toBe(true)
     expect(classCatalog(RULESET_2024_5E)).toEqual([])
   })

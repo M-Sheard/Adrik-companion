@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import type { ClassResourceView } from '../logic/classAutomation.ts'
-import { DRUID_NATURAL_RECOVERY_ID } from '../logic/classEngine/index.ts'
 import { BigButton, Pip } from './ui.tsx'
-import { NaturalRecoveryModal } from './NaturalRecoveryModal.tsx'
+import { ArcaneRecoveryModal, NaturalRecoveryModal } from './NaturalRecoveryModal.tsx'
 
 function rechargeLabel(resource: ClassResourceView): string {
   const short = resource.recharge.short
@@ -30,7 +29,9 @@ export function ClassResourceControl({
   const [poolSpend, setPoolSpend] = useState(1)
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const isPool = resource.presentation === 'pool'
-  const isRecovery = resource.id === DRUID_NATURAL_RECOVERY_ID
+  const windowOpen =
+    Boolean(resource.slotRecoveryWindow) && store.state.slotRecoveryWindow === resource.slotRecoveryWindow
+  const isRecovery = Boolean(resource.slotRecoveryWindow)
 
   if (resource.unlimited) {
     return (
@@ -82,20 +83,33 @@ export function ClassResourceControl({
           </div>
         </div>
       ) : isRecovery ? (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <BigButton tone="ember" disabled={resource.remaining <= 0} onClick={() => setRecoveryOpen(true)}>
-            Recover slots
-          </BigButton>
-          {onWhatItDoes ? (
-            <BigButton tone="ink" onClick={onWhatItDoes}>
-              What it does
+        <div className="mt-3 grid gap-2">
+          <p className="text-sm">
+            {resource.slotRecoveryWindow === 'during-short-rest'
+              ? 'Use this during a short rest, before the rest finishes. Open Short rest on this tab.'
+              : 'Use this after you finish a short rest. Take a short rest first; this control is not available during the rest.'}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <BigButton tone="ember" disabled={!windowOpen || resource.remaining <= 0} onClick={() => setRecoveryOpen(true)}>
+              Recover slots
             </BigButton>
-          ) : (
-            <BigButton tone="ink" disabled={resource.used <= 0} onClick={() => store.restoreClassResource(resource.id)}>
-              Restore one
-            </BigButton>
-          )}
-          {recoveryOpen ? <NaturalRecoveryModal store={store} onClose={() => setRecoveryOpen(false)} /> : null}
+            {onWhatItDoes ? (
+              <BigButton tone="ink" onClick={onWhatItDoes}>
+                What it does
+              </BigButton>
+            ) : (
+              <BigButton tone="ink" disabled>
+                Restores after a long rest
+              </BigButton>
+            )}
+          </div>
+          {recoveryOpen && windowOpen ? (
+            resource.slotRecoveryWindow === 'during-short-rest' ? (
+              <NaturalRecoveryModal store={store} onClose={() => setRecoveryOpen(false)} />
+            ) : (
+              <ArcaneRecoveryModal store={store} onClose={() => setRecoveryOpen(false)} />
+            )
+          ) : null}
         </div>
       ) : (
         <>

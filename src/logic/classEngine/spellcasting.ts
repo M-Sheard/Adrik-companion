@@ -17,17 +17,15 @@ import type {
 } from './types.ts'
 
 function pactFrom(
-  definition: ClassEngineDefinition,
+  spec: NonNullable<ClassEngineDefinition['spellcasting']>,
   level: number,
 ): { slotLevel: number; count: number } | null {
-  const spec = definition.spellcasting
-  if (!spec || spec.slotProgression !== 'pact' || !spec.pactTableId) return null
+  if (spec.slotProgression !== 'pact' || !spec.pactTableId) return null
   return pactSlotsAt(spec.pactTableId, level)
 }
 
-function slotsFrom(definition: ClassEngineDefinition, level: number): number[] | null {
-  const spec = definition.spellcasting
-  if (!spec || spec.slotProgression === 'none' || spec.slotProgression === 'pact') return null
+function slotsFrom(spec: NonNullable<ClassEngineDefinition['spellcasting']>, level: number): number[] | null {
+  if (spec.slotProgression === 'none' || spec.slotProgression === 'pact') return null
   if (!spec.slotTableId) return null
   return ordinarySlotsAt(spec.slotTableId, level)
 }
@@ -96,8 +94,8 @@ export function spellcastingSnapshot(
     cantripsKnown,
     preparedSpells,
     spellsKnown,
-    spellSlots: slotsFrom(definition, classLevel),
-    pactSlots: pactFrom(definition, classLevel),
+    spellSlots: slotsFrom(spec, classLevel),
+    pactSlots: pactFrom(spec, classLevel),
     ritual: spec.ritual,
     replaceCantripOnLevelUp: spec.replaceCantripOnLevelUp === true,
   }
@@ -204,12 +202,24 @@ export function magicalSecretsBudget(
   return { limit, tableIncluded }
 }
 
+export function effectiveSpellcasting(
+  state: CharacterState,
+  definition: ClassEngineDefinition,
+): typeof definition.spellcasting {
+  const subclassId = state.classes[0]?.subclassId
+  if (subclassId) {
+    const subclass = definition.subclasses.find((row) => row.id === subclassId)
+    if (subclass?.spellcasting) return subclass.spellcasting
+  }
+  return definition.spellcasting
+}
+
 export function spellcastingViewUnchecked(
   subject: EngineSubject,
   definition: ClassEngineDefinition,
   atLevel?: number,
 ): SpellcastingView {
-  const spec = definition.spellcasting
+  const spec = effectiveSpellcasting(subject.state, definition)
   if (!spec) return { kind: 'none' }
 
   const state = subject.state
@@ -240,7 +250,7 @@ export function spellcastingViewUnchecked(
       ? Math.max(0, spellsKnownLimit - secrets.tableIncluded)
       : null
   const knownChange = knownChangeFromSpec(spec)
-  const slotMaxes = padSlotMaxes(slotsFrom(definition, level))
+  const slotMaxes = padSlotMaxes(slotsFrom(spec, level))
   const issues: string[] = []
 
   if (preparedLimit == null && ordinaryPreparedIds.length > 0) {
@@ -271,7 +281,7 @@ export function spellcastingViewUnchecked(
   if ((spec.slotProgression === 'full' || spec.slotProgression === 'half' || spec.slotProgression === 'third') && !slotMaxes) {
     issues.push(`Slot table "${spec.slotTableId ?? ''}" has no row at class level ${level}.`)
   }
-  if (spec.slotProgression === 'pact' && !pactFrom(definition, level)) {
+  if (spec.slotProgression === 'pact' && !pactFrom(spec, level)) {
     issues.push(`Pact table "${spec.pactTableId ?? ''}" has no row at class level ${level}.`)
   }
   if (ordinaryKnownLimit != null && ordinaryKnownIds.length > ordinaryKnownLimit) {
@@ -314,7 +324,7 @@ export function spellcastingViewUnchecked(
     knownCantripIds,
     grantedCantripIds,
     slotMaxes,
-    pact: pactFrom(definition, level),
+    pact: pactFrom(spec, level),
     alwaysPreparedIds,
     issues,
   }

@@ -88,6 +88,7 @@ export type ResourceMaxSpec =
   | { kind: 'proficiency' }
   | { kind: 'class-level' }
   | { kind: 'class-level-times'; multiplier: number }
+  | { kind: 'class-level-times-plus-ability'; multiplier: number; ability: Ability }
   | { kind: 'table'; column: string }
   | { kind: 'unlimited' }
 
@@ -108,6 +109,12 @@ export type ResourceDefinition = {
   grantedByFeatureId?: string
   /** Pool resources (Lay on Hands) use a remaining/max control, not one pip per point. */
   presentation?: ResourcePresentation
+  /**
+   * When set, this resource restores expended spell slots and is only usable
+   * while CharacterState.slotRecoveryWindow matches. Land uses during-short-rest;
+   * Wizard uses after-short-rest. They must not share a window.
+   */
+  slotRecoveryWindow?: 'during-short-rest' | 'after-short-rest'
 }
 
 export type MechanicRef = {
@@ -121,6 +128,8 @@ export type ChoiceRequirement =
   | { kind: 'choice'; featureId: string; optionId: string }
   | { kind: 'skill-proficiency'; skillId: string }
   | { kind: 'tool-proficiency'; toolId: string }
+  /** Option id must already be in CharacterState.spellbookIds. */
+  | { kind: 'in-spellbook'; spellId: string }
 
 export type ChoicePrerequisiteStatus = 'none' | 'ready' | 'awaiting-choice' | 'unsatisfied'
 
@@ -199,6 +208,14 @@ export type SpellcastingDefinition = {
   cantrips: 'table' | 'none'
   ritual: 'prepared' | 'book' | 'none'
   replaceCantripOnLevelUp?: boolean
+  /**
+   * Eldritch Knight / Arcane Trickster: most new known spells must be from
+   * these schools except at the listed class levels (8, 14, 20).
+   */
+  knownSchoolRestriction?: {
+    schools: string[]
+    unrestrictedAtClassLevels: number[]
+  }
 }
 
 export type ClassLevelRow = {
@@ -231,6 +248,12 @@ export type SubclassEngineDefinition = {
   implemented?: boolean
   features: FeatureDefinition[]
   resources: ResourceDefinition[]
+  /**
+   * When present, this subclass supplies spellcasting the class otherwise
+   * lacks (Eldritch Knight, Arcane Trickster). Does not replace a class-level
+   * SpellcastingDefinition.
+   */
+  spellcasting?: SpellcastingDefinition
 }
 
 export type ClassEngineDefinition = {
@@ -313,6 +336,7 @@ export type ClassResourceView = {
    */
   unlimited?: boolean
   presentation?: ResourcePresentation
+  slotRecoveryWindow?: 'during-short-rest' | 'after-short-rest'
 }
 
 export type SpellcastingSnapshot = {

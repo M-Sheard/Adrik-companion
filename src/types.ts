@@ -10,6 +10,25 @@ export type SpellSlotLevel = (typeof SPELL_SLOT_LEVELS)[number]
 
 export type SpellKind = 'cantrip' | 'prepared' | 'domain' | 'other'
 
+export type SlotRecoveryWindow = 'during-short-rest' | 'after-short-rest'
+
+export type CompanionKind = 'wild-shape' | 'beast-companion' | 'familiar' | 'undead-thrall' | 'other'
+
+/** Player-facing creature or form tracker. Combat is not resolved by the app. */
+export type CompanionRecord = {
+  id: string
+  kind: CompanionKind
+  name: string
+  creatureType: string
+  size: string
+  cr: string
+  maxHp: number
+  currentHp: number
+  ac: number
+  speed: string
+  notes: string
+}
+
 export type Spell = {
   id: string
   name: string
@@ -265,6 +284,50 @@ export type CharacterState = {
    * known-spell list. Omitted when unused.
    */
   magicalSecretsIds?: string[]
+  /**
+   * Wizard found-then-inscribe staging list. Independent of spellbookIds.
+   * Omitted on non-Wizards and older records.
+   */
+  wizardFoundSpellIds?: string[]
+  /**
+   * Wizard spellbook. Ordinary prepared spells come from this list.
+   * Independent of knownSpellIds. Wizards never write knownSpellIds.
+   * Omitted on non-Wizards and older records.
+   */
+  spellbookIds?: string[]
+  /**
+   * Open slot-recovery rest window. Discriminated so Land Natural Recovery
+   * (during) and Wizard Arcane Recovery (after finishing) cannot both be
+   * available at the same moment. Omitted when no window is open.
+   */
+  slotRecoveryWindow?: SlotRecoveryWindow
+  /**
+   * Sorcerer Flexible Casting slots created this rest cycle. Those slots
+   * cannot be converted back into sorcery points. Omitted otherwise.
+   */
+  createdSpellSlots?: Partial<Record<SpellSlotLevel, number>>
+  /**
+   * Warlock Pact Magic remaining uses. Independent of spellSlots[1–9].
+   * Omitted on non-Warlocks.
+   */
+  pactMagicUsage?: { max: number; used: number; slotLevel: number }
+  /** Rituals from Book of Ancient Secrets. Independent of knownSpellIds. */
+  bookOfAncientSecretsIds?: string[]
+  fiendishResilienceType?: string
+  fiendishResilienceOpen?: boolean
+  /** School of Divination Portent d20 results currently held. */
+  portentRolls?: number[]
+  /** School of Abjuration Arcane Ward current hit points. */
+  arcaneWardHp?: number
+  /** Active Wild Shape / companion forms. Combat is tracked, not resolved. */
+  companions?: CompanionRecord[]
+  /** Id of the companion currently used as the character's form, if any. */
+  activeFormId?: string | null
+  /**
+   * Source ids that currently grant each tool proficiency, parallel to
+   * skillProficiencySources. Omitted on older records.
+   */
+  toolProficiencySources?: Record<string, string[]>
   customLibrarySpells: LibrarySpell[]
   spellNotes: Record<string, string>
   spellSlots: SpellSlots

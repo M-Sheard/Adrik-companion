@@ -75,6 +75,20 @@ function fillKnown(state: ReturnType<typeof sheet>, listId: string) {
   return next
 }
 
+function fillClassSkills(state: ReturnType<typeof sheet>) {
+  const blocking = blockingCreationChoices(engineChoices(state, RULESET_2014_5E)).find(
+    (row) => row.choiceId === 'class-skills',
+  )
+  if (!blocking) return state
+  const result = applyCreationFeatureChoice(
+    state,
+    RULESET_2014_5E,
+    blocking.featureId,
+    blocking.allOptionIds.slice(0, blocking.pick),
+  )
+  return result.ok ? result.state : state
+}
+
 describe('generic choice completion', () => {
   it('presents completable level-1 Ranger choices and hides later Fighting Style', () => {
     const sheet = migrateCharacter(
@@ -93,6 +107,7 @@ describe('generic choice completion', () => {
     expect(gate.ok).toBe(false)
     if (gate.ok) return
     expect(gate.blocking.map((row) => row.featureId).sort()).toEqual([
+      'ranger-class-skills',
       'ranger-favored-enemy',
       'ranger-natural-explorer',
     ])
@@ -139,6 +154,7 @@ describe('generic choice completion', () => {
     )
     expect(canCompleteCreation(sheet, RULESET_2014_5E).ok).toBe(false)
     expect(pendingChoiceSummary(sheet, RULESET_2014_5E).requiredCount).toBeGreaterThan(0)
+    sheet = fillClassSkills(sheet)
     const chosen = selectChoice(asSubject(sheet, FIGHTER_2014), FIGHTER_2014, 'fighter-fighting-style', ['defense'])
     expect(chosen.ok).toBe(true)
     if (!chosen.ok) return
@@ -207,13 +223,13 @@ describe('generic choice completion', () => {
   it('keeps pending indicators across save and restore, and does not flag Adrik for Ranger choices', () => {
     const unfinished = sheetForFixture(RANGER_2014, { level: 1, subclassId: null, name: 'Ryn' })
     const summary = pendingChoiceSummary(unfinished, RULESET_2014_5E)
-    expect(summary.requiredCount).toBe(2)
+    expect(summary.requiredCount).toBe(3)
     const backup = toBackup(unfinished, '2026-12-17T00:00:00.000Z', RULESET_2014_5E)
     expect(validateBackup(backup).ok).toBe(true)
     const errors: string[] = []
     const parsed = parseCharacter(JSON.parse(JSON.stringify(unfinished)) as unknown, errors)
     expect(errors).toEqual([])
-    expect(pendingChoiceSummary(parsed!, RULESET_2014_5E).requiredCount).toBe(2)
+    expect(pendingChoiceSummary(parsed!, RULESET_2014_5E).requiredCount).toBe(3)
 
     const adrik = createDefaultAdrik()
     const adrikPending = pendingChoiceSummary(adrik, RULESET_2014_5E)
@@ -240,13 +256,13 @@ describe('generic choice completion', () => {
     if (inspected.kind !== 'library') return
     const restoredRyn = inspected.backup.characters.find((row) => row.state.identity.name === 'Ryn')
     expect(restoredRyn).toBeTruthy()
-    expect(pendingChoiceSummary(restoredRyn!.state, RULESET_2014_5E).requiredCount).toBe(2)
+    expect(pendingChoiceSummary(restoredRyn!.state, RULESET_2014_5E).requiredCount).toBe(3)
     const restoredAdrik = inspected.backup.characters.find((row) => row.id === ADRIK_LOCAL_ID)
     expect(restoredAdrik?.state.identity.name).toBe(adrik.identity.name)
   })
 
   it('does not let a level-1 Bard finish until cantrips and known spells are selected', () => {
-    let bard = sheet({ name: 'Lute', className: 'Bard', classId: 'bard' })
+    let bard = fillClassSkills(sheet({ name: 'Lute', className: 'Bard', classId: 'bard' }))
     const gate = canCompleteCreation(bard, RULESET_2014_5E)
     expect(gate.ok).toBe(false)
     if (gate.ok) return
@@ -273,8 +289,8 @@ describe('generic choice completion', () => {
     expect(gate.ok).toBe(false)
     if (gate.ok) return
     expect(gate.spells.map((row) => row.id)).toEqual(['spell:cantrips'])
-    expect(gate.blocking).toEqual([])
-    cleric = fillCantrips(cleric, 'cleric')
+    expect(gate.blocking.map((row) => row.featureId)).toEqual(['cleric-class-skills'])
+    cleric = fillCantrips(fillClassSkills(cleric), 'cleric')
     expect(canCompleteCreation(cleric, RULESET_2014_5E).ok).toBe(true)
   })
 
@@ -284,6 +300,7 @@ describe('generic choice completion', () => {
     expect(gate.ok).toBe(false)
     if (gate.ok) return
     expect(gate.blocking.map((row) => row.featureId).sort()).toEqual([
+      'ranger-class-skills',
       'ranger-favored-enemy',
       'ranger-natural-explorer',
     ])
@@ -294,14 +311,16 @@ describe('generic choice completion', () => {
   })
 
   it('does not let a higher-level Bard finish without Magical Secrets', () => {
-    let bard = sheet({
-      name: 'Lira',
-      className: 'Bard',
-      classId: 'bard',
-      level: 10,
-      subclass: 'College of Valor',
-      subclassId: 'bard-valor',
-    })
+    let bard = fillClassSkills(
+      sheet({
+        name: 'Lira',
+        className: 'Bard',
+        classId: 'bard',
+        level: 10,
+        subclass: 'College of Valor',
+        subclassId: 'bard-valor',
+      }),
+    )
     const open = canCompleteCreation(bard, RULESET_2014_5E)
     expect(open.ok).toBe(false)
     if (open.ok) return
@@ -345,12 +364,14 @@ describe('generic choice completion', () => {
   })
 
   it('does not block prepared casters on daily preparation', () => {
-    let paladin = sheet({
-      name: 'Oath',
-      className: 'Paladin',
-      classId: 'paladin',
-      level: 2,
-    })
+    let paladin = fillClassSkills(
+      sheet({
+        name: 'Oath',
+        className: 'Paladin',
+        classId: 'paladin',
+        level: 2,
+      }),
+    )
     const open = canCompleteCreation(paladin, RULESET_2014_5E)
     expect(open.ok).toBe(false)
     if (open.ok) return
@@ -367,7 +388,10 @@ describe('generic choice completion', () => {
   })
 
   it('keeps completed creation spells after close and reopen, and leaves existing classes unflagged', () => {
-    let bard = fillKnown(fillCantrips(sheet({ name: 'Lute', className: 'Bard', classId: 'bard' }), 'bard'), 'bard')
+    let bard = fillKnown(
+      fillCantrips(fillClassSkills(sheet({ name: 'Lute', className: 'Bard', classId: 'bard' })), 'bard'),
+      'bard',
+    )
     expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(true)
     bard = finalizeCreationSheet(bard, RULESET_2014_5E)
     const library = emptyLibrary()
@@ -418,11 +442,11 @@ describe('generic choice completion', () => {
       subclassId: 'cleric-light',
     })
     expect(canCompleteCreation(cleric, RULESET_2014_5E).ok).toBe(false)
-    expect(fillCantrips(cleric, 'cleric') && canCompleteCreation(fillCantrips(cleric, 'cleric'), RULESET_2014_5E).ok).toBe(
-      true,
-    )
+    expect(
+      canCompleteCreation(fillCantrips(fillClassSkills(cleric), 'cleric'), RULESET_2014_5E).ok,
+    ).toBe(true)
 
-    let fighter = sheet({ name: 'Bram', className: 'Fighter', classId: 'fighter' })
+    let fighter = fillClassSkills(sheet({ name: 'Bram', className: 'Fighter', classId: 'fighter' }))
     expect(canCompleteCreation(fighter, RULESET_2014_5E).ok).toBe(false)
     const style = selectChoice(asSubject(fighter, FIGHTER_2014), FIGHTER_2014, 'fighter-fighting-style', ['defense'])
     expect(style.ok).toBe(true)
@@ -430,21 +454,31 @@ describe('generic choice completion', () => {
     fighter = style.state
     expect(canCompleteCreation(fighter, RULESET_2014_5E).ok).toBe(true)
 
-    expect(canCompleteCreation(sheet({ name: 'Grit', className: 'Barbarian', classId: 'barbarian' }), RULESET_2014_5E).ok).toBe(
-      true,
-    )
-    expect(canCompleteCreation(sheet({ name: 'Reed', className: 'Monk', classId: 'monk' }), RULESET_2014_5E).ok).toBe(true)
-    expect(canCompleteCreation(sheet({ name: 'Oath', className: 'Paladin', classId: 'paladin' }), RULESET_2014_5E).ok).toBe(
-      true,
-    )
-    expect(canCompleteCreation(fillCantrips(sheet({ name: 'Moss', className: 'Druid', classId: 'druid' }), 'druid'), RULESET_2014_5E).ok).toBe(
-      true,
-    )
+    expect(
+      canCompleteCreation(fillClassSkills(sheet({ name: 'Grit', className: 'Barbarian', classId: 'barbarian' })), RULESET_2014_5E)
+        .ok,
+    ).toBe(true)
+    expect(
+      canCompleteCreation(fillClassSkills(sheet({ name: 'Reed', className: 'Monk', classId: 'monk' })), RULESET_2014_5E).ok,
+    ).toBe(true)
+    expect(
+      canCompleteCreation(fillClassSkills(sheet({ name: 'Oath', className: 'Paladin', classId: 'paladin' })), RULESET_2014_5E)
+        .ok,
+    ).toBe(true)
+    expect(
+      canCompleteCreation(
+        fillCantrips(fillClassSkills(sheet({ name: 'Moss', className: 'Druid', classId: 'druid' })), 'druid'),
+        RULESET_2014_5E,
+      ).ok,
+    ).toBe(true)
 
-    let bard = fillKnown(fillCantrips(sheet({ name: 'Lute', className: 'Bard', classId: 'bard' }), 'bard'), 'bard')
+    let bard = fillKnown(
+      fillCantrips(fillClassSkills(sheet({ name: 'Lute', className: 'Bard', classId: 'bard' })), 'bard'),
+      'bard',
+    )
     expect(canCompleteCreation(bard, RULESET_2014_5E).ok).toBe(true)
 
-    let ranger = sheet({ name: 'Ryn', className: 'Ranger', classId: 'ranger' })
+    let ranger = fillClassSkills(sheet({ name: 'Ryn', className: 'Ranger', classId: 'ranger' }))
     expect(canCompleteCreation(ranger, RULESET_2014_5E).ok).toBe(false)
     const enemy = selectChoice(asSubject(ranger, RANGER_2014), RANGER_2014, 'ranger-favored-enemy', ['beasts'])
     expect(enemy.ok).toBe(true)

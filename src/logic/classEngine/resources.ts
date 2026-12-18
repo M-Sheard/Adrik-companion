@@ -48,6 +48,10 @@ export function resourceMaximum(
   if (spec.kind === 'fixed') return Math.max(0, spec.value)
   if (spec.kind === 'class-level') return Math.max(0, atLevel)
   if (spec.kind === 'class-level-times') return Math.max(0, atLevel * spec.multiplier)
+  if (spec.kind === 'class-level-times-plus-ability') {
+    const mod = effectiveAbilityMod(state, spec.ability)
+    return Math.max(0, atLevel * spec.multiplier + mod)
+  }
   if (spec.kind === 'proficiency') return Math.max(0, proficiencyBonus(atLevel))
   if (spec.kind === 'ability-mod') {
     const mod = effectiveAbilityMod(state, spec.ability) + (spec.bonus ?? 0)
@@ -104,6 +108,7 @@ export function listClassResourcesUnchecked(
       legacyDedicated: isLegacyResourceId(resource.id),
       ...(unlimited ? { unlimited: true } : {}),
       ...(resource.presentation ? { presentation: resource.presentation } : {}),
+      ...(resource.slotRecoveryWindow ? { slotRecoveryWindow: resource.slotRecoveryWindow } : {}),
     })
   }
   return views

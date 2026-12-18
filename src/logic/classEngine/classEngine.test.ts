@@ -491,7 +491,14 @@ describe('Adrik 2014 regression through the engine boundary', () => {
     const adrik = createDefaultAdrik()
     expect(adrik.identity.level).toBe(5)
     expect(adrik.maxHp).toBe(38)
-    expect(adrik.classes).toEqual([{ classId: 'cleric', subclassId: 'cleric-light', levels: 5, choices: {} }])
+    expect(adrik.classes).toEqual([
+      {
+        classId: 'cleric',
+        subclassId: 'cleric-light',
+        levels: 5,
+        choices: { 'cleric-class-skills': ['insight', 'religion'] },
+      },
+    ])
     const preview = previewLevelUp(adrik, RULESET_2014_5E)
     expect(preview?.automatedClass).toBe('cleric')
     expect(preview?.channelMax).toBe(2)

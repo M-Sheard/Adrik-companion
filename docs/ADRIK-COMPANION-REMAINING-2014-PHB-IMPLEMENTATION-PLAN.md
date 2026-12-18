@@ -183,11 +183,11 @@ Class chassis is 2.8A. Each school is 2 / 6 / 10 / 14. **Savant** at 2 is always
 | --- | --- | --- | --- |
 | 2 | Savant | Text | |
 | 2 | Portent | After each **long rest**, roll two d20s and store the results. Spend a stored number to replace an attack, save, or check **before** the roll; one replaced roll per turn; each stored number once | Applying the replacement at the table |
-| 6 | Expert Divination | When you cast a **divination** spell of **1st level or higher using a spell slot**, regain one expended slot. The regained slot must be of a **lower level than the slot used** and **cannot be higher than 5th** | Refunding a 6th-level slot, or refunding after a cantrip / non-divination / slot-free cast |
+| 6 | Expert Divination | When you cast a **divination** spell of **2nd level or higher using a spell slot**, regain one expended slot. The regained slot must be of a **lower level than the slot used** and **cannot be higher than 5th** | Refunding a 6th-level slot, or refunding after a 1st-level divination / cantrip / non-divination / slot-free cast |
 | 10 | The Third Eye | Action: choose darkvision, ethereal sight, read any language, or see invisibility. Lasts until you are incapacitated or you finish a **short or long rest**. Cannot use again until you finish a short or long rest. The sense chosen is a **player pick each use**, not flavour text | Perception in play |
 | 14 | Greater Portent | Three stored d20s instead of two | |
 
-**Tests:** two rolls after long rest at 2, three at 14; unused rolls clear at the next long rest; Expert Divination rejects non-divination, cantrips, and refunds ≥ the slot used or above 5th; Third Eye is a use-time choice, 1/short rest.
+**Tests:** two rolls after long rest at 2, three at 14; unused rolls clear at the next long rest; Expert Divination **rejects 1st-level spells, cantrips, non-divination spells, and slot-free casts**; also rejects refunds ≥ the slot used or above 5th; Third Eye is a use-time choice, 1/short rest.
 
 #### School of Transmutation
 
@@ -535,7 +535,7 @@ Minimum for each implemented subclass: feature ids/levels 1–20; stored-only si
 | 2.15 | Second style at 10 | Choice tests |
 | 2.16 | Assassin kits on Features | Grants tests |
 | 2.17–2.18 | Third-caster slot pips from level 3; school-restricted learn; no pact row | Table + filter tests |
-| 2.19 | Ward pool (create 1/long rest; restore **2 × spell level**); Portent after long rest; Expert Divination refund rules | Max formulae; refund rejects non-divination / ≥ slot used / above 5th |
+| 2.19 | Ward pool (create 1/long rest; restore **2 × spell level**); Portent after long rest; Expert Divination refund rules (**2nd+** divination using a slot) | Max formulae; refund rejects **1st-level spells**, cantrips, non-divination, slot-free casts, refunds ≥ the slot used, and refunds above 5th |
 | 2.20–2.21 | Stone benefit change on a 1st+ transmutation; Shapechanger 1/short rest and requires *polymorph* prepared; school switch drops grants | Isolation tests |
 | 2.22 | Patron expanded lists | List tests |
 | 2.23 | Tides pip; optional “DM called a surge / Tides restored” mark. **No** auto-roller on every spell | Resource tests; Tides restores only on a DM-called table surge while expended |

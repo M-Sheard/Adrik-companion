@@ -30,7 +30,7 @@ The class engine does **not** need a rewrite. Known vs prepared collections, Mag
 
 Do not implement a subclass merely because it is easy to put in the catalogue. Stored-only stubs are already the contract for unimplemented subclasses on engine classes.
 
-**2.7C is not complete.** Review and physical-device testing are still outstanding. Remaining-class work can be *designed* now; it should not be treated as a licence to skip that review.
+**2.7C is complete.** It has been reviewed, physically tested on Android, and formally accepted. Remaining-class work can be designed from that baseline; this audit does not start that implementation.
 
 ---
 
@@ -85,12 +85,19 @@ SRD lists already exist for all three (`src/data/spellLibrary.ts`: `wizard`, `so
 
 ### 2.5 Count of 2014 PHB subclasses (40)
 
-| Status | Count |
-| --- | ---: |
-| Fully implemented and usable (one per production class) | **9** |
-| Engine stored-only (`implemented: false` on a production class) | **22** |
-| Catalogue-only (parent class has no production engine) | **9** |
-| Extra-book / 2024 / homebrew in catalogue | **0** |
+Each of the 40 PHB subclasses appears in exactly one of the three status tables in §4.
+
+| Status | Count | Where listed |
+| --- | ---: | --- |
+| Fully implemented and usable (one per production class) | **9** | §4.1 |
+| Engine stored-only (`implemented: false` on a production class) | **18** | §4.2 |
+| Catalogue-only (parent class has no production engine) | **13** | §4.3 |
+| Extra-book / 2024 / homebrew in catalogue | **0** | — |
+| **Total** | **40** | |
+
+Stored-only (18) by parent class: Cleric 6 (Knowledge, Life, Nature, Tempest, Trickery, War); Fighter 2 (Champion, Eldritch Knight); Barbarian 1 (Totem Warrior); Monk 2 (Shadow, Four Elements); Paladin 2 (Ancients, Vengeance); Druid 1 (Moon); Ranger 1 (Beast Master); Rogue 2 (Assassin, Arcane Trickster); Bard 1 (College of Lore).
+
+Catalogue-only (13) by parent class: Sorcerer 2 (Draconic Bloodline, Wild Magic); Warlock 3 (The Fiend, The Archfey, The Great Old One); Wizard 8 (Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation).
 
 ---
 
@@ -351,7 +358,7 @@ A `DATA_VERSION` bump is **not** required if new fields are optional and omitted
 
 Do not combine Wizard, Sorcerer, and Warlock in one milestone. They share little beyond “caster,” and each needs a different sheet/UI mode.
 
-2.7C device review can proceed in parallel. Remaining-class **implementation** should not start until Marc agrees the sequence; this file does not start it.
+Remaining-class **implementation** should not start until Marc agrees the sequence; this file does not start it.
 
 ### Milestone 2.8A — Wizard spellbook foundations + Wizard 2014 + School of Evocation
 
@@ -448,9 +455,7 @@ New production `*2014.test.ts` in the style of `ranger2014.test.ts` / `bard2014.
 ### 9.4 What can finish without a device
 
 - Definitions, tables, `prepare.ts` / `slotRecovery.ts` helpers, validate/parse, Vitest, lint, production web build, `cap sync`, assembleDebug.
-- 2.7C review can use a device while 2.8 design stays on paper.
-
-2.7C remaining device tests should not be skipped because this audit exists.
+- 2.8 design and engine tests can proceed without waiting on a device.
 
 ---
 
@@ -470,7 +475,6 @@ These need a product decision before the relevant milestone. They are 2014 PHB a
 10. **Eldritch Knight / Arcane Trickster list exceptions:** both allow a small number of spells from any Wizard school. Specify the exception count before authoring.
 11. **Champion Improved Critical:** display-only vs attack automation. Attack automation is out of current combat scope.
 12. **Whether remaining class-skill engine choices** (Bard, others) are in scope. 2.7C did Rogue only. Do not silently expand.
-13. **2.7C completion** remains blocked on review and a device, independent of this roadmap.
 
 **Risk:** shipping Wizard as “prepared from the Wizard list” would be a rules lie and would be hard to migrate into a real book. **Risk:** shipping Warlock on `spellSlots[1–9]` would poison backups. Both are worse than leaving the class `none`.
 
@@ -517,4 +521,4 @@ Until those exist, the honest states are: **stored-only subclass**, **descriptiv
 
 ---
 
-This audit does not mark 2.7C complete and does not authorise implementation of 2.8A–C until Marc agrees the sequence.
+This audit does not authorise implementation of 2.8A–C until Marc agrees the sequence.

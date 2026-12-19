@@ -388,5 +388,5 @@ export const CLERIC_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['cleric-divine-intervention-20'] },
   ]),
   notes:
-    'Production 2014 Cleric. All seven PHB domains are implemented. Wired to live UI through resolveClassAutomation. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields. Ordinary cantrips may be replaced one-for-one when gaining a Cleric level.',
+    'Production 2014 Cleric. All seven PHB domains are implemented. Wired to live UI through resolveClassAutomation. Channel Divinity and Warding Flare usage live in classResourceUsage, not dedicated Adrik fields. 2014 Clerics do not replace ordinary cantrips when gaining a level.',
 }

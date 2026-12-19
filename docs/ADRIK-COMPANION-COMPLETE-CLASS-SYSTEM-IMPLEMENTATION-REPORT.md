@@ -10,7 +10,8 @@ Isolated implementation of all 12 2014 PHB classes (levels 1–20) and all 40 PH
 | First implementation commit | `b95d6a5f271d5cdbbbb1a077238968942264ae43` |
 | Correction pass | See §13 (`e05982ddad34f66dac6a6dbeefbbd24154975f0d`). |
 | Targeted sorcerer/wizard pass | See §14 (`3319834ce9ca0724616c77510d1b24e84411e589`). |
-| Transmuter’s Stone pass | See §15. SHA recorded after this pass is pushed. |
+| Transmuter’s Stone pass | See §15 (`751c1a5926052afcb7216fadb435202b96011f74`). |
+| Complete-system accuracy pass | See §16. Incremental checkpoints on this branch. |
 | Adrik-table | Untouched |
 | Ruleset | 2014 PHB only. `CharacterRecord.ruleset` remains the sole ruleset authority. New-character default is still 2024. |
 | `DATA_VERSION` | Still **3**. New fields are optional. |
@@ -35,7 +36,7 @@ Every row below is a production engine definition, not a stub.
 - **Totem Warrior** — required Totem Spirit / Aspect / Totemic Attunement picks. Combat benefits are descriptive.
 
 ### Bard
-- Base 1–20: full caster, known list, Bardic Inspiration, Jack of All Trades, Song of Rest, Expertise, Magical Secrets, Countercharm, Superior Inspiration.
+- Base 1–20: full caster, known list, Bardic Inspiration, Jack of All Trades, Song of Rest, Expertise, Magical Secrets at 10/14/18 (included in Spells Known), Countercharm, Superior Inspiration.
 - **Valor** — armour/weapons recorded; Combat Inspiration and Battle Magic not auto-resolved.
 - **Lore** — bonus proficiencies; extra Magical Secrets at 6 without shrinking the ordinary known table; Cutting Words descriptive.
 
@@ -46,7 +47,7 @@ Every row below is a production engine definition, not a stub.
 ### Druid
 - Base 1–20: prepared caster, Wild Shape uses and CR/movement limits as text, Natural Recovery during a short rest.
 - **Land** — circle spells, bonus cantrip, Natural Recovery.
-- **Moon** — Combat Wild Shape, Circle Forms CR table, Elemental Wild Shape as two-use note, creature tracker for forms. The app does not validate an individual beast stat block.
+- **Moon** — Combat Wild Shape (bonus-action copy + slot-heal on the active form), Circle Forms CR table (not Land CR), Elemental Wild Shape spends two Wild Shape uses, creature tracker for forms. The app does not validate an individual beast stat block.
 
 ### Fighter
 - Base 1–20: Fighting Style, Second Wind, Action Surge, Extra Attack (including 20th), Indomitable.
@@ -55,7 +56,7 @@ Every row below is a production engine definition, not a stub.
 - **Eldritch Knight** — third-caster overlay, Int, wizard list, Abjuration/Evocation school restriction except 8/14/20, War Magic / Eldritch Strike / Arcane Charge / Improved War Magic as text.
 
 ### Monk
-- Base 1–20: Martial Arts die, Ki, Unarmoured Movement, Deflect Missiles, Slow Fall, Extra Attack, Stunning Strike, Ki-Empowered Strikes, Evasion, Stillness of Mind, Purity of Body, Tongue of the Sun and Moon, Diamond Soul, Timeless Body, Empty Body, Perfect Self. Techniques are tracked, not resolved.
+- Base 1–20: Martial Arts die, Ki, Unarmoured Movement, Deflect Missiles, Slow Fall, Extra Attack, Stunning Strike, Ki-Empowered Strikes, Evasion, Stillness of Mind, Purity of Body, Tongue of the Sun and Moon, Diamond Soul (all six saves granted; 1 ki to reroll a failed save), Timeless Body, Empty Body, Perfect Self. Techniques are tracked, not resolved.
 - **Open Hand** — Open Hand Technique, Wholeness of Body, Tranquility, Quivering Palm (resource; effect manual).
 - **Shadow** — Shadow Arts (grants *minor illusion*), Shadow Step, Cloak of Shadows, Opportunist. Spell effects from ki are descriptive.
 - **Four Elements** — required discipline picks; elemental spell-likes are descriptive.
@@ -67,7 +68,7 @@ Every row below is a production engine definition, not a stub.
 ### Ranger
 - Base 1–20: Favoured Enemy, Natural Explorer, Fighting Style, half-caster known list, Primeval Awareness, Extra Attack, Land’s Stride, Hide in Plain Sight, Vanish, Feral Senses, Foe Slayer.
 - **Hunter** — exclusive picks at 3/7/11/15.
-- **Beast Master** — required companion choice (no fly speed); Exceptional Training / Bestial Fury / Share Spells descriptive. Companion lives on the creature tracker.
+- **Beast Master** — required companion choice; 2014 allows a fly speed (hawk is a named option). Exceptional Training / Bestial Fury / Share Spells descriptive. Companion lives on the creature tracker with the 4× Ranger level HP floor reminder.
 
 ### Rogue
 - Base 1–20: class skills, Expertise, Sneak Attack dice (displayed, not rolled), Cunning Action, Uncanny Dodge, Evasion, Reliable Talent, Blindsense, Slippery Mind, Elusive, Stroke of Luck.
@@ -101,7 +102,8 @@ Every row below is a production engine definition, not a stub.
 - Always-prepared domain/oath/signature spells; granted cantrips (Light, mage hand, Land bonus cantrip, Nature pick, Shadow *minor illusion*).
 - Eldritch Knight / Arcane Trickster subclass `spellcasting` overlay and school restriction on both `selectKnownSpell` and `learnKnownSpell`.
 - Pact Magic on `pactMagicUsage` (Combat pips). Font of Magic: create additional 1st–5th-level slots from points; `createdSpellSlots` sit beside the class table, vanish on a long rest, and can be converted back into points up to the Sorcery Point maximum.
-- Companion/form records: create, edit HP/AC/CR/notes, set active form. No combat AI.
+- Companion/form records: create and edit name, type, size, CR, HP, AC, speed, and notes; set active form. Moon slot-heal and Elemental Wild Shape operations. No combat AI.
+- Engine-granted saving throw proficiency (Diamond Soul, Slippery Mind) displayed without rewriting independent ticks.
 - Backup/restore of the new optional fields. Class-skill grandfathering for existing sheets at level > 1.
 - Catalog `implemented: true` only when the production engine is ready.
 
@@ -167,8 +169,8 @@ Android storage path is unchanged. No Capacitor Filesystem rewrite.
 
 Followed the master blueprint / 2.8 / 2.8A unless noted.
 
-1. **Font of Magic created slots restore an expended table slot** and never raise `spellSlots[n].max`. That follows the correction review (never exceed the Sorcerer table). It is not a literal extra slot above the table.
-2. **Beast Master hawk is omitted.** A hawk’s fly speed is illegal for the PHB companion. Options: wolf, panther, boar, giant frog, or “other CR 1/4 or lower, no fly speed”.
+1. **Font of Magic created slots are additional** (`createdSpellSlots`). Ordinary table max/used are never mutated by creation. Created slots vanish on a long rest and can be converted back into points up to the Sorcery Point maximum. See §14.
+2. **Beast Master 2014 allows flyers.** Hawk is a named option. The Tasha/revised no-fly restriction is not used.
 3. **Nature Domain** is two choices (skill + druid cantrip), not a forced Druidcraft.
 4. **Some PHB Warlock/expanded-list spells are not in the SRD JSON.** They remain selectable as ids (and as custom library spells). Missing SRD rows added this pass: `dissonant-whispers`, `phantasmal-force`. `arcane-gate` is on the 6th-level Arcanum list.
 5. **`third-caster-2014` slot table origin** is `production` (EK/AT live).
@@ -182,8 +184,8 @@ No 2024 rules, Tasha optional features, or multiclassing were added. The new-cha
 
 | Check | Result |
 | --- | --- |
-| `npm test` (vitest) | **39 files, 494 tests, all passed** (correction pass) |
-| `npm run lint` (oxlint) | Clean |
+| `npm test` (vitest) | **40 files, 513 tests, all passed** (complete-system pass, §16) |
+| `npm run lint` (oxlint) | Clean (one pre-existing Fast Refresh export warning in `WizardSchoolControls.tsx`) |
 | `npm run build` (`tsc -b` + Vite production) | Succeeded |
 | `npx cap sync android` | Succeeded |
 | `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
@@ -196,7 +198,7 @@ Covered: class 1–20 loops, subclass features, mandatory choices, spellcasting 
 ## 8. Known limitations
 
 - No combat resolution, no concentration automation, no gold/calendar for spellbook copy.
-- Creature tracker does not import Monster Manual math.
+- Creature tracker records identity and numbers; it does not import Monster Manual math.
 - Font of Magic UI is on Features; Pact pips are on Combat (not 1–9 slot rows).
 - Existing sheets at level 1 still must pick class skills (and other required 1st-level choices) before engine level-up; only level > 1 (or history present) is grandfathered, and only from ticks that already cover the pick.
 - This implementation is **not live**. `main` does not contain it.
@@ -205,10 +207,10 @@ Covered: class 1–20 loops, subclass features, mandatory choices, spellcasting 
 
 ## 9. Remaining decisions requiring approval
 
-1. Confirm Font of Magic as “restore an expended table slot, tagged created” rather than a slot above the table maximum.
-2. Confirm Adrik’s seeded Insight/Religion skills, or leave old backups with empty ticks and only a grandfathered choice.
-3. When to merge this branch into `main` (only after ChatGPT approval).
-4. Whether remaining SRD-missing PHB warlock spells (for example Arcane Gate) should be authored into the grant library before integration.
+1. Confirm Adrik’s seeded Insight/Religion skills, or leave old backups with empty ticks and only a grandfathered choice.
+2. When to merge this branch into `main` (only after ChatGPT approval).
+3. Whether remaining SRD-missing PHB warlock spells (for example Arcane Gate) should be authored into the grant library before integration.
+4. Whether converting a Flexible Casting created slot back into Sorcery Points is the intended table reading. Current code allows it, capped at the Sorcery Point maximum.
 
 ---
 
@@ -242,6 +244,9 @@ Do **not** merge to `main`. Do **not** deploy as production.
 - `src/logic/classEngine/sorcererFont.ts`
 - `src/logic/classEngine/pactMagic.ts`
 - `src/logic/classEngine/companions.ts` (+ test)
+- `src/logic/classEngine/moonForms.ts` (+ test)
+- `src/logic/classEngine/diamondSoul.ts`
+- `src/logic/classEngine/savingThrows.ts`
 - `src/components/FontOfMagicControl.tsx`
 - `src/components/CompanionTracker.tsx`
 - `docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md`
@@ -387,3 +392,58 @@ Transmuter’s Stone numerical benefits (darkvision, speed, Con-save proficiency
 3. When to merge (only after ChatGPT approval). Do not merge, release, or deploy from this pass.
 
 Adrik-table was not modified. `main` was not merged.
+
+---
+
+## 16. Complete-system incremental accuracy pass
+
+Parent of this pass: `751c1a5926052afcb7216fadb435202b96011f74`. Isolated branch only. Worked in checkpoints; each stage ran targeted tests, the full vitest suite, oxlint, and `npm run build` before commit.
+
+### Stage 1 — PHB table accuracy (`e84dbc8`)
+
+- Magical Secrets third pair moved from 20th to **18th**, included in the Bard Spells Known column. Level 20 is Superior Inspiration only.
+- Beast Master 2014 companions may have a fly speed. Hawk is a named option.
+- Circle of the Moon Wild Shape readout uses `moonWildShapeCrAt`, not Circle of the Land `wildShapeLimitsAt`. Swimming/flying still follow the Wild Shape table.
+
+### Stage 2 — Creature sheet, Moon, Beast Master (`94e8be5`)
+
+- Tracker records name, type, size, CR, HP, AC, speed, and notes.
+- Combat Wild Shape slot-heal spends a slot and applies a player-entered 1d8-per-slot-level roll to the active Wild Shape form.
+- Elemental Wild Shape spends two Wild Shape uses (none at Archdruid 20) and records an elemental form.
+- Beast Master HP floor helper: max(beast HP, 4 × Ranger level).
+- `DATA_VERSION` remains 3. Companion fields stay optional.
+
+### Stage 3 — Diamond Soul and granted saves (`54f74ff`)
+
+- Diamond Soul grants all six saving throws through `grant-proficiency` without rewriting Character-tab ticks.
+- Features can spend 1 ki to reroll a failed save.
+- Slippery Mind Wisdom proficiency uses the same grant display.
+- Adrik Light Cleric Wis/Cha ticks are unchanged and do not receive Monk grants.
+
+### Stage 4 — Report and stale notes
+
+- Removed superseded Font of Magic “restore expended table slot” and Beast Master “no fly speed” statements.
+- Class notes no longer say Lore, Moon, Beast Master, Totem, Shadow, Four Elements, Ancients, or Vengeance are named only.
+- Cleric notes no longer claim 2014 cantrip replacement on level-up.
+
+### Still descriptive / out of scope
+
+Combat resolution, Monster Manual stat-block import, aura/smite/sneak math, Savant calendar, and Portent replacement of a seen d20 remain player-facing. No 2024, Tasha optional, extra-book subclasses, or multiclassing.
+
+### Final validation (this pass)
+
+| Check | Result |
+| --- | --- |
+| Targeted tests per stage | Passed before each commit |
+| `npx vitest run` | **40 files, 513 tests, all passed** |
+| `npx oxlint` | Clean (one pre-existing Fast Refresh warning in `WizardSchoolControls.tsx`) |
+| `npm run build` | Succeeded |
+| `npx cap sync android` | Succeeded |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
+| Physical Android device | **Not tested** |
+
+Adrik Light Cleric, backup/restore, and the nine previously live classes remain covered by the existing suite plus new grant-save and Magical Secrets 18 assertions.
+
+### Isolation
+
+Adrik-table was not modified. `main` was not merged, cherry-picked, released, or deployed.

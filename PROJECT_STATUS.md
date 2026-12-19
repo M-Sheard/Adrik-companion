@@ -22,6 +22,8 @@ Validation found that the Cleric spell list still contained Burning Hands, Faeri
 
 19 December 2026: Beast Master commands now match original 2014 Ranger’s Companion. The explicit commands are Attack, Dash, Disengage, and Help. Dodge is not a command; if no command is issued, the beast takes Dodge. Exceptional Training from Ranger 7 allows a bonus action for Dash, Disengage, or Help only.
 
+19 December 2026: the Creature Library was checked against the SRD 5.1 monster entries. Sprite shortbow, Quasit claws, Mule hooves, Spider, Scorpion, Flying Snake, Vulture, and several passive Perception, skill, grapple, and trait entries were corrected. All 48 templates remain labelled SRD 5.1 because each matching stat block was found in the SRD 5.1 text. Entries stay adapted or condensed. The Creature Library screen now shows the prescribed SRD 5.1 attribution and states that creature entries have been adapted or condensed. Automated tests, lint, and the production build passed. The Android debug APK was rebuilt. No physical-device test was performed. This branch is not merged.
+
 ## Current milestone
 
 **Milestone 2.7B — 2014 Paladin and Druid + initial subclasses**. Production `PALADIN_2014` + Oath of Devotion and `DRUID_2014` + Circle of the Land through the existing class engine. Class-specific spell lists. Half-caster production table. Lay on Hands pool, Wild Shape unlimited at 20, Natural Recovery. No 2024 classes. No multiclassing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).

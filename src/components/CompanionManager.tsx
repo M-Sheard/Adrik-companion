@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { CreaturePicker } from './CreaturePicker.tsx'
-import { CREATURE_LIBRARY_ATTRIBUTION, isPactChainExtraForm } from '../logic/creatureLibrary.ts'
+import { CREATURE_LIBRARY_ADAPTATION, CREATURE_LIBRARY_ATTRIBUTION, isPactChainExtraForm } from '../logic/creatureLibrary.ts'
 import {
   bondReplacementBeastMaster,
   canCastFindFamiliar,
@@ -65,6 +65,7 @@ export function CompanionManager({ store }: { store: CharacterStore }) {
         benefits unless you configure them.
       </p>
       <p className="mt-1 text-sm panel-muted">{CREATURE_LIBRARY_ATTRIBUTION}</p>
+      <p className="text-sm panel-muted">{CREATURE_LIBRARY_ADAPTATION}</p>
       {message ? <p className="mt-2 text-sm">{message}</p> : null}
 
       {managed.length === 0 ? (

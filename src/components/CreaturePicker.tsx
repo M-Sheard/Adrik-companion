@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
+  CREATURE_LIBRARY_ADAPTATION,
+  CREATURE_LIBRARY_ATTRIBUTION,
   beastMasterEligibility,
   formatSpeeds,
   getCreatureTemplate,
@@ -29,6 +31,8 @@ export function CreaturePicker({
 
   return (
     <div className="space-y-2">
+      <p className="text-sm panel-muted">{CREATURE_LIBRARY_ATTRIBUTION}</p>
+      <p className="text-sm panel-muted">{CREATURE_LIBRARY_ADAPTATION}</p>
       <Field label="Search creatures">
         <TextInput value={query} onChange={setQuery} placeholder="Name, type, or size" />
       </Field>
@@ -93,8 +97,8 @@ export function CreatureStatCard({ creature }: { creature: CreatureTemplate }) {
       {creature.abilities ? <p className="mt-1">{creature.abilities}</p> : null}
       {creature.features ? <p>{creature.features}</p> : null}
       <p className="mt-1 panel-muted">
-        {creature.reference}. {creature.license}. These are the creature’s base statistics. Companion rules are applied
-        after selection.
+        {creature.reference}. {creature.license}. This entry is adapted or condensed for this application. These are the
+        creature’s base statistics. Companion rules are applied after selection.
       </p>
     </div>
   )

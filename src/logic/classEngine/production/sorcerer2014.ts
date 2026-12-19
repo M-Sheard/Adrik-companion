@@ -91,7 +91,7 @@ const SORCERER_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Charisma is your spellcasting ability. You know sorcerer spells from the sorcerer list. You may replace one known sorcerer spell of 1st level or higher when you gain a Sorcerer level. Cantrips are known separately; you may replace one ordinary cantrip when you gain a Sorcerer level. Rituals are not part of this class.',
+      'Charisma is your spellcasting ability. You know sorcerer spells from the sorcerer list. You may replace one known sorcerer spell of 1st level or higher when you gain a Sorcerer level. Cantrips are known separately. 2014 has no general cantrip replacement; additional cantrips come only from the Sorcerer table. Rituals are not part of this class.',
   },
   {
     id: 'sorcerer-origin',

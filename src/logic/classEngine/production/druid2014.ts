@@ -216,7 +216,7 @@ const DRUID_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Wisdom is your spellcasting ability. Prepare a number of druid spells equal to your Wisdom modifier + Druid level (minimum 1), choosing from the druid list among levels for which you have slots. You can replace the entire prepared list when you finish a long rest. You can cast a druid spell as a ritual if it has the ritual tag and you have it prepared. Cantrips are known separately and are not prepared. When you gain a Druid level you may replace one ordinary known Druid cantrip.',
+      'Wisdom is your spellcasting ability. Prepare a number of druid spells equal to your Wisdom modifier + Druid level (minimum 1), choosing from the druid list among levels for which you have slots. You can replace the entire prepared list when you finish a long rest. You can cast a druid spell as a ritual if it has the ritual tag and you have it prepared. Cantrips are known separately and are not prepared. 2014 has no general cantrip replacement; additional cantrips come only from the Druid table.',
   },
   {
     id: 'druid-wild-shape',

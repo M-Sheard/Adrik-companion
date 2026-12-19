@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { BARD_MAGICAL_SECRETS_BY_MIN_LEVEL } from './bard2014'
 import { emptyLibrarySpell } from '../../../data/spellLibrary.ts'
 import { hasSkillExpertise } from '../../calculations.ts'
 import { RULESET_2014_5E } from '../../../types.ts'
@@ -16,6 +17,7 @@ import {
   CLERIC_2014,
   DRUID_2014,
   FIGHTER_2014,
+  PALADIN_2014,
   findWizardSpell,
   inscribeFoundSpell,
   learnKnownSpell,
@@ -807,6 +809,18 @@ describe('2014 class audit smoke', () => {
     expect(ROGUE_2014.subclasses.find((row) => row.id === 'rogue-arcane-trickster')?.spellcasting?.replaceCantripOnLevelUp).toBe(
       false,
     )
+    for (const [def, id] of [
+      [CLERIC_2014, 'cleric-spellcasting'],
+      [DRUID_2014, 'druid-spellcasting'],
+      [SORCERER_2014, 'sorcerer-spellcasting'],
+    ] as const) {
+      const desc = def.features.find((row) => row.id === id)?.description ?? ''
+      expect(desc).not.toMatch(/may replace one ordinary.*cantrip/i)
+      expect(desc).toMatch(/no general cantrip replacement/i)
+    }
+    expect(Object.keys(BARD_MAGICAL_SECRETS_BY_MIN_LEVEL).map(Number)).toEqual([10, 14, 18])
+    const paladinCd = PALADIN_2014.features.find((row) => row.id === 'paladin-channel-divinity')?.description ?? ''
+    expect(paladinCd).not.toMatch(/Sacred Weapon/i)
   })
 
   it('still grants Champion additional fighting style as a required 10th-level pick', () => {

@@ -147,7 +147,7 @@ const PALADIN_FEATURES: FeatureDefinition[] = [
     grant: 'automatic',
     resourceIds: [PALADIN_CHANNEL_DIVINITY_ID],
     description:
-      'Your oath lets you channel divine energy to fuel magical effects. You have one use, which returns when you finish a short or long rest. Paladin Channel Divinity does not gain extra uses at higher levels. Devotion options are Sacred Weapon and Turn the Unholy.',
+      'Your oath lets you channel divine energy to fuel magical effects. You have one use, which returns when you finish a short or long rest. Paladin Channel Divinity does not gain extra uses at higher levels. Your Sacred Oath grants your Channel Divinity options.',
   },
   {
     id: 'paladin-asi-4',

@@ -74,7 +74,7 @@ export const BARD_EXPERTISE_PICK_BY_MIN_LEVEL: Record<number, number> = {
 export const BARD_MAGICAL_SECRETS_BY_MIN_LEVEL: Record<number, number> = {
   10: 2,
   14: 4,
-  20: 6,
+  18: 6,
 }
 
 export function bardSpellsKnownAt(classLevel: number): number {

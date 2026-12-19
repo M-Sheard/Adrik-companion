@@ -69,7 +69,7 @@ const CLERIC_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Wisdom is the spellcasting ability. Prepare a number of cleric spells equal to Wisdom modifier + Cleric level (minimum 1), choosing from the cleric list among levels for which you have slots. You can replace the entire prepared list when you finish a long rest. Rituals require the spell to be prepared. Cantrips are known separately and are not prepared. When you gain a Cleric level you may replace one ordinary known Cleric cantrip.',
+      'Wisdom is the spellcasting ability. Prepare a number of cleric spells equal to Wisdom modifier + Cleric level (minimum 1), choosing from the cleric list among levels for which you have slots. You can replace the entire prepared list when you finish a long rest. Rituals require the spell to be prepared. Cantrips are known separately and are not prepared. 2014 has no general cantrip replacement; additional cantrips come only from the Cleric table.',
   },
   {
     id: 'cleric-divine-domain',

@@ -24,6 +24,8 @@ import {
   setActiveForm,
   upsertCompanion,
 } from '../logic/classEngine/companions.ts'
+import { refreshManagedCompanions, type CompanionResult } from '../logic/classEngine/companionRules.ts'
+import { withSheetLayoutDefaults } from '../logic/sheetLayout.ts'
 import { restorePactSlot, spendPactSlot } from '../logic/classEngine/pactMagic.ts'
 import { spendCreatedAwareSlot } from '../logic/classEngine/sorcererFont.ts'
 import {
@@ -108,6 +110,7 @@ import type {
   LibrarySpell,
   LocalCharacterLibrary,
   RulesetId,
+  SheetLayout,
   Spell,
   SpellSlotLevel,
 } from '../types.ts'
@@ -782,13 +785,17 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       return result
     },
     upsertCompanion: (companion: CompanionRecord) => {
-      patch((current) => upsertCompanion(current, companion), true)
+      patch((current) => refreshManagedCompanions(upsertCompanion(current, companion)), true)
     },
     removeCompanion: (id: string) => {
       patch((current) => removeCompanion(current, id), true)
     },
     setCompanionHp: (id: string, hp: number) => {
       patch((current) => applyCompanionHp(current, id, hp), true)
+    },
+    applyCompanionResult: (result: CompanionResult) => {
+      if (result.ok) commit(refreshManagedCompanions(result.state), true)
+      return result
     },
     setActiveForm: (id: string | null) => {
       patch((current) => setActiveForm(current, id), true)
@@ -966,6 +973,9 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
         ...current,
         extraWeapons: current.extraWeapons.map((w) => (w.id === weapon.id ? weapon : w)),
       })),
+    setGlobalSheetLayout: (layout: SheetLayout | undefined) => {
+      applyLibraryOp({ ok: true, library: withSheetLayoutDefaults(library, layout) })
+    },
     removeWeapon: (id: string) =>
       patch((current) => ({
         ...current,

@@ -17,6 +17,7 @@ export type LibraryBackupFile = {
   app: 'adrik-companion'
   activeCharacterId: string
   characters: CharacterRecord[]
+  sheetLayoutDefaults?: LocalCharacterLibrary['sheetLayoutDefaults']
 }
 
 export type LibraryBackupEntry = {
@@ -63,6 +64,7 @@ export function toLibraryBackup(library: LocalCharacterLibrary, savedAt: string)
       ...record,
       state: structuredClone(record.state),
     })),
+    ...(library.sheetLayoutDefaults ? { sheetLayoutDefaults: structuredClone(library.sheetLayoutDefaults) } : {}),
   }
 }
 

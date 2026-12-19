@@ -7,7 +7,8 @@ import {
   RULESET_2014_5E,
 } from '../types.ts'
 import { DEFAULT_NEW_CHARACTER_RULESET, parseRulesetField } from './ruleset.ts'
-import { migrateCharacter, parseCharacter } from './validate.ts'
+import { migrateCharacter, parseCharacter, parseSheetLayout } from './validate.ts'
+import { layoutForNewCharacter } from './sheetLayout.ts'
 
 export type WrapOptions = {
   id?: string
@@ -151,12 +152,14 @@ export function parseLibrary(raw: unknown, errors: string[]): LocalCharacterLibr
     errors.push(`Unsupported library version (${String(raw.formatVersion)}).`)
     return null
   }
+  const sheetLayoutDefaults = parseSheetLayout(raw.sheetLayoutDefaults)
   if (raw.characters.length === 0) {
     return {
       format: LIBRARY_FORMAT,
       formatVersion: LIBRARY_FORMAT_VERSION,
       activeCharacterId: '',
       characters: [],
+      ...(sheetLayoutDefaults ? { sheetLayoutDefaults } : {}),
     }
   }
   const characters: CharacterRecord[] = []
@@ -182,6 +185,7 @@ export function parseLibrary(raw: unknown, errors: string[]): LocalCharacterLibr
     formatVersion: LIBRARY_FORMAT_VERSION,
     activeCharacterId: activeId,
     characters,
+    ...(sheetLayoutDefaults ? { sheetLayoutDefaults } : {}),
   })
 }
 
@@ -267,7 +271,9 @@ export function selectCharacter(library: LocalCharacterLibrary, id: string): Lib
 
 export function createCharacter(library: LocalCharacterLibrary, draft: NewCharacterDraft): LibraryOpResult {
   const ruleset = draft.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
-  const record = wrapCharacter(migrateCharacter(createBlankCharacter({ ...draft, ruleset }), ruleset), {
+  const created = migrateCharacter(createBlankCharacter({ ...draft, ruleset }), ruleset)
+  const defaults = layoutForNewCharacter(library)
+  const record = wrapCharacter(defaults ? { ...created, sheetLayout: defaults } : created, {
     ruleset,
   })
   return {
@@ -286,7 +292,9 @@ export function createCharacterFromState(
   state: CharacterState,
   ruleset: RulesetId,
 ): LibraryOpResult {
-  const record = wrapCharacter(migrateCharacter(state, ruleset), { ruleset })
+  const migrated = migrateCharacter(state, ruleset)
+  const defaults = migrated.sheetLayout ? undefined : layoutForNewCharacter(library)
+  const record = wrapCharacter(defaults ? { ...migrated, sheetLayout: defaults } : migrated, { ruleset })
   return {
     ok: true,
     library: {

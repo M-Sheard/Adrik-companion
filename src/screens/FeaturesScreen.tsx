@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
+import { CompanionManager } from '../components/CompanionManager.tsx'
 import { CompanionTracker } from '../components/CompanionTracker.tsx'
 import { FontOfMagicControl } from '../components/FontOfMagicControl.tsx'
 import { FiendishResilienceControl, WizardSchoolControls } from '../components/WizardSchoolControls.tsx'
@@ -297,6 +298,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
+      <CompanionManager store={store} />
       <CompanionTracker store={store} />
 
       {rest === 'long' ? (

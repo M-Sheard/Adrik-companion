@@ -14,6 +14,58 @@ export type SlotRecoveryWindow = 'during-short-rest' | 'after-short-rest'
 
 export type CompanionKind = 'wild-shape' | 'beast-companion' | 'familiar' | 'undead-thrall' | 'other'
 
+/** Rules route for a managed companion. Omitted on older tracker records. */
+export type CompanionOrigin =
+  | 'find-familiar'
+  | 'pact-of-the-chain'
+  | 'beast-master'
+  | 'homebrew'
+  | 'legacy'
+
+export type FamiliarSpiritType = 'celestial' | 'fey' | 'fiend'
+
+export type CompanionStatus = 'active' | 'dismissed' | 'dead' | 'absent'
+
+export type CompanionAttack = {
+  name: string
+  attackBonus: number
+  damage: string
+  damageType: string
+  notes: string
+}
+
+export type CompanionSpeeds = {
+  walk: number
+  fly: number
+  swim: number
+  climb: number
+  burrow: number
+}
+
+export type CompanionAbilityScores = {
+  str: number
+  dex: number
+  con: number
+  int: number
+  wis: number
+  cha: number
+}
+
+/**
+ * Homebrew-only configuration. Official familiar benefits are never implied
+ * here; each benefit must be switched on explicitly.
+ */
+export type HomebrewCompanionConfig = {
+  dmPermitted: boolean
+  source: 'template' | 'custom'
+  templateId: string
+  telepathy: boolean
+  sharedSenses: boolean
+  resummon: boolean
+  canAttack: boolean
+  behaviour: string
+}
+
 /** Player-facing creature or form tracker. Combat is not resolved by the app. */
 export type CompanionRecord = {
   id: string
@@ -27,6 +79,52 @@ export type CompanionRecord = {
   ac: number
   speed: string
   notes: string
+  origin?: CompanionOrigin
+  formId?: string
+  /** Library template this companion was copied from. The template itself is never edited. */
+  templateId?: string
+  description?: string
+  appearance?: string
+  portraitDataUrl?: string
+  speeds?: CompanionSpeeds
+  attacks?: CompanionAttack[]
+  abilities?: string
+  features?: string
+  conditions?: string[]
+  status?: CompanionStatus
+  abilityScores?: CompanionAbilityScores
+  proficientSaves?: Ability[]
+  proficientSkills?: string[]
+  /** Unmodified stat-block numbers. Beast Master derived values are computed from these. */
+  baseAc?: number
+  baseMaxHp?: number
+  baseAttacks?: CompanionAttack[]
+  spiritType?: FamiliarSpiritType
+  lastCommand?: string
+  homebrew?: HomebrewCompanionConfig
+}
+
+export const SHEET_SECTION_IDS = [
+  'identity',
+  'companions',
+  'abilities',
+  'saves',
+  'skills',
+  'progression',
+  'currency',
+  'resources',
+  'equipment',
+  'personality',
+  'backstory',
+  'notes',
+] as const
+
+export type SheetSectionId = (typeof SHEET_SECTION_IDS)[number]
+
+/** Presentation only. Never used to change statistics or rules. */
+export type SheetLayout = {
+  order: SheetSectionId[]
+  hidden: SheetSectionId[]
 }
 
 export type Spell = {
@@ -335,6 +433,10 @@ export type CharacterState = {
   companions?: CompanionRecord[]
   /** Id of the companion currently used as the character's form, if any. */
   activeFormId?: string | null
+  /** DM permission for HOMEbrew companions. Official routes ignore this flag. */
+  homebrewCompanionsPermitted?: boolean
+  /** Per-character sheet section order and visibility. Presentation only. */
+  sheetLayout?: SheetLayout
   /**
    * Source ids that currently grant each tool proficiency, parallel to
    * skillProficiencySources. Omitted on older records.
@@ -539,4 +641,6 @@ export type LocalCharacterLibrary = {
   formatVersion: typeof LIBRARY_FORMAT_VERSION
   activeCharacterId: string
   characters: CharacterRecord[]
+  /** Default layout copied onto newly created characters only. */
+  sheetLayoutDefaults?: SheetLayout
 }

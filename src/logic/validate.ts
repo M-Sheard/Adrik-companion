@@ -2,6 +2,7 @@ import { createBlankCharacter, DOMAIN_SPELL_IDS, LIGHT_DOMAIN_SHEET_SPELLS } fro
 import { emptyLibrarySpell, isDomainSpellId, matchLibraryIdByName } from '../data/spellLibrary.ts'
 import { inferArmorFromName } from './classRules.ts'
 import { applyEngineSheetMigration } from './classAutomation.ts'
+import { refreshManagedCompanions } from './classEngine/companionRules.ts'
 import { classLevelsFromIdentity, hitDieForClass, isLightDomain } from './identity.ts'
 import { parseRulesetField } from './ruleset.ts'
 import type {
@@ -9,8 +10,16 @@ import type {
   ArmorKind,
   BackupFile,
   CharacterState,
+  CompanionAttack,
   CompanionKind,
+  CompanionOrigin,
   CompanionRecord,
+  CompanionSpeeds,
+  CompanionStatus,
+  FamiliarSpiritType,
+  HomebrewCompanionConfig,
+  SheetLayout,
+  SheetSectionId,
   ClassLevel,
   CombatEffect,
   CustomResource,
@@ -32,6 +41,7 @@ import {
   EMPTY_CURRENCY,
   EMPTY_DEATH_SAVES,
   RULESET_2014_5E,
+  SHEET_SECTION_IDS,
   SKILLS,
   SPELL_SLOT_LEVELS,
   emptySpellSlots,
@@ -105,6 +115,8 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'transmuterStoneChangeOpen',
   'companions',
   'activeFormId',
+  'homebrewCompanionsPermitted',
+  'sheetLayout',
   'toolProficiencySources',
   'customLibrarySpells',
   'spellNotes',
@@ -223,6 +235,18 @@ const COMPANION_KINDS: CompanionKind[] = [
   'other',
 ]
 
+const COMPANION_ORIGINS: CompanionOrigin[] = [
+  'find-familiar',
+  'pact-of-the-chain',
+  'beast-master',
+  'homebrew',
+  'legacy',
+]
+
+const COMPANION_STATUSES: CompanionStatus[] = ['active', 'dismissed', 'dead', 'absent']
+const SPIRIT_TYPES: FamiliarSpiritType[] = ['celestial', 'fey', 'fiend']
+const PORTRAIT_LIMIT = 80_000
+
 function parseCreatedSpellSlots(raw: unknown): Partial<Record<SpellSlotLevel, number>> | undefined {
   if (!isRecord(raw)) return undefined
   const next: Partial<Record<SpellSlotLevel, number>> = {}
@@ -262,12 +286,85 @@ function parsePortentRolls(raw: unknown): number[] | undefined {
   return rolls.length ? rolls : undefined
 }
 
+function parseSpeeds(raw: unknown): CompanionSpeeds | undefined {
+  if (!isRecord(raw)) return undefined
+  return {
+    walk: Math.max(0, Math.floor(asNumber(raw.walk, 0))),
+    fly: Math.max(0, Math.floor(asNumber(raw.fly, 0))),
+    swim: Math.max(0, Math.floor(asNumber(raw.swim, 0))),
+    climb: Math.max(0, Math.floor(asNumber(raw.climb, 0))),
+    burrow: Math.max(0, Math.floor(asNumber(raw.burrow, 0))),
+  }
+}
+
+function parseAttacks(raw: unknown): CompanionAttack[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const attacks = raw.filter(isRecord).map((item) => ({
+    name: asString(item.name, 'Attack'),
+    attackBonus: Math.floor(asNumber(item.attackBonus, 0)),
+    damage: asString(item.damage),
+    damageType: asString(item.damageType),
+    notes: asString(item.notes),
+  }))
+  return attacks.length ? attacks : undefined
+}
+
+function parseAbilityScores(raw: unknown): CompanionRecord['abilityScores'] {
+  if (!isRecord(raw)) return undefined
+  return {
+    str: Math.floor(asNumber(raw.str, 10)),
+    dex: Math.floor(asNumber(raw.dex, 10)),
+    con: Math.floor(asNumber(raw.con, 10)),
+    int: Math.floor(asNumber(raw.int, 10)),
+    wis: Math.floor(asNumber(raw.wis, 10)),
+    cha: Math.floor(asNumber(raw.cha, 10)),
+  }
+}
+
+function parseHomebrew(raw: unknown): HomebrewCompanionConfig | undefined {
+  if (!isRecord(raw)) return undefined
+  return {
+    dmPermitted: raw.dmPermitted !== false,
+    source: raw.source === 'template' ? 'template' : 'custom',
+    templateId: asString(raw.templateId),
+    telepathy: raw.telepathy === true,
+    sharedSenses: raw.sharedSenses === true,
+    resummon: raw.resummon === true,
+    canAttack: raw.canAttack !== false,
+    behaviour: asString(raw.behaviour),
+  }
+}
+
 function parseCompanions(raw: unknown): CompanionRecord[] | undefined {
   if (!Array.isArray(raw)) return undefined
   const companions = raw.filter(isRecord).map((item, index) => {
     const kind = COMPANION_KINDS.includes(item.kind as CompanionKind) ? (item.kind as CompanionKind) : 'other'
     const maxHp = Math.max(0, Math.floor(asNumber(item.maxHp, 0)))
-    return {
+    const origin = COMPANION_ORIGINS.includes(item.origin as CompanionOrigin)
+      ? (item.origin as CompanionOrigin)
+      : undefined
+    const status = COMPANION_STATUSES.includes(item.status as CompanionStatus)
+      ? (item.status as CompanionStatus)
+      : undefined
+    const spiritType = SPIRIT_TYPES.includes(item.spiritType as FamiliarSpiritType)
+      ? (item.spiritType as FamiliarSpiritType)
+      : undefined
+    const portrait =
+      typeof item.portraitDataUrl === 'string' &&
+      item.portraitDataUrl.startsWith('data:image/') &&
+      item.portraitDataUrl.length <= PORTRAIT_LIMIT
+        ? item.portraitDataUrl
+        : undefined
+    const conditions = Array.isArray(item.conditions)
+      ? item.conditions.filter((value): value is string => typeof value === 'string')
+      : undefined
+    const proficientSaves = Array.isArray(item.proficientSaves)
+      ? item.proficientSaves.filter((value): value is Ability => ABILITIES.includes(value as Ability))
+      : undefined
+    const proficientSkills = Array.isArray(item.proficientSkills)
+      ? item.proficientSkills.filter((value): value is string => typeof value === 'string')
+      : undefined
+    const record: CompanionRecord = {
       id: asString(item.id, `companion-${index}`),
       kind,
       name: asString(item.name, 'Companion'),
@@ -280,8 +377,60 @@ function parseCompanions(raw: unknown): CompanionRecord[] | undefined {
       speed: asString(item.speed),
       notes: asString(item.notes),
     }
+    if (origin) record.origin = origin
+    if (typeof item.formId === 'string' && item.formId) record.formId = item.formId
+    if (typeof item.templateId === 'string' && item.templateId) record.templateId = item.templateId
+    else if (typeof item.formId === 'string' && item.formId) record.templateId = item.formId
+    if (typeof item.description === 'string') record.description = item.description
+    if (typeof item.appearance === 'string') record.appearance = item.appearance
+    if (portrait) record.portraitDataUrl = portrait
+    const speeds = parseSpeeds(item.speeds)
+    if (speeds) record.speeds = speeds
+    const attacks = parseAttacks(item.attacks)
+    if (attacks) record.attacks = attacks
+    const baseAttacks = parseAttacks(item.baseAttacks)
+    if (baseAttacks) record.baseAttacks = baseAttacks
+    if (typeof item.abilities === 'string') record.abilities = item.abilities
+    if (typeof item.features === 'string') record.features = item.features
+    if (conditions) record.conditions = conditions
+    if (status) record.status = status
+    const abilityScores = parseAbilityScores(item.abilityScores)
+    if (abilityScores) record.abilityScores = abilityScores
+    if (proficientSaves) record.proficientSaves = proficientSaves
+    if (proficientSkills) record.proficientSkills = proficientSkills
+    if (typeof item.baseAc === 'number' && Number.isFinite(item.baseAc)) record.baseAc = Math.floor(item.baseAc)
+    if (typeof item.baseMaxHp === 'number' && Number.isFinite(item.baseMaxHp)) {
+      record.baseMaxHp = Math.max(0, Math.floor(item.baseMaxHp))
+    }
+    if (spiritType) record.spiritType = spiritType
+    if (typeof item.lastCommand === 'string') record.lastCommand = item.lastCommand
+    const homebrew = origin === 'homebrew' ? parseHomebrew(item.homebrew) : undefined
+    if (homebrew) record.homebrew = homebrew
+    return record
   })
   return companions.length ? companions : undefined
+}
+
+export function parseSheetLayout(raw: unknown): SheetLayout | undefined {
+  if (!isRecord(raw)) return undefined
+  const known = new Set<string>(SHEET_SECTION_IDS)
+  const order = Array.isArray(raw.order)
+    ? raw.order.filter((id): id is SheetSectionId => typeof id === 'string' && known.has(id))
+    : []
+  const hidden = Array.isArray(raw.hidden)
+    ? raw.hidden.filter((id): id is SheetSectionId => typeof id === 'string' && known.has(id))
+    : []
+  const seen = new Set<SheetSectionId>()
+  const uniqueOrder: SheetSectionId[] = []
+  for (const id of order) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    uniqueOrder.push(id)
+  }
+  for (const id of SHEET_SECTION_IDS) {
+    if (!seen.has(id)) uniqueOrder.push(id)
+  }
+  return { order: uniqueOrder, hidden: [...new Set(hidden)] }
 }
 
 function parseClassLevels(
@@ -573,6 +722,9 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const companions = parseCompanions(raw.companions)
   const activeFormId =
     raw.activeFormId === null ? null : typeof raw.activeFormId === 'string' ? raw.activeFormId : undefined
+  const homebrewCompanionsPermitted =
+    raw.homebrewCompanionsPermitted === true ? true : raw.homebrewCompanionsPermitted === false ? false : undefined
+  const sheetLayout = parseSheetLayout(raw.sheetLayout)
   const toolProficiencySources = parseSkillProficiencySources(raw.toolProficiencySources)
   const skillProficiencySources = parseSkillProficiencySources(raw.skillProficiencySources)
   if (!Array.isArray(raw.preparedSpellIds)) {
@@ -705,6 +857,8 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(transmuterStoneChangeOpen !== undefined ? { transmuterStoneChangeOpen } : {}),
     ...(companions ? { companions } : {}),
     ...(activeFormId !== undefined ? { activeFormId } : {}),
+    ...(homebrewCompanionsPermitted !== undefined ? { homebrewCompanionsPermitted } : {}),
+    ...(sheetLayout ? { sheetLayout } : {}),
     ...(toolProficiencySources ? { toolProficiencySources } : {}),
     customLibrarySpells,
     spellNotes,
@@ -868,5 +1022,5 @@ export function migrateCharacter(character: CharacterState, ruleset: RulesetId =
         : s,
     ),
   }
-  return applyEngineSheetMigration(next, ruleset)
+  return refreshManagedCompanions(applyEngineSheetMigration(next, ruleset))
 }

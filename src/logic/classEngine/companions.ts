@@ -67,7 +67,12 @@ export function applyCompanionHp(
 ): CharacterState {
   const list = (state.companions ?? []).map((row) => {
     if (row.id !== companionId) return row
-    return { ...row, currentHp: Math.min(row.maxHp, Math.max(0, Math.floor(currentHp) || 0)) }
+    const nextHp = Math.min(row.maxHp, Math.max(0, Math.floor(currentHp) || 0))
+    const official = row.origin === 'find-familiar' || row.origin === 'pact-of-the-chain' || row.origin === 'beast-master'
+    if (official && nextHp <= 0) {
+      return { ...row, currentHp: 0, status: 'dead' as const }
+    }
+    return { ...row, currentHp: nextHp }
   })
   return { ...state, companions: list }
 }

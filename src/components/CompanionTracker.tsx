@@ -41,8 +41,8 @@ export function CompanionTracker({ store }: { store: CharacterStore }) {
     <Panel>
       <h2 className="text-2xl">Creatures and forms</h2>
       <p className="text-sm panel-muted">
-        Track Wild Shape, Beast Master companions, familiars, and similar creatures here. Record name, type, size, CR,
-        HP, AC, and speed. The app does not resolve their attacks or saving throws.
+        Track Wild Shape, undead thralls, and other manual forms here. Official familiars, Pact of the Chain, Beast
+        Master companions, and HOMEbrew companions are managed in Companions. The app does not resolve attacks.
       </p>
       {moon && moonCr ? (
         <p className="mt-2 text-sm">

@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
+import { CompanionManager } from '../components/CompanionManager.tsx'
+import { SheetCustomiser } from '../components/SheetCustomiser.tsx'
+import { resolveSheetLayout } from '../logic/sheetLayout.ts'
+import type { SheetSectionId } from '../types.ts'
 import { PendingChoicesBanner } from '../components/PendingChoicesBanner.tsx'
 import { BigButton, Collapsible, Field, Modal, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
@@ -57,6 +61,7 @@ export function CharacterScreen({
   const [addKnown, setAddKnown] = useState('')
   const [levelUpStep, setLevelUpStep] = useState<'preview' | 'choices'>('preview')
   const [choiceMessage, setChoiceMessage] = useState<string | null>(null)
+  const [customising, setCustomising] = useState(false)
   const preview = previewCharacterProgression(state, ruleset)
   const destinationLevel = preview?.to ?? state.classes[0]?.levels ?? state.identity.level
   const destinationState = {
@@ -101,12 +106,26 @@ export function CharacterScreen({
     URL.revokeObjectURL(url)
   }
 
+  const sheetLayout = resolveSheetLayout(state.sheetLayout)
+  function sectionBox(id: SheetSectionId) {
+    return {
+      hidden: sheetLayout.hidden.includes(id),
+      style: { order: sheetLayout.order.indexOf(id) },
+    }
+  }
+
   return (
-    <div className="space-y-4 pb-4">
+    <div className="flex flex-col gap-4 pb-4">
       <header>
         <h1 className="text-3xl">Character</h1>
         <p className="text-[var(--muted)]">{state.identity.concept || rulesetLabel}</p>
+        <div className="mt-2">
+          <BigButton tone="ink" onClick={() => setCustomising((open) => !open)}>
+            {customising ? 'Close sheet customisation' : 'Customise sheet'}
+          </BigButton>
+        </div>
       </header>
+      <SheetCustomiser store={store} open={customising} onClose={() => setCustomising(false)} />
 
       {rulesetLimitation ? (
         <Panel>
@@ -120,6 +139,13 @@ export function CharacterScreen({
         onOpenSpells={onOpenSpells}
       />
 
+      <div {...sectionBox('companions')}>
+        <Collapsible title="Companions" defaultOpen>
+          <CompanionManager store={store} />
+        </Collapsible>
+      </div>
+
+      <div {...sectionBox('identity')}>
       <Collapsible title="Identity" defaultOpen>
         <p className="text-sm">
           Rules: <strong>{rulesetLabel}</strong>. This cannot be changed on an existing sheet.
@@ -210,7 +236,9 @@ export function CharacterScreen({
           />
         </Field>
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('abilities')}>
       <Collapsible title="Ability scores" defaultOpen>
         <div className="grid grid-cols-3 gap-2">
           {ABILITIES.map((ability) => (
@@ -292,7 +320,9 @@ export function CharacterScreen({
           </Field>
         </div>
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('saves')}>
       <Collapsible title="Saving throws">
         {ABILITIES.map((ability) => (
           <label key={ability} className="flex min-h-12 items-center justify-between gap-2">
@@ -317,7 +347,9 @@ export function CharacterScreen({
           </label>
         ))}
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('skills')}>
       <Collapsible title="Skills" badge="Proficiencies unconfirmed">
         <p className="text-sm panel-muted">No skill proficiencies are confirmed. Tick any that apply.</p>
         {SKILLS.map((skill) => (
@@ -347,7 +379,9 @@ export function CharacterScreen({
           </label>
         ))}
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('progression')}>
       <Collapsible title="Progression">
         <p className="text-sm panel-muted">XP and milestones start blank. Nothing is assumed beyond the level on this sheet.</p>
         <div className="grid grid-cols-2 gap-2">
@@ -426,7 +460,9 @@ export function CharacterScreen({
           <p className="text-sm panel-muted">No level-up records yet. This sheet starts at level {state.identity.level}.</p>
         )}
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('currency')}>
       <Collapsible title="Currency">
         <p className="text-sm panel-muted">Unconfirmed. Enter coin as you count it.</p>
         <div className="grid grid-cols-5 gap-2">
@@ -446,7 +482,9 @@ export function CharacterScreen({
           ))}
         </div>
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('resources')}>
       <Collapsible title="Custom resources">
         <p className="text-sm panel-muted">Limited-use magic items and extra abilities. Short-rest resources also return on a long rest.</p>
         {state.customResources.map((resource) => (
@@ -468,7 +506,9 @@ export function CharacterScreen({
           Add a resource tracker
         </BigButton>
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('equipment')}>
       <Collapsible title="Equipment" defaultOpen>
         <p className="text-sm">
           Attuned items: {attuned}/3{ruleset === 'dnd-5e-2014' ? ' (2014 limit)' : ''}.
@@ -581,7 +621,9 @@ export function CharacterScreen({
           Add a weapon slot
         </BigButton>
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('personality')}>
       <Collapsible title="Personality">
         <p className="text-sm italic">“{state.identity.belief}”</p>
         <p className="text-sm font-semibold">{state.identity.motto}</p>
@@ -611,7 +653,9 @@ export function CharacterScreen({
           />
         </Field>
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('backstory')}>
       <Collapsible title="Backstory">
         <TextArea
           value={state.identity.backstory}
@@ -619,7 +663,9 @@ export function CharacterScreen({
           rows={8}
         />
       </Collapsible>
+      </div>
 
+      <div {...sectionBox('notes')}>
       <Collapsible title="Notes">
         <TextArea
           value={state.identity.notes}
@@ -627,6 +673,7 @@ export function CharacterScreen({
           rows={6}
         />
       </Collapsible>
+      </div>
 
       {levelUp && preview ? (
         <Modal

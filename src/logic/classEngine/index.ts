@@ -206,6 +206,23 @@ export {
   setActiveForm,
 } from './companions.ts'
 export {
+  canCastFindFamiliar,
+  companionBenefits,
+  createBeastMasterCompanion,
+  createFindFamiliar,
+  createHomebrewCompanion,
+  createPactChainFamiliar,
+  hasPactOfTheChain,
+  isBeastMaster,
+  refreshManagedCompanions,
+  setHomebrewCompanionsPermitted,
+} from './companionRules.ts'
+export {
+  beastMasterEligibility,
+  getCreatureTemplate,
+  searchCreatureTemplates,
+} from '../creatureLibrary.ts'
+export {
   healMoonFormFromSlot,
   assumeElementalWildShape,
   isMoonDruid,

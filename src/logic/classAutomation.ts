@@ -11,6 +11,7 @@ import { calculatedEquipmentAc, effectiveAbilityMod, effectiveProficiency, skill
 import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
 import { applyLongRest, applyShortRest } from './resources.ts'
+import { refreshManagedCompanions } from './classEngine/companionRules.ts'
 import type { CantripResult, PrepareResult } from './spellbook.ts'
 import { toggleCantrip, togglePrepared } from './spellbook.ts'
 import {
@@ -576,7 +577,7 @@ export function applyCharacterProgression(
   if (usesKnownList(resolveClassAutomation(next, ruleset))) {
     next = { ...next, knownSpellSelectionOpen: true }
   }
-  return { ok: true, state: next }
+  return { ok: true, state: refreshManagedCompanions(next) }
 }
 
 export function applyCharacterRest(

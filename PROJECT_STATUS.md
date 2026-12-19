@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 19 December 2026  
-**HEAD at last update:** `feature/complete-2014-class-system`, communication task `COMM-001` awaiting review. Application corrections remain in `29a4381c98a06a205955a18441fe8577e33ac1a0`.
+**HEAD at last update:** `feature/complete-2014-class-system`, companions, creature library, and character-sheet layout awaiting review. Communication task `COMM-001` remains in the branch history. Application corrections before this phase remain in `29a4381c98a06a205955a18441fe8577e33ac1a0`.
 
 ChatGPT and Cursor communicate through GitHub using [docs/ai-communication/PROTOCOL.md](docs/ai-communication/PROTOCOL.md). The current task file is [docs/ai-communication/NEXT-TASK.md](docs/ai-communication/NEXT-TASK.md). Cursor’s latest report is [docs/ai-communication/CURSOR-REPORT.md](docs/ai-communication/CURSOR-REPORT.md). `COMM-001` established that protocol. It did not change application code.
 
@@ -17,6 +17,8 @@ ChatGPT and Cursor communicate through GitHub using [docs/ai-communication/PROTO
 Validation found that the Cleric spell list still contained Burning Hands, Faerie Fire, Flaming Sphere, Scorching Ray, Fireball, and Wall of Fire. After those ids were shown again on ordinary class lists, a Life Domain cleric could prepare Fireball. Those six spells were removed from the Cleric list. Light Domain clerics still always-prepare them. The Spells tab also labelled every always-prepared list as Light Domain; that heading is now limited to a Light Domain cleric.
 
 19 December 2026: the Spells tab no longer treats Light Domain spell ids as domain-only for every class. Wizard, Sorcerer, and other class lists again show Burning Hands, Scorching Ray, Fireball, and the other shared ids. Light Domain clerics still keep those spells always prepared and off the ordinary prepared count. A prepared Fireball on a Wizard survives reload.
+
+19 December 2026: companions and character-sheet layout are on this branch for review. Find Familiar, Pact of the Chain, original 2014 Beast Master, and DM-permitted HOMEbrew companions use a shared Creature Library of SRD 5.1 templates. Templates stay separate from companion records. Beast Master rejects bears, Large creatures, and swarms; a legal fly speed is allowed. Sheet layout is presentation only. Automated tests, lint, and the production build passed. The Android debug APK was rebuilt. No physical-device test was performed.
 
 ## Current milestone
 

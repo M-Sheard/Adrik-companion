@@ -131,6 +131,7 @@ export function selectPrepared(
   if (spell.level === 0) {
     return { ok: false, errors: ['Cantrips are chosen separately and do not use preparation slots.'] }
   }
+  const alreadyPrepared = view.ordinaryPreparedIds.includes(spellId)
   if (view.collection.kind === 'spellbook') {
     if (!(state.spellbookIds ?? []).includes(spellId)) {
       return {
@@ -138,7 +139,7 @@ export function selectPrepared(
         errors: ['Wizards prepare ordinary spells from the spellbook, not from the class list at large.'],
       }
     }
-  } else if (!isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
+  } else if (!alreadyPrepared && !isCustomSpellId(state, spellId) && !isSpellOnList(view.listId, spellId)) {
     return {
       ok: false,
       errors: [`That spell is not on the ${view.listId} list and cannot be prepared as an ordinary spell.`],

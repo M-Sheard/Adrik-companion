@@ -170,7 +170,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
 
   const isCaster = Boolean(caster)
   const showCantrips = Boolean(caster && caster.cantrips !== 'none')
-  const lightDomain = domain.length > 0 || isLightDomain(state, ruleset)
+  const lightDomain = isLightDomain(state, ruleset)
   const abilityLabel = caster ? ABILITY_LABELS[caster.ability] : 'Wisdom'
   const listLabel = caster?.listId ? `${caster.listId} list` : 'class list'
   const preparation = spellPreparationAvailability(state, ruleset)

@@ -27,6 +27,7 @@ import {
   resolveChoices,
   resolveFeatures,
   restoreClassResource,
+  selectPrepared,
   selectSubclass,
   sheetForFixture,
   spendClassResource,
@@ -360,7 +361,23 @@ describe('Divine Domain choice', () => {
     expect(viewOf(chosen.state).alwaysPreparedIds).toEqual(
       expect.arrayContaining(['bless', 'cure-wounds', 'lesser-restoration', 'spiritual-weapon']),
     )
+    expect(viewOf(chosen.state).alwaysPreparedIds).not.toContain('fireball')
+    expect(selectPrepared(asSubject(chosen.state, CLERIC_2014), CLERIC_2014, 'fireball').ok).toBe(false)
     expect(CLERIC_2014.subclasses.find((row) => row.id === 'cleric-life')?.implemented).toBe(true)
+  })
+
+  it('lets a Life Domain cleric drop a stored Fireball without allowing a new preparation', () => {
+    const sheet = sheetForFixture(CLERIC_2014, {
+      level: 5,
+      subclassId: 'cleric-life',
+      abilities: { wis: 18 },
+    })
+    const stored = { ...sheet, spellPreparationOpen: true, preparedSpellIds: ['fireball'] }
+    const dropped = selectPrepared(asSubject(stored, CLERIC_2014), CLERIC_2014, 'fireball')
+    expect(dropped.ok).toBe(true)
+    if (!dropped.ok) return
+    expect(dropped.state.preparedSpellIds ?? []).not.toContain('fireball')
+    expect(selectPrepared(asSubject(dropped.state, CLERIC_2014), CLERIC_2014, 'fireball').ok).toBe(false)
   })
 })
 

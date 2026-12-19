@@ -216,6 +216,7 @@ export {
   BOOK_OF_ANCIENT_SECRETS_INVOCATION_ID,
   WARLOCK_ANCIENT_SECRETS_FEATURE_ID,
   bookOfAncientSecretsSpellIds,
+  bookRitualTranscriptionCost,
   eligibleBookRituals,
   eligibleFirstLevelRituals,
   hasBookOfAncientSecrets,

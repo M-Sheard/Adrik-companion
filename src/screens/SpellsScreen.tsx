@@ -16,6 +16,7 @@ import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots } from '../logic/resources.ts'
 import {
   bookOfAncientSecretsSpellIds,
+  bookRitualTranscriptionCost,
   eligibleBookRituals,
   hasBookOfAncientSecrets,
   inscribeBookOfAncientSecretsRitual,
@@ -452,8 +453,13 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         <h2 className="text-2xl">Book of Shadows — Rituals (Book of Ancient Secrets)</h2>
         <p className="mt-1 text-sm panel-muted">
           Ritual spells recorded in your Book of Shadows do not count against your Warlock spells known. You may cast
-          them only as rituals, and you may inscribe additional rituals up to level{' '}
-          {maxBookRitualSpellLevel(state.identity.level)} (half your Warlock level, rounded up).
+          them only as rituals. Your two starting rituals came with the invocation.
+        </p>
+        <p className="mt-2 rounded-lg border border-[#c9b17a] p-2 text-sm">
+          <strong>Additional rituals are not free.</strong> When you find a ritual spell of level{' '}
+          {maxBookRitualSpellLevel(state.identity.level)} or lower (half your Warlock level, rounded up), you must
+          transcribe it into the book: <strong>2 hours and 50 gp of rare inks per spell level</strong>. Spend the time
+          and gold at the table first, then record the ritual here. The app does not track the time or gold.
         </p>
         {bookMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{bookMessage}</p> : null}
         {bookOfAncientSecretsSpellIds(state).length ? (
@@ -493,22 +499,37 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         )}
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="min-w-[200px] flex-1">
-            <Field label="Inscribe additional ritual">
+            <Field label="Record a transcribed ritual">
               <select
                 className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-sm"
                 value={bookRitualPick}
                 onChange={(e) => setBookRitualPick(e.target.value)}
               >
-                <option value="">Choose an eligible ritual spell</option>
+                <option value="">Choose a ritual you have transcribed</option>
                 {eligibleBookRituals(state)
                   .filter((spell) => !bookOfAncientSecretsSpellIds(state).includes(spell.id))
-                  .map((spell) => (
-                    <option key={spell.id} value={spell.id}>
-                      L{spell.level} · {spell.name}
-                    </option>
-                  ))}
+                  .map((spell) => {
+                    const cost = bookRitualTranscriptionCost(spell.level)
+                    return (
+                      <option key={spell.id} value={spell.id}>
+                        L{spell.level} · {spell.name} — {cost.hours} h, {cost.gp} gp
+                      </option>
+                    )
+                  })}
               </select>
             </Field>
+            {bookRitualPick ? (
+              (() => {
+                const picked = resolveSpell(state, bookRitualPick)
+                if (!picked) return null
+                const cost = bookRitualTranscriptionCost(picked.level)
+                return (
+                  <p className="mt-1 text-xs panel-muted">
+                    Transcribing {picked.name} requires {cost.hours} hours and {cost.gp} gp of rare inks.
+                  </p>
+                )
+              })()
+            ) : null}
           </div>
           <BigButton
             tone="gold"
@@ -521,11 +542,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
                 setBookRitualPick('')
                 setBookMessage(null)
               } else {
-                setBookMessage(res.errors[0] ?? 'Could not inscribe ritual.')
+                setBookMessage(res.errors[0] ?? 'Could not record ritual.')
               }
             }}
           >
-            Inscribe ritual
+            Record after transcribing
           </BigButton>
         </div>
       </Panel>

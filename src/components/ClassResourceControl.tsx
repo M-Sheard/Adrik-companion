@@ -3,17 +3,7 @@ import type { CharacterStore } from '../hooks/useCharacter.ts'
 import type { ClassResourceView } from '../logic/classAutomation.ts'
 import { BigButton, Pip } from './ui.tsx'
 import { ArcaneRecoveryModal, NaturalRecoveryModal } from './NaturalRecoveryModal.tsx'
-
-function rechargeLabel(resource: ClassResourceView): string {
-  const short = resource.recharge.short
-  const long = resource.recharge.long
-  if (short === 'all' && long === 'all') return 'Restores on a short or long rest'
-  if (short === 'none' && long === 'all') return 'Restores on a long rest'
-  if (short === 'all') return 'Restores on a short rest'
-  if (long === 'all') return 'Restores on a long rest'
-  if (short === 'one') return 'Regains one use on a short rest'
-  return 'Does not restore automatically'
-}
+import { rechargeLabel } from '../logic/rechargeLabel.ts'
 
 export function ClassResourceControl({
   store,
@@ -51,7 +41,7 @@ export function ClassResourceControl({
         {resource.name} {resource.remaining}/{resource.max}
         {isPool ? ' hp' : ' uses left'}
       </p>
-      <p className="text-sm panel-muted">{rechargeLabel(resource)}.</p>
+      <p className="text-sm panel-muted">{rechargeLabel(resource.recharge, resource.name)}.</p>
       {isPool ? (
         <div className="mt-3 grid gap-2">
           <label className="text-sm">

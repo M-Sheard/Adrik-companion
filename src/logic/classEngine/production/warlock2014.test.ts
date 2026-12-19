@@ -7,6 +7,7 @@ import { applyCharacterEldritchMaster, applyCharacterRest, applyEngineSheetMigra
 import {
   asSubject,
   bookOfAncientSecretsSpellIds,
+  bookRitualTranscriptionCost,
   engineReadiness,
   inscribeBookOfAncientSecretsRitual,
   listClassResources,
@@ -238,6 +239,13 @@ describe('production 2014 Warlock', () => {
 
     const longRested = applyCharacterRest(used.state, 'long', RULESET_2014_5E)
     expect(longRested.classResourceUsage?.['warlock-eldritch-master']?.used).toBe(0)
+  })
+
+  it('reports the 2014 Book of Ancient Secrets transcription cost per spell level', () => {
+    expect(bookRitualTranscriptionCost(1)).toEqual({ hours: 2, gp: 50 })
+    expect(bookRitualTranscriptionCost(2)).toEqual({ hours: 4, gp: 100 })
+    expect(bookRitualTranscriptionCost(5)).toEqual({ hours: 10, gp: 250 })
+    expect(bookRitualTranscriptionCost(0)).toEqual({ hours: 2, gp: 50 })
   })
 
   it('requires two 1st-level rituals for Book of Ancient Secrets, inscribes eligible rituals, stays separate from knownSpellIds, and survives backup', () => {

@@ -34,6 +34,16 @@ export function maxBookRitualSpellLevel(warlockLevel: number): number {
   return Math.max(1, Math.ceil(Math.max(1, Math.floor(warlockLevel) || 1) / 2))
 }
 
+/**
+ * 2014 PHB: transcribing an additional ritual takes 2 hours and 50 gp of rare
+ * inks per spell level. Reference only — the app does not track time or gold.
+ * The two starting rituals from the invocation have no transcription cost.
+ */
+export function bookRitualTranscriptionCost(spellLevel: number): { hours: number; gp: number } {
+  const level = Math.max(1, Math.floor(spellLevel) || 1)
+  return { hours: 2 * level, gp: 50 * level }
+}
+
 export function eligibleFirstLevelRituals(): LibrarySpell[] {
   return allClassListSpells()
     .filter((spell) => spell.level === 1 && spell.ritual)

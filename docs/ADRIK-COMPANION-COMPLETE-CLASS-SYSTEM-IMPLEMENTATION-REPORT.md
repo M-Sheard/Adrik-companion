@@ -561,5 +561,6 @@ Implemented all confirmed findings from `docs/ADRIK-COMPANION-FINAL-CLASS-SYSTEM
 - **Oxlint:** Passed (0 errors; 3 warnings).
 - **Production build (`npm run build`):** Succeeded (`tsc -b && vite build`).
 - **Capacitor sync (`npm run cap:sync`):** Succeeded.
-- **Android debug Gradle build:** Blocked on this machine because only JDK 17 (`C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`) is installed and `:capacitor-filesystem:compileDebugJavaWithJavac` requires a JDK 21 toolchain. Once JDK 21 is installed (e.g. `winget install Microsoft.OpenJDK.21`), run `cd android && .\gradlew.bat assembleDebug` to produce `android/app/build/outputs/apk/debug/app-debug.apk`.
+- **Android debug Gradle build:** **BUILD SUCCESSFUL** with `JAVA_HOME` set to JDK 21 (`C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot`). The default `java` on this machine is JDK 17, which fails because `:capacitor-filesystem` requires a JDK 21 toolchain. Output: `android/app/build/outputs/apk/debug/app-debug.apk`. Not installed on a physical device.
+- **Follow-up corrections:** Resource recharge text now describes numeric recharge generically (Sorcerous Restoration reads “Short rest: regain up to 4 expended Sorcery Points. Long rest: regain all expended Sorcery Points”). The Book of Shadows panel states the 2014 transcription requirement (2 hours and 50 gp of rare inks per spell level) before an additional ritual is recorded; the app does not track time or gold.
 

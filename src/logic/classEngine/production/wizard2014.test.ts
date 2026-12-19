@@ -39,7 +39,15 @@ import {
   wizardCantripsKnownAt,
   wizardSpellbookTargetAt,
 } from '../index.ts'
-import { applyExpertDivination, applyWizardCast, spellMasteryIds } from '../wizardCasting.ts'
+import {
+  applyExpertDivination,
+  applyOverchannel,
+  applyWizardCast,
+  overchannelNecroticDice,
+  spellMasteryIds,
+  wizardSpellDealsDamage,
+} from '../wizardCasting.ts'
+import { resolveSpell } from '../../../data/spellLibrary.ts'
 import { engineDefinitionFor, productionClassDefinitions } from './index.ts'
 
 function evoker(level: number, extra?: Partial<CharacterState>): CharacterState {
@@ -253,6 +261,33 @@ describe('Wizard schools and Expert Divination', () => {
     expect(
       resources.ok && resources.value.some((row) => row.id === 'wizard-overchannel' && row.unlimited === true),
     ).toBe(true)
+    const overchannel = features.ok ? features.value.find((row) => row.id === 'wizard-evocation-overchannel') : null
+    expect(overchannel?.description).toMatch(/2d12 necrotic damage per level/)
+    expect(overchannel?.description).toMatch(/does not increase/)
+  })
+
+  it('charges 2d12 necrotic per spell level on the second, third, and fourth Overchannel', () => {
+    const sheet = evoker(14, {
+      spellbookIds: ['magic-missile', 'scorching-ray', 'fireball', 'ice-storm', 'cone-of-cold'],
+    })
+    expect(wizardSpellDealsDamage(resolveSpell(sheet, 'magic-missile')!)).toBe(true)
+    expect(wizardSpellDealsDamage(resolveSpell(sheet, 'fireball')!)).toBe(true)
+    expect(overchannelNecroticDice(1, 4)).toBe(0)
+    expect(overchannelNecroticDice(2, 4)).toBe(8)
+    expect(overchannelNecroticDice(3, 1)).toBe(2)
+    expect(overchannelNecroticDice(4, 3)).toBe(6)
+    const first = applyOverchannel(sheet, 1, 'magic-missile')
+    expect(first.ok && first.necroticDice).toBe(0)
+    if (!first.ok) return
+    const second = applyOverchannel(first.state, 4, 'ice-storm')
+    expect(second.ok && second.necroticDice).toBe(8)
+    if (!second.ok) return
+    const third = applyOverchannel(second.state, 1, 'magic-missile')
+    expect(third.ok && third.necroticDice).toBe(2)
+    if (!third.ok) return
+    const fourth = applyOverchannel(third.state, 3, 'fireball')
+    expect(fourth.ok && fourth.necroticDice).toBe(6)
+    expect(applyOverchannel(evoker(13), 3).ok).toBe(false)
   })
 
   it('recovers a lower slot only after a 2nd-level or higher divination, not a 1st-level one', () => {

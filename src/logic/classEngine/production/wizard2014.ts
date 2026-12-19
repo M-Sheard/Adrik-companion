@@ -306,7 +306,7 @@ const EVOCATION_FEATURES: FeatureDefinition[] = [
     grant: 'automatic',
     resourceIds: [WIZARD_OVERCHANNEL_ID],
     description:
-      'When you cast a wizard spell of 1st through 5th level that deals damage, you can deal maximum damage. The first use after a long rest has no cost. Each use after that, until you finish a long rest, causes 2d12 necrotic damage per slot level of the spell, which you cannot reduce. Track hit point loss on the Combat tab; this control only records uses since your last long rest.',
+      'When you cast a wizard spell of 1st through 5th level that deals damage, you can deal maximum damage. The first use after a long rest has no cost. Each later use before you finish a long rest causes 2d12 necrotic damage per level of the spell, which you cannot reduce. That 2d12 per level does not increase on further uses. Track hit point loss on the Combat tab; this control only records uses since your last long rest.',
   },
 ]
 

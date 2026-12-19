@@ -35,6 +35,7 @@ import {
   spendPortentRoll,
   type WizardCastMode,
 } from '../logic/classEngine/wizardCasting.ts'
+import { chooseFiendishResilience } from '../logic/classEngine/fiendishResilience.ts'
 import { engineDefinitionFor } from '../logic/classEngine/index.ts'
 import { exportLibraryBackup, inspectBackupText } from '../logic/backup.ts'
 import {
@@ -764,17 +765,15 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       if (result.ok) commit(result.state, true)
       return result
     },
-    applyOverchannel: (slotLevel: SpellSlotLevel) => {
-      const result = applyOverchannel(state, slotLevel)
+    applyOverchannel: (slotLevel: SpellSlotLevel, spellId?: string) => {
+      const result = applyOverchannel(state, slotLevel, spellId)
       if (result.ok) commit(result.state, true)
       return result
     },
     chooseFiendishResilience: (damageType: string) => {
-      if (state.fiendishResilienceOpen !== true) {
-        return { ok: false as const, errors: ['Choose a damage type when you finish a short or long rest.'] }
-      }
-      commit({ ...state, fiendishResilienceType: damageType, fiendishResilienceOpen: false }, true)
-      return { ok: true as const }
+      const result = chooseFiendishResilience(state, damageType)
+      if (result.ok) commit(result.state, true)
+      return result
     },
     upsertCompanion: (companion: CompanionRecord) => {
       patch((current) => upsertCompanion(current, companion), true)

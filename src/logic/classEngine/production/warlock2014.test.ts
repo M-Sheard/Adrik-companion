@@ -20,6 +20,12 @@ import {
   WARLOCK_2014,
 } from '../index.ts'
 import { engineDefinitionFor } from './index.ts'
+import {
+  chooseFiendishResilience,
+  fiendishResilienceCurrentCopy,
+  fiendishResilienceExceptionCopy,
+  isFiendishWeaponDamageType,
+} from '../fiendishResilience.ts'
 
 function fiend(level: number, extra?: Partial<CharacterState>): CharacterState {
   const sheet = sheetForFixture(WARLOCK_2014, {
@@ -111,6 +117,46 @@ describe('production 2014 Warlock', () => {
     })
     const boonPending = requiredPendingChoices(asSubject(three, WARLOCK_2014), WARLOCK_2014)
     expect(boonPending.ok && boonPending.value.some((row) => row.featureId === 'warlock-pact-boon')).toBe(true)
+  })
+
+  it('records Fiendish Resilience types with the magical or silvered weapon exception', () => {
+    const features = resolveFeatures(asSubject(fiend(10), WARLOCK_2014), WARLOCK_2014)
+    const resilience = features.ok ? features.value.find((row) => row.id === 'warlock-fiendish-resilience') : null
+    expect(resilience?.description).toMatch(/magical or silvered weapons ignore that resistance/)
+    expect(fiendishResilienceExceptionCopy()).toMatch(/bludgeoning, piercing, or slashing/)
+    expect(isFiendishWeaponDamageType('bludgeoning')).toBe(true)
+    expect(isFiendishWeaponDamageType('piercing')).toBe(true)
+    expect(isFiendishWeaponDamageType('slashing')).toBe(true)
+    expect(isFiendishWeaponDamageType('fire')).toBe(false)
+    expect(fiendishResilienceCurrentCopy('bludgeoning')).toMatch(/Magical or silvered weapons ignore this bludgeoning resistance/)
+    expect(fiendishResilienceCurrentCopy('piercing')).toMatch(/Magical or silvered weapons ignore this piercing resistance/)
+    expect(fiendishResilienceCurrentCopy('slashing')).toMatch(/Magical or silvered weapons ignore this slashing resistance/)
+    expect(fiendishResilienceCurrentCopy('fire')).toBe('Current resistance: Fire.')
+    expect(fiendishResilienceCurrentCopy('fire')).not.toMatch(/silvered/)
+
+    expect(chooseFiendishResilience(fiend(10), 'fire').ok).toBe(false)
+    const opened = applyCharacterRest(fiend(10), 'long', RULESET_2014_5E)
+    expect(opened.fiendishResilienceOpen).toBe(true)
+    const bludgeoning = chooseFiendishResilience(opened, 'bludgeoning')
+    expect(bludgeoning.ok).toBe(true)
+    if (!bludgeoning.ok) return
+    expect(bludgeoning.state.fiendishResilienceType).toBe('bludgeoning')
+    expect(bludgeoning.state.fiendishResilienceOpen).toBe(false)
+    expect(chooseFiendishResilience(bludgeoning.state, 'fire').ok).toBe(false)
+
+    const piercingOpen = applyCharacterRest(bludgeoning.state, 'short', RULESET_2014_5E)
+    const piercing = chooseFiendishResilience(piercingOpen, 'piercing')
+    expect(piercing.ok && piercing.state.fiendishResilienceType).toBe('piercing')
+    if (!piercing.ok) return
+    const slashingOpen = applyCharacterRest(piercing.state, 'long', RULESET_2014_5E)
+    const slashing = chooseFiendishResilience(slashingOpen, 'slashing')
+    expect(slashing.ok && slashing.state.fiendishResilienceType).toBe('slashing')
+    if (!slashing.ok) return
+    const fireOpen = applyCharacterRest(slashing.state, 'short', RULESET_2014_5E)
+    const fire = chooseFiendishResilience(fireOpen, 'fire')
+    expect(fire.ok && fire.state.fiendishResilienceType).toBe('fire')
+    expect(chooseFiendishResilience(fireOpen, 'not-a-type').ok).toBe(false)
+    expect(chooseFiendishResilience(applyCharacterRest(fiend(9), 'long', RULESET_2014_5E), 'fire').ok).toBe(false)
   })
 
   it('grants Fiend features and Mystic Arcanum resources at 11+', () => {

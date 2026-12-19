@@ -116,11 +116,11 @@ Every row below is a production engine definition, not a stub.
 - Assassin surprise crit, Death Strike.
 - Totem combat riders, Four Elements discipline effects, Shadow spell-likes beyond the granted cantrip.
 - Wild Magic Surge table results.
-- Overchannel necrotic HP (dice are calculated; damage is applied on Combat).
+- Overchannel necrotic HP (2d12 per spell level after the first use this rest; damage is applied on Combat).
 - Arcane Ward leftover damage after the ward is reduced to 0 (ward HP is tracked).
 - Savant gold/time (halved cost is shown; confirm at the table).
 - Portent replacement of a seen roll (numbers are recorded and spent here).
-- Fiendish Resilience (type is chosen; resistance is applied at the table).
+- Fiendish Resilience (type is chosen; bludgeoning/piercing/slashing do not cover magical or silvered weapons; resistance is applied at the table).
 - Transmuter’s Stone numerical benefit (the pick can change after a Transmutation Wizard 6+ casts a transmutation spell of 1st level or higher while the stone is on their person; a rest alone does not open that opportunity).
 
 `implemented: true` on a subclass means the definition, choices, resources, and spell overlay exist. It does **not** mean the app plays the combat feature.
@@ -281,9 +281,9 @@ ChatGPT blocking issues from the first implementation, corrected on the same iso
 
 5. **Eldritch Knight / Arcane Trickster.** `unrestrictedQuota: 1` plus exceptions at 8/14/20. At 3rd, two restricted-school spells plus one any-school spell is legal; a second any-school spell is not until an exception level.
 
-6. **Warlock.** Fiendish Resilience copy no longer claims magical or silver weapons bypass it; type is chosen after rest. Agonizing Blast, Eldritch Spear, and Repelling Blast require Eldritch Blast known. Pact of the Tome grants three any-list cantrips stored as granted cantrips, not counting against the Warlock cantrip table, only when Tome is selected. Mystic Arcanum lists are the 2014 PHB warlock spells at 6–9. Expanded patron spells are on `extraListSpellIds` and can be learned as ordinary known warlock spells (pact slot level is the permitted level).
+6. **Warlock.** Fiendish Resilience type is chosen after rest. **Superseded by §17** for the magical/silvered-weapon exception (this pass had the exception inverted). Agonizing Blast, Eldritch Spear, and Repelling Blast require Eldritch Blast known. Pact of the Tome grants three any-list cantrips stored as granted cantrips, not counting against the Warlock cantrip table, only when Tome is selected. Mystic Arcanum lists are the 2014 PHB warlock spells at 6–9. Expanded patron spells are on `extraListSpellIds` and can be learned as ordinary known warlock spells (pact slot level is the permitted level).
 
-7. **Wizard schools.** Portent, Arcane Ward, Overchannel (repeated uses, increasing necrotic dice), Expert Divination (Divination 6+, 2nd-level-or-higher divination slot, lower recovered slot), and Transmuter’s Stone have Features UI and engine operations. Transmuter’s Stone rest-based change in this pass is **superseded by §15** (change after an eligible 1st-level-or-higher transmutation cast by a Transmutation Wizard 6+, including free casts; a rest alone does not open the window). Dedicated resources are hidden from the generic pip list where the dedicated panel replaces them.
+7. **Wizard schools.** Portent, Arcane Ward, Overchannel, Expert Divination (Divination 6+, 2nd-level-or-higher divination slot, lower recovered slot), and Transmuter’s Stone have Features UI and engine operations. Overchannel necrotic-dice stacking in this pass is **superseded by §17** (2d12 per spell level on every use after the first). Transmuter’s Stone rest-based change in this pass is **superseded by §15** (change after an eligible 1st-level-or-higher transmutation cast by a Transmutation Wizard 6+, including free casts; a rest alone does not open the window). Dedicated resources are hidden from the generic pip list where the dedicated panel replaces them.
 
 8. **Mandatory choices.** Bard three instruments; Bard ritual casting for known ritual-tagged bard spells; Monk artisan tool or instrument; Battle Master Student of War tools; Ranger Favoured Enemy including two humanoid races (required only when that option is chosen) plus associated languages; Knowledge Domain two languages and two skills with double proficiency; Champion additional Fighting Style excludes the already-selected style. Class-skill grandfathering no longer invents first-option picks.
 
@@ -458,3 +458,32 @@ That pass found Eldritch Knight `cantripsKnown: 4` at Fighter 19. The 2014 Fight
 ### Isolation
 
 Adrik-table was not modified. `main` was not merged, cherry-picked, released, or deployed.
+
+---
+
+## 17. Overchannel and Fiendish Resilience corrections
+
+ChatGPT review of the complete-system branch found two 2014 PHB defects. Isolated branch only. Parent of this pass: `aa9ced3` (combinatorial coverage).
+
+### Overchannel
+
+The first use after a long rest is free. Every later use before a long rest is **2d12 necrotic per level of the spell**. The dice do not increase with additional uses (`2 × spellLevel`, never `usesIncludingThis × spellLevel`). The Features control records only a wizard spell of 1st–5th level that deals damage; non-damaging book spells cannot be recorded. Hit points are applied on Combat.
+
+### Fiendish Resilience
+
+Bludgeoning, piercing, and slashing remain selectable. If one of those is chosen, the UI and feature copy state that **magical or silvered weapons ignore that resistance**. Energy types do not show that weapon exception on the current-type line. A rest opens the choice window; picking a type closes it until the next short or long rest.
+
+### Validation (this pass)
+
+| Check | Result |
+| --- | --- |
+| Targeted Overchannel / Fiendish tests | Passed |
+| `npx vitest run` | **41 files, 604 tests, all passed** |
+| `npx oxlint` | Clean (one pre-existing Fast Refresh warning in `WizardSchoolControls.tsx`) |
+| `npm run build` | Succeeded |
+| `npx cap sync android` | Succeeded |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
+| Physical Android device | **Not tested** |
+
+Adrik-table was not modified. `main` was not merged, cherry-picked, released, or deployed.
+

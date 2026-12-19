@@ -2,10 +2,17 @@ import { useState } from 'react'
 import { resolveSpell } from '../data/spellLibrary.ts'
 import { PHB_DAMAGE_TYPES } from '../logic/classEngine/production/phbChoices2014.ts'
 import {
+  fiendishResilienceCurrentCopy,
+  fiendishResilienceExceptionCopy,
+  isFiendishWeaponDamageType,
+} from '../logic/classEngine/fiendishResilience.ts'
+import {
   arcaneWardMaximum,
+  overchannelCandidateSpells,
   overchannelNecroticDice,
   portentRollCount,
   wizardInscriptionCost,
+  wizardSpellDealsDamage,
 } from '../logic/classEngine/wizardCasting.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { SPELL_SLOT_LEVELS, type SpellSlotLevel } from '../types.ts'
@@ -36,10 +43,10 @@ export function FiendishResilienceControl({ store }: { store: CharacterStore }) 
       <h2 className="text-2xl">Fiendish Resilience</h2>
       <p className="mt-2 text-sm">
         After a short or long rest, choose one damage type. You have resistance to it until you choose a different type
-        after another rest. Magical or silver weapons do not bypass this.
+        after another rest. {fiendishResilienceExceptionCopy()} Apply the resistance at the table.
       </p>
       {state.fiendishResilienceType ? (
-        <p className="mt-2 text-sm">Current resistance: {state.fiendishResilienceType}.</p>
+        <p className="mt-2 text-sm">{fiendishResilienceCurrentCopy(state.fiendishResilienceType)}</p>
       ) : (
         <p className="mt-2 text-sm panel-muted">No type chosen yet.</p>
       )}
@@ -51,7 +58,9 @@ export function FiendishResilienceControl({ store }: { store: CharacterStore }) 
               tone={state.fiendishResilienceType === row.id ? 'gold' : 'ink'}
               onClick={() => store.chooseFiendishResilience(row.id)}
             >
-              {row.name}
+              {isFiendishWeaponDamageType(row.id)
+                ? `${row.name} (not vs magical or silvered weapons)`
+                : row.name}
             </BigButton>
           ))}
         </div>
@@ -243,40 +252,102 @@ function ArcaneWardPanel({ store }: { store: CharacterStore }) {
 
 function OverchannelPanel({ store }: { store: CharacterStore }) {
   const uses = store.state.overchannelUsesSinceLongRest ?? 0
-  const [level, setLevel] = useState<SpellSlotLevel>(1)
-  const nextDice = overchannelNecroticDice(uses + 1, level)
+  const candidates = overchannelCandidateSpells(store.state)
+  const damaging = candidates.filter(wizardSpellDealsDamage)
+  const [spellId, setSpellId] = useState(damaging[0]?.id ?? candidates[0]?.id ?? '')
+  const selected = candidates.find((spell) => spell.id === spellId) ?? damaging[0] ?? candidates[0] ?? null
+  const selectedDealsDamage = selected ? wizardSpellDealsDamage(selected) : false
+  const minLevel = (selected?.level ?? 1) as SpellSlotLevel
+  const [level, setLevel] = useState<SpellSlotLevel>(minLevel)
+  const [message, setMessage] = useState<string | null>(null)
+  const slotLevel = (level < minLevel ? minLevel : level) as SpellSlotLevel
+  const nextDice = overchannelNecroticDice(uses + 1, slotLevel)
+  const canRecord = Boolean(selected) && selectedDealsDamage
   return (
     <Panel>
       <h2 className="text-2xl">Overchannel</h2>
       <p className="mt-2 text-sm">
-        When you cast a wizard spell of 1st through 5th level that deals damage, you can deal maximum damage. The first
-        use after a long rest has no necrotic cost. Each later use deals {uses + 1}d12 necrotic damage per spell level
-        after this one is recorded, which you cannot reduce. Uses this rest: {uses}.
+        Record this only when you cast a <strong>wizard spell of 1st through 5th level that deals damage</strong> and
+        choose to deal maximum damage. Cantrips, 6th-level or higher spells, and spells that do not deal damage cannot
+        be Overchanneled. The first use after a long rest has no necrotic cost. Every later use before a long rest deals
+        2d12 necrotic damage per level of the spell, which you cannot reduce. That 2d12 per level does not increase on
+        further uses. Apply the hit points on the Combat tab. Uses this rest: {uses}.
       </p>
-      <p className="mt-2 text-sm">
-        Next use at {level}
-        {level === 1 ? 'st' : level === 2 ? 'nd' : level === 3 ? 'rd' : 'th'}:{' '}
-        {nextDice === 0 ? 'no necrotic damage' : `${nextDice}d12 necrotic damage to you`}.
-      </p>
-      <label className="mt-3 block text-sm">
-        Spell level
-        <select
-          className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
-          value={level}
-          onChange={(e) => setLevel(Number(e.target.value) as SpellSlotLevel)}
-        >
-          {([1, 2, 3, 4, 5] as const).map((row) => (
-            <option key={row} value={row}>
-              {row}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="mt-3">
-        <BigButton tone="ember" onClick={() => store.applyOverchannel(level)}>
-          I overchanneled this spell
-        </BigButton>
-      </div>
+      {candidates.length === 0 ? (
+        <p className="mt-2 text-sm panel-muted">
+          Put a 1st- through 5th-level damaging wizard spell in your spellbook before recording Overchannel.
+        </p>
+      ) : (
+        <>
+          <label className="mt-3 block text-sm">
+            Spell you overchanneled
+            <select
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              value={selected?.id ?? ''}
+              onChange={(e) => {
+                const next = candidates.find((spell) => spell.id === e.target.value)
+                setSpellId(e.target.value)
+                if (next) setLevel(next.level as SpellSlotLevel)
+              }}
+            >
+              {candidates.map((spell) => (
+                <option key={spell.id} value={spell.id}>
+                  {spell.name} ({spell.level}
+                  {ordinal(spell.level)}){wizardSpellDealsDamage(spell) ? '' : ' — does not deal damage'}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selected && !selectedDealsDamage ? (
+            <p className="mt-2 text-sm">
+              {selected.name} does not deal damage. Overchannel cannot be used with it.
+            </p>
+          ) : null}
+          <p className="mt-2 text-sm">
+            Next use at {slotLevel}
+            {ordinal(slotLevel)}-level:{' '}
+            {nextDice === 0 ? 'no necrotic damage' : `${nextDice}d12 necrotic damage to you (2d12 × ${slotLevel})`}.
+          </p>
+          <label className="mt-3 block text-sm">
+            Slot level used (1st–5th)
+            <select
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              value={slotLevel}
+              onChange={(e) => setLevel(Number(e.target.value) as SpellSlotLevel)}
+            >
+              {([1, 2, 3, 4, 5] as const)
+                .filter((row) => row >= minLevel)
+                .map((row) => (
+                  <option key={row} value={row}>
+                    {row}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <div className="mt-3">
+            <BigButton
+              tone="ember"
+              disabled={!canRecord}
+              onClick={() => {
+                if (!selected) return
+                const result = store.applyOverchannel(slotLevel, selected.id)
+                if (!result.ok) {
+                  setMessage(result.errors[0] ?? 'Could not record Overchannel.')
+                  return
+                }
+                setMessage(
+                  result.necroticDice === 0
+                    ? 'First Overchannel this rest. No necrotic damage.'
+                    : `Take ${result.necroticDice}d12 necrotic damage on the Combat tab.`,
+                )
+              }}
+            >
+              I overchanneled this damaging wizard spell
+            </BigButton>
+          </div>
+          {message ? <p className="mt-2 text-sm">{message}</p> : null}
+        </>
+      )}
     </Panel>
   )
 }

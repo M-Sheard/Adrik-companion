@@ -191,6 +191,23 @@ describe('remaining domains, oaths, and martial subclasses', () => {
     expect(school.ok).toBe(true)
   })
 
+  it('keeps Eldritch Knight cantrips at 3 from 10th through 20th', () => {
+    for (const level of [10, 19, 20] as const) {
+      const sheet = sheetForFixture(FIGHTER_2014, {
+        level,
+        subclassId: 'fighter-eldritch-knight',
+        choices: {
+          'fighter-class-skills': ['athletics', 'perception'],
+          'fighter-fighting-style': ['defense'],
+        },
+      })
+      const view = spellcastingView(asSubject(sheet, FIGHTER_2014), FIGHTER_2014)
+      expect(view.ok && view.value.kind === 'caster').toBe(true)
+      if (!view.ok || view.value.kind !== 'caster') return
+      expect(view.value.cantripLimit, `EK cantrips at ${level}`).toBe(3)
+    }
+  })
+
   it('grants Arcane Trickster mage hand and Enchantment/Illusion restriction', () => {
     const sheet = sheetForFixture(ROGUE_2014, {
       level: 3,

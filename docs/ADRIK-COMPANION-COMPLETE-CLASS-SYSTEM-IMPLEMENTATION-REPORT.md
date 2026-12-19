@@ -435,7 +435,7 @@ Combat resolution, Monster Manual stat-block import, aura/smite/sneak math, Sava
 | Check | Result |
 | --- | --- |
 | Targeted tests per stage | Passed before each commit |
-| `npx vitest run` | **40 files, 513 tests, all passed** |
+| `npx vitest run` | **41 files, 602 tests, all passed** (includes combinatorial 12×40 walk) |
 | `npx oxlint` | Clean (one pre-existing Fast Refresh warning in `WizardSchoolControls.tsx`) |
 | `npm run build` | Succeeded |
 | `npx cap sync android` | Succeeded |
@@ -443,6 +443,17 @@ Combat resolution, Monster Manual stat-block import, aura/smite/sneak math, Sava
 | Physical Android device | **Not tested** |
 
 Adrik Light Cleric, backup/restore, and the nine previously live classes remain covered by the existing suite plus new grant-save and Magical Secrets 18 assertions.
+
+### Combinatorial 2014 coverage
+
+`src/logic/classEngine/production/phb2014Combinations.test.ts` walks all 12 classes × 40 subclasses on the live dispatcher:
+
+- Creation gate, mandatory choices, and spell deficits at every level 1–20.
+- Jump-to-level at 1, 2, 3, 5, 6, 10, 11, 14, 17, 18, 20.
+- Independent PHB slot, pact, known-spell, and cantrip tables (not the engine registry).
+- Long-rest recharge vs per-turn/manual resources, backup `DATA_VERSION` 3, 2024 isolation, Adrik Light Cleric ticks.
+
+That pass found Eldritch Knight `cantripsKnown: 4` at Fighter 19. The 2014 Fighter table stays at **3** cantrips from 10th through 20th. The extra 4 was removed; progression inherits 3 from 10th.
 
 ### Isolation
 

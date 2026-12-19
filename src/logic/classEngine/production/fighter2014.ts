@@ -596,7 +596,7 @@ export const FIGHTER_2014: ClassEngineDefinition = {
       featureIds: ['fighter-action-surge-17', 'fighter-indomitable-17'],
       resourceValues: { [FIGHTER_ACTION_SURGE_ID]: 2, [FIGHTER_INDOMITABLE_ID]: 3 },
     },
-    { level: 19, featureIds: ['fighter-asi-19'], events: ['asi'], cantripsKnown: 4, spellsKnown: 12 },
+    { level: 19, featureIds: ['fighter-asi-19'], events: ['asi'], spellsKnown: 12 },
     { level: 20, featureIds: ['fighter-extra-attack-20'], spellsKnown: 13 },
   ]),
   notes:

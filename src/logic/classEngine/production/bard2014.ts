@@ -112,7 +112,7 @@ export function bardExpertisePickAt(classLevel: number): number {
 }
 
 export function bardMagicalSecretsAt(classLevel: number): number {
-  if (classLevel >= 20) return 6
+  if (classLevel >= 18) return 6
   if (classLevel >= 14) return 4
   if (classLevel >= 10) return 2
   return 0
@@ -269,7 +269,7 @@ const BARD_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'Choose two spells from any class, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip. The chosen spells count as bard spells for you and are included in the number in the Spells Known column of the Bard table. You learn two additional Magical Secrets at 14th level and again at 20th level. The 20th-level pair is additional known spells (the class table does not increase at 20th).',
+      'Choose two spells from any class, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip. The chosen spells count as bard spells for you and are included in the number in the Spells Known column of the Bard table. You learn two additional Magical Secrets at 14th level and again at 18th level.',
     mechanics: [{ mechanicId: 'magical-secrets', params: { count: 2, countsTowardKnownTable: true } }],
   },
   {
@@ -307,15 +307,15 @@ const BARD_FEATURES: FeatureDefinition[] = [
     description: 'Increase one ability score by 2, or two ability scores by 1, to a maximum of 20.',
   },
   {
-    id: 'bard-magical-secrets-20',
+    id: 'bard-magical-secrets-18',
     name: 'Magical Secrets',
-    level: 20,
+    level: 18,
     source: 'class',
     grant: 'improvement',
     improvesFeatureId: 'bard-magical-secrets-10',
     description:
-      'You learn two additional spells from any class. The Bard table does not increase at 20th, so these two spells are additional known spells as the feature text states.',
-    mechanics: [{ mechanicId: 'magical-secrets', params: { count: 2, countsTowardKnownTable: false } }],
+      'You learn two additional spells from any class. They count as bard spells for you and are included in the number in the Spells Known column of the Bard table.',
+    mechanics: [{ mechanicId: 'magical-secrets', params: { count: 2, countsTowardKnownTable: true } }],
   },
   {
     id: 'bard-superior-inspiration',
@@ -448,10 +448,10 @@ export const BARD_2014: ClassEngineDefinition = {
     { level: 15, spellsKnown: 19 },
     { level: 16, featureIds: ['bard-asi-16'], events: ['asi'] },
     { level: 17, spellsKnown: 20 },
-    { level: 18, spellsKnown: 22 },
+    { level: 18, featureIds: ['bard-magical-secrets-18'], spellsKnown: 22 },
     { level: 19, featureIds: ['bard-asi-19'], events: ['asi'] },
-    { level: 20, featureIds: ['bard-magical-secrets-20', 'bard-superior-inspiration'] },
+    { level: 20, featureIds: ['bard-superior-inspiration'] },
   ]),
   notes:
-    'Production 2014 Bard. College of Valor is implemented. College of Lore is named only. Known full caster. Magical Secrets at 10/14/20 from any class list. Font of Inspiration flips Bardic Inspiration recharge at 5th.',
+    'Production 2014 Bard. College of Valor and College of Lore are implemented. Known full caster. Magical Secrets at 10/14/18 from any class list, included in the Spells Known column. Font of Inspiration flips Bardic Inspiration recharge at 5th.',
 }

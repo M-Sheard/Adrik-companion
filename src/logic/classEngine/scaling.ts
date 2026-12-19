@@ -4,6 +4,7 @@
  */
 
 import type { ResolvedFeature } from './types.ts'
+import { moonWildShapeCrAt } from './companions.ts'
 import { wildShapeLimitsAt } from './production/druid2014.ts'
 import { stringTable, valueAtMinLevel } from './tables.ts'
 
@@ -40,6 +41,7 @@ function readoutForMechanic(
   mechanicId: string,
   params: Record<string, unknown> | undefined,
   classLevel: number,
+  features: ResolvedFeature[],
 ): ScalingReadout | null {
   if (mechanicId === 'sneak-attack-dice') {
     const table = stringParamTable(params, 'diceByLevel')
@@ -119,18 +121,24 @@ function readoutForMechanic(
   if (mechanicId === 'wild-shape') {
     const limits = wildShapeLimitsAt(classLevel)
     if (!limits) return null
+    const moon = features.some((row) => row.id === 'druid-moon-circle-forms')
+    const moonCr = moon ? moonWildShapeCrAt(classLevel) : null
+    const cr = moonCr ?? limits.cr
     const hours = Math.max(1, Math.floor(classLevel / 2))
     const movement = limits.flying
       ? 'Flying speeds are permitted'
       : limits.swimming
         ? 'Swimming speeds are permitted. Flying speeds remain prohibited'
         : 'Swimming and flying speeds are prohibited'
+    const circle = moon
+      ? `Circle of the Moon Circle Forms: CR ${cr} or lower at class level ${classLevel}. Swimming and flying still follow the Wild Shape table.`
+      : `At class level ${classLevel}, you can assume a beast form of CR ${cr} or lower.`
     return {
       id: feature.id,
       title: feature.name,
-      value: `CR ${limits.cr}`,
+      value: `CR ${cr}`,
       description: feature.description,
-      note: `At class level ${classLevel}, you can assume a beast form of CR ${limits.cr} or lower. ${movement}. The form lasts up to ${hours} hour${hours === 1 ? '' : 's'}. The app tracks uses only; it does not validate or manage individual beast forms.`,
+      note: `${circle} ${movement}. The form lasts up to ${hours} hour${hours === 1 ? '' : 's'}. The app tracks uses only; it does not validate or manage individual beast forms.`,
     }
   }
   return null
@@ -141,7 +149,7 @@ export function scalingReadoutsFromFeatures(features: ResolvedFeature[], classLe
   const seen = new Set<string>()
   for (const feature of features) {
     for (const mechanic of feature.mechanics) {
-      const readout = readoutForMechanic(feature, mechanic.mechanicId, mechanic.params, classLevel)
+      const readout = readoutForMechanic(feature, mechanic.mechanicId, mechanic.params, classLevel, features)
       if (!readout) continue
       const key = `${readout.id}:${mechanic.mechanicId}`
       if (seen.has(key)) continue

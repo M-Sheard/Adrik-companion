@@ -720,7 +720,7 @@ export const BEAST_MASTER_2014: SubclassEngineDefinition = {
       subclassId: 'ranger-beast-master',
       grant: 'choice',
       description:
-        'You gain a beast companion of CR 1/4 or lower that is Medium or smaller, that is not a swarm, and that has no fly speed. Add it on the creature tracker with its HP, AC, and CR. It adds your proficiency bonus to AC, attacks, damage, and proficient checks and saves, and its HP maximum equals the beast’s HP or four times your Ranger level, whichever is higher. It acts on your turn when you command it (action for Attack). If it dies you can obtain another after an 8-hour bond.',
+        'You gain a beast companion of CR 1/4 or lower that is Medium or smaller and that is not a swarm. The 2014 Ranger’s Companion feature does not ban fly speeds. Add it on the creature tracker with its HP, AC, CR, and speed. It adds your proficiency bonus to AC, attacks, damage, and proficient checks and saves, and its HP maximum equals the beast’s HP or four times your Ranger level, whichever is higher. It acts on your turn when you command it (action for Attack). If it dies you can obtain another after an 8-hour bond.',
       choice: {
         id: 'beast-companion',
         prompt: 'Choose a companion (record its stats on the creature tracker)',
@@ -731,7 +731,8 @@ export const BEAST_MASTER_2014: SubclassEngineDefinition = {
           { id: 'panther', name: 'Panther' },
           { id: 'boar', name: 'Boar' },
           { id: 'giant-frog', name: 'Giant frog' },
-          { id: 'other-cr-quarter', name: 'Other CR 1/4 or lower beast with no fly speed (notes)' },
+          { id: 'hawk', name: 'Hawk (fly speed allowed in 2014)' },
+          { id: 'other-cr-quarter', name: 'Other CR 1/4 or lower Medium or smaller beast (notes)' },
         ],
       },
     }),

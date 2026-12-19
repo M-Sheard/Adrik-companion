@@ -533,5 +533,5 @@ export const RANGER_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['ranger-foe-slayer'] },
   ]),
   notes:
-    'Production 2014 Ranger. Hunter is implemented. Beast Master is named only. Half-caster slots and known spells from 2nd. 2014 known-list replacement is one spell when gaining a Ranger level.',
+    'Production 2014 Ranger. Hunter and Beast Master are implemented. Half-caster slots and known spells from 2nd. 2014 known-list replacement is one spell when gaining a Ranger level. Beast Master companions may have a fly speed.',
 }

@@ -22,6 +22,7 @@ import {
   resolveChoices,
   resolveFeatures,
   ROGUE_2014,
+  scalingReadoutsFromFeatures,
   selectCantrip,
   selectChoice,
   selectKnownSpell,
@@ -262,6 +263,50 @@ describe('remaining domains, oaths, and martial subclasses', () => {
     expect(pending.ok && pending.value.some((row) => row.featureId === 'ranger-bm-companion')).toBe(true)
     const chosen = selectChoice(asSubject(beast, RANGER_2014), RANGER_2014, 'ranger-bm-companion', ['wolf'])
     expect(chosen.ok).toBe(true)
+
+    const land = sheetForFixture(DRUID_2014, {
+      level: 6,
+      subclassId: 'druid-land',
+      choices: {
+        'druid-class-skills': ['nature', 'survival'],
+        'druid-land-bonus-cantrip': ['produce-flame'],
+        'druid-land-circle-spells': ['forest'],
+      },
+    })
+    const landReadout = scalingReadoutsFromFeatures(featuresOf(DRUID_2014, land), 6).find(
+      (row) => row.id === 'druid-wild-shape',
+    )
+    const moonReadout = scalingReadoutsFromFeatures(featuresOf(DRUID_2014, moon), 6).find(
+      (row) => row.id === 'druid-wild-shape',
+    )
+    expect(landReadout?.value).toBe('CR 1/2')
+    expect(landReadout?.note).not.toMatch(/Circle of the Moon/)
+    expect(moonReadout?.value).toBe('CR 2')
+    expect(moonReadout?.note).toMatch(/Circle of the Moon/)
+    expect(moonReadout?.note).toMatch(/Swimming speeds are permitted/)
+  })
+
+  it('allows 2014 Beast Master companions with a fly speed', () => {
+    const companion = RANGER_2014.subclasses
+      .find((row) => row.id === 'ranger-beast-master')
+      ?.features.find((row) => row.id === 'ranger-bm-companion')
+    expect(companion?.description).not.toMatch(/no fly speed/)
+    expect(companion?.choice?.options.map((row) => row.id)).toEqual(
+      expect.arrayContaining(['wolf', 'hawk', 'other-cr-quarter']),
+    )
+    expect(companion?.choice?.options.find((row) => row.id === 'other-cr-quarter')?.name).not.toMatch(/no fly speed/)
+    const beast = sheetForFixture(RANGER_2014, {
+      level: 3,
+      subclassId: 'ranger-beast-master',
+      choices: {
+        'ranger-class-skills': ['stealth', 'perception', 'survival'],
+        'ranger-favored-enemy': ['beasts'],
+        'ranger-natural-explorer': ['forest'],
+        'ranger-fighting-style': ['archery'],
+      },
+    })
+    const hawk = selectChoice(asSubject(beast, RANGER_2014), RANGER_2014, 'ranger-bm-companion', ['hawk'])
+    expect(hawk.ok, hawk.ok ? '' : hawk.errors.join('; ')).toBe(true)
   })
 
   it('requires Totem Spirit and Four Elements discipline picks', () => {

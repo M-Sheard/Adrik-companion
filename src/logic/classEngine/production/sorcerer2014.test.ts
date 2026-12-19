@@ -182,17 +182,43 @@ describe('production 2014 Sorcerer', () => {
 
     const armoured = {
       ...unarmoured,
-      equipment: [{ id: 'a1', name: 'Chain Mail', category: 'armor' as const, equipped: true, attuned: false, magicalBonus: 0, notes: '' }],
+      equipment: [
+        {
+          id: 'a1',
+          name: 'Chain Mail',
+          category: 'armor' as const,
+          description: '',
+          armorKind: 'heavy' as const,
+          armorBase: 16,
+          damage: '',
+          damageType: '',
+          properties: '',
+          finesse: false,
+          ranged: false,
+          magicalBonus: 0,
+          proficient: true,
+          equipped: true,
+          attuned: false,
+          quantity: 1,
+          notes: '',
+          attackBonusNote: '',
+          charges: 0,
+          maxCharges: 0,
+          attunementRequired: false,
+        },
+      ],
     }
     expect(characterEffectiveAc(armoured, RULESET_2014_5E)).toBe(16)
 
-    const wild = sheetForFixture(SORCERER_2014, {
-      level: 3,
-      subclassId: 'sorcerer-wild',
-      abilities: { str: 8, dex: 16, con: 14, int: 10, wis: 12, cha: 16 },
+    const wild = {
+      ...sheetForFixture(SORCERER_2014, {
+        level: 3,
+        subclassId: 'sorcerer-wild',
+        abilities: { str: 8, dex: 16, con: 14, int: 10, wis: 12, cha: 16 },
+        choices: { 'sorcerer-class-skills': ['arcana', 'persuasion'], 'sorcerer-metamagic': ['quickened', 'subtle'] },
+      }),
       equipment: [],
-      choices: { 'sorcerer-class-skills': ['arcana', 'persuasion'], 'sorcerer-metamagic': ['quickened', 'subtle'] },
-    })
+    }
     expect(characterEffectiveAc(wild, RULESET_2014_5E)).toBe(13)
 
     const preview = previewCharacterProgression(unarmoured, RULESET_2014_5E)

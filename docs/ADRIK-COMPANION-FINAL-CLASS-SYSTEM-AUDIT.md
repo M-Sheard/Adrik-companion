@@ -726,3 +726,46 @@ Do not implement until this report is independently reviewed. Suggested batches 
 ---
 
 **End of audit.** Independent review should treat §D as the defect register and §E–G as non-authorising. No code on this branch was changed to produce this file.
+
+---
+
+## Addendum — Post-audit implementation status (19 December 2026)
+
+All confirmed audit corrections were implemented in five logical batches on `feature/complete-2014-class-system` (`DATA_VERSION` remains **3**, `main` untouched, `Adrik-table` untouched).
+
+### 1. Correctly rejected findings
+
+- **D7 (REJECTED — audit error):** The original audit claimed Four Elements Monk’s *River of Hungry Flame* was an 11th-level discipline. In the 2014 Player’s Handbook, *River of Hungry Flame* is a **17th-level** discipline (the 11th-level disciplines are *Flames of the Phoenix*, *Mist Stance*, and *Ride the Wind*). The existing `minLevel: 17` requirement in `src/logic/classEngine/production/remainingSubclasses2014.ts` is correct and was left unchanged, with a regression test guarding `minLevel: 17`.
+
+### 2. Corrected and tested findings
+
+| Finding | Batch | Summary of fix |
+| --- | --- | --- |
+| **D1** | A | Added `barbarian-totem-spirit-seeker` at Barbarian level 3 with *beast sense* and *speak with animals* as rituals. |
+| **D2** | A | Added `cleric-life-bonus-proficiency` (`heavy-armor`) at Cleric level 1 via `grant-armor-training`. |
+| **D3** | A | Added `cleric-nature-bonus-proficiency` (`heavy-armor`) at Cleric level 1 via `grant-armor-training`. |
+| **D4** | A | Added `cleric-tempest-bonus-proficiencies` (`martial-weapons`, `heavy-armor`) at Cleric level 1 via `grant-proficiency` and `grant-armor-training`. |
+| **D5** | A | Added `cleric-war-bonus-proficiencies` (`martial-weapons`, `heavy-armor`) at Cleric level 1 via `grant-proficiency` and `grant-armor-training`. |
+| **D8** | A | Added `grant-proficiency` (`disguise-kit`, `poisoners-kit`) on `rogue-assassin-tools` at Rogue level 3. |
+| **D6** | B | Extended `SpellcastingViewNone` with optional `grantedCantripIds` so non-caster subclasses (Way of Shadow Monk *minor illusion*) surface granted cantrips in Spells/Combat without creating a fake spellcasting system. |
+| **D15** | B | Added `thorn-whip` to `DRUID_CANTRIPS` (available to Circle of the Land’s bonus Druid cantrip pick without counting against ordinary cantrips). |
+| **D9** | C | Added numeric `RechargeAmount` support and set Sorcerer level 20 `sorcerer-sorcery-points` to `recharge: { short: 4, long: 'all' }` (levels 2–19 remain `short: 'none'`). |
+| **D10** | C | Wired `unarmouredBaseAc` (`base: 13`) into `calculatedEquipmentAc` so Draconic Resilience computes `13 + Dex` while preserving equipped armour and explicit AC override precedence. For the `+1 HP per Sorcerer level` bonus, `maxHp` is manually entered on existing sheets; to avoid double-counting or altering saved characters, `previewCharacterProgression` now includes `+ 1 (Draconic Resilience)` in the level-up HP formula and average (matching Hill Dwarf). |
+| **D12** | C | Added `warlock-eldritch-master` (1/long at Warlock level 20) with `restoreAllPactSlots` / `applyCharacterEldritchMaster` and a Combat button; ordinary short-rest Pact Magic recovery does not consume it. |
+| **D13** | C | Removed the incorrect global 1/long `wizard-hypnotic-gaze` resource; updated Hypnotic Gaze copy to honestly describe the per-creature table-tracked restriction. Instinctive Charm remains 1/long. |
+| **D11** | D | Implemented Book of Ancient Secrets (`src/logic/classEngine/bookOfAncientSecrets.ts`, `warlock-ancient-secrets-rituals`, `resolve.ts`, `SpellsScreen.tsx`): requires 2× 1st-level rituals from any class list, persists separately on `bookOfAncientSecretsIds`, allows inscribing additional eligible rituals (ritual tag, level ≤ ⌈Warlock level / 2⌉), preserves data across save/load and backup/restore, and removing the invocation hides the book without copying rituals into `knownSpellIds`. |
+| **D14** | E | Updated Cleric, Druid, and Sorcerer Spellcasting descriptions to remove the 2024 cantrip-replacement claim (`replaceCantripOnLevelUp` remains `false`). |
+| **D16** | E | Corrected `BARD_MAGICAL_SECRETS_BY_MIN_LEVEL` from `20: 6` to `18: 6`. |
+| **D17** | E | Made Paladin class-level `paladin-channel-divinity` description generic so oath options belong to each Sacred Oath. |
+
+### 3. Remaining manual / table-side mechanics
+
+- Combat resolution (smites, maneuvers on attacks, critical range, auras, Hypnotic Gaze saving throws, Overchannel necrotic damage, Fiendish Resilience resistance) remains player-applied at the table by product policy.
+- `grant-armor-training` and `grant-proficiency` remain descriptive/engine-tracked without rewriting manual Character-tab proficiency ticks.
+- Draconic Resilience HP (+1/level) is surfaced in the level-up HP preview rather than auto-mutating manually entered `maxHp`.
+- Spell Mastery free casts continue to require preparation per the existing product rule.
+
+### 4. Still uncertain or not verified
+
+- Physical Android device install and runtime check (not run in this pass).
+- Interactive browser walkthrough of the new Book of Ancient Secrets panel and Eldritch Master button (covered by unit/logic tests and production build, not manual browser click-through).

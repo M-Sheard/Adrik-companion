@@ -542,3 +542,24 @@ Invalid attempts do not increment `overchannelUsesSinceLongRest`. The Features c
 
 Adrik-table was not modified. `main` was not merged, cherry-picked, released, or deployed.
 
+---
+
+## 15. Final audit remediation pass (Batches A–E)
+
+Implemented all confirmed findings from `docs/ADRIK-COMPANION-FINAL-CLASS-SYSTEM-AUDIT.md` in five logical commits on `feature/complete-2014-class-system` (`DATA_VERSION` unchanged at **3**):
+
+- **Audit correction (D7 rejected):** Four Elements Monk’s *River of Hungry Flame* remains gated at level 17 per the 2014 PHB (11th-level disciplines are *Flames of the Phoenix*, *Mist Stance*, and *Ride the Wind*). Documented in the audit addendum with a regression test.
+- **Batch A (D1–D5, D8):** Totem Warrior Spirit Seeker (*beast sense* and *speak with animals* as rituals at Barbarian 3); Life & Nature heavy-armour Bonus Proficiency (Cleric 1); Tempest & War martial weapons + heavy-armour Bonus Proficiencies (Cleric 1); Assassin disguise kit & poisoner’s kit proficiency grants (Rogue 3).
+- **Batch B (D6, D15):** Non-caster `SpellcastingViewNone.grantedCantripIds` so Way of Shadow Monk’s *minor illusion* appears in Spells/Combat without fake spellcasting; added *thorn whip* to `DRUID_CANTRIPS` for Circle of the Land.
+- **Batch C (D9, D10, D12, D13):** Sorcerous Restoration (`short: 4, long: 'all'` at Sorcerer 20); Draconic Resilience `13 + Dex` unarmoured AC (armour and override precedence preserved) plus `+ 1 (Draconic Resilience)` in `previewCharacterProgression` HP preview without mutating manually entered `maxHp`; Eldritch Master (1/long at Warlock 20, Combat button, restores all Pact slots without affecting ordinary short-rest recovery); Hypnotic Gaze global 1/long resource removed in favour of honest per-creature table tracking.
+- **Batch D (D11):** Complete Book of Ancient Secrets (`bookOfAncientSecrets.ts`, required 2× 1st-level rituals from any class list, separate `bookOfAncientSecretsIds` storage, inscription of additional eligible rituals up to ⌈Warlock level / 2⌉, Spells UI panel, backup/restore round-trip, removing invocation does not convert rituals to `knownSpellIds`).
+- **Batch E (D14, D16, D17):** Fixed Cleric/Druid/Sorcerer Spellcasting copy (`replaceCantripOnLevelUp` remains `false`), fixed `BARD_MAGICAL_SECRETS_BY_MIN_LEVEL` (`20` → `18`), and made Paladin class-level Channel Divinity copy generic.
+
+### Validation (Batches A–E)
+
+- **Vitest:** 41 test files, 616 tests passed.
+- **Oxlint:** Passed (0 errors; 3 warnings).
+- **Production build (`npm run build`):** Succeeded (`tsc -b && vite build`).
+- **Capacitor sync (`npm run cap:sync`):** Succeeded.
+- **Android debug Gradle build:** Blocked on this machine because only JDK 17 (`C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`) is installed and `:capacitor-filesystem:compileDebugJavaWithJavac` requires a JDK 21 toolchain. Once JDK 21 is installed (e.g. `winget install Microsoft.OpenJDK.21`), run `cd android && .\gradlew.bat assembleDebug` to produce `android/app/build/outputs/apk/debug/app-debug.apk`.
+

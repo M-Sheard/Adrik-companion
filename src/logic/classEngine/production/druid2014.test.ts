@@ -152,16 +152,18 @@ describe('Circle of the Land', () => {
   })
 
   it('offers thorn whip as a Circle of the Land bonus cantrip without counting against the Druid table', () => {
-    const sheet = sheetForFixture(DRUID_2014, {
-      level: 2,
-      subclassId: 'druid-land',
-      choices: {
-        'druid-class-skills': ['nature', 'perception'],
-        'druid-land-bonus-cantrip': ['thorn-whip'],
-        'druid-land-circle-spells': ['forest'],
-      },
+    const sheet = {
+      ...sheetForFixture(DRUID_2014, {
+        level: 2,
+        subclassId: 'druid-land',
+        choices: {
+          'druid-class-skills': ['nature', 'perception'],
+          'druid-land-bonus-cantrip': ['thorn-whip'],
+          'druid-land-circle-spells': ['forest'],
+        },
+      }),
       knownCantripIds: ['druidcraft', 'guidance'],
-    })
+    }
     const view = viewOf(sheet)
     expect(view.grantedCantripIds).toEqual(['thorn-whip'])
     expect(view.cantripLimit).toBe(2)

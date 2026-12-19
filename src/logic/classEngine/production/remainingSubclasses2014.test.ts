@@ -348,4 +348,162 @@ describe('remaining domains, oaths, and martial subclasses', () => {
     ])
     expect(pick.ok).toBe(true)
   })
+
+  it('grants Totem Warrior Spirit Seeker at 3rd level only, and not to Berserker', () => {
+    const totem3 = sheetForFixture(BARBARIAN_2014, {
+      level: 3,
+      subclassId: 'barbarian-totem',
+      choices: { 'barbarian-class-skills': ['athletics', 'survival'], 'barbarian-totem-spirit': ['bear'] },
+    })
+    const seeker = featuresOf(BARBARIAN_2014, totem3).find((row) => row.id === 'barbarian-totem-spirit-seeker')
+    expect(seeker).toBeDefined()
+    expect(seeker?.level).toBe(3)
+    expect(seeker?.description).toMatch(/beast sense/i)
+    expect(seeker?.description).toMatch(/speak with animals/i)
+    const totem2 = sheetForFixture(BARBARIAN_2014, {
+      level: 2,
+      subclassId: 'barbarian-totem',
+      choices: { 'barbarian-class-skills': ['athletics', 'survival'] },
+    })
+    expect(featuresOf(BARBARIAN_2014, totem2).some((row) => row.id === 'barbarian-totem-spirit-seeker')).toBe(false)
+    const berserker3 = sheetForFixture(BARBARIAN_2014, {
+      level: 3,
+      subclassId: 'barbarian-berserker',
+      choices: { 'barbarian-class-skills': ['athletics', 'survival'] },
+    })
+    expect(featuresOf(BARBARIAN_2014, berserker3).some((row) => row.id === 'barbarian-totem-spirit-seeker')).toBe(
+      false,
+    )
+  })
+
+  it('grants Life, Nature, Tempest, and War Domain 1st-level Bonus Proficiencies without leaking to other domains', () => {
+    const life = featuresOf(
+      CLERIC_2014,
+      sheetForFixture(CLERIC_2014, {
+        level: 1,
+        subclassId: 'cleric-life',
+        choices: { 'cleric-class-skills': ['insight', 'religion'] },
+      }),
+    )
+    expect(
+      life
+        .find((row) => row.id === 'cleric-life-bonus-proficiency')
+        ?.mechanics.some((m) => m.mechanicId === 'grant-armor-training' && Array.isArray(m.params?.kinds) && m.params.kinds.includes('heavy')),
+    ).toBe(true)
+
+    const nature = featuresOf(
+      CLERIC_2014,
+      sheetForFixture(CLERIC_2014, {
+        level: 1,
+        subclassId: 'cleric-nature',
+        choices: {
+          'cleric-class-skills': ['insight', 'religion'],
+          'cleric-nature-acolyte': ['nature'],
+          'cleric-nature-cantrip': ['shillelagh'],
+        },
+      }),
+    )
+    expect(
+      nature
+        .find((row) => row.id === 'cleric-nature-bonus-proficiency')
+        ?.mechanics.some((m) => m.mechanicId === 'grant-armor-training' && Array.isArray(m.params?.kinds) && m.params.kinds.includes('heavy')),
+    ).toBe(true)
+
+    for (const [subclassId, featureId] of [
+      ['cleric-tempest', 'cleric-tempest-bonus-proficiencies'],
+      ['cleric-war', 'cleric-war-bonus-proficiencies'],
+    ] as const) {
+      const domainFeatures = featuresOf(
+        CLERIC_2014,
+        sheetForFixture(CLERIC_2014, {
+          level: 1,
+          subclassId,
+          choices: { 'cleric-class-skills': ['insight', 'religion'] },
+        }),
+      )
+      const bonus = domainFeatures.find((row) => row.id === featureId)
+      expect(
+        bonus?.mechanics.some(
+          (m) => m.mechanicId === 'grant-armor-training' && Array.isArray(m.params?.kinds) && m.params.kinds.includes('heavy'),
+        ),
+      ).toBe(true)
+      expect(
+        bonus?.mechanics.some(
+          (m) =>
+            m.mechanicId === 'grant-proficiency' &&
+            Array.isArray(m.params?.proficiencies) &&
+            m.params.proficiencies.includes('martial-weapons'),
+        ),
+      ).toBe(true)
+    }
+
+    for (const subclassId of ['cleric-light', 'cleric-knowledge', 'cleric-trickery'] as const) {
+      const other = featuresOf(
+        CLERIC_2014,
+        sheetForFixture(CLERIC_2014, {
+          level: 1,
+          subclassId,
+          choices: { 'cleric-class-skills': ['insight', 'religion'] },
+        }),
+      )
+      expect(other.some((row) => row.id.includes('bonus-proficienc'))).toBe(false)
+    }
+  })
+
+  it('grants Assassin disguise kit and poisoner kit proficiencies at 3rd level and not to Thief', () => {
+    const assassin = featuresOf(
+      ROGUE_2014,
+      sheetForFixture(ROGUE_2014, {
+        level: 3,
+        subclassId: 'rogue-assassin',
+        choices: { 'rogue-class-skills': ['stealth', 'deception', 'perception', 'acrobatics'] },
+      }),
+    )
+    const tools = assassin.find((row) => row.id === 'rogue-assassin-tools')
+    expect(
+      tools?.mechanics.some(
+        (m) =>
+          m.mechanicId === 'grant-proficiency' &&
+          Array.isArray(m.params?.proficiencies) &&
+          m.params.proficiencies.includes('disguise-kit') &&
+          m.params.proficiencies.includes('poisoners-kit'),
+      ),
+    ).toBe(true)
+    const thief = featuresOf(
+      ROGUE_2014,
+      sheetForFixture(ROGUE_2014, {
+        level: 3,
+        subclassId: 'rogue-thief',
+        choices: { 'rogue-class-skills': ['stealth', 'deception', 'perception', 'acrobatics'] },
+      }),
+    )
+    expect(thief.some((row) => row.id === 'rogue-assassin-tools')).toBe(false)
+  })
+
+  it('keeps Four Elements River of Hungry Flame gated at 17th level (2014 PHB)', () => {
+    const monk11 = sheetForFixture(MONK_2014, {
+      level: 11,
+      subclassId: 'monk-four-elements',
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['flute'] },
+    })
+    const choices11 = resolveChoices(asSubject(monk11, MONK_2014), MONK_2014)
+    expect(choices11.ok).toBe(true)
+    if (!choices11.ok) return
+    const disc11 = choices11.value.find((row) => row.featureId === 'monk-four-elements-disciplines')
+    expect(disc11?.eligibleOptionIds).toEqual(
+      expect.arrayContaining(['flames-of-the-phoenix', 'mist-stance', 'ride-the-wind']),
+    )
+    expect(disc11?.eligibleOptionIds).not.toContain('river-of-hungry-flame')
+
+    const monk17 = sheetForFixture(MONK_2014, {
+      level: 17,
+      subclassId: 'monk-four-elements',
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['flute'] },
+    })
+    const choices17 = resolveChoices(asSubject(monk17, MONK_2014), MONK_2014)
+    expect(choices17.ok).toBe(true)
+    if (!choices17.ok) return
+    const disc17 = choices17.value.find((row) => row.featureId === 'monk-four-elements-disciplines')
+    expect(disc17?.eligibleOptionIds).toContain('river-of-hungry-flame')
+  })
 })

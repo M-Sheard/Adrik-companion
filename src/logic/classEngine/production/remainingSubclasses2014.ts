@@ -165,6 +165,13 @@ export const LIFE_DOMAIN_2014 = domain(
   ],
   [
     feature({
+      id: 'cleric-life-bonus-proficiency',
+      name: 'Bonus Proficiency',
+      level: 1,
+      description: 'You gain proficiency with heavy armour.',
+      mechanics: [{ mechanicId: 'grant-armor-training', params: { kinds: ['heavy'] } }],
+    }),
+    feature({
       id: 'cleric-life-disciple',
       name: 'Disciple of Life',
       level: 1,
@@ -213,6 +220,13 @@ export const NATURE_DOMAIN_2014 = domain(
     { spellId: 'tree-stride', minClassLevel: 9 },
   ],
   [
+    feature({
+      id: 'cleric-nature-bonus-proficiency',
+      name: 'Bonus Proficiency',
+      level: 1,
+      description: 'You gain proficiency with heavy armour.',
+      mechanics: [{ mechanicId: 'grant-armor-training', params: { kinds: ['heavy'] } }],
+    }),
     feature({
       id: 'cleric-nature-acolyte',
       name: 'Acolyte of Nature',
@@ -304,6 +318,16 @@ export const TEMPEST_DOMAIN_2014 = domain(
     { spellId: 'insect-plague', minClassLevel: 9 },
   ],
   [
+    feature({
+      id: 'cleric-tempest-bonus-proficiencies',
+      name: 'Bonus Proficiencies',
+      level: 1,
+      description: 'You gain proficiency with martial weapons and heavy armour.',
+      mechanics: [
+        { mechanicId: 'grant-armor-training', params: { kinds: ['heavy'] } },
+        { mechanicId: 'grant-proficiency', params: { proficiencies: ['martial-weapons'] } },
+      ],
+    }),
     feature({
       id: 'cleric-tempest-wrath',
       name: 'Wrath of the Storm',
@@ -414,6 +438,16 @@ export const WAR_DOMAIN_2014 = domain(
     { spellId: 'hold-monster', minClassLevel: 9 },
   ],
   [
+    feature({
+      id: 'cleric-war-bonus-proficiencies',
+      name: 'Bonus Proficiencies',
+      level: 1,
+      description: 'You gain proficiency with martial weapons and heavy armour.',
+      mechanics: [
+        { mechanicId: 'grant-armor-training', params: { kinds: ['heavy'] } },
+        { mechanicId: 'grant-proficiency', params: { proficiencies: ['martial-weapons'] } },
+      ],
+    }),
     feature({
       id: 'cleric-war-priest',
       name: 'War Priest',
@@ -614,7 +648,14 @@ export const ASSASSIN_2014: SubclassEngineDefinition = {
   ruleset: RULESET_2014_5E,
   implemented: true,
   features: [
-    feature({ id: 'rogue-assassin-tools', name: 'Bonus Proficiencies', level: 3, subclassId: 'rogue-assassin', description: 'You gain proficiency with the disguise kit and the poisoner’s kit. Record those tools on the sheet.' }),
+    feature({
+      id: 'rogue-assassin-tools',
+      name: 'Bonus Proficiencies',
+      level: 3,
+      subclassId: 'rogue-assassin',
+      description: 'You gain proficiency with the disguise kit and the poisoner’s kit.',
+      mechanics: [{ mechanicId: 'grant-proficiency', params: { proficiencies: ['disguise-kit', 'poisoners-kit'] } }],
+    }),
     feature({ id: 'rogue-assassin-assassinate', name: 'Assassinate', level: 3, subclassId: 'rogue-assassin', description: 'You have advantage on attack rolls against any creature that has not taken a turn in combat. Any hit you score against a surprised creature is a critical hit. Apply at the table.' }),
     feature({ id: 'rogue-assassin-infiltration', name: 'Infiltration Expertise', level: 9, subclassId: 'rogue-assassin', description: 'You can spend 7 days and 25 gp to create a false identity. Checks to pass as that identity automatically succeed if you keep the cover. Record the identity in notes.' }),
     feature({ id: 'rogue-assassin-impostor', name: 'Impostor', level: 13, subclassId: 'rogue-assassin', description: 'After 3 hours of study you can mimic a person’s speech, writing, and mannerisms. Deception checks to pass as that person have advantage.' }),
@@ -783,6 +824,13 @@ export const TOTEM_2014: SubclassEngineDefinition = {
   ruleset: RULESET_2014_5E,
   implemented: true,
   features: [
+    feature({
+      id: 'barbarian-totem-spirit-seeker',
+      name: 'Spirit Seeker',
+      level: 3,
+      subclassId: 'barbarian-totem',
+      description: 'You gain the ability to cast the beast sense and speak with animals spells, but only as rituals.',
+    }),
     feature({
       id: 'barbarian-totem-spirit',
       name: 'Totem Spirit',

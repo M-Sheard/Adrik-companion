@@ -9,7 +9,8 @@ Isolated implementation of all 12 2014 PHB classes (levels 1–20) and all 40 PH
 | Original `main` commit | `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` |
 | First implementation commit | `b95d6a5f271d5cdbbbb1a077238968942264ae43` |
 | Correction pass | See §13 (`e05982ddad34f66dac6a6dbeefbbd24154975f0d`). |
-| Targeted sorcerer/wizard pass | See §14. SHA recorded after this pass is pushed. |
+| Targeted sorcerer/wizard pass | See §14 (`3319834ce9ca0724616c77510d1b24e84411e589`). |
+| Transmuter’s Stone pass | See §15. SHA recorded after this pass is pushed. |
 | Adrik-table | Untouched |
 | Ruleset | 2014 PHB only. `CharacterRecord.ruleset` remains the sole ruleset authority. New-character default is still 2024. |
 | `DATA_VERSION` | Still **3**. New fields are optional. |
@@ -99,7 +100,7 @@ Every row below is a production engine definition, not a stub.
 - Spell collections: prepared list, known list, spellbook, found-then-inscribe. `wizardFoundSpellIds` ≠ `spellbookIds` ≠ `preparedSpellIds`.
 - Always-prepared domain/oath/signature spells; granted cantrips (Light, mage hand, Land bonus cantrip, Nature pick, Shadow *minor illusion*).
 - Eldritch Knight / Arcane Trickster subclass `spellcasting` overlay and school restriction on both `selectKnownSpell` and `learnKnownSpell`.
-- Pact Magic on `pactMagicUsage` (Combat pips). Font of Magic: create slots from points; `createdSpellSlots` cannot convert back.
+- Pact Magic on `pactMagicUsage` (Combat pips). Font of Magic: create additional 1st–5th-level slots from points; `createdSpellSlots` sit beside the class table, vanish on a long rest, and can be converted back into points up to the Sorcery Point maximum.
 - Companion/form records: create, edit HP/AC/CR/notes, set active form. No combat AI.
 - Backup/restore of the new optional fields. Class-skill grandfathering for existing sheets at level > 1.
 - Catalog `implemented: true` only when the production engine is ready.
@@ -118,7 +119,7 @@ Every row below is a production engine definition, not a stub.
 - Savant gold/time (halved cost is shown; confirm at the table).
 - Portent replacement of a seen roll (numbers are recorded and spent here).
 - Fiendish Resilience (type is chosen; resistance is applied at the table).
-- Transmuter’s Stone numerical benefit (the pick can change after rest or a transmutation slot).
+- Transmuter’s Stone numerical benefit (the pick can change after a Transmutation Wizard 6+ casts a transmutation spell of 1st level or higher while the stone is on their person; a rest alone does not open that opportunity).
 
 `implemented: true` on a subclass means the definition, choices, resources, and spell overlay exist. It does **not** mean the app plays the combat feature.
 
@@ -146,7 +147,7 @@ Every row below is a production engine definition, not a stub.
 | `wizardFoundSpellIds` | Found, not yet inscribed |
 | `spellbookIds` | Wizard book |
 | `slotRecoveryWindow` | `'during-short-rest'` \| `'after-short-rest'` |
-| `createdSpellSlots` | Font of Magic slots that cannot convert back |
+| `createdSpellSlots` | Additional Font of Magic slots; expire on long rest; convertible back into points up to the Sorcery Point maximum |
 | `pactMagicUsage` | Pact Magic remaining uses |
 | `bookOfAncientSecretsIds` | Tome rituals |
 | `fiendishResilienceType` / `fiendishResilienceOpen` | Fiend 10th |
@@ -271,13 +272,13 @@ ChatGPT blocking issues from the first implementation, corrected on the same iso
 
 3. **Spell Mastery and Signature Spells.** Spells screen exposes Cast with slot, Spell Mastery (free), and Signature (free). Mastery is Wizard 18+, 1st and 2nd from the book, must be prepared for the free cast, free cast at lowest level, higher uses a slot. Signature is Wizard 20, two distinct 3rd-level book spells, always prepared, per-spell free-use resources that return on short or long rest; an ordinary slot does not consume the free use. Custom book spells are eligible. Eight-hour replacement uses `replaceableWhen: 'always'` on the mastery choices.
 
-4. **Font of Magic.** Creating a 1st–5th-level slot restores an expended table slot and tags it created. Maximum never exceeds the Sorcerer table. Created slots cannot convert back. Conversion is refused if Sorcery Points are already at maximum (the slot is not spent). Created tags disappear on a long rest without changing max. Casting spends created unused slots first.
+4. **Font of Magic.** This pass restored expended table slots and forbade converting created slots back. **Superseded by §14:** created slots are additional, may exist before that level is on the table, vanish on a long rest, and can be converted back into points up to the Sorcery Point maximum.
 
 5. **Eldritch Knight / Arcane Trickster.** `unrestrictedQuota: 1` plus exceptions at 8/14/20. At 3rd, two restricted-school spells plus one any-school spell is legal; a second any-school spell is not until an exception level.
 
 6. **Warlock.** Fiendish Resilience copy no longer claims magical or silver weapons bypass it; type is chosen after rest. Agonizing Blast, Eldritch Spear, and Repelling Blast require Eldritch Blast known. Pact of the Tome grants three any-list cantrips stored as granted cantrips, not counting against the Warlock cantrip table, only when Tome is selected. Mystic Arcanum lists are the 2014 PHB warlock spells at 6–9. Expanded patron spells are on `extraListSpellIds` and can be learned as ordinary known warlock spells (pact slot level is the permitted level).
 
-7. **Wizard schools.** Portent, Arcane Ward, Overchannel (repeated uses, increasing necrotic dice), Expert Divination (Divination 6+, 2nd-level-or-higher divination slot, lower recovered slot), and Transmuter’s Stone (change after rest or a transmutation slot) have Features UI and engine operations. Dedicated resources are hidden from the generic pip list where the dedicated panel replaces them.
+7. **Wizard schools.** Portent, Arcane Ward, Overchannel (repeated uses, increasing necrotic dice), Expert Divination (Divination 6+, 2nd-level-or-higher divination slot, lower recovered slot), and Transmuter’s Stone have Features UI and engine operations. Transmuter’s Stone rest-based change in this pass is **superseded by §15** (change after an eligible 1st-level-or-higher transmutation cast by a Transmutation Wizard 6+, including free casts; a rest alone does not open the window). Dedicated resources are hidden from the generic pip list where the dedicated panel replaces them.
 
 8. **Mandatory choices.** Bard three instruments; Bard ritual casting for known ritual-tagged bard spells; Monk artisan tool or instrument; Battle Master Student of War tools; Ranger Favoured Enemy including two humanoid races (required only when that option is chosen) plus associated languages; Knowledge Domain two languages and two skills with double proficiency; Champion additional Fighting Style excludes the already-selected style. Class-skill grandfathering no longer invents first-option picks.
 
@@ -326,7 +327,7 @@ ChatGPT blocking issues from the §13 Font of Magic / Portent / Expert Divinatio
 
 3. **Expert Divination.** `applyWizardCast` writes `expertDivinationPending` only after a School of Divination Wizard 6+ actually expends a slot on a Divination spell whose printed level is 2nd or higher. Recovery verifies that pending trigger, that the triggering slot is still expended, that the recovered slot is lower and no higher than 5th, and that the recovered slot is expended. The Features UI no longer accepts a manually entered triggering slot level. Invalid schools, cantrips, 1st-level spells, slot-free casts, restored triggering slots, and invalid recovered slots are refused.
 
-4. **Free Wizard casts.** Spell Mastery and Signature Spell free casts run the shared post-cast school handling. Eligible Abjuration casts create or restore Arcane Ward. Eligible Transmutation casts open the Transmuter’s Stone change window. Neither mode spends a spell slot. Ordinary slot casts still spend a slot and still trigger those features.
+4. **Free Wizard casts.** Spell Mastery and Signature Spell free casts run the shared post-cast school handling. Eligible Abjuration casts create or restore Arcane Ward. Eligible Transmutation casts open the Transmuter’s Stone change window for a School of Transmutation Wizard 6+ (see §15). Neither mode spends a spell slot. Ordinary slot casts still spend a slot and still trigger those features. The 2014 Transmuter’s Stone trigger is the transmutation cast itself, not a rest and not a required expended slot.
 
 ### Remaining limitations / still descriptive
 
@@ -344,9 +345,45 @@ Unchanged from §13 for combat resolution, Savant gold/calendar, Portent replace
 
 ### Unresolved PHB rules questions
 
-1. Transmuter’s Stone PHB text says the benefit may change after casting a transmutation spell “using a spell slot.” This pass follows the review instruction that Spell Mastery and Signature free casts still trigger the change opportunity.
+1. Transmuter’s Stone rest-based change and “using a spell slot” wording from this pass are **superseded by §15**. The 2014 feature changes after an eligible transmutation cast while the stone is on the Wizard’s person; it does not require a slot and does not open from rest alone.
 2. Whether converting a Flexible Casting created slot back into Sorcery Points is the intended table reading. This pass follows the review instruction that the PHB does not expressly exclude it, while still capping points at the class maximum.
 3. Whether SRD-missing PHB warlock spells should be fully authored before merge.
 4. When to merge (only after ChatGPT approval). Do not merge, release, or deploy from this pass.
+
+Adrik-table was not modified. `main` was not merged.
+
+---
+
+## 15. Transmuter’s Stone 2014 accuracy pass
+
+Parent of this pass: `3319834ce9ca0724616c77510d1b24e84411e589`. Isolated branch only.
+
+### Corrections made
+
+1. **Rest does not open the stone.** `applySchoolFeatureRest` no longer sets `transmuterStoneChangeOpen` after a short or long rest.
+2. **Cast trigger is school- and level-gated.** `applyPostCastSchoolFeatures` opens the change window only for a School of Transmutation Wizard of level 6 or higher who casts a transmutation spell of 1st level or higher. Other wizards, and Transmutation wizards below 6th, do not open it.
+3. **No expended-slot requirement.** The 2014 trigger is the transmutation cast itself. Spell Mastery and Signature Spell free casts still open the window without spending a slot. Ordinary slot casts still spend a slot and still open it.
+4. **Copy.** Features UI, the Transmuter’s Stone feature text, and the choice-replacement error no longer say the benefit can be changed after a rest. They say the opportunity follows an eligible transmutation cast while the stone is on the Wizard’s person.
+5. **Report consistency.** Stale Font of Magic “cannot convert created slots back” statements are removed. Current behaviour is the §14 additional-slot model, including conversion back into points up to the Sorcery Point maximum.
+
+### Remaining limitations / still descriptive
+
+Transmuter’s Stone numerical benefits (darkvision, speed, Con-save proficiency, resistance) remain recorded picks; they are not auto-applied to checks or combat. Creating the stone is 8 hours of downtime, not tracked as a timer.
+
+### Test results (this pass)
+
+| Check | Result |
+| --- | --- |
+| `npm test` (vitest) | **39 files, 501 tests, all passed** |
+| `npm run lint` (oxlint) | Clean (one Fast Refresh export warning in `WizardSchoolControls.tsx`) |
+| `npm run build` | Succeeded |
+| `npx cap sync android` | Succeeded |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
+
+### Unresolved PHB rules questions
+
+1. Whether converting a Flexible Casting created slot back into Sorcery Points is the intended table reading. Current code follows §14: conversion is allowed, capped at the Sorcery Point maximum.
+2. Whether SRD-missing PHB warlock spells should be fully authored before merge.
+3. When to merge (only after ChatGPT approval). Do not merge, release, or deploy from this pass.
 
 Adrik-table was not modified. `main` was not merged.

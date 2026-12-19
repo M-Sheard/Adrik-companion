@@ -68,8 +68,9 @@ function TransmuterStoneNotice({ store }: { store: CharacterStore }) {
       <Panel>
         <h2 className="text-2xl">Transmuter’s Stone</h2>
         <p className="mt-2 text-sm">
-          You can change the stone’s benefit when you finish a short or long rest, or after you cast a transmutation
-          spell of 1st level or higher. Cast such a spell from the Spells tab, then choose a new benefit on Features.
+          You can change the stone’s benefit after you cast a transmutation spell of 1st level or higher, provided the
+          stone is on your person. A rest alone does not open that opportunity. Cast such a spell from the Spells tab,
+          then choose a new benefit on Features.
         </p>
       </Panel>
     )

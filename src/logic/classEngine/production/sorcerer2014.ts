@@ -109,7 +109,7 @@ const SORCERER_FEATURES: FeatureDefinition[] = [
     grant: 'automatic',
     resourceIds: [SORCERER_SORCERY_POINTS_ID],
     description:
-      'You have sorcery points equal to your Sorcerer level. Convert a 1st–5th-level slot into that many points, or spend 2/3/5/6/7 points to create a 1st–5th-level slot as a bonus action. Created slots vanish after a long rest and cannot be converted back into points. Flexible Casting is tracked; it does not cast the spell.',
+      'You have sorcery points equal to your Sorcerer level. Convert a 1st–5th-level slot into that many points, or spend 2/3/5/6/7 points to create an additional 1st–5th-level slot as a bonus action. Created slots sit beside the class table, vanish after a long rest, and can be converted back into points up to your Sorcery Point maximum. Flexible Casting is tracked; it does not cast the spell.',
   },
   {
     id: 'sorcerer-metamagic',

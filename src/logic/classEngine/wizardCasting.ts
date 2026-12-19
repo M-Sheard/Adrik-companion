@@ -131,7 +131,12 @@ function applyPostCastSchoolFeatures(
   if (schoolOf(spell) === 'abjuration' && spell.level >= 1) {
     next = applyArcaneWardFromCast(next, wardLevel)
   }
-  if (schoolOf(spell) === 'transmutation' && spell.level >= 1) {
+  if (
+    schoolOf(spell) === 'transmutation' &&
+    spell.level >= 1 &&
+    next.classes[0]?.subclassId === 'wizard-transmutation' &&
+    classLevelNumber(next) >= 6
+  ) {
     next = { ...next, transmuterStoneChangeOpen: true }
   }
   if (options.slotExpended && options.slotLevel != null) {
@@ -349,9 +354,6 @@ export function applySchoolFeatureRest(state: CharacterState, rest: 'short' | 'l
       delete next.arcaneWardHp
     }
     delete next.overchannelUsesSinceLongRest
-  }
-  if (next.classes[0]?.subclassId === 'wizard-transmutation' && classLevelNumber(next) >= 6) {
-    next.transmuterStoneChangeOpen = true
   }
   if (next.classes[0]?.subclassId === 'warlock-fiend' && classLevelNumber(next) >= 10) {
     next.fiendishResilienceOpen = true

@@ -329,7 +329,7 @@ export type CharacterState = {
   arcaneWardHp?: number
   /** Evocation Overchannel uses since the last long rest. */
   overchannelUsesSinceLongRest?: number
-  /** Transmuter's Stone may be changed after a rest or an eligible transmutation cast. */
+  /** Transmuter's Stone may be changed after an eligible transmutation cast. */
   transmuterStoneChangeOpen?: boolean
   /** Active Wild Shape / companion forms. Combat is tracked, not resolved. */
   companions?: CompanionRecord[]

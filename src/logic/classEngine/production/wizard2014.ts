@@ -603,7 +603,7 @@ const TRANSMUTATION_FEATURES: FeatureDefinition[] = [
     subclassId: 'wizard-transmutation',
     grant: 'choice',
     description:
-      'You create a transmuter’s stone that stores transmutation magic. Whoever holds it gains the benefit you chose. You can have only one. When you cast a transmutation spell of 1st level or higher, you can change the effect if you are holding the stone. You may also change it when you finish a short or long rest.',
+      'You create a transmuter’s stone that stores transmutation magic. Whoever holds it gains the benefit you chose. You can have only one. When you cast a transmutation spell of 1st level or higher while the stone is on your person, you can change the benefit. A rest alone does not grant that change.',
     choice: {
       id: 'transmuter-stone',
       prompt: 'Choose the Transmuter’s Stone benefit',

@@ -732,7 +732,7 @@ export function choiceSelectionErrors(
     state.transmuterStoneChangeOpen !== true
   ) {
     errors.push(
-      'You may change the Transmuter’s Stone after a short or long rest, or after you cast a transmutation spell of 1st level or higher.',
+      'You may change the Transmuter’s Stone after you cast a transmutation spell of 1st level or higher while the stone is on your person.',
     )
   }
   return errors

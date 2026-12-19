@@ -683,6 +683,45 @@ describe('Wizard school operations', () => {
     expect(slottedStone.state.spellSlots[1].used).toBe(1)
     expect(slottedStone.state.transmuterStoneChangeOpen).toBe(true)
   })
+
+  it('opens Transmuter’s Stone only for a Transmutation Wizard 6+ after an eligible transmutation cast, not after rest', () => {
+    const stoneWizard = (level: number, subclassId: string) => {
+      const sheet = wizard(level, {
+        spellbookIds: ['expeditious-retreat', 'magic-missile', 'fly'],
+        preparedSpellIds: ['expeditious-retreat', 'magic-missile'],
+      })
+      sheet.classes[0] = { ...sheet.classes[0]!, subclassId }
+      sheet.spellSlots[1] = { max: 4, used: 0 }
+      return sheet
+    }
+    const transmuterSix = stoneWizard(6, 'wizard-transmutation')
+    const afterShort = applyCharacterRest(transmuterSix, 'short', RULESET_2014_5E)
+    expect(afterShort.transmuterStoneChangeOpen).not.toBe(true)
+    const afterLong = applyCharacterRest(transmuterSix, 'long', RULESET_2014_5E)
+    expect(afterLong.transmuterStoneChangeOpen).not.toBe(true)
+
+    const evokerCast = applyWizardCast(stoneWizard(6, 'wizard-evocation'), WIZARD_2014, 'expeditious-retreat', 'slot', 1)
+    expect(evokerCast.ok).toBe(true)
+    if (!evokerCast.ok) return
+    expect(evokerCast.state.transmuterStoneChangeOpen).not.toBe(true)
+
+    const belowSix = applyWizardCast(
+      stoneWizard(5, 'wizard-transmutation'),
+      WIZARD_2014,
+      'expeditious-retreat',
+      'slot',
+      1,
+    )
+    expect(belowSix.ok).toBe(true)
+    if (!belowSix.ok) return
+    expect(belowSix.state.transmuterStoneChangeOpen).not.toBe(true)
+
+    const eligible = applyWizardCast(transmuterSix, WIZARD_2014, 'expeditious-retreat', 'slot', 1)
+    expect(eligible.ok).toBe(true)
+    if (!eligible.ok) return
+    expect(eligible.state.transmuterStoneChangeOpen).toBe(true)
+    expect(eligible.state.spellSlots[1].used).toBe(1)
+  })
 })
 
 describe('Mandatory choices and grandfathering', () => {

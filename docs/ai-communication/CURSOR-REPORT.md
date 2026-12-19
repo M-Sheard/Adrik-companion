@@ -9,7 +9,7 @@
 | Branch | `feature/complete-2014-class-system` |
 | Start commit | `1a3c8038e13c81c3db8ea63cad39ec70b0701b92` |
 | Protocol commit | `909f3e33c97a6839e0947e887ffc79e1446dde02` |
-| End commit | The follow-up commit that records the protocol commit SHA |
+| Report commit | `00177057113934aee59ab94da3f9dc1ce05c0970` recorded the protocol SHA. The branch head after this report was finished is the commit that contains this sentence. |
 | Push destination | `origin` → `https://github.com/M-Sheard/Adrik-companion.git`, branch `feature/complete-2014-class-system` |
 
 ## Prior task

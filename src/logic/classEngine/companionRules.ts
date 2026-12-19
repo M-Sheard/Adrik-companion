@@ -745,32 +745,43 @@ export function commandBeastCompanion(
   }
 }
 
-export function commandFamiliarAttack(state: CharacterState, id: string): CompanionResult {
+/** Attacks stored on the companion record. The library template is not consulted. */
+export function companionAttackOptions(companion: CompanionRecord): CompanionAttack[] {
+  return (companion.attacks ?? []).map((row) => ({ ...row }))
+}
+
+export function formatCompanionAttack(attack: CompanionAttack): string {
+  const bonus = `${attack.attackBonus >= 0 ? '+' : ''}${attack.attackBonus}`
+  const effect = attack.notes.trim() ? ` ${attack.notes.trim()}` : ''
+  return `${attack.name}: ${bonus} to hit, ${attack.damage} ${attack.damageType}.${effect}`
+}
+
+export function commandFamiliarAttack(state: CharacterState, id: string, attackName = ''): CompanionResult {
   const current = requireCompanion(state, id)
   if (!current) return { ok: false, errors: ['That companion is not on this sheet.'] }
   const benefits = companionBenefits(state, current)
   if (!benefits.canAttack) {
     return { ok: false, errors: ['This familiar cannot attack.'] }
   }
-  if (current.origin === 'pact-of-the-chain') {
-    return {
-      ok: true,
-      state: replaceCompanion(state, {
-        ...current,
-        lastCommand: 'You forgo one attack. The familiar makes one attack with its reaction. Resolve it at the table.',
-      }),
-    }
+  if (current.origin === 'beast-master') {
+    return { ok: false, errors: ['A Beast Master companion attacks only when commanded to Attack.'] }
   }
-  if (current.origin === 'homebrew') {
-    return {
-      ok: true,
-      state: replaceCompanion(state, {
-        ...current,
-        lastCommand: 'HOMEbrew attack recorded. Resolve it at the table.',
-      }),
-    }
+  if (current.origin !== 'pact-of-the-chain' && current.origin !== 'homebrew') {
+    return { ok: false, errors: ['This companion does not use a familiar attack.'] }
   }
-  return { ok: false, errors: ['This companion does not use a familiar attack.'] }
+  const chosen = attackName.trim()
+  if (!chosen) return { ok: false, errors: ['Select an attack from this companion’s attack list.'] }
+  const attack = companionAttackOptions(current).find((row) => row.name === chosen)
+  if (!attack) return { ok: false, errors: ['That attack is not on this companion’s record.'] }
+  const detail = formatCompanionAttack(attack)
+  const lastCommand =
+    current.origin === 'pact-of-the-chain'
+      ? `You forgo one attack. The familiar makes one attack with its reaction: ${detail} Resolve it at the table.`
+      : `HOMEbrew attack recorded: ${detail} Resolve it at the table.`
+  return {
+    ok: true,
+    state: replaceCompanion(state, { ...current, lastCommand }),
+  }
 }
 
 export function resummonHomebrew(state: CharacterState, id: string): CompanionResult {

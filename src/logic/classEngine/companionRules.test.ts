@@ -9,7 +9,9 @@ import {
   canCastFindFamiliar,
   commandBeastCompanion,
   commandFamiliarAttack,
+  companionAttackOptions,
   companionBenefits,
+  formatCompanionAttack,
   createBeastMasterCompanion,
   createFindFamiliar,
   createHomebrewCompanion,
@@ -122,7 +124,11 @@ describe('companion eligibility and rules separation', () => {
     const benefits = companionBenefits(chained.state, familiar)
     expect(benefits.chainAttack).toBe(true)
     expect(benefits.voiceOfTheChainMaster).toBe(true)
-    expect(commandFamiliarAttack(chained.state, familiar.id).ok).toBe(true)
+    const recorded = commandFamiliarAttack(chained.state, familiar.id, 'Sting')
+    expect(recorded.ok).toBe(true)
+    if (!recorded.ok) return
+    expect(recorded.state.companions![0]!.lastCommand).toMatch(/forgo one attack/)
+    expect(recorded.state.companions![0]!.lastCommand).toMatch(/reaction/)
   })
 
   it('does not let an ordinary familiar attack', () => {
@@ -133,7 +139,10 @@ describe('companion eligibility and rules separation', () => {
     })
     expect(created.ok).toBe(true)
     if (!created.ok) return
-    expect(commandFamiliarAttack(created.state, created.state.companions![0]!.id).ok).toBe(false)
+    const refused = commandFamiliarAttack(created.state, created.state.companions![0]!.id, 'Talons')
+    expect(refused.ok).toBe(false)
+    if (refused.ok) return
+    expect(refused.errors.join(' ')).toMatch(/cannot attack/)
   })
 
   it('applies 2014 Beast Master proficiency, HP floor, and fly speed without familiar rules', () => {
@@ -212,7 +221,7 @@ describe('companion eligibility and rules separation', () => {
     const custom = configured.state.companions![0]!
     expect(companionBenefits(configured.state, custom).telepathy).toBe(true)
     expect(resummonHomebrew(configured.state, custom.id).ok).toBe(true)
-    expect(commandFamiliarAttack(configured.state, custom.id).ok).toBe(false)
+    expect(commandFamiliarAttack(configured.state, custom.id, 'Claws').ok).toBe(false)
   })
 
   it('does not grant Find Familiar merely because a HOMEbrew companion exists', () => {
@@ -271,6 +280,109 @@ describe('companion actions, persistence, and progression', () => {
     expect(leveled.state.identity.level).toBe(4)
     expect(leveled.state.companions![0]!.maxHp).toBe(16)
     expect(leveled.state.companions![0]!.ac).toBe(15)
+  })
+
+  it('records the selected stored attack and keeps Pact of the Chain reaction rules', () => {
+    const chained = createPactChainFamiliar(chainWarlock(), {
+      formId: 'sprite',
+      name: 'Glimmer',
+      spiritType: 'fey',
+    })
+    expect(chained.ok).toBe(true)
+    if (!chained.ok) return
+    const familiar = chained.state.companions![0]!
+    const options = companionAttackOptions(familiar)
+    expect(options.map((row) => row.name)).toEqual(['Longsword', 'Shortbow'])
+    const shortbow = options.find((row) => row.name === 'Shortbow')!
+    expect(shortbow.attackBonus).toBe(6)
+    expect(shortbow.damage).toBe('1')
+    expect(shortbow.damageType).toBe('piercing')
+    expect(shortbow.notes).toMatch(/DC 10 Constitution/)
+    expect(shortbow.notes).toMatch(/5 or lower/)
+
+    expect(commandFamiliarAttack(chained.state, familiar.id).ok).toBe(false)
+    const unknown = commandFamiliarAttack(chained.state, familiar.id, 'Sting')
+    expect(unknown.ok).toBe(false)
+
+    const recorded = commandFamiliarAttack(chained.state, familiar.id, 'Shortbow')
+    expect(recorded.ok).toBe(true)
+    if (!recorded.ok) return
+    const activity = recorded.state.companions![0]!.lastCommand ?? ''
+    expect(activity).toContain('You forgo one attack.')
+    expect(activity).toContain('reaction')
+    expect(activity).toContain(formatCompanionAttack(shortbow))
+    expect(activity).toMatch(/Resolve it at the table/)
+    expect(activity).not.toMatch(/hits|misses|damage rolled/i)
+    expect(recorded.state.companions![0]!.attacks).toEqual(familiar.attacks)
+
+    const stored = {
+      ...familiar,
+      attacks: [
+        {
+          name: 'Needle',
+          attackBonus: 3,
+          damage: '1d4',
+          damageType: 'piercing',
+          notes: 'Stored on this companion record only.',
+        },
+      ],
+    }
+    const edited = {
+      ...chained.state,
+      companions: [stored],
+    }
+    expect(companionAttackOptions(edited.companions[0]!).map((row) => row.name)).toEqual(['Needle'])
+    const custom = commandFamiliarAttack(edited, familiar.id, 'Needle')
+    expect(custom.ok).toBe(true)
+    if (!custom.ok) return
+    expect(custom.state.companions![0]!.lastCommand).toContain('Needle: +3 to hit, 1d4 piercing.')
+    expect(custom.state.companions![0]!.lastCommand).toContain('Stored on this companion record only.')
+    expect(commandFamiliarAttack(edited, familiar.id, 'Shortbow').ok).toBe(false)
+
+    const backup = toBackup(recorded.state, '2026-12-19T00:00:00.000Z', RULESET_2014_5E)
+    const errors: string[] = []
+    const parsed = parseCharacter(JSON.parse(JSON.stringify(backup.character)) as unknown, errors)
+    expect(errors).toEqual([])
+    expect(parsed?.companions?.[0]?.lastCommand).toBe(activity)
+  })
+
+  it('records a permitted HOMEbrew attack from that companion’s stored list', () => {
+    const permitted = setHomebrewCompanionsPermitted(sheetForFixture(RANGER_2014, { level: 2 }), true)
+    const created = createHomebrewCompanion(permitted, {
+      name: 'Thorn',
+      source: 'template',
+      templateId: 'pseudodragon',
+    })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const companion = created.state.companions![0]!
+    expect(companionAttackOptions(companion).map((row) => row.name)).toEqual(['Bite', 'Sting'])
+    const recorded = commandFamiliarAttack(created.state, companion.id, 'Sting')
+    expect(recorded.ok).toBe(true)
+    if (!recorded.ok) return
+    const activity = recorded.state.companions![0]!.lastCommand ?? ''
+    expect(activity).toMatch(/HOMEbrew attack recorded/)
+    expect(activity).toContain('Sting: +4 to hit, 1d4+2 piercing.')
+    expect(activity).toMatch(/DC 11 Constitution/)
+    expect(activity).not.toMatch(/forgo one attack/)
+    expect(activity).not.toMatch(/hit the target|damage rolled/i)
+  })
+
+  it('does not let the familiar attack path replace Beast Master commands', () => {
+    const created = createBeastMasterCompanion(beastMaster(3), { formId: 'wolf', name: 'Fang' })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const beast = created.state.companions![0]!
+    expect(companionAttackOptions(beast).some((row) => row.name === 'Bite')).toBe(true)
+    const refused = commandFamiliarAttack(created.state, beast.id, 'Bite')
+    expect(refused.ok).toBe(false)
+    if (refused.ok) return
+    expect(refused.errors.join(' ')).toMatch(/commanded to Attack/)
+    const commanded = commandBeastCompanion(created.state, beast.id, 'Attack')
+    expect(commanded.ok).toBe(true)
+    if (!commanded.ok) return
+    expect(commanded.state.companions![0]!.lastCommand).toContain('Attack action')
+    expect(commandBeastCompanion(created.state, beast.id, 'Dodge').ok).toBe(false)
   })
 
   it('records Beast Master commands and Bestial Fury without resolving damage', () => {

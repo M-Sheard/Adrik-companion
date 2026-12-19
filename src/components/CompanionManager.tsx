@@ -7,6 +7,7 @@ import {
   canCastFindFamiliar,
   commandBeastCompanion,
   commandFamiliarAttack,
+  companionAttackOptions,
   companionBenefits,
   createBeastMasterCompanion,
   createFindFamiliar,
@@ -24,11 +25,74 @@ import {
   toggleCompanionCondition,
   updateCompanionDetails,
 } from '../logic/classEngine/companionRules.ts'
-import { CONDITIONS, type CompanionRecord, type FamiliarSpiritType } from '../types.ts'
+import { CONDITIONS, type CompanionAttack, type CompanionRecord, type FamiliarSpiritType } from '../types.ts'
 import { BigButton, Field, Panel, Select, TextArea, TextInput } from './ui.tsx'
 
 const SPIRITS: FamiliarSpiritType[] = ['celestial', 'fey', 'fiend']
 const COMMANDS = ['Attack', 'Dash', 'Disengage', 'Help'] as const
+
+function CompanionAttackSelection({
+  attacks,
+  recordLabel,
+  rule,
+  onRecord,
+}: {
+  attacks: CompanionAttack[]
+  recordLabel: string
+  rule: string
+  onRecord: (attackName: string) => void
+}) {
+  const [selected, setSelected] = useState('')
+  const attack = attacks.find((row) => row.name === selected) ?? null
+  return (
+    <div className="space-y-2 rounded-lg border border-[#c9b17a] p-3">
+      <p className="text-sm font-semibold">Select an attack</p>
+      <p className="text-sm panel-muted">{rule}</p>
+      {attacks.length === 0 ? <p className="text-sm panel-muted">No attacks are stored on this companion.</p> : null}
+      <div className="grid gap-2">
+        {attacks.map((row) => (
+          <button
+            key={row.name}
+            type="button"
+            className={`min-h-12 rounded-lg border px-3 text-left text-sm ${
+              selected === row.name ? 'border-[#a07d2c] bg-[#d4b45a]' : 'border-[#c9b17a]'
+            }`}
+            onClick={() => setSelected(row.name)}
+          >
+            {row.name}: {row.attackBonus >= 0 ? '+' : ''}
+            {row.attackBonus} to hit, {row.damage} {row.damageType}
+          </button>
+        ))}
+      </div>
+      {attack ? (
+        <div className="space-y-1 text-sm">
+          <p>
+            <span className="font-semibold">Attack name: </span>
+            {attack.name}
+          </p>
+          <p>
+            <span className="font-semibold">Attack bonus: </span>
+            {attack.attackBonus >= 0 ? '+' : ''}
+            {attack.attackBonus}
+          </p>
+          <p>
+            <span className="font-semibold">Damage: </span>
+            {attack.damage} {attack.damageType}
+          </p>
+          <p>
+            <span className="font-semibold">Special effects: </span>
+            {attack.notes.trim() ? attack.notes : 'None recorded.'}
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm panel-muted">Choose an attack to see its bonus, damage, and effects.</p>
+      )}
+      <BigButton disabled={!attack} onClick={() => attack && onRecord(attack.name)}>
+        {recordLabel}
+      </BigButton>
+    </div>
+  )
+}
 
 function originLabel(row: CompanionRecord): string {
   if (row.origin === 'find-familiar') return 'Find Familiar'
@@ -622,14 +686,15 @@ function CompanionEditor({
             Cast Find Familiar again
           </BigButton>
           {benefits.canAttack ? (
-            <BigButton
-              onClick={() => {
-                const result = store.applyCompanionResult(commandFamiliarAttack(store.state, companion.id))
-                onMessage(result.ok ? 'Familiar attack recorded.' : result.errors.join(' '))
+            <CompanionAttackSelection
+              attacks={companionAttackOptions(companion)}
+              recordLabel="Record selected attack"
+              rule="You forgo one attack. The familiar makes one attack with its reaction. Nothing is rolled here."
+              onRecord={(attackName) => {
+                const result = store.applyCompanionResult(commandFamiliarAttack(store.state, companion.id, attackName))
+                onMessage(result.ok ? 'Selected attack recorded.' : result.errors.join(' '))
               }}
-            >
-              Familiar attack
-            </BigButton>
+            />
           ) : (
             <p className="text-sm panel-muted">This familiar cannot attack.</p>
           )}
@@ -683,14 +748,15 @@ function CompanionEditor({
       {companion.origin === 'homebrew' ? (
         <div className="grid gap-2">
           {benefits.canAttack ? (
-            <BigButton
-              onClick={() => {
-                const result = store.applyCompanionResult(commandFamiliarAttack(store.state, companion.id))
-                onMessage(result.ok ? 'HOMEbrew attack recorded.' : result.errors.join(' '))
+            <CompanionAttackSelection
+              attacks={companionAttackOptions(companion)}
+              recordLabel="Record selected attack"
+              rule="This records the chosen HOMEbrew attack. Nothing is rolled here."
+              onRecord={(attackName) => {
+                const result = store.applyCompanionResult(commandFamiliarAttack(store.state, companion.id, attackName))
+                onMessage(result.ok ? 'Selected attack recorded.' : result.errors.join(' '))
               }}
-            >
-              Record attack
-            </BigButton>
+            />
           ) : null}
           {benefits.resummon ? (
             <BigButton

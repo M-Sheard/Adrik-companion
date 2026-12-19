@@ -506,4 +506,35 @@ describe('remaining domains, oaths, and martial subclasses', () => {
     const disc17 = choices17.value.find((row) => row.featureId === 'monk-four-elements-disciplines')
     expect(disc17?.eligibleOptionIds).toContain('river-of-hungry-flame')
   })
+
+  it('exposes Way of Shadow minor illusion on spellcastingView without adding a Spellcasting system', () => {
+    const shadow3 = sheetForFixture(MONK_2014, {
+      level: 3,
+      subclassId: 'monk-shadow',
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['flute'] },
+    })
+    const view3 = spellcastingView(asSubject(shadow3, MONK_2014), MONK_2014)
+    expect(view3.ok).toBe(true)
+    if (!view3.ok) return
+    expect(view3.value.kind).toBe('none')
+    expect(view3.value.grantedCantripIds).toEqual(['minor-illusion'])
+
+    const shadow2 = sheetForFixture(MONK_2014, {
+      level: 2,
+      subclassId: 'monk-shadow',
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['flute'] },
+    })
+    const view2 = spellcastingView(asSubject(shadow2, MONK_2014), MONK_2014)
+    expect(view2.ok && view2.value.kind === 'none' && (view2.value.grantedCantripIds ?? []).length === 0).toBe(true)
+
+    const openHand = sheetForFixture(MONK_2014, {
+      level: 3,
+      subclassId: 'monk-open-hand',
+      choices: { 'monk-class-skills': ['acrobatics', 'stealth'], 'monk-tools': ['flute'] },
+    })
+    const viewOpen = spellcastingView(asSubject(openHand, MONK_2014), MONK_2014)
+    expect(viewOpen.ok && viewOpen.value.kind === 'none' && (viewOpen.value.grantedCantripIds ?? []).length === 0).toBe(
+      true,
+    )
+  })
 })

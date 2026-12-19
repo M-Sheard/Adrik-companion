@@ -151,6 +151,23 @@ describe('Circle of the Land', () => {
     expect(ids).toContain('druid-land-natures-sanctuary')
   })
 
+  it('offers thorn whip as a Circle of the Land bonus cantrip without counting against the Druid table', () => {
+    const sheet = sheetForFixture(DRUID_2014, {
+      level: 2,
+      subclassId: 'druid-land',
+      choices: {
+        'druid-class-skills': ['nature', 'perception'],
+        'druid-land-bonus-cantrip': ['thorn-whip'],
+        'druid-land-circle-spells': ['forest'],
+      },
+      knownCantripIds: ['druidcraft', 'guidance'],
+    })
+    const view = viewOf(sheet)
+    expect(view.grantedCantripIds).toEqual(['thorn-whip'])
+    expect(view.cantripLimit).toBe(2)
+    expect(view.issues).toEqual([])
+  })
+
   it('does not grant Land features to a stored Moon druid', () => {
     const sheet = sheetForFixture(DRUID_2014, { level: 14, subclassId: 'druid-moon' })
     const ids = featuresOf(sheet).map((row) => row.id)

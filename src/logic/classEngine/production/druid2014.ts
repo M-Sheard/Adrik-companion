@@ -82,6 +82,7 @@ const DRUID_CANTRIPS: ChoiceOption[] = [
   { id: 'produce-flame', name: 'Produce Flame', grantedCantrips: [{ spellId: 'produce-flame', minClassLevel: 2 }] },
   { id: 'resistance', name: 'Resistance', grantedCantrips: [{ spellId: 'resistance', minClassLevel: 2 }] },
   { id: 'shillelagh', name: 'Shillelagh', grantedCantrips: [{ spellId: 'shillelagh', minClassLevel: 2 }] },
+  { id: 'thorn-whip', name: 'Thorn Whip', grantedCantrips: [{ spellId: 'thorn-whip', minClassLevel: 2 }] },
 ]
 
 function landCircle(

@@ -47,6 +47,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
 
   const engineView = engineSpellcastingView(state, ruleset)
   const caster = engineView?.kind === 'caster' ? engineView : null
+  const grantedCantripIds = engineView?.grantedCantripIds ?? []
   const isKnownCaster = caster?.collection.kind === 'known'
   const isSpellbookCaster = caster?.collection.kind === 'spellbook'
   const used = isKnownCaster
@@ -57,7 +58,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const limit = isKnownCaster
     ? (caster?.ordinaryKnownLimit ?? 0)
     : (caster?.preparedLimit ?? preparedSpellLimit(state, ruleset))
-  const grantedCantrips = useMemo(() => new Set(caster?.grantedCantripIds ?? []), [caster?.grantedCantripIds])
+  const grantedCantrips = useMemo(() => new Set(grantedCantripIds), [grantedCantripIds])
   const cantripsUsed = caster
     ? (state.knownCantripIds ?? []).filter((id) => !grantedCantrips.has(id)).length
     : cantripCount(state)
@@ -102,8 +103,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     return out.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
   }, [caster, state.customLibrarySpells])
   const knownCantripSet = useMemo(
-    () => new Set([...(state.knownCantripIds ?? []), ...(caster?.grantedCantripIds ?? [])]),
-    [state.knownCantripIds, caster?.grantedCantripIds],
+    () => new Set([...(state.knownCantripIds ?? []), ...grantedCantripIds]),
+    [state.knownCantripIds, grantedCantripIds],
   )
   const cantripsKnown = [...knownCantripSet]
     .map((id) => resolveSpell(state, id))
@@ -471,7 +472,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             onOpen={setOpen}
             onToggle={quickPrepare}
             allowCantripChanges={canChangeCantrips}
-            grantedIds={caster?.grantedCantripIds ?? []}
+            grantedIds={grantedCantripIds}
             empty="No cantrips chosen."
           />
       ) : null}
@@ -585,7 +586,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
               isSpellbookCaster &&
               (state.spellbookIds ?? []).length < wizardSpellbookTargetAt(Math.max(1, state.identity.level))
             }
-            grantedIds={group.level === 0 ? (caster?.grantedCantripIds ?? []) : undefined}
+            grantedIds={group.level === 0 ? grantedCantripIds : undefined}
           />
         ) : null,
       )}

@@ -236,11 +236,14 @@ export function spellcastingViewUnchecked(
   definition: ClassEngineDefinition,
   atLevel?: number,
 ): SpellcastingView {
-  const spec = effectiveSpellcasting(subject.state, definition)
-  if (!spec) return { kind: 'none' }
-
   const state = subject.state
   const level = atLevel ?? classLevelNumber(state)
+  const spec = effectiveSpellcasting(state, definition)
+  if (!spec) {
+    const grantedCantripIds = grantedCantripIdsFor(state, definition, level)
+    return grantedCantripIds.length ? { kind: 'none', grantedCantripIds } : { kind: 'none' }
+  }
+
   const row = progressionRow(definition, level)
   const abilityMod = effectiveAbilityMod(state, spec.ability)
   const alwaysPreparedIds = alwaysPreparedIdsFor(state, definition, level)

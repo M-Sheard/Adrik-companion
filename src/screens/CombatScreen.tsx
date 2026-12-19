@@ -66,6 +66,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const classResources = listCharacterResources(state, ruleset)
   const engineView = engineSpellcastingView(state, ruleset)
   const caster = engineView?.kind === 'caster' ? engineView : null
+  const grantedCantripIds = engineView?.grantedCantripIds ?? []
   const engineFeatureList = engineFeatures(state, ruleset)
   const isKnownCaster = caster?.collection.kind === 'known'
   const preparedIds = isKnownCaster
@@ -77,7 +78,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const domain = (caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id))
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
-  const cantripIds = [...new Set([...(state.knownCantripIds ?? []), ...(caster?.grantedCantripIds ?? [])])]
+  const cantripIds = [...new Set([...(state.knownCantripIds ?? []), ...grantedCantripIds])]
   const cantrips = cantripIds
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))

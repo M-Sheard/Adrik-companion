@@ -389,6 +389,8 @@ export type SpellcastingViewKind = 'none' | 'caster'
 
 export type SpellcastingViewNone = {
   kind: 'none'
+  /** Cantrips granted by a non-caster feature/subclass (e.g. Way of Shadow). Does not imply Spellcasting. */
+  grantedCantripIds?: string[]
 }
 
 export type SpellcastingViewCaster = {

@@ -45,4 +45,4 @@ This task is documentation and workflow only. It does not authorise another appl
 ## Status history
 
 - Created as `READY` for `COMM-001`.
-- Set to `AWAITING_REVIEW` after the protocol files were committed and pushed for ChatGPT review.
+- Set to `AWAITING_REVIEW` after the protocol files were committed for ChatGPT review.

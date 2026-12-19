@@ -35,19 +35,25 @@ Git tag `standalone-v1` in this repository marks the freeze point before the spl
 
 ## Cursor checkout
 
-Active development is this repository’s `main` branch.
+Current authorised development is the feature branch `feature/complete-2014-class-system`.
 
-This workspace has two git remotes for companion:
+Do not push to or modify `main`. Do not merge automatically. Do not force-push. Do not discard existing user changes.
+
+At the beginning of every new task or session, read [`docs/ai-communication/PROTOCOL.md`](docs/ai-communication/PROTOCOL.md) and [`docs/ai-communication/NEXT-TASK.md`](docs/ai-communication/NEXT-TASK.md) before doing anything else. Implement only a `READY` task. Stop when the status is `AWAITING_REVIEW`, `BLOCKED`, or `NO_ACTIVE_TASK`.
+
+The documented companion remotes are:
 
 - `github` → `https://github.com/M-Sheard/Adrik-companion.git` (**ChatGPT’s source of truth**)
-- `origin` → the Cursor cloud git remote for this workspace
+- `origin` → the remote configured for this workspace
 
-A plain `git push` follows `origin`, which is **not** GitHub. After every completed companion task, push **both**:
+In the current cloud checkout, `origin` already points at `https://github.com/M-Sheard/Adrik-companion.git`, and a `github` remote may be absent. After every completed companion task, push the named feature branch to every companion remote that points at Adrik-companion:
 
 ```bash
-git push origin main
-git push github main
+git push origin feature/complete-2014-class-system
+git push github feature/complete-2014-class-system
 ```
+
+Run the `github` push only when that remote exists. Never replace the feature branch name with `main`.
 
 Confirm you are in the companion checkout before pushing:
 
@@ -69,12 +75,13 @@ The hook refuses any push whose remote URL contains `Adrik-table`.
 
 ## Standard loop (one agreed task)
 
-1. ChatGPT (with Marc) writes a specification for **one** small, reviewable change in **Adrik-companion**.
-2. Cursor implements only that task. No extra features, no extra dependencies.
+1. ChatGPT writes the authorised task in [`docs/ai-communication/NEXT-TASK.md`](docs/ai-communication/NEXT-TASK.md) and marks it `READY`.
+2. Cursor reads the protocol and task file, then implements only that task. No extra features, no extra dependencies.
 3. Cursor runs the checks below and reports what changed and any outstanding issues. Do not claim a check passed if it was not run.
 4. If the work is complete, tested, and not destructive, Cursor commits with a clear message that says **why**.
-5. Cursor pushes to GitHub (`git push github main`) so ChatGPT can inspect the commit.
-6. ChatGPT reviews the GitHub files and history. Further work waits for the next agreed specification.
+5. Cursor pushes the feature branch to GitHub, for example `git push origin feature/complete-2014-class-system`, and `git push github feature/complete-2014-class-system` when the `github` remote exists.
+6. Cursor updates [`docs/ai-communication/CURSOR-REPORT.md`](docs/ai-communication/CURSOR-REPORT.md), sets the task status to `AWAITING_REVIEW`, pushes that update, and stops.
+7. ChatGPT reviews the GitHub files and history. Further work waits for the next `READY` task.
 
 Do **not** automatically commit or push unfinished, untested, or potentially destructive changes.
 
@@ -106,7 +113,7 @@ Report the actual results. There is no separate typecheck script; `npm run build
 ## Identifying the latest completed milestone
 
 1. Read [`PROJECT_STATUS.md`](PROJECT_STATUS.md) — **Current milestone** and **Most recent completed work**.
-2. On GitHub, open https://github.com/M-Sheard/Adrik-companion/commits/main and use the latest commit message and SHA.
+2. On GitHub, open https://github.com/M-Sheard/Adrik-companion/commits/feature/complete-2014-class-system and use the latest commit message and SHA.
 3. Do not treat uncommitted Cursor files, unpublished app previews, or Adrik-table branches as companion milestones.
 
 Update `PROJECT_STATUS.md` and this file after each significant completed companion task.
@@ -143,6 +150,9 @@ After a push, ChatGPT should read:
 - [`AGENTS.md`](AGENTS.md)
 - [`docs/ADRIK-COMPANION-FIRST-AUDIT.md`](docs/ADRIK-COMPANION-FIRST-AUDIT.md) — read-only audit of **this** repository
 - [`docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md`](docs/ADRIK-TABLE-MILESTONE-1-AUDIT.md) — read-only table-app audit (do not implement against Adrik-table unless Marc asks)
-- The latest commit on `main`
+- [`docs/ai-communication/NEXT-TASK.md`](docs/ai-communication/NEXT-TASK.md)
+- [`docs/ai-communication/CURSOR-REPORT.md`](docs/ai-communication/CURSOR-REPORT.md)
+- [`docs/ai-communication/PROTOCOL.md`](docs/ai-communication/PROTOCOL.md)
+- The latest commit on `feature/complete-2014-class-system`
 
 Then the source files named in the status document for the current slice.

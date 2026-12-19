@@ -544,7 +544,7 @@ Adrik-table was not modified. `main` was not merged, cherry-picked, released, or
 
 ---
 
-## 15. Final audit remediation pass (Batches A–E)
+## 19. Final audit remediation pass (Batches A–E)
 
 Implemented all confirmed findings from `docs/ADRIK-COMPANION-FINAL-CLASS-SYSTEM-AUDIT.md` in five logical commits on `feature/complete-2014-class-system` (`DATA_VERSION` unchanged at **3**):
 
@@ -561,6 +561,55 @@ Implemented all confirmed findings from `docs/ADRIK-COMPANION-FINAL-CLASS-SYSTEM
 - **Oxlint:** Passed (0 errors; 3 warnings).
 - **Production build (`npm run build`):** Succeeded (`tsc -b && vite build`).
 - **Capacitor sync (`npm run cap:sync`):** Succeeded.
-- **Android debug Gradle build:** **BUILD SUCCESSFUL** with `JAVA_HOME` set to JDK 21 (`C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot`). The default `java` on this machine is JDK 17, which fails because `:capacitor-filesystem` requires a JDK 21 toolchain. Output: `android/app/build/outputs/apk/debug/app-debug.apk`. Not installed on a physical device.
-- **Follow-up corrections:** Resource recharge text now describes numeric recharge generically (Sorcerous Restoration reads “Short rest: regain up to 4 expended Sorcery Points. Long rest: regain all expended Sorcery Points”). The Book of Shadows panel states the 2014 transcription requirement (2 hours and 50 gp of rare inks per spell level) before an additional ritual is recorded; the app does not track time or gold.
+- **Android debug Gradle build:** See §20 for the final JDK 21 build.
+
+---
+
+## 20. Follow-up corrections and final validation
+
+### Follow-up commits
+
+| Commit | Change |
+| --- | --- |
+| `7c3845515bf2d7ae6d706446e1e075096686caac` | Resource recharge text describes numeric recharge generically (`src/logic/rechargeLabel.ts`). Sorcerous Restoration reads “Short rest: regain up to 4 expended Sorcery Points. Long rest: regain all expended Sorcery Points”. The Book of Shadows panel states the 2014 transcription requirement (2 hours and 50 gp of rare inks per spell level) before an additional ritual is recorded, and the action reads “Record after transcribing”. The two starting rituals are unaffected. The app does not track time or gold. |
+| `db50ccc324e380586862fd343365fc376b513b35` | Memoized `grantedCantripIds` in `SpellsScreen.tsx`, clearing two `react-hooks(exhaustive-deps)` warnings introduced by Batch B (`2f29949`). No behaviour change. |
+
+### Final validation at `db50ccc324e380586862fd343365fc376b513b35`
+
+Validation was run at `db50ccc`, the branch head, which is one commit after `7c38455` and contains it.
+
+| Check | Result |
+| --- | --- |
+| Targeted tests (`rechargeLabel.test.ts`, `warlock2014.test.ts`) | **2 files, 15 tests passed** |
+| Full `vitest run` | **42 files, 621 tests passed**, 0 failed |
+| `npm run lint` (Oxlint) | 0 errors, **1 warning** (below) |
+| `npm run build` (`tsc -b && vite build`) | Succeeded |
+| `npm run cap:sync` | Succeeded (3 Capacitor plugins: app, filesystem, keyboard) |
+| `gradlew.bat clean assembleDebug` with JDK 21 | **BUILD SUCCESSFUL in 40s** (192 tasks: 167 executed, 25 up-to-date) |
+| Physical Android device | **Not tested** |
+
+**Oxlint warning**
+
+- `src/components/WizardSchoolControls.tsx:343:17` — `react(only-export-components)` on `export function inscriptionHint`. **Pre-existing**: present at the audit head (`1620a76`) and last changed in `ec2a5c1`, before this remediation pass.
+
+**APK provenance**
+
+- Path: `android/app/build/outputs/apk/debug/app-debug.apk`
+- Size: 4,838,309 bytes
+- Timestamp: 2026-12-19 17:39:15 UTC (the clean build started at 17:38:34 UTC)
+- SHA-256: `6D6CDB683970240CA1B3C5DCFE560A734487011C4C77FDA91495E11763F131A8`
+- The APK’s bundled web code (`assets/public/assets/index-CeiW4j6i.js`) has the same content hash as the `dist/` build produced from `db50ccc`.
+- The only uncommitted files were `android/app/capacitor.build.gradle` and `android/capacitor.settings.gradle`, which Capacitor sync regenerates. `git diff` shows no content change in either (line endings only).
+
+**JDK note.** The machine’s default `java` is JDK 17, which fails because `:capacitor-filesystem` needs a JDK 21 toolchain. Build with:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot"
+cd android
+.\gradlew.bat assembleDebug
+```
+
+`npm run android:gradle` does not work from PowerShell because it calls `./gradlew`.
+
+Adrik-table was not modified. `main` was not merged, cherry-picked, released, or deployed.
 

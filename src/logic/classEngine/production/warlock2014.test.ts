@@ -6,7 +6,9 @@ import { parseCharacter, toBackup } from '../../validate.ts'
 import { applyCharacterEldritchMaster, applyCharacterRest, applyEngineSheetMigration } from '../../classAutomation.ts'
 import {
   asSubject,
+  bookOfAncientSecretsSpellIds,
   engineReadiness,
+  inscribeBookOfAncientSecretsRitual,
   listClassResources,
   productionClassDefinitions,
   remainingPactSlots,
@@ -236,5 +238,65 @@ describe('production 2014 Warlock', () => {
 
     const longRested = applyCharacterRest(used.state, 'long', RULESET_2014_5E)
     expect(longRested.classResourceUsage?.['warlock-eldritch-master']?.used).toBe(0)
+  })
+
+  it('requires two 1st-level rituals for Book of Ancient Secrets, inscribes eligible rituals, stays separate from knownSpellIds, and survives backup', () => {
+    const tome3 = fiend(3, {
+      classes: [
+        {
+          classId: 'warlock',
+          subclassId: 'warlock-fiend',
+          levels: 3,
+          choices: {
+            'warlock-class-skills': ['arcana', 'deception'],
+            'warlock-pact-boon': ['tome'],
+            'warlock-tome-cantrips': ['guidance', 'light', 'thaumaturgy'],
+            'warlock-eldritch-invocations': ['devils-sight', 'book-of-ancient-secrets'],
+          },
+        },
+      ],
+    })
+    const pending = requiredPendingChoices(asSubject(tome3, WARLOCK_2014), WARLOCK_2014)
+    expect(pending.ok && pending.value.some((row) => row.featureId === 'warlock-ancient-secrets-rituals')).toBe(true)
+
+    const picked = selectChoice(asSubject(tome3, WARLOCK_2014), WARLOCK_2014, 'warlock-ancient-secrets-rituals', [
+      'detect-magic',
+      'find-familiar',
+    ])
+    expect(picked.ok, picked.ok ? '' : picked.errors.join('; ')).toBe(true)
+    if (!picked.ok) return
+    expect(picked.state.bookOfAncientSecretsIds).toEqual(expect.arrayContaining(['detect-magic', 'find-familiar']))
+    expect(picked.state.knownSpellIds ?? []).not.toContain('find-familiar')
+
+    // Reject non-ritual and over-level rituals (at level 3, max ritual level is 2)
+    expect(inscribeBookOfAncientSecretsRitual(picked.state, 'shield').ok).toBe(false)
+    expect(inscribeBookOfAncientSecretsRitual(picked.state, 'leomunds-tiny-hut').ok).toBe(false)
+
+    // Inscribe an eligible 2nd-level ritual (silence)
+    const inscribed = inscribeBookOfAncientSecretsRitual(picked.state, 'silence')
+    expect(inscribed.ok, inscribed.ok ? '' : inscribed.errors.join('; ')).toBe(true)
+    if (!inscribed.ok) return
+    expect(bookOfAncientSecretsSpellIds(inscribed.state)).toEqual(
+      expect.arrayContaining(['detect-magic', 'find-familiar', 'silence']),
+    )
+    expect(inscribed.state.knownSpellIds ?? []).not.toContain('silence')
+
+    // Backup round-trip
+    const backup = toBackup(inscribed.state, '2026-12-19T17:00:00.000Z', RULESET_2014_5E)
+    const errors: string[] = []
+    const parsed = parseCharacter(JSON.parse(JSON.stringify(backup.character)) as unknown, errors)
+    expect(errors).toEqual([])
+    expect(parsed?.bookOfAncientSecretsIds).toEqual(expect.arrayContaining(['detect-magic', 'find-familiar', 'silence']))
+
+    // Removing the invocation hides Book rituals and does not copy them into knownSpellIds
+    const dropped = selectChoice(asSubject(inscribed.state, WARLOCK_2014), WARLOCK_2014, 'warlock-eldritch-invocations', [
+      'devils-sight',
+      'armor-of-shadows',
+    ])
+    expect(dropped.ok).toBe(true)
+    if (!dropped.ok) return
+    expect(bookOfAncientSecretsSpellIds(dropped.state)).toEqual([])
+    expect(dropped.state.knownSpellIds ?? []).not.toContain('find-familiar')
+    expect(dropped.state.knownSpellIds ?? []).not.toContain('silence')
   })
 })

@@ -65,7 +65,15 @@ const INVOCATIONS: ChoiceOption[] = [
   inv('beast-speech', 'Beast Speech', 'Cast speak with animals at will, without a slot.'),
   inv('beguiling-influence', 'Beguiling Influence', 'Proficiency in Deception and Persuasion. Tick those skills on the sheet.'),
   inv('bewitching-whispers', 'Bewitching Whispers', 'Prerequisite: 7th level. Cast compulsion once using a warlock slot. Regain when you finish a long rest.', [{ kind: 'class-level', min: 7 }]),
-  inv('book-of-ancient-secrets', 'Book of Ancient Secrets', 'Prerequisite: Pact of the Tome. Inscribe rituals into the book. Those ids live on bookOfAncientSecretsIds, not knownSpellIds.', [{ kind: 'choice', featureId: 'warlock-pact-boon', optionId: 'tome' }]),
+  {
+    ...inv(
+      'book-of-ancient-secrets',
+      'Book of Ancient Secrets',
+      'Prerequisite: Pact of the Tome. Choose two 1st-level ritual spells from any class list to record in your Book of Shadows; you may later inscribe additional rituals up to half your Warlock level (rounded up). They do not count against Warlock spells known.',
+      [{ kind: 'choice', featureId: 'warlock-pact-boon', optionId: 'tome' }],
+    ),
+    grantsFeatureIds: ['warlock-ancient-secrets-rituals'],
+  },
   inv('chains-of-carceri', 'Chains of Carceri', 'Prerequisite: 15th level, Pact of the Chain. Cast hold monster at will on celestials, fiends, or elementals without a slot. Recast on the same creature only after a long rest.', [{ kind: 'class-level', min: 15 }, { kind: 'choice', featureId: 'warlock-pact-boon', optionId: 'chain' }]),
   inv('devils-sight', "Devil's Sight", 'See normally in darkness, magical or not, to 120 feet.'),
   inv('dreadful-word', 'Dreadful Word', 'Prerequisite: 7th level. Cast confusion once using a warlock slot. Regain after a long rest.', [{ kind: 'class-level', min: 7 }]),
@@ -424,6 +432,29 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
           id: spell.id,
           name: `${spell.name} (${spell.school})`,
           grantedCantrips: [{ spellId: spell.id, minClassLevel: 3 }],
+        })),
+    },
+  },
+  {
+    id: 'warlock-ancient-secrets-rituals',
+    name: 'Book of Ancient Secrets (starting rituals)',
+    level: 3,
+    source: 'class',
+    grant: 'automatic',
+    description:
+      'Choose two 1st-level spells that have the ritual tag from any class list. They appear in your Book of Shadows and do not count against Warlock spells known.',
+    choice: {
+      id: 'ancient-secrets-rituals',
+      prompt: 'Choose two 1st-level ritual spells from any class list',
+      pick: 2,
+      deferrable: false,
+      options: allClassListSpells()
+        .filter((spell) => spell.level === 1 && spell.ritual)
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((spell) => ({
+          id: spell.id,
+          name: `${spell.name} (${spell.school})`,
         })),
     },
   },

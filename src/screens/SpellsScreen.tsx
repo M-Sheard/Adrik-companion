@@ -14,6 +14,14 @@ import {
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots } from '../logic/resources.ts'
+import {
+  bookOfAncientSecretsSpellIds,
+  eligibleBookRituals,
+  hasBookOfAncientSecrets,
+  inscribeBookOfAncientSecretsRitual,
+  maxBookRitualSpellLevel,
+  removeBookOfAncientSecretsRitual,
+} from '../logic/classEngine/bookOfAncientSecrets.ts'
 import { createdUnusedSlots } from '../logic/classEngine/sorcererFont.ts'
 import {
   cantripSelectionAvailability,
@@ -43,6 +51,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const [draft, setDraft] = useState(() => emptyLibrarySpell({ id: crypto.randomUUID(), name: '' }))
   const [prepareMessage, setPrepareMessage] = useState<string | null>(null)
   const [inscribeId, setInscribeId] = useState<string | null>(null)
+  const [bookRitualPick, setBookRitualPick] = useState('')
+  const [bookMessage, setBookMessage] = useState<string | null>(null)
   const [castSlot, setCastSlot] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
 
   const engineView = engineSpellcastingView(state, ruleset)
@@ -435,6 +445,90 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         knownList
         empty="No known spells yet. Choose from the class list below."
       />
+      ) : null}
+
+      {isKnownCaster && hasBookOfAncientSecrets(state) ? (
+      <Panel>
+        <h2 className="text-2xl">Book of Shadows — Rituals (Book of Ancient Secrets)</h2>
+        <p className="mt-1 text-sm panel-muted">
+          Ritual spells recorded in your Book of Shadows do not count against your Warlock spells known. You may cast
+          them only as rituals, and you may inscribe additional rituals up to level{' '}
+          {maxBookRitualSpellLevel(state.identity.level)} (half your Warlock level, rounded up).
+        </p>
+        {bookMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{bookMessage}</p> : null}
+        {bookOfAncientSecretsSpellIds(state).length ? (
+          <ul className="mt-3 space-y-2">
+            {bookOfAncientSecretsSpellIds(state)
+              .map((id) => resolveSpell(state, id))
+              .filter((spell): spell is LibrarySpell => Boolean(spell))
+              .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+              .map((spell) => (
+                <li key={spell.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#c9b17a] p-2">
+                  <button type="button" className="text-left text-sm font-semibold underline" onClick={() => setOpen(spell)}>
+                    {spell.name} (L{spell.level} ritual)
+                  </button>
+                  {!(state.classes[0]?.choices['warlock-ancient-secrets-rituals'] ?? []).includes(spell.id) ? (
+                    <BigButton
+                      tone="ink"
+                      onClick={() => {
+                        const res = removeBookOfAncientSecretsRitual(state, spell.id)
+                        if (res.ok) {
+                          store.patch(() => res.state, true)
+                          setBookMessage(null)
+                        } else {
+                          setBookMessage(res.errors[0] ?? 'Could not remove ritual.')
+                        }
+                      }}
+                    >
+                      Remove
+                    </BigButton>
+                  ) : (
+                    <span className="text-xs panel-muted">Starting ritual</span>
+                  )}
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm panel-muted">Choose your two starting 1st-level rituals on the Features tab.</p>
+        )}
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-[200px] flex-1">
+            <Field label="Inscribe additional ritual">
+              <select
+                className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-sm"
+                value={bookRitualPick}
+                onChange={(e) => setBookRitualPick(e.target.value)}
+              >
+                <option value="">Choose an eligible ritual spell</option>
+                {eligibleBookRituals(state)
+                  .filter((spell) => !bookOfAncientSecretsSpellIds(state).includes(spell.id))
+                  .map((spell) => (
+                    <option key={spell.id} value={spell.id}>
+                      L{spell.level} · {spell.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          </div>
+          <BigButton
+            tone="gold"
+            disabled={!bookRitualPick}
+            onClick={() => {
+              if (!bookRitualPick) return
+              const res = inscribeBookOfAncientSecretsRitual(state, bookRitualPick)
+              if (res.ok) {
+                store.patch(() => res.state, true)
+                setBookRitualPick('')
+                setBookMessage(null)
+              } else {
+                setBookMessage(res.errors[0] ?? 'Could not inscribe ritual.')
+              }
+            }}
+          >
+            Inscribe ritual
+          </BigButton>
+        </div>
+      </Panel>
       ) : null}
 
       {isKnownCaster && caster && caster.magicalSecretsLimit > 0 ? (

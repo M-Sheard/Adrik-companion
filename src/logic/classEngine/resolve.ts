@@ -274,6 +274,16 @@ export function syncGrantedSkillProficiencies(
     next = { ...next, transmuterStoneChangeOpen: false }
   }
 
+  if (featureId === 'warlock-ancient-secrets-rituals') {
+    const extras = (next.bookOfAncientSecretsIds ?? []).filter((id) => !previousIds.includes(id))
+    const merged = [...new Set([...nextIds, ...extras])]
+    if (merged.length) next = { ...next, bookOfAncientSecretsIds: merged }
+    else {
+      const { bookOfAncientSecretsIds: _removed, ...rest } = next
+      next = rest
+    }
+  }
+
   return next
 }
 

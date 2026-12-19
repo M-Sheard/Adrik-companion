@@ -212,6 +212,17 @@ export {
   MOON_ELEMENTALS,
 } from './moonForms.ts'
 export type { MoonElementalKind } from './moonForms.ts'
+export {
+  BOOK_OF_ANCIENT_SECRETS_INVOCATION_ID,
+  WARLOCK_ANCIENT_SECRETS_FEATURE_ID,
+  bookOfAncientSecretsSpellIds,
+  eligibleBookRituals,
+  eligibleFirstLevelRituals,
+  hasBookOfAncientSecrets,
+  inscribeBookOfAncientSecretsRitual,
+  maxBookRitualSpellLevel,
+  removeBookOfAncientSecretsRitual,
+} from './bookOfAncientSecrets.ts'
 export { scalingReadoutsFromFeatures } from './scaling.ts'
 export { grantedSavingThrowAbilities, isSavingThrowProficient, savingThrowBonusFromFeatures } from './savingThrows.ts'
 export { spendDiamondSoulReroll } from './diamondSoul.ts'

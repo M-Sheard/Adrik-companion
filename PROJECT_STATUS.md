@@ -4,7 +4,7 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 19 December 2026  
-**HEAD at last update:** `feature/complete-2014-class-system`, final class-system validation. Application corrections are in `29a4381`.
+**HEAD at last update:** `feature/complete-2014-class-system`, final class-system validation. Application corrections are in `29a4381c98a06a205955a18441fe8577e33ac1a0`.
 
 ## This branch
 

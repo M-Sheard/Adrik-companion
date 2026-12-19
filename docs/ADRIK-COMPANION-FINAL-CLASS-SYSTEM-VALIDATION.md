@@ -10,7 +10,7 @@ This report separates automated logic tests, integration-style engine tests, web
 | Branch | `feature/complete-2014-class-system` |
 | Starting commit | `9ab508e699112fc5975e2457a6edfd78d8ed77e2` — Show shared Light Domain spell ids on ordinary class spell lists. |
 | Correction commit | `29a4381c98a06a205955a18441fe8577e33ac1a0` — Keep Light Domain-only spells off other clerics' lists. |
-| Final commit | Recorded after this documentation commit. |
+| Final commit | The documentation commit that contains this report. Application code validated by the APK is `29a4381c98a06a205955a18441fe8577e33ac1a0`. |
 | Date | 19 December 2026 |
 | Ruleset | 2014 PHB |
 | Working tree at start | Clean. Branch tracking `origin/feature/complete-2014-class-system`. |

@@ -714,7 +714,17 @@ export function choiceSelectionErrors(
       return [`Choice "${featureId}" is not available without subclass ${feature.subclassId}.`]
     }
   }
+  const level = classLevelNumber(state)
+  if (feature.level > level) {
+    return [`${feature.name} is not available until class level ${feature.level}.`]
+  }
+  if (feature.source === 'subclass' && level < definition.subclassLevel) {
+    return [`Subclass features are not available before level ${definition.subclassLevel}.`]
+  }
   const grantedIds = new Set(resolveFeaturesUnchecked(state, definition).map((row) => row.id))
+  if (!grantedIds.has(feature.id)) {
+    return [`Choice "${featureId}" is not granted at the current class level.`]
+  }
   const grantedSkills = skillsGrantedByChoices(state, definition)
   const options = expandedChoiceOptions(state, feature.choice)
   const excluded = excludedOptionIds(state, feature.choice, featureId)
@@ -723,7 +733,7 @@ export function choiceSelectionErrors(
     .filter((option) => !excluded.has(option.id))
     .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
-  const pick = choicePick(feature.choice, classLevelNumber(state))
+  const pick = choicePick(feature.choice, level)
   const errors: string[] = []
   const unknown = optionIds.filter((id) => !allOptionIds.includes(id))
   if (unknown.length) errors.push(`Unknown option(s): ${unknown.join(', ')}.`)

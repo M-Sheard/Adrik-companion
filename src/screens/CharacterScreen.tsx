@@ -26,6 +26,7 @@ import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
 import { allLibrarySpells, resolveSpell } from '../data/spellLibrary.ts'
+import { permittedSpellLevelFromView } from '../logic/spellChoiceEligibility.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
@@ -57,6 +58,13 @@ export function CharacterScreen({
   const [levelUpStep, setLevelUpStep] = useState<'preview' | 'choices'>('preview')
   const [choiceMessage, setChoiceMessage] = useState<string | null>(null)
   const preview = previewCharacterProgression(state, ruleset)
+  const destinationLevel = preview?.to ?? state.classes[0]?.levels ?? state.identity.level
+  const destinationState = {
+    ...state,
+    identity: { ...state.identity, level: destinationLevel },
+    classes: state.classes.map((row, index) => (index === 0 ? { ...row, levels: destinationLevel } : row)),
+  }
+  const destinationPermitted = permittedSpellLevelFromView(engineSpellcastingView(destinationState, ruleset))
   const pending = pendingChoiceSummary(state, ruleset)
   const levelUpChoices = engineChoices(state, ruleset).filter(
     (choice) => choice.kind === 'required-pending' || choice.kind === 'invalid' || choice.kind === 'available',
@@ -76,6 +84,7 @@ export function CharacterScreen({
   const replacementKnown = allLibrarySpells(state, caster?.listId).filter(
     (spell) =>
       spell.level > 0 &&
+      spell.level <= destinationPermitted &&
       !ordinaryKnown.includes(spell.id) &&
       !(caster?.magicalSecretsIds ?? []).includes(spell.id),
   )
@@ -768,6 +777,7 @@ export function CharacterScreen({
                         .filter(
                           (spell) =>
                             spell.level > 0 &&
+                            spell.level <= destinationPermitted &&
                             !(state.spellbookIds ?? []).includes(spell.id) &&
                             (spell.id === value || !learnBook.includes(spell.id)),
                         )

@@ -2,6 +2,8 @@ import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { Ability, ArmorKind, CharacterState, Equipment, RulesetId, Spell, SpellSlots } from '../types.ts'
 import { ABILITY_LABELS, RULESET_2014_5E, SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
 import { inferArmorFromName, isPreparedCasterClass } from './classRules.ts'
+import { engineDefinitionFor } from './classEngine/production/index.ts'
+import { resolveFeaturesUnchecked } from './classEngine/resolve.ts'
 import { spellcastingAbility } from './identity.ts'
 
 export function abilityModifier(score: number): number {
@@ -103,13 +105,21 @@ export function savingThrowBonus(state: CharacterState, ability: Ability): numbe
  * True when the primary class has selected this skill id as a choice option.
  * Expertise options use skill ids; Fighting Style and maneuver ids do not overlap.
  */
+function expertiseChoiceIsGranted(state: CharacterState, featureId: string): boolean {
+  const classId = state.classes[0]?.classId
+  if (!classId) return true
+  const definition = engineDefinitionFor(classId, RULESET_2014_5E)
+  if (!definition) return true
+  return resolveFeaturesUnchecked(state, definition).some((feature) => feature.id === featureId)
+}
+
 export function hasSkillExpertise(state: CharacterState, skillId: string): boolean {
   const choices = state.classes[0]?.choices
   if (!choices) return false
   return Object.entries(choices).some(([featureId, selected]) => {
     if (!selected.includes(skillId)) return false
-    if (/expertise/i.test(featureId) || /knowledge-blessings/i.test(featureId)) return true
-    return false
+    if (!(/expertise/i.test(featureId) || /knowledge-blessings/i.test(featureId))) return false
+    return expertiseChoiceIsGranted(state, featureId)
   })
 }
 

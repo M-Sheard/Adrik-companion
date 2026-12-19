@@ -110,11 +110,23 @@ export function resolveCreatedClass(params: {
     }
   }
 
+  const classes = classLevelsFromIdentity(params.className, params.subclass, level, params.ruleset)
+  const namedClassId = classIdFromName(params.className, params.ruleset)
+  const nameCatalog = namedClassId ? classDefinition(namedClassId, params.ruleset) : null
+  if (nameCatalog && level < nameCatalog.subclassLevel && classes[0]?.subclassId) {
+    return {
+      className: params.className.trim(),
+      subclass: '',
+      hitDie: hitDieForClass(params.className, params.ruleset),
+      classes: classes.map((row, index) => (index === 0 ? { ...row, subclassId: null } : row)),
+    }
+  }
+
   return {
     className: params.className.trim(),
     subclass: params.subclass.trim(),
     hitDie: hitDieForClass(params.className, params.ruleset),
-    classes: classLevelsFromIdentity(params.className, params.subclass, level, params.ruleset),
+    classes,
   }
 }
 

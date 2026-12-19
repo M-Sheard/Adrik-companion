@@ -24,6 +24,7 @@ export {
   learnKnownSpell,
   selectMagicalSecret,
   highestPermittedSpellLevel,
+  permittedSpellLevelForCaster,
   findWizardSpell,
   inscribeFoundSpell,
   learnSpellbookSpell,

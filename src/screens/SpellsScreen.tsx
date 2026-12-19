@@ -32,6 +32,12 @@ import {
 } from '../logic/classAutomation.ts'
 import { isLightDomain } from '../logic/identity.ts'
 import { wizardSpellbookTargetAt } from '../logic/classEngine/index.ts'
+import {
+  heldSpellIds,
+  magicalSecretOffered,
+  permittedSpellLevelFromView,
+  spellChoiceOffered,
+} from '../logic/spellChoiceEligibility.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
 import { ABILITY_LABELS, SPELL_SLOT_LEVELS } from '../types.ts'
@@ -104,18 +110,22 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     .map((id) => resolveSpell(state, id))
     .filter((spell): spell is LibrarySpell => Boolean(spell))
     .sort((a, b) => a.name.localeCompare(b.name))
+  const permittedSpellLevel = permittedSpellLevelFromView(caster)
+  const heldIds = useMemo(() => heldSpellIds(state), [state])
   const secretPicker = useMemo(() => {
     if (!caster || caster.magicalSecretsLimit <= 0) return []
     const custom = state.customLibrarySpells ?? []
     const seen = new Set<string>()
     const out: LibrarySpell[] = []
+    const selected = new Set(caster.magicalSecretsIds)
     for (const spell of [...allClassListSpells(), ...custom]) {
       if (seen.has(spell.id)) continue
+      if (!magicalSecretOffered(spell, permittedSpellLevel, selected.has(spell.id))) continue
       seen.add(spell.id)
       out.push(spell)
     }
     return out.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  }, [caster, state.customLibrarySpells])
+  }, [caster, state.customLibrarySpells, permittedSpellLevel])
   const knownCantripSet = useMemo(
     () => new Set([...(state.knownCantripIds ?? []), ...grantedCantripIds]),
     [state.knownCantripIds, grantedCantripIds],
@@ -147,10 +157,16 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         const isCantripKnown = knownCantripSet.has(spell.id)
         if (preparedFilter === 'yes' && !(isPrep || isKnown || isCantripKnown)) return false
         if (preparedFilter === 'no' && (isPrep || isKnown || isCantripKnown)) return false
+        if (
+          caster &&
+          !spellChoiceOffered(spell, permittedSpellLevel, heldIds.has(spell.id) || isPrep || isKnown || isCantripKnown)
+        ) {
+          return false
+        }
         return true
       })
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, state.knownSpellIds, state.magicalSecretsIds, knownCantripSet, domainIds])
+  }, [library, query, levelFilter, concentrationFilter, ritualFilter, castingFilter, preparedFilter, state.preparedSpellIds, state.knownSpellIds, state.magicalSecretsIds, knownCantripSet, domainIds, caster, permittedSpellLevel, heldIds])
 
   const isCaster = Boolean(caster)
   const showCantrips = Boolean(caster && caster.cantrips !== 'none')
@@ -679,9 +695,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
               group.level === 0
                 ? 'Choose up to the cantrip limit.'
                 : isSpellbookCaster
-                  ? 'Mark found to start the copy workflow. Learn adds a class-learned spell while the book is under this Wizard level’s quota. Extra list spells from a patron appear here when you have that feature.'
-                  : group.level > 3
-                    ? 'Listed for reference and future levels. You can still prepare only spells you can currently use.'
+                  ? 'Mark found to start the copy workflow. Learn adds a class-learned spell while the book is under this Wizard level’s quota. Only spells of a level you can prepare are offered. Extra list spells from a patron appear here when you have that feature.'
+                  : group.level === 1
+                    ? 'Only spells of a level you can currently cast are offered.'
                     : ''
             }
             spells={group.spells}
@@ -705,6 +721,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
               (state.spellbookIds ?? []).length < wizardSpellbookTargetAt(Math.max(1, state.identity.level))
             }
             grantedIds={group.level === 0 ? grantedCantripIds : undefined}
+            permittedSpellLevel={permittedSpellLevel}
           />
         ) : null,
       )}
@@ -863,6 +880,7 @@ function SpellGroup({
   foundList = false,
   classLearn,
   classLearnOpen = false,
+  permittedSpellLevel = 0,
   wizardCast = false,
   castSlot = 1,
   onCastSlot,
@@ -883,6 +901,7 @@ function SpellGroup({
   foundList?: boolean
   classLearn?: (spell: LibrarySpell) => void
   classLearnOpen?: boolean
+  permittedSpellLevel?: number
   wizardCast?: boolean
   castSlot?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
   onCastSlot?: (level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9) => void
@@ -967,7 +986,12 @@ function SpellGroup({
                 <span className="flex items-center px-3 text-xs uppercase tracking-wide panel-muted">
                   {known ? 'Known' : 'Locked'}
                 </span>
-              ) : onToggle ? (
+              ) : onToggle &&
+                (spell.level === 0 ||
+                  spell.level <= permittedSpellLevel ||
+                  prepared ||
+                  known ||
+                  isFound) ? (
                 <button
                   type="button"
                   onClick={() => onToggle(spell)}
@@ -978,7 +1002,7 @@ function SpellGroup({
                   {buttonLabel}
                 </button>
               ) : null}
-              {classLearn && spell.level > 0 && !inBook && classLearnOpen ? (
+              {classLearn && spell.level > 0 && spell.level <= permittedSpellLevel && !inBook && classLearnOpen ? (
                 <button
                   type="button"
                   onClick={() => classLearn(spell)}

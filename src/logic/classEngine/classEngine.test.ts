@@ -164,9 +164,6 @@ describe('class engine foundations', () => {
       eventsByLevel[to] = previewed.preview.events
       const channel = previewed.preview.resourceChanges.find((row) => row.id === 'fixture-channel')
       if (channel) channelMax[to] = channel.toMax
-      if (to === 7) {
-        sheet = mustSelectChoice(sheet, FIXTURE_CLERIC, 'fx-cleric-blessed-strikes', ['divine-strike'])
-      }
       const applied = applyEngineProgression(subj(sheet, FIXTURE_CLERIC), FIXTURE_CLERIC, {
         hpGained: 5,
         asiNotes: '',
@@ -178,6 +175,9 @@ describe('class engine foundations', () => {
       sheet = applied.state
       expect(sheet.identity.level).toBe(to)
       expect(sheet.classes[0]?.levels).toBe(to)
+      if (to === 7) {
+        sheet = mustSelectChoice(sheet, FIXTURE_CLERIC, 'fx-cleric-blessed-strikes', ['divine-strike'])
+      }
     }
     expect(eventsByLevel[4]).toEqual(['asi'])
     expect(eventsByLevel[19]).toEqual(['epic-boon'])

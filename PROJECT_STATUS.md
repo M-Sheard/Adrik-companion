@@ -6,6 +6,10 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 **Date:** 17 December 2026  
 **HEAD at last update:** `820c159` (Milestone 2.7B implementation)
 
+## This branch
+
+`feature/complete-2014-class-system` is the isolated 2014 class-system branch. It is not merged into `main`. The latest eligibility pass is [docs/ADRIK-COMPANION-CHOICE-ELIGIBILITY-AUDIT.md](docs/ADRIK-COMPANION-CHOICE-ELIGIBILITY-AUDIT.md). The class-system implementation record is [docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md](docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md). Do not merge this branch until ChatGPT reviews it.
+
 ## Current milestone
 
 **Milestone 2.7B — 2014 Paladin and Druid + initial subclasses**. Production `PALADIN_2014` + Oath of Devotion and `DRUID_2014` + Circle of the Land through the existing class engine. Class-specific spell lists. Half-caster production table. Lay on Hands pool, Wild Shape unlimited at 20, Natural Recovery. No 2024 classes. No multiclassing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).

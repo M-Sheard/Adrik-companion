@@ -7,7 +7,7 @@ import {
   applyCreationSpellbookSpell,
   creationSpellSections,
 } from '../logic/choiceCompletion.ts'
-import { highestPermittedSpellLevel } from '../logic/classEngine/index.ts'
+import { permittedSpellLevelFromView } from '../logic/spellChoiceEligibility.ts'
 import type { CharacterState, LibrarySpell, RulesetId } from '../types.ts'
 import { BigButton, TextInput } from './ui.tsx'
 
@@ -26,14 +26,20 @@ export function CreationSpellChoices({
   const view = sections.view
   if (!view || (!sections.cantrips && !sections.known && !sections.spellbook && !sections.secrets)) return null
 
-  const permitted = highestPermittedSpellLevel(view.slotMaxes)
+  const permitted = permittedSpellLevelFromView(view)
   const list = allLibrarySpells(state, view.listId)
   const granted = new Set(view.grantedCantripIds)
   const ordinaryCantrips = (state.knownCantripIds ?? []).filter((id) => !granted.has(id))
   const knownIds = new Set(view.ordinaryKnownIds)
   const secretIds = new Set(view.magicalSecretsIds)
   const cantrips = list.filter((spell) => spell.level === 0)
-  const knownOptions = list.filter((spell) => spell.level >= 1 && spell.level <= Math.max(1, permitted))
+  const knownOptions = list.filter(
+    (spell) =>
+      spell.level >= 1 &&
+      (spell.level <= permitted ||
+        knownIds.has(spell.id) ||
+        (state.spellbookIds ?? []).includes(spell.id)),
+  )
 
   function apply(
     result: { ok: true; state: CharacterState } | { ok: false; errors: string[] },
@@ -212,7 +218,7 @@ function SecretPickGroup({
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
   const catalogue = allClassListSpells().filter(
-    (spell) => spell.level === 0 || spell.level <= permitted,
+    (spell) => spell.level === 0 || spell.level <= permitted || selected.has(spell.id),
   )
   const chosen = catalogue.filter((spell) => selected.has(spell.id))
   const found = needle

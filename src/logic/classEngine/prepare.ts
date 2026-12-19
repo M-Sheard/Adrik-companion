@@ -39,9 +39,24 @@ export function highestPermittedSpellLevel(slotMaxes: number[] | null): number {
   return highest
 }
 
-function permittedSpellLevel(view: SpellcastingViewCaster): number {
+/** Highest spell level this caster can currently access. Pact Magic uses the pact slot level, not ordinary slot rows. */
+export function permittedSpellLevelForCaster(view: SpellcastingViewCaster): number {
   if (view.pact) return view.pact.slotLevel
   return highestPermittedSpellLevel(view.slotMaxes)
+}
+
+function permittedSpellLevel(view: SpellcastingViewCaster): number {
+  return permittedSpellLevelForCaster(view)
+}
+
+function spellAboveCasterLevel(spellLevel: number, permitted: number): boolean {
+  return spellLevel > permitted
+}
+
+function inaccessibleSpellError(permitted: number, action: string): string {
+  if (permitted === 0) return `This character has no spell slots, so no spells can be ${action}.`
+  const suffix = permitted === 1 ? 'st' : permitted === 2 ? 'nd' : permitted === 3 ? 'rd' : 'th'
+  return `Only spells of ${permitted}${suffix} level or lower can be ${action} (the highest slot this character has).`
 }
 
 function spellOnCasterList(view: SpellcastingViewCaster, state: CharacterState, spellId: string): boolean {
@@ -160,15 +175,8 @@ export function selectPrepared(
   }
 
   const permitted = permittedSpellLevel(view)
-  if (spell.level > permitted) {
-    return {
-      ok: false,
-      errors: [
-        permitted === 0
-          ? 'This character has no spell slots, so no spells can be prepared.'
-          : `Only spells of ${permitted}${permitted === 1 ? 'st' : permitted === 2 ? 'nd' : permitted === 3 ? 'rd' : 'th'} level or lower can be prepared (the highest slot this character has).`,
-      ],
-    }
+  if (spellAboveCasterLevel(spell.level, permitted)) {
+    return { ok: false, errors: [inaccessibleSpellError(permitted, 'prepared')] }
   }
   if (current.length >= view.preparedLimit) {
     return {
@@ -433,15 +441,8 @@ export function selectKnownSpell(
   }
 
   const permitted = permittedSpellLevel(view)
-  if (spell.level > permitted) {
-    return {
-      ok: false,
-      errors: [
-        permitted === 0
-          ? 'This character has no spell slots, so no spells can be learned.'
-          : `Only spells of ${permitted}${permitted === 1 ? 'st' : permitted === 2 ? 'nd' : permitted === 3 ? 'rd' : 'th'} level or lower can be learned (the highest slot this character has).`,
-      ],
-    }
+  if (spellAboveCasterLevel(spell.level, permitted)) {
+    return { ok: false, errors: [inaccessibleSpellError(permitted, 'learned')] }
   }
   if (alreadyKnows(state, spellId)) {
     return { ok: false, errors: ['You already know that spell.'] }
@@ -646,6 +647,13 @@ export function findWizardSpell(
   if (found.includes(spellId)) {
     return { ok: true, state: { ...state, wizardFoundSpellIds: found.filter((id) => id !== spellId) } }
   }
+  const permitted = permittedSpellLevel(view)
+  if (spellAboveCasterLevel(spell.level, permitted)) {
+    return {
+      ok: false,
+      errors: ['A found wizard spell can be recorded for copying only if it is of a level you can prepare.'],
+    }
+  }
   return { ok: true, state: { ...state, wizardFoundSpellIds: [...found, spellId] } }
 }
 
@@ -669,6 +677,20 @@ export function inscribeFoundSpell(
     return {
       ok: true,
       state: { ...state, wizardFoundSpellIds: found.filter((id) => id !== spellId) },
+    }
+  }
+  const spell = resolveSpell(state, spellId)
+  if (!spell || spell.level === 0) {
+    return { ok: false, errors: ['Only 1st-level or higher spells can be inscribed in the spellbook.'] }
+  }
+  if (!spellOnCasterList(view, state, spellId)) {
+    return { ok: false, errors: [`That spell is not on the ${view.listId} list.`] }
+  }
+  const permitted = permittedSpellLevel(view)
+  if (spellAboveCasterLevel(spell.level, permitted)) {
+    return {
+      ok: false,
+      errors: ['A copied wizard spell must be of a level you can prepare.'],
     }
   }
   const book = [...(state.spellbookIds ?? []), spellId]
@@ -726,10 +748,10 @@ export function learnSpellbookSpell(
     }
   }
   const permitted = permittedSpellLevel(view)
-  if (spell.level > permitted) {
+  if (spellAboveCasterLevel(spell.level, permitted)) {
     return {
       ok: false,
-      errors: ['The two free spells gained with a Wizard level must be of a level you can prepare.'],
+      errors: ['A spellbook spell must be of a level you can prepare.'],
     }
   }
   if (options.enforceTarget !== false) {

@@ -207,6 +207,12 @@ export function buildNewCharacterDraft(
 
   let subclassId: string | null = null
   let subclass = ''
+  if (level < catalog.subclassLevel && form.subclassId.trim()) {
+    return {
+      ok: false,
+      reason: `${catalog.name} chooses a subclass at level ${catalog.subclassLevel}.`,
+    }
+  }
   if (level >= catalog.subclassLevel) {
     const requested = form.subclassId.trim()
     if (!requested) return { ok: false, reason: `Choose a subclass. ${catalog.name} picks one at level ${catalog.subclassLevel}.` }

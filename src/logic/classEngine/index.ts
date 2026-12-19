@@ -194,7 +194,23 @@ export {
   restorePactSlot,
   spendPactSlot,
 } from './pactMagic.ts'
-export { moonWildShapeCrAt, upsertCompanion, removeCompanion, applyCompanionHp, setActiveForm } from './companions.ts'
+export {
+  moonWildShapeCrAt,
+  beastMasterCompanionHpMax,
+  emptyCompanion,
+  upsertCompanion,
+  removeCompanion,
+  applyCompanionHp,
+  setActiveForm,
+} from './companions.ts'
+export {
+  healMoonFormFromSlot,
+  assumeElementalWildShape,
+  isMoonDruid,
+  moonFormHealDice,
+  MOON_ELEMENTALS,
+} from './moonForms.ts'
+export type { MoonElementalKind } from './moonForms.ts'
 export { scalingReadoutsFromFeatures } from './scaling.ts'
 export type { ScalingReadout } from './scaling.ts'
 export { unarmouredDefenceContributions } from './unarmouredDefence.ts'

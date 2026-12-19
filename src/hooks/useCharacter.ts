@@ -48,6 +48,8 @@ import {
   applyCharacterArcaneRecovery,
   applyCharacterConvertSlot,
   applyCharacterCreateSlot,
+  applyCharacterElementalWildShape,
+  applyCharacterMoonFormHeal,
   applyCharacterNaturalRecovery,
   applyCharacterProgression,
   applyCharacterRest,
@@ -681,6 +683,16 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     },
     convertSlotToPoints: (slotLevel: SpellSlotLevel) => {
       const result = applyCharacterConvertSlot(state, ruleset, slotLevel)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    healMoonFormFromSlot: (slotLevel: SpellSlotLevel, hpRolled: number) => {
+      const result = applyCharacterMoonFormHeal(state, ruleset, slotLevel, hpRolled)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    assumeElementalWildShape: (kind: 'air' | 'earth' | 'fire' | 'water') => {
+      const result = applyCharacterElementalWildShape(state, ruleset, kind)
       if (result.ok) commit(result.state, true)
       return result
     },

@@ -61,6 +61,7 @@ import {
   type SpellcastingView,
 } from './classEngine/index.ts'
 import { createSlotFromPoints, convertSlotToPoints } from './classEngine/sorcererFont.ts'
+import { assumeElementalWildShape, healMoonFormFromSlot, type MoonElementalKind } from './classEngine/moonForms.ts'
 import { applySchoolFeatureRest } from './classEngine/wizardCasting.ts'
 import { projectPactMagicUsage } from './classEngine/pactMagic.ts'
 import { unarmouredDefenceContributions } from './classEngine/unarmouredDefence.ts'
@@ -733,6 +734,31 @@ export function applyCharacterConvertSlot(
     return { ok: false, errors: ['Font of Magic is only available to Sorcerers.'] }
   }
   return convertSlotToPoints(migrateLegacyClassResources(state, ruleset), automation.definition, slotLevel)
+}
+
+export function applyCharacterMoonFormHeal(
+  state: CharacterState,
+  ruleset: RulesetId,
+  slotLevel: SpellSlotLevel,
+  hpRolled: number,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return { ok: false, errors: ['Combat Wild Shape slot healing is only available to Circle of the Moon Druids.'] }
+  }
+  return healMoonFormFromSlot(migrateLegacyClassResources(state, ruleset), automation.definition, slotLevel, hpRolled)
+}
+
+export function applyCharacterElementalWildShape(
+  state: CharacterState,
+  ruleset: RulesetId,
+  kind: MoonElementalKind,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return { ok: false, errors: ['Elemental Wild Shape is only available to Circle of the Moon Druids.'] }
+  }
+  return assumeElementalWildShape(migrateLegacyClassResources(state, ruleset), automation.definition, kind)
 }
 
 function bookResult(

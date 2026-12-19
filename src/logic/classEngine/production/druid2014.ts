@@ -491,5 +491,5 @@ export const DRUID_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['druid-archdruid'] },
   ]),
   notes:
-    'Production 2014 Druid. Circle of the Land is implemented. Circle of the Moon is named only. Wild Shape uses are unlimited at 20. Natural Recovery restores expended slots within the PHB combined-level budget.',
+    'Production 2014 Druid. Circle of the Land and Circle of the Moon are implemented. Wild Shape uses are unlimited at 20. Natural Recovery restores expended slots within the PHB combined-level budget. Moon Circle Forms use a separate CR table from Land.',
 }

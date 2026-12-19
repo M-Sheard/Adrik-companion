@@ -92,3 +92,10 @@ export function moonWildShapeCrAt(classLevel: number): string | null {
 export function beastMasterCompanionUsesAt(classLevel: number): number {
   return classLevel >= 3 ? 1 : 0
 }
+
+/** 2014 Ranger’s Companion: HP maximum is the beast’s HP or four times Ranger level. */
+export function beastMasterCompanionHpMax(beastHp: number, rangerLevel: number): number {
+  const beast = Math.max(0, Math.floor(beastHp) || 0)
+  const floor = Math.max(0, Math.floor(rangerLevel) * 4)
+  return Math.max(beast, floor)
+}

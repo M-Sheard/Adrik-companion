@@ -5,6 +5,7 @@ import { sheetForFixture } from './index.ts'
 import { DRUID_2014 } from './production/index.ts'
 import {
   applyCompanionHp,
+  beastMasterCompanionHpMax,
   emptyCompanion,
   moonWildShapeCrAt,
   removeCompanion,
@@ -30,15 +31,32 @@ describe('creature and form tracking', () => {
   })
 
   it('round-trips companions through backup parse', () => {
-    const form = { ...emptyCompanion('beast-companion', 'Wolf'), maxHp: 11, currentHp: 7, ac: 13, cr: '1/4' }
+    const form = {
+      ...emptyCompanion('beast-companion', 'Hawk'),
+      maxHp: 1,
+      currentHp: 1,
+      ac: 13,
+      cr: '0',
+      size: 'Small',
+      creatureType: 'beast',
+      speed: '10 ft., fly 60 ft.',
+    }
     const sheet = upsertCompanion(sheetForFixture(DRUID_2014, { level: 3, subclassId: 'druid-moon' }), form)
     const backup = toBackup(sheet, '2026-12-18T00:00:00.000Z', RULESET_2014_5E)
     expect(backup.version).toBe(DATA_VERSION)
     const errors: string[] = []
     const parsed = parseCharacter(JSON.parse(JSON.stringify(backup.character)) as unknown, errors)
     expect(errors).toEqual([])
-    expect(parsed?.companions?.[0]?.name).toBe('Wolf')
-    expect(parsed?.companions?.[0]?.currentHp).toBe(7)
+    expect(parsed?.companions?.[0]?.name).toBe('Hawk')
+    expect(parsed?.companions?.[0]?.size).toBe('Small')
+    expect(parsed?.companions?.[0]?.speed).toBe('10 ft., fly 60 ft.')
+    expect(parsed?.companions?.[0]?.currentHp).toBe(1)
+  })
+
+  it('uses four times Ranger level as the Beast Master HP floor', () => {
+    expect(beastMasterCompanionHpMax(11, 3)).toBe(12)
+    expect(beastMasterCompanionHpMax(20, 3)).toBe(20)
+    expect(beastMasterCompanionHpMax(11, 5)).toBe(20)
   })
 
   it('uses Moon CR, not Land CR, from 2nd level', () => {

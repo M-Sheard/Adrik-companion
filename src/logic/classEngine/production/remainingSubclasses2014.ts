@@ -697,11 +697,44 @@ export const MOON_2014: SubclassEngineDefinition = {
   ruleset: RULESET_2014_5E,
   implemented: true,
   features: [
-    feature({ id: 'druid-moon-combat-wild-shape', name: 'Combat Wild Shape', level: 2, subclassId: 'druid-moon', description: 'You can Wild Shape as a bonus action. While transformed you can expend a spell slot to regain 1d8 hit points per slot level. Track the form on the creature tracker; apply healing there.' }),
-    feature({ id: 'druid-moon-circle-forms', name: 'Circle Forms', level: 2, subclassId: 'druid-moon', description: 'You can transform into a beast with CR as high as 1 (at 2nd), then CR equal to one-third your Druid level from 6th (CR 2 at 6, 3 at 9, 4 at 12, 5 at 15, 6 at 18). Swimming and flying limits still follow Wild Shape unless the CR table allows that form. Record the form; the app does not validate individual beasts beyond this CR reminder.' }),
-    feature({ id: 'druid-moon-primal-strike', name: 'Primal Strike', level: 6, subclassId: 'druid-moon', description: 'Your attacks in beast form count as magical for overcoming resistance and immunity to nonmagical attacks.' }),
-    feature({ id: 'druid-moon-elemental', name: 'Elemental Wild Shape', level: 10, subclassId: 'druid-moon', description: 'You can expend two Wild Shape uses to transform into an air, earth, fire, or water elemental. Record that form on the creature tracker.' }),
-    feature({ id: 'druid-moon-thousand', name: 'Thousand Forms', level: 14, subclassId: 'druid-moon', description: 'You can cast alter self at will.' }),
+    feature({
+      id: 'druid-moon-combat-wild-shape',
+      name: 'Combat Wild Shape',
+      level: 2,
+      subclassId: 'druid-moon',
+      description:
+        'You can Wild Shape as a bonus action. While you are in a recorded Wild Shape form, spend a spell slot on the creature tracker and enter 1d8 hit points per slot level to heal that form. The app does not roll the dice for you.',
+    }),
+    feature({
+      id: 'druid-moon-circle-forms',
+      name: 'Circle Forms',
+      level: 2,
+      subclassId: 'druid-moon',
+      description:
+        'You can transform into a beast with CR as high as 1 (at 2nd), then CR equal to one-third your Druid level from 6th (CR 2 at 6, 3 at 9, 4 at 12, 5 at 15, 6 at 18). Swimming and flying limits still follow the Wild Shape table. The Features scaling readout and the creature tracker show this Moon CR, not Circle of the Land.',
+    }),
+    feature({
+      id: 'druid-moon-primal-strike',
+      name: 'Primal Strike',
+      level: 6,
+      subclassId: 'druid-moon',
+      description: 'Your attacks in beast form count as magical for overcoming resistance and immunity to nonmagical attacks.',
+    }),
+    feature({
+      id: 'druid-moon-elemental',
+      name: 'Elemental Wild Shape',
+      level: 10,
+      subclassId: 'druid-moon',
+      description:
+        'Expend two Wild Shape uses on the creature tracker to assume an air, earth, fire, or water elemental form. Enter that elemental’s HP, AC, and speed from its stat block. Archdruid (20th) does not consume uses.',
+    }),
+    feature({
+      id: 'druid-moon-thousand',
+      name: 'Thousand Forms',
+      level: 14,
+      subclassId: 'druid-moon',
+      description: 'You can cast alter self at will. The app does not track the spell’s duration or options.',
+    }),
   ],
   resources: [],
 }

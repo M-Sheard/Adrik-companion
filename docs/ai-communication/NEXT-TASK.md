@@ -4,45 +4,54 @@
 
 | Field | Value |
 | --- | --- |
-| Task ID | `COMM-001` |
-| Status | `AWAITING_REVIEW` |
+| Task ID | `COMP-001` |
+| Status | `READY` |
 | Target branch | `feature/complete-2014-class-system` |
 | Repository | `M-Sheard/Adrik-companion` |
 
-## Authorised task
+This task text was prepared by ChatGPT. Marc asked Cursor to write it into this file because ChatGPT's GitHub integration could not update `NEXT-TASK.md`.
 
-Establish the ChatGPT–Cursor Git communication protocol.
+## Authorised work
 
-This task is documentation and workflow only. It does not authorise another application feature.
+1. Implement the complete Companion System:
+   - Original 2014 Find Familiar.
+   - Original 2014 Pact of the Chain.
+   - Original 2014 Beast Master.
+   - Homebrew Familiar creation available to any character, regardless of class.
+   - Custom creature creation, statistics, abilities and DM-defined rules.
+   - Shared interface, persistence and backup/restore.
+2. Implement the Customisable Character Sheet:
+   - Rearrange sections.
+   - Independently show, hide and collapse sections.
+   - Save layouts per character.
+   - Global defaults for new characters.
+   - Reset layout options.
+   - Android-friendly customisation interface.
 
-## Scope
+## Development order
 
-- Create `docs/ai-communication/NEXT-TASK.md`, `CURSOR-REPORT.md`, and `PROTOCOL.md`.
-- Define the communication process, responsibilities, and status values.
-- Require Cursor to read this protocol at the beginning of every new task or session.
-- Correct repository guidance that directs current development pushes to `main`.
-- Keep current work on `feature/complete-2014-class-system`.
+Complete and test the Companion System first, then implement the Customisable Character Sheet.
 
-## Acceptance criteria
+## Safeguards
 
-- The three communication files exist and describe the protocol.
-- `AGENTS.md` tells Cursor to read `docs/ai-communication/NEXT-TASK.md` and `PROTOCOL.md` before starting work.
-- Cursor implements only a `READY` task and stops on `AWAITING_REVIEW`, `BLOCKED`, or `NO_ACTIVE_TASK`.
-- Push instructions name `feature/complete-2014-class-system` and do not direct pushes to `main`.
-- No application source or behaviour changes.
-- `CURSOR-REPORT.md` records the actual results.
-- Work is committed and pushed only to `feature/complete-2014-class-system`.
+- Preserve existing 2014 functionality and character data.
+- Do not change the five main navigation tabs.
+- Keep official and homebrew mechanics separate.
+- Work only on `feature/complete-2014-class-system`.
+- Do not modify `main` or Adrik-table.
+- Do not start 2024 rules or beta packaging.
+- Run regression tests and build a fresh APK.
+- Update `CURSOR-REPORT.md` with actual results.
+- Stop at `AWAITING_REVIEW` for ChatGPT review.
 
 ## Prohibited actions
 
-- Do not change application code.
-- Do not push to or modify `main`.
 - Do not merge, release, or force-push.
-- Do not modify Adrik-table.
 - Do not discard existing user changes.
-- Do not start another implementation task after this one is pushed for review.
+- Do not begin implementation until this `READY` task has been reviewed as the authorised next task.
 
 ## Status history
 
-- Created as `READY` for `COMM-001`.
-- Set to `AWAITING_REVIEW` after the protocol files were committed for ChatGPT review.
+- `COMM-001` was pushed for review and left at `AWAITING_REVIEW`.
+- `COMP-001` was written as `READY` from ChatGPT's prepared task, at Marc's request, because ChatGPT could not update this file.
+- Implementation has not started. Cursor must stop after this file is pushed and wait for review.

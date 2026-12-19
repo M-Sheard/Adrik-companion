@@ -4,64 +4,52 @@
 
 | Field | Value |
 | --- | --- |
-| Task | Companion System — Outstanding Final Corrections |
+| Task | Companion System — Attack Selection UI Correction |
 | Branch | `feature/complete-2014-class-system` |
-| Start commit | `5507d778623100bdc612f191d289d83aac39b489` |
-| Implementation commit | `2b4a88acd6c0f94d777035f0f47929786c569e5b` |
+| Start commit | `9a7c879` |
+| Implementation commit | `a7c95aa107e5ebc7b171ea4bd2868c5fc66f6104` |
 | Push destination | `origin` → `https://github.com/M-Sheard/Adrik-companion.git`, branch `feature/complete-2014-class-system` |
 | Merge, release, deploy | Not done. `main` was not modified. |
 
 ## Result
 
-The requested Sprite attack change was checked against the official SRD 5.1 text and was not applied. SRD 5.1 gives the Sprite these attacks:
+The generic familiar attack button is replaced by an attack-selection interface. The choices come from the companion record’s stored `attacks` list. The Imp Sting attack is not hardcoded. Selecting an attack shows its name, attack bonus, damage dice, damage type, and special effects or saving throw text. Recording writes that attack into the companion’s activity text. Nothing is rolled, and the app does not claim that the attack hit.
 
-- Longsword. Melee Weapon Attack: +2 to hit, reach 5 ft., one target. Hit: 1 slashing damage.
-- Shortbow. Ranged Weapon Attack: +6 to hit, range 40/160 ft., one target. Hit: 1 piercing damage, and the target must succeed on a DC 10 Constitution saving throw or become poisoned for 1 minute. If its saving throw result is 5 or lower, the poisoned target falls unconscious for the same duration, or until it takes damage or another creature takes an action to shake it awake.
+Pact of the Chain still requires the Warlock to forgo one attack so the familiar can make one attack with its reaction. The recorded activity keeps that rule and names the selected attack.
 
-The library already stores those values. Replacing Longsword with Shortsword, or changing either damage to `1d4-1` piercing, would disagree with SRD 5.1. The poison save and unconsciousness text were rechecked and left in place.
+Ordinary Find Familiar creatures still cannot attack. A HOMEbrew companion can record a selected stored attack only when attacking is permitted. A Beast Master companion still uses Attack, Dash, Disengage, and Help. Dodge remains unavailable as a command. The familiar attack path refuses a Beast Master companion.
 
-Every current library template was found again in the SRD 5.1 monster entries. No template was removed or relabelled. A template receives the SRD 5.1 source, CC BY 4.0 licence, and `SRD 5.1: {name}` reference only when its id is on the verified list. The Creature Library still shows the prescribed attribution and the adaptation notice. It also states that the SRD 5.1 mark applies only to a creature whose own stat block was checked.
-
-`creatureLibrary.test.ts` now contains the full creature audit. Expected values are written in that test file from the SRD 5.1 blocks. They are not generated from the templates under test. Each of the 48 templates is checked for identity, size, CR, AC, HP, ability scores, movement, attacks, damage, attack effects, senses, languages, skills, traits, and features. The previous separate audit file was moved into `creatureLibrary.test.ts`.
+Creature statistics and rules were not changed.
 
 ## Files changed
 
-- `src/logic/creatureLibrary.ts` — verified SRD id list; SRD label only for those ids; source notice text.
-- `src/logic/creatureLibrary.test.ts` — every-template SRD regression coverage, Sprite attack lock, and verified-source checks.
-- `src/logic/creatureLibrary.srd.test.ts` — removed after its audit was moved into `creatureLibrary.test.ts`.
-- `src/components/CreaturePicker.tsx` — shows the source notice with the attribution and adaptation notice.
-- `PROJECT_STATUS.md` — records this review result.
+- `src/logic/classEngine/companionRules.ts` — attack options and recording read the companion record; a selected attack is required; Pact of the Chain and permitted HOMEbrew recording keep their existing rules.
+- `src/components/CompanionManager.tsx` — selectable attacks, selected-attack details, and a record action for Pact of the Chain and permitted HOMEbrew companions.
+- `src/logic/classEngine/companionRules.test.ts` — selection, stored attack details, ordinary familiar refusal, HOMEbrew permission, and Beast Master command preservation.
+- `PROJECT_STATUS.md` — records this correction.
 - `docs/ai-communication/CURSOR-REPORT.md` — this report.
-
-`src/logic/creatureLibrary.ts` Sprite attacks were not changed.
 
 ## Checks run
 
-- `npm test`: 47 files, 719 tests, all passed.
-- `creatureLibrary.test.ts`: 56 tests, all passed, including one SRD comparison for each of the 48 templates.
-- Companion persistence and backup/restore: `round-trips managed companions and still reads a legacy tracker record`, and `copies library statistics onto a new companion and keeps the template unchanged`, passed inside the full suite.
-- Legacy backup compatibility: `persists template ids and still restores older companions that only stored a form id`, and `keeps a character layout through backup parse and gives older backups the default layout`, passed.
-- Character-sheet layout: `src/logic/sheetLayout.test.ts` passed, including reorder and hide without changing statistics.
-- Beast Master commands: `accepts Attack, Dash, Disengage, and Help as action commands and rejects Dodge`, and `allows Exceptional Training bonus commands from Ranger 7 and rejects them earlier`, passed.
+- `npm test`: 47 files, 722 tests, all passed.
+- `src/logic/classEngine/companionRules.test.ts`: 23 tests, all passed, including attack selection, Sprite Shortbow details, ordinary familiar refusal, HOMEbrew attack recording, and unchanged Beast Master commands.
 - `npm run lint`: passed, with the existing warning at `src/components/WizardSchoolControls.tsx:343`.
-- `npx tsc -b --pretty false`: passed.
+- `npx tsc -b`: passed.
 - `npm run build`: passed. Vite warned that the main chunk is larger than 500 kB.
 - Android debug APK: `npm run cap:sync` and `npm run android:gradle` succeeded.
-- Browser check: the Creature Library showed the prescribed attribution, the adaptation notice, the source notice, and the Sprite card with Longsword +2, 1 slashing, and Shortbow +6, 1 piercing, including the saving throw result of 5 or lower.
+- Browser check: a Pact of the Chain Sprite showed Longsword and Shortbow from the companion record. Shortbow showed +6, 1 piercing, and the DC 10 Constitution effect, including the saving throw result of 5 or lower. Recording wrote the forgo-one-attack and reaction text with that Shortbow detail. An ordinary hawk familiar showed that it cannot attack and had no attack-selection interface. A Beast Master wolf still showed Attack, Dash, Disengage, and Help, with no Dodge command.
 
 ## APK
 
 - Location: `/agent/repos/Adrik-companion/android/app/build/outputs/apk/debug/app-debug.apk`
-- Size: 4,859,772 bytes
-- Time: 19 December 2026, 21:36
-- SHA-256: `0360c8dd7a0a279e3db5f614d4eb4604c529a9eda37e03fa52eab631c82d2be8`
-- The packaged script contains Longsword, the Sprite unconsciousness text, and the source notice. It does not contain a Sprite Shortsword attack.
+- Size: 4,859,767 bytes
+- Time: 19 December 2026, 22:16
+- SHA-256: `3dce25d83601ee4799d15126502611ed45072781b2c38c932ad5f9b414f54a3a`
+- The packaged script contains “Select an attack”, “Record selected attack”, and the Pact of the Chain forgo-one-attack text. It does not contain a button labelled only “Familiar attack”.
 
 The Android app was not installed or launched. No physical-device test was performed.
 
 ## Outstanding issues
 
-- The review’s Sprite Shortsword and `1d4-1` values were not applied, because they do not match SRD 5.1.
-- Creature entries remain adapted or condensed. Alignment is not stored. Reach, range, resistances, and subtypes are kept in attack notes, senses, or features.
-- Existing companion records keep the statistics copied when they were created. They are not rewritten from the library.
+- HOMEbrew attack selection was covered by automated tests. The browser check covered Pact of the Chain, ordinary Find Familiar, and Beast Master commands.
 - This branch is not merged.

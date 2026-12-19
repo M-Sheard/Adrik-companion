@@ -58,7 +58,10 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
 
   const engineView = engineSpellcastingView(state, ruleset)
   const caster = engineView?.kind === 'caster' ? engineView : null
-  const grantedCantripIds = engineView?.grantedCantripIds ?? []
+  const grantedCantripIds = useMemo(
+    () => engineView?.grantedCantripIds ?? [],
+    [engineView?.grantedCantripIds],
+  )
   const isKnownCaster = caster?.collection.kind === 'known'
   const isSpellbookCaster = caster?.collection.kind === 'spellbook'
   const used = isKnownCaster

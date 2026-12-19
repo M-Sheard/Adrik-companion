@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   CREATURE_LIBRARY_ADAPTATION,
   CREATURE_LIBRARY_ATTRIBUTION,
+  CREATURE_LIBRARY_SOURCE_NOTICE,
   beastMasterEligibility,
   formatSpeeds,
   getCreatureTemplate,
@@ -33,6 +34,7 @@ export function CreaturePicker({
     <div className="space-y-2">
       <p className="text-sm panel-muted">{CREATURE_LIBRARY_ATTRIBUTION}</p>
       <p className="text-sm panel-muted">{CREATURE_LIBRARY_ADAPTATION}</p>
+      <p className="text-sm panel-muted">{CREATURE_LIBRARY_SOURCE_NOTICE}</p>
       <Field label="Search creatures">
         <TextInput value={query} onChange={setQuery} placeholder="Name, type, or size" />
       </Field>

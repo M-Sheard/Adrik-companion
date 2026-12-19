@@ -18,6 +18,64 @@ export const CREATURE_LIBRARY_ATTRIBUTION =
   'This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.'
 export const CREATURE_LIBRARY_ADAPTATION =
   'Creature entries in this library have been adapted or condensed for this application.'
+export const CREATURE_LIBRARY_SOURCE_NOTICE =
+  'A template is marked SRD 5.1 only when that creature’s own stat block was checked in the SRD 5.1. The attribution above does not license an entry that has not been checked.'
+
+/** Template ids whose stat blocks were checked against the SRD 5.1 monster entries. */
+export const VERIFIED_SRD_TEMPLATE_IDS = [
+  'bat',
+  'cat',
+  'crab',
+  'frog',
+  'hawk',
+  'lizard',
+  'octopus',
+  'owl',
+  'poisonous-snake',
+  'quipper',
+  'rat',
+  'raven',
+  'sea-horse',
+  'spider',
+  'weasel',
+  'imp',
+  'pseudodragon',
+  'quasit',
+  'sprite',
+  'wolf',
+  'panther',
+  'mastiff',
+  'boar',
+  'pony',
+  'mule',
+  'giant-badger',
+  'giant-weasel',
+  'giant-wolf-spider',
+  'giant-poisonous-snake',
+  'giant-frog',
+  'giant-rat',
+  'giant-crab',
+  'flying-snake',
+  'blood-hawk',
+  'baboon',
+  'deer',
+  'eagle',
+  'hyena',
+  'jackal',
+  'badger',
+  'goat',
+  'giant-fire-beetle',
+  'scorpion',
+  'vulture',
+  'swarm-of-rats',
+  'black-bear',
+  'brown-bear',
+  'giant-bat',
+] as const
+
+export function isVerifiedSrdTemplate(id: string): boolean {
+  return (VERIFIED_SRD_TEMPLATE_IDS as readonly string[]).includes(id)
+}
 
 export type CreatureCategory = 'find-familiar' | 'pact-of-the-chain' | 'beast-master' | 'homebrew'
 
@@ -85,6 +143,7 @@ function creature(
   swarm = false,
 ): CreatureTemplate {
   const resolved = speeds(move)
+  const verified = isVerifiedSrdTemplate(id)
   return {
     id,
     name,
@@ -102,9 +161,9 @@ function creature(
     features,
     flySpeed: resolved.fly > 0,
     swarm,
-    source: CREATURE_LIBRARY_SOURCE,
-    license: CREATURE_LIBRARY_LICENSE,
-    reference: `${CREATURE_LIBRARY_SOURCE}: ${name}`,
+    source: verified ? CREATURE_LIBRARY_SOURCE : 'Unverified',
+    license: verified ? CREATURE_LIBRARY_LICENSE : '',
+    reference: verified ? `${CREATURE_LIBRARY_SOURCE}: ${name}` : `${name} (source not verified)`,
   }
 }
 

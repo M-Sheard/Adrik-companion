@@ -11,7 +11,6 @@ import {
   restoreHitDie,
   restoreSpellSlot,
   spendHitDie,
-  spendSpellSlot,
   startConcentration,
   toggleAction,
   clampExhaustion,
@@ -363,7 +362,9 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       patch((current) => {
         let next = current
         if (level != null) {
-          next = { ...next, spellSlots: spendSpellSlot(next.spellSlots, level) }
+          const spent = spendCreatedAwareSlot(next, level, 'created')
+          if (!spent.ok) return current
+          next = spent.state
         }
         if (concentration) {
           next = {
@@ -382,9 +383,9 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
   )
 
   const spendSlot = useCallback(
-    (level: SpellSlotLevel) => {
+    (level: SpellSlotLevel, prefer: 'created' | 'ordinary' = 'ordinary') => {
       patch((current) => {
-        const spent = spendCreatedAwareSlot(current, level)
+        const spent = spendCreatedAwareSlot(current, level, prefer)
         return spent.ok ? spent.state : current
       }, true)
     },
@@ -725,8 +726,8 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       if (result.ok) commit(result.state, true)
       return result
     },
-    applyExpertDivination: (castSlotLevel: SpellSlotLevel, recoverSlotLevel: SpellSlotLevel, spellId?: string) => {
-      const result = applyExpertDivination(state, castSlotLevel, recoverSlotLevel, spellId)
+    applyExpertDivination: (recoverSlotLevel: SpellSlotLevel) => {
+      const result = applyExpertDivination(state, recoverSlotLevel)
       if (result.ok) commit(result.state, true)
       return result
     },

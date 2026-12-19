@@ -14,6 +14,7 @@ import {
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { remainingSlots } from '../logic/resources.ts'
+import { createdUnusedSlots } from '../logic/classEngine/sorcererFont.ts'
 import {
   cantripSelectionAvailability,
   engineSpellcastingView,
@@ -310,15 +311,19 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       <Panel>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Spell slots</p>
         <p className="mb-3 text-sm panel-muted">Preparing a spell does not spend a slot. Tap a pip to spend or restore.</p>
-        {SPELL_SLOT_LEVELS.filter((level) => state.spellSlots[level].max > 0).map((level) => {
+        {SPELL_SLOT_LEVELS.filter(
+          (level) => state.spellSlots[level].max > 0 || createdUnusedSlots(state, level) > 0,
+        ).map((level) => {
           const row = state.spellSlots[level]
           const remaining = remainingSlots(state.spellSlots, level)
+          const created = createdUnusedSlots(state, level)
           return (
             <div key={level} className="mb-3">
               <div className="mb-1 flex justify-between text-sm">
                 <span>Level {level}</span>
                 <span>
                   {remaining} left · {row.used} used · {row.max} max
+                  {created > 0 ? ` · ${created} created` : ''}
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -330,12 +335,20 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
                       filled={filled}
                       label={filled ? `Spend a level ${level} slot` : `Restore a level ${level} slot`}
                       onClick={() => {
-                        if (filled) store.spendSlot(level)
+                        if (filled) store.spendSlot(level, 'ordinary')
                         else store.restoreSlot(level)
                       }}
                     />
                   )
                 })}
+                {Array.from({ length: created }, (_, i) => (
+                  <Pip
+                    key={`created-${i}`}
+                    filled
+                    label={`Spend a created level ${level} slot`}
+                    onClick={() => store.spendSlot(level, 'created')}
+                  />
+                ))}
               </div>
             </div>
           )

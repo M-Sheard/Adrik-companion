@@ -302,8 +302,9 @@ export type CharacterState = {
    */
   slotRecoveryWindow?: SlotRecoveryWindow
   /**
-   * Sorcerer Flexible Casting slots created this rest cycle. Those slots
-   * cannot be converted back into sorcery points. Omitted otherwise.
+   * Sorcerer Flexible Casting slots created this rest cycle. These are
+   * additional unused slots, independent of the class-table max. They vanish
+   * when you finish a long rest. Omitted otherwise.
    */
   createdSpellSlots?: Partial<Record<SpellSlotLevel, number>>
   /**
@@ -319,6 +320,11 @@ export type CharacterState = {
   portentRolls?: number[]
   /** True after a long rest until the Diviner records the Portent dice. */
   portentRollsOpen?: boolean
+  /**
+   * Expert Divination pending recovery, written only after a validated
+   * 2nd-level-or-higher divination slot cast. Omitted otherwise.
+   */
+  expertDivinationPending?: { spellId: string; slotLevel: SpellSlotLevel }
   /** School of Abjuration Arcane Ward current hit points. Omitted when the ward is not created. */
   arcaneWardHp?: number
   /** Evocation Overchannel uses since the last long rest. */

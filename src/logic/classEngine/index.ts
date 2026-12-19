@@ -179,10 +179,15 @@ export type { SlotRestorePlan } from './slotRecovery.ts'
 export {
   convertSlotToPoints,
   createSlotFromPoints,
+  createdUnusedSlots,
+  ordinaryUnusedSlots,
+  availableSlots,
+  spendCreatedAwareSlot,
   unusedCreatedSlots,
   SLOT_CREATION_COST,
   SORCERER_SORCERY_POINTS_ID,
 } from './sorcererFont.ts'
+export type { SlotSpendPrefer } from './sorcererFont.ts'
 export {
   projectPactMagicUsage,
   remainingPactSlots,

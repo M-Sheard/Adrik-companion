@@ -23,6 +23,7 @@ import {
 } from '../logic/calculations.ts'
 import { interpretDeathSave, rollD20, rollWithBonus, type RollResult } from '../logic/dice.ts'
 import { remainingSlots } from '../logic/resources.ts'
+import { createdUnusedSlots } from '../logic/classEngine/sorcererFont.ts'
 import {
   characterEffectiveAc,
   engineFeatures,
@@ -265,7 +266,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
       </Panel>
       ) : null}
 
-      {isSpellcaster(state, ruleset) || SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max > 0) ? (
+      {isSpellcaster(state, ruleset) ||
+      SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max > 0 || createdUnusedSlots(state, level) > 0) ? (
       <Panel>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl">Spell slots</h2>
@@ -274,8 +276,11 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           </span>
         </div>
         <div className="mt-3 space-y-3">
-          {SPELL_SLOT_LEVELS.filter((level) => state.spellSlots[level].max > 0).map((level) => {
+          {SPELL_SLOT_LEVELS.filter(
+            (level) => state.spellSlots[level].max > 0 || createdUnusedSlots(state, level) > 0,
+          ).map((level) => {
             const remaining = remainingSlots(state.spellSlots, level)
+            const created = createdUnusedSlots(state, level)
             const row = state.spellSlots[level]
             return (
               <div key={level}>
@@ -283,6 +288,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
                   <span>Level {level}</span>
                   <span>
                     {remaining}/{row.max}
+                    {created > 0 ? ` + ${created} created` : ''}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -291,7 +297,15 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
                       key={i}
                       filled={i < remaining}
                       label={i < remaining ? `Spend a level ${level} slot` : `Restore a level ${level} slot`}
-                      onClick={() => (i < remaining ? store.spendSlot(level) : store.restoreSlot(level))}
+                      onClick={() => (i < remaining ? store.spendSlot(level, 'ordinary') : store.restoreSlot(level))}
+                    />
+                  ))}
+                  {Array.from({ length: created }, (_, i) => (
+                    <Pip
+                      key={`created-${i}`}
+                      filled
+                      label={`Spend a created level ${level} slot`}
+                      onClick={() => store.spendSlot(level, 'created')}
                     />
                   ))}
                 </div>

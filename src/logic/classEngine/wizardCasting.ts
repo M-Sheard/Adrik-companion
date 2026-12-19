@@ -84,7 +84,7 @@ export function applyWizardCast(
         errors: ['Spell Mastery free casting is at the spell’s lowest level. Use an ordinary slot to cast it at a higher level.'],
       }
     }
-    return { ok: true, state }
+    return { ok: true, state: applyPostCastSchoolFeatures(state, spell, { slotExpended: false }) }
   }
   if (mode === 'signature-free') {
     const signatures = signatureSpellIds(state)
@@ -99,11 +99,11 @@ export function applyWizardCast(
       }
     }
     const resourceId = index === 0 ? WIZARD_SIGNATURE_FREE_FIRST_ID : WIZARD_SIGNATURE_FREE_SECOND_ID
-    const next = spendClassResource(state, definition, resourceId, 1)
-    if (next === state) {
+    const spentFree = spendClassResource(state, definition, resourceId, 1)
+    if (spentFree === state) {
       return { ok: false, errors: ['That Signature Spell’s free use is already spent. It returns after a short or long rest.'] }
     }
-    return { ok: true, state: next }
+    return { ok: true, state: applyPostCastSchoolFeatures(spentFree, spell, { slotExpended: false }) }
   }
   const level = (slotLevel ?? spell.level) as SpellSlotLevel
   if (!SPELL_SLOT_LEVELS.includes(level) || level < spell.level) {
@@ -111,25 +111,56 @@ export function applyWizardCast(
   }
   const spent = spendCreatedAwareSlot(state, level)
   if (!spent.ok) return spent
-  let next = spent.state
-  if (spell.school.toLowerCase() === 'abjuration') {
-    next = applyArcaneWardFromCast(next, level)
+  return {
+    ok: true,
+    state: applyPostCastSchoolFeatures(spent.state, spell, { slotExpended: true, slotLevel: level }),
   }
-  if (spell.school.toLowerCase() === 'transmutation') {
+}
+
+function schoolOf(spell: { school: string }): string {
+  return spell.school.toLowerCase()
+}
+
+function applyPostCastSchoolFeatures(
+  state: CharacterState,
+  spell: { id: string; level: number; school: string },
+  options: { slotExpended: boolean; slotLevel?: SpellSlotLevel },
+): CharacterState {
+  let next = state
+  const wardLevel = (options.slotExpended ? options.slotLevel : undefined) ?? (spell.level as SpellSlotLevel)
+  if (schoolOf(spell) === 'abjuration' && spell.level >= 1) {
+    next = applyArcaneWardFromCast(next, wardLevel)
+  }
+  if (schoolOf(spell) === 'transmutation' && spell.level >= 1) {
     next = { ...next, transmuterStoneChangeOpen: true }
   }
-  return { ok: true, state: next }
+  if (options.slotExpended && options.slotLevel != null) {
+    next = queueExpertDivination(next, spell, options.slotLevel)
+  }
+  return next
+}
+
+function queueExpertDivination(
+  state: CharacterState,
+  spell: { id: string; level: number; school: string },
+  slotLevel: SpellSlotLevel,
+): CharacterState {
+  if (state.classes[0]?.subclassId !== 'wizard-divination') return state
+  if (classLevelNumber(state) < 6) return state
+  if (schoolOf(spell) !== 'divination' || spell.level < 2) return state
+  if (slotLevel < 2) return state
+  return { ...state, expertDivinationPending: { spellId: spell.id, slotLevel } }
 }
 
 /**
- * Expert Divination: after casting a 2nd-level or higher divination spell with
- * a slot, recover one expended slot of a lower level (max 5th).
+ * Expert Divination: after a validated slot-cast of a 2nd-level or higher
+ * divination spell, recover one expended slot of a lower level (max 5th).
+ * The pending trigger is written by applyWizardCast; the recovered slot is
+ * chosen here.
  */
 export function applyExpertDivination(
   state: CharacterState,
-  castSlotLevel: SpellSlotLevel,
   recoverSlotLevel: SpellSlotLevel,
-  spellId?: string,
 ): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
   if (state.classes[0]?.subclassId !== 'wizard-divination') {
     return { ok: false, errors: ['Expert Divination requires the School of Divination.'] }
@@ -137,16 +168,25 @@ export function applyExpertDivination(
   if (classLevelNumber(state) < 6) {
     return { ok: false, errors: ['Expert Divination is gained at Wizard level 6.'] }
   }
-  if (spellId) {
-    const spell = resolveSpell(state, spellId)
-    if (!spell || spell.school.toLowerCase() !== 'divination') {
-      return { ok: false, errors: ['Expert Divination only triggers when you cast a divination spell.'] }
+  const pending = state.expertDivinationPending
+  if (!pending) {
+    return {
+      ok: false,
+      errors: ['Cast a 2nd-level or higher divination spell using a spell slot before recovering a lower slot.'],
     }
   }
-  if (castSlotLevel < 2) {
+  const spell = resolveSpell(state, pending.spellId)
+  if (!spell || schoolOf(spell) !== 'divination') {
+    return { ok: false, errors: ['Expert Divination only triggers when you cast a divination spell.'] }
+  }
+  if (spell.level < 2) {
     return { ok: false, errors: ['Expert Divination only triggers when you cast a divination spell of 2nd level or higher using a slot.'] }
   }
-  if (recoverSlotLevel >= castSlotLevel || recoverSlotLevel > 5) {
+  const triggerSlot = state.spellSlots[pending.slotLevel]
+  if (!triggerSlot || triggerSlot.used <= 0) {
+    return { ok: false, errors: ['The triggering spell slot was not expended.'] }
+  }
+  if (recoverSlotLevel >= pending.slotLevel || recoverSlotLevel > 5) {
     return {
       ok: false,
       errors: ['The recovered slot must be of a lower level than the spell you just cast, and cannot be 6th or higher.'],
@@ -156,16 +196,15 @@ export function applyExpertDivination(
   if (!slot || slot.used <= 0) {
     return { ok: false, errors: [`No expended ${recoverSlotLevel}-level slots to recover.`] }
   }
-  return {
-    ok: true,
-    state: {
-      ...state,
-      spellSlots: {
-        ...state.spellSlots,
-        [recoverSlotLevel]: { ...slot, used: slot.used - 1 },
-      },
+  const next: CharacterState = {
+    ...state,
+    spellSlots: {
+      ...state.spellSlots,
+      [recoverSlotLevel]: { ...slot, used: slot.used - 1 },
     },
   }
+  delete next.expertDivinationPending
+  return { ok: true, state: next }
 }
 
 export function portentRollCount(classLevel: number): number {
@@ -178,6 +217,12 @@ export function recordPortentRolls(
 ): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
   if (state.classes[0]?.subclassId !== 'wizard-divination') {
     return { ok: false, errors: ['Portent requires the School of Divination.'] }
+  }
+  if (state.portentRollsOpen !== true) {
+    return {
+      ok: false,
+      errors: ['Portent rolls can only be recorded after you finish a long rest. Finish another long rest to roll a new set.'],
+    }
   }
   const needed = portentRollCount(classLevelNumber(state))
   if (rolls.length !== needed) {
@@ -197,9 +242,9 @@ export function spendPortentRoll(
   const index = rolls.indexOf(roll)
   if (index < 0) return { ok: false, errors: ['That Portent number is not available.'] }
   rolls.splice(index, 1)
-  if (rolls.length) return { ok: true, state: { ...state, portentRolls: rolls } }
   const next = { ...state }
-  delete next.portentRolls
+  if (rolls.length) next.portentRolls = rolls
+  else delete next.portentRolls
   return { ok: true, state: next }
 }
 
@@ -299,6 +344,7 @@ export function applySchoolFeatureRest(state: CharacterState, rest: 'short' | 'l
       delete next.portentRolls
       delete next.portentRollsOpen
     }
+    delete next.expertDivinationPending
     if (next.classes[0]?.subclassId === 'wizard-abjuration') {
       delete next.arcaneWardHp
     }

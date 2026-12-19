@@ -91,24 +91,31 @@ describe('production 2014 Sorcerer', () => {
     expect(tenChoices.ok && tenChoices.value.some((row) => row.featureId === 'sorcerer-metamagic')).toBe(true)
   })
 
-  it('converts slots into points and refuses to convert created slots back', () => {
+  it('creates additional slots beside the table and can convert created or ordinary slots into points', () => {
     const sheet = applyEngineSheetMigration(draconic(5), RULESET_2014_5E)
     const tableMax = sheet.spellSlots[1].max
-    const spent = {
-      ...sheet,
-      spellSlots: { ...sheet.spellSlots, 1: { max: tableMax, used: tableMax } },
-    }
-    const created = createSlotFromPoints(spent, SORCERER_2014, 1)
+    const created = createSlotFromPoints(sheet, SORCERER_2014, 1)
     expect(created.ok).toBe(true)
     if (!created.ok) return
     expect(created.state.createdSpellSlots?.[1]).toBe(1)
     expect(created.state.spellSlots[1].max).toBe(tableMax)
-    expect(created.state.spellSlots[1].used).toBe(tableMax - 1)
-    const back = convertSlotToPoints(created.state, SORCERER_2014, 1)
-    expect(back.ok).toBe(false)
-    const overMax = createSlotFromPoints(sheet, SORCERER_2014, 1)
-    expect(overMax.ok).toBe(false)
-    const liveCreate = applyCharacterCreateSlot(spent, RULESET_2014_5E, 1)
+    expect(created.state.spellSlots[1].used).toBe(0)
+    const convertedOrdinary = convertSlotToPoints(created.state, SORCERER_2014, 1)
+    expect(convertedOrdinary.ok).toBe(true)
+    if (!convertedOrdinary.ok) return
+    expect(convertedOrdinary.state.spellSlots[1].used).toBe(1)
+    expect(convertedOrdinary.state.createdSpellSlots?.[1]).toBe(1)
+    const emptied = {
+      ...convertedOrdinary.state,
+      spellSlots: { ...convertedOrdinary.state.spellSlots, 1: { max: tableMax, used: tableMax } },
+    }
+    const convertedCreated = convertSlotToPoints(emptied, SORCERER_2014, 1)
+    expect(convertedCreated.ok).toBe(true)
+    if (!convertedCreated.ok) return
+    expect(convertedCreated.state.createdSpellSlots).toBeUndefined()
+    const atMax = convertSlotToPoints(sheet, SORCERER_2014, 1)
+    expect(atMax.ok).toBe(false)
+    const liveCreate = applyCharacterCreateSlot(sheet, RULESET_2014_5E, 1)
     expect(liveCreate.ok).toBe(true)
     const liveConvert = applyCharacterConvertSlot(sheet, RULESET_2014_5E, 1)
     expect(liveConvert.ok).toBe(false)
@@ -116,11 +123,7 @@ describe('production 2014 Sorcerer', () => {
 
   it('round-trips created slots through backup parse', () => {
     const base = applyEngineSheetMigration(draconic(5), RULESET_2014_5E)
-    const spent = {
-      ...base,
-      spellSlots: { ...base.spellSlots, 1: { ...base.spellSlots[1], used: 1 } },
-    }
-    const created = createSlotFromPoints(spent, SORCERER_2014, 1)
+    const created = createSlotFromPoints(base, SORCERER_2014, 1)
     expect(created.ok).toBe(true)
     if (!created.ok) return
     const backup = toBackup(created.state, '2026-12-18T00:00:00.000Z', RULESET_2014_5E)
@@ -128,6 +131,7 @@ describe('production 2014 Sorcerer', () => {
     const parsed = parseCharacter(JSON.parse(JSON.stringify(backup.character)) as unknown, errors)
     expect(errors).toEqual([])
     expect(parsed?.createdSpellSlots?.[1]).toBe(1)
+    expect(parsed?.spellSlots[1].used).toBe(0)
   })
 
   it('grants Draconic features and spends sorcery points as a resource', () => {

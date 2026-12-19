@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
-import { remainingSlots, wouldReplaceConcentration } from '../logic/resources.ts'
+import { wouldReplaceConcentration } from '../logic/resources.ts'
+import { availableSlots, createdUnusedSlots } from '../logic/classEngine/sorcererFont.ts'
 import {
   cantripSelectionAvailability,
   engineSpellcastingView,
@@ -39,7 +40,7 @@ export function SpellDetail({
   const cantripMax = cantripLimit(state, ruleset)
   const minSlot = Math.max(1, spell.level) as SpellSlotLevel
   const slotChoices = SPELL_SLOT_LEVELS.filter(
-    (level) => level >= minSlot && state.spellSlots[level].max > 0,
+    (level) => level >= minSlot && (state.spellSlots[level].max > 0 || createdUnusedSlots(state, level) > 0),
   )
   const [slot, setSlot] = useState<SpellSlotLevel>(slotChoices[0] ?? 1)
   const [message, setMessage] = useState<string | null>(null)
@@ -231,7 +232,7 @@ export function SpellDetail({
                   }`}
                 >
                   Level {level}
-                  <span className="block text-xs">{remainingSlots(state.spellSlots, level)} left</span>
+                  <span className="block text-xs">{availableSlots(state, level)} left</span>
                 </button>
               ))}
             </div>
@@ -244,7 +245,7 @@ export function SpellDetail({
             ) : null}
             <BigButton
               tone="ember"
-              disabled={remainingSlots(state.spellSlots, slot) <= 0}
+              disabled={availableSlots(state, slot) <= 0}
               onClick={() => onCast(true)}
             >
               {replacing ? 'Cast, spend slot, replace concentration' : 'Cast and spend slot'}
@@ -252,7 +253,7 @@ export function SpellDetail({
             {replacing ? (
               <BigButton
                 tone="ink"
-                disabled={remainingSlots(state.spellSlots, slot) <= 0}
+                disabled={availableSlots(state, slot) <= 0}
                 onClick={() => onCast(false)}
               >
                 Cast and keep current concentration

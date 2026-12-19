@@ -8,7 +8,8 @@ Isolated implementation of all 12 2014 PHB classes (levels 1–20) and all 40 PH
 | Isolated branch | `feature/complete-2014-class-system` |
 | Original `main` commit | `6bc19f4f786bede0e9d5c1dd143b8b05e871c132` |
 | First implementation commit | `b95d6a5f271d5cdbbbb1a077238968942264ae43` |
-| Correction pass | See §13. SHA recorded after this pass is pushed. |
+| Correction pass | See §13 (`e05982ddad34f66dac6a6dbeefbbd24154975f0d`). |
+| Targeted sorcerer/wizard pass | See §14. SHA recorded after this pass is pushed. |
 | Adrik-table | Untouched |
 | Ruleset | 2014 PHB only. `CharacterRecord.ruleset` remains the sole ruleset authority. New-character default is still 2024. |
 | `DATA_VERSION` | Still **3**. New fields are optional. |
@@ -287,7 +288,7 @@ ChatGPT blocking issues from the first implementation, corrected on the same iso
 - Savant gold/calendar, Portent replacement of a seen d20, Fiendish Resilience, Overchannel necrotic HP, and leftover Arcane Ward damage are applied at the table.
 - Transmuter’s Stone benefit is a recorded pick, not auto-added to checks.
 - Some PHB warlock spells are ids without a full SRD card; custom spells cover the gap.
-- Font of Magic follows “never exceed the table max” (restore expended), not a slot above the printed maximum.
+- Font of Magic in §13 restored expended table slots rather than creating additional slots; superseded by §14.
 
 ### Features that remain descriptive/manual
 
@@ -308,5 +309,44 @@ Unchanged from §3 for combat-facing riders (Totem, Four Elements, Assassin surp
 1. Font of Magic: restore expended table slots vs a true extra slot above the table. This pass follows the review instruction not to exceed the table maximum.
 2. Whether SRD-missing PHB warlock spells should be fully authored before merge.
 3. When to merge (only after ChatGPT approval). Do not merge, release, or deploy from this pass.
+
+Adrik-table was not modified. `main` was not merged.
+
+---
+
+## 14. Targeted sorcerer and wizard rules pass
+
+ChatGPT blocking issues from the §13 Font of Magic / Portent / Expert Divination / free-cast reading, corrected on the same isolated branch. Parent of this pass: `e05982ddad34f66dac6a6dbeefbbd24154975f0d`.
+
+### Corrections made
+
+1. **Font of Magic.** Created slots are additional unused slots. They may be created while ordinary slots of that level remain unused, and at a level the Sorcerer table has not granted yet (up to 5th), using the published 2/3/5/6/7 point costs. Ordinary `spellSlots[n].max` and `used` are not mutated by creation. Created slots are tracked in `createdSpellSlots`, shown separately on Spells and Combat, spent first when casting, and vanish on a long rest without changing ordinary recovery. The PHB does not expressly exclude converting a Flexible Casting slot back into points; conversion spends one unused slot of that level (ordinary first, then created), restores that many points, and refuses if Sorcery Points are already at maximum so the slot is not spent for no gain.
+
+2. **Portent recording window.** Recording requires `portentRollsOpen === true`, which is set only by a qualifying long rest. An empty roll list is not an open window. Spending the final roll deletes the held numbers and does not reopen recording. A new set requires another long rest. Three rolls are recorded at Wizard 14.
+
+3. **Expert Divination.** `applyWizardCast` writes `expertDivinationPending` only after a School of Divination Wizard 6+ actually expends a slot on a Divination spell whose printed level is 2nd or higher. Recovery verifies that pending trigger, that the triggering slot is still expended, that the recovered slot is lower and no higher than 5th, and that the recovered slot is expended. The Features UI no longer accepts a manually entered triggering slot level. Invalid schools, cantrips, 1st-level spells, slot-free casts, restored triggering slots, and invalid recovered slots are refused.
+
+4. **Free Wizard casts.** Spell Mastery and Signature Spell free casts run the shared post-cast school handling. Eligible Abjuration casts create or restore Arcane Ward. Eligible Transmutation casts open the Transmuter’s Stone change window. Neither mode spends a spell slot. Ordinary slot casts still spend a slot and still trigger those features.
+
+### Remaining limitations / still descriptive
+
+Unchanged from §13 for combat resolution, Savant gold/calendar, Portent replacement of a seen d20, Overchannel necrotic HP, leftover Arcane Ward damage, and Transmuter’s Stone check bonuses. Flexible Casting has no invented daily cap on the number of extra slots.
+
+### Test results (this pass)
+
+| Check | Result |
+| --- | --- |
+| `npm test` (vitest) | **39 files, 500 tests, all passed** |
+| `npm run lint` (oxlint) | Clean (one Fast Refresh export warning in `WizardSchoolControls.tsx`) |
+| `npm run build` | Succeeded |
+| `npx cap sync android` | Succeeded |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
+
+### Unresolved PHB rules questions
+
+1. Transmuter’s Stone PHB text says the benefit may change after casting a transmutation spell “using a spell slot.” This pass follows the review instruction that Spell Mastery and Signature free casts still trigger the change opportunity.
+2. Whether converting a Flexible Casting created slot back into Sorcery Points is the intended table reading. This pass follows the review instruction that the PHB does not expressly exclude it, while still capping points at the class maximum.
+3. Whether SRD-missing PHB warlock spells should be fully authored before merge.
+4. When to merge (only after ChatGPT approval). Do not merge, release, or deploy from this pass.
 
 Adrik-table was not modified. `main` was not merged.

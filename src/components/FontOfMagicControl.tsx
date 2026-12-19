@@ -13,10 +13,11 @@ export function FontOfMagicControl({ store }: { store: CharacterStore }) {
     <Panel>
       <h2 className="text-2xl">Font of Magic</h2>
       <p className="mt-2 text-sm panel-muted">
-        Convert an unused ordinary 1st–5th-level slot into that many sorcery points, or spend points to restore an
-        expended table slot of that level as a bonus action. Created slots never raise the Sorcerer table maximum,
-        cannot be converted back into points, and lose their created tag when you finish a long rest. You cannot
-        convert a slot if Sorcery Points are already at maximum.
+        Convert an unused 1st–5th-level slot into that many sorcery points, or spend points to create an additional
+        1st–5th-level slot as a bonus action. Created slots sit beside your class-table slots, can be made even when
+        ordinary slots of that level are unused or not yet granted, vanish when you finish a long rest, and can be
+        expended like any other slot, including converting them back into points. You cannot convert a slot if
+        Sorcery Points are already at maximum.
       </p>
       {hasCreated ? (
         <p className="mt-2 text-sm">

@@ -34,9 +34,12 @@ import {
   WIZARD_2014,
 } from '../index.ts'
 import { MYSTIC_ARCANUM_BY_LEVEL } from './phbChoices2014.ts'
+import { parseCharacter, toBackup } from '../../validate.ts'
 import {
   convertSlotToPoints,
   createSlotFromPoints,
+  createdUnusedSlots,
+  ordinaryUnusedSlots,
   spendCreatedAwareSlot,
 } from '../sorcererFont.ts'
 import {
@@ -256,8 +259,95 @@ describe('Spell Mastery and Signature Spells', () => {
   })
 })
 
+function pointsUsed(state: CharacterState): number {
+  return state.classResourceUsage?.['sorcerer-sorcery-points']?.used ?? 0
+}
+
 describe('Font of Magic slot model', () => {
-  it('restores an expended table slot, never exceeds the table max, and expires created tags on a long rest', () => {
+  it('creates additional slots while ordinary slots remain unused, without changing the table max', () => {
+    const sheet = sorcerer(5)
+    const tableMax = sheet.spellSlots[1].max
+    expect(ordinaryUnusedSlots(sheet, 1)).toBe(tableMax)
+    const created = createSlotFromPoints(sheet, SORCERER_2014, 1)
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    expect(created.state.spellSlots[1].max).toBe(tableMax)
+    expect(created.state.spellSlots[1].used).toBe(0)
+    expect(created.state.createdSpellSlots?.[1]).toBe(1)
+    expect(ordinaryUnusedSlots(created.state, 1)).toBe(tableMax)
+    expect(createdUnusedSlots(created.state, 1)).toBe(1)
+    expect(pointsUsed(created.state)).toBe(2)
+  })
+
+  it('creates a 4th-level slot before ordinary 4th-level progression', () => {
+    const sheet = sorcerer(6)
+    expect(sheet.spellSlots[4].max).toBe(0)
+    const created = createSlotFromPoints(sheet, SORCERER_2014, 4)
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    expect(created.state.spellSlots[4].max).toBe(0)
+    expect(created.state.spellSlots[4].used).toBe(0)
+    expect(created.state.createdSpellSlots?.[4]).toBe(1)
+    const spent = spendCreatedAwareSlot(created.state, 4)
+    expect(spent.ok).toBe(true)
+    if (!spent.ok) return
+    expect(spent.state.createdSpellSlots).toBeUndefined()
+    expect(spent.state.spellSlots[4].max).toBe(0)
+    expect(spent.state.spellSlots[4].used).toBe(0)
+  })
+
+  it('creates a 5th-level slot before ordinary 5th-level progression', () => {
+    const sheet = sorcerer(7)
+    expect(sheet.spellSlots[5].max).toBe(0)
+    const created = createSlotFromPoints(sheet, SORCERER_2014, 5)
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    expect(created.state.createdSpellSlots?.[5]).toBe(1)
+    expect(created.state.spellSlots[5].max).toBe(0)
+  })
+
+  it('tracks multiple created slots, spends them first, and converts both created and ordinary slots', () => {
+    const sheet = sorcerer(5)
+    const tableMax = sheet.spellSlots[1].max
+    const first = createSlotFromPoints(sheet, SORCERER_2014, 1)
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    const second = createSlotFromPoints(first.state, SORCERER_2014, 1)
+    expect(second.ok).toBe(true)
+    if (!second.ok) return
+    expect(second.state.createdSpellSlots?.[1]).toBe(2)
+    expect(second.state.spellSlots[1].used).toBe(0)
+    const spentCreated = spendCreatedAwareSlot(second.state, 1, 'created')
+    expect(spentCreated.ok).toBe(true)
+    if (!spentCreated.ok) return
+    expect(spentCreated.state.createdSpellSlots?.[1]).toBe(1)
+    expect(spentCreated.state.spellSlots[1].used).toBe(0)
+    const convertedOrdinary = convertSlotToPoints(spentCreated.state, SORCERER_2014, 1)
+    expect(convertedOrdinary.ok).toBe(true)
+    if (!convertedOrdinary.ok) return
+    expect(convertedOrdinary.state.spellSlots[1].used).toBe(1)
+    expect(convertedOrdinary.state.createdSpellSlots?.[1]).toBe(1)
+    expect(pointsUsed(convertedOrdinary.state)).toBe(3)
+    const emptiedOrdinary = {
+      ...convertedOrdinary.state,
+      spellSlots: { ...convertedOrdinary.state.spellSlots, 1: { max: tableMax, used: tableMax } },
+    }
+    const convertedCreated = convertSlotToPoints(emptiedOrdinary, SORCERER_2014, 1)
+    expect(convertedCreated.ok).toBe(true)
+    if (!convertedCreated.ok) return
+    expect(convertedCreated.state.createdSpellSlots).toBeUndefined()
+    expect(convertedCreated.state.spellSlots[1].used).toBe(tableMax)
+    expect(pointsUsed(convertedCreated.state)).toBe(2)
+  })
+
+  it('does not convert a slot when Sorcery Points are already at maximum', () => {
+    const sheet = sorcerer(5)
+    expect(convertSlotToPoints(sheet, SORCERER_2014, 1).ok).toBe(false)
+    expect(sheet.spellSlots[1].used).toBe(0)
+    expect(sheet.createdSpellSlots).toBeUndefined()
+  })
+
+  it('expires created slots on a long rest without changing ordinary slot recovery', () => {
     const sheet = sorcerer(5)
     const tableMax = sheet.spellSlots[1].max
     const spent = {
@@ -267,41 +357,27 @@ describe('Font of Magic slot model', () => {
     const created = createSlotFromPoints(spent, SORCERER_2014, 1)
     expect(created.ok).toBe(true)
     if (!created.ok) return
-    expect(created.state.spellSlots[1].max).toBe(tableMax)
-    expect(created.state.spellSlots[1].used).toBe(tableMax - 1)
+    expect(created.state.spellSlots[1].used).toBe(tableMax)
     expect(created.state.createdSpellSlots?.[1]).toBe(1)
-    expect(createSlotFromPoints(sheet, SORCERER_2014, 1).ok).toBe(false)
-    expect(convertSlotToPoints(created.state, SORCERER_2014, 1).ok).toBe(false)
-    const spentCreated = spendCreatedAwareSlot(created.state, 1)
-    expect(spentCreated.ok).toBe(true)
-    if (!spentCreated.ok) return
-    expect(spentCreated.state.createdSpellSlots?.[1]).toBeUndefined()
-    const mixed = {
-      ...created.state,
-      spellSlots: { ...created.state.spellSlots, 1: { max: tableMax, used: 0 } },
-      createdSpellSlots: { 1: 1 },
-    }
-    const convertedOrdinary = convertSlotToPoints(
-      {
-        ...mixed,
-        classResourceUsage: {
-          ...(mixed.classResourceUsage ?? {}),
-          'sorcerer-sorcery-points': { used: 2 },
-        },
-      },
-      SORCERER_2014,
-      1,
-    )
-    expect(convertedOrdinary.ok).toBe(true)
     const rested = applyCharacterRest(created.state, 'long', RULESET_2014_5E)
     expect(rested.createdSpellSlots).toBeUndefined()
     expect(rested.spellSlots[1].max).toBe(tableMax)
+    expect(rested.spellSlots[1].used).toBe(0)
+    expect(pointsUsed(rested)).toBe(0)
   })
 
-  it('does not convert a slot when Sorcery Points are already at maximum', () => {
+  it('round-trips created slots through backup and restore', () => {
     const sheet = sorcerer(5)
-    expect(convertSlotToPoints(sheet, SORCERER_2014, 1).ok).toBe(false)
-    expect(sheet.spellSlots[1].used).toBe(0)
+    const created = createSlotFromPoints(sheet, SORCERER_2014, 1)
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const backup = toBackup(created.state, '2026-12-18T00:00:00.000Z', RULESET_2014_5E)
+    const errors: string[] = []
+    const parsed = parseCharacter(JSON.parse(JSON.stringify(backup.character)) as unknown, errors)
+    expect(errors).toEqual([])
+    expect(parsed?.createdSpellSlots?.[1]).toBe(1)
+    expect(parsed?.spellSlots[1].max).toBe(sheet.spellSlots[1].max)
+    expect(parsed?.spellSlots[1].used).toBe(0)
   })
 })
 
@@ -356,22 +432,44 @@ describe('Warlock corrections', () => {
   })
 })
 
+function diviner(level: number, extra?: Partial<CharacterState>): CharacterState {
+  const sheet = wizard(level)
+  sheet.classes[0] = { ...sheet.classes[0]!, subclassId: 'wizard-divination' }
+  return extra ? { ...sheet, ...extra } : sheet
+}
+
 describe('Wizard school operations', () => {
-  it('records and spends Portent rolls, including the third roll at 14', () => {
-    const sheet = wizard(2)
-    sheet.classes[0] = { ...sheet.classes[0]!, subclassId: 'wizard-divination' }
+  it('records Portent only in an explicit long-rest window and does not reopen after the last spend', () => {
+    const sheet = diviner(2)
     expect(portentRollCount(2)).toBe(2)
     expect(portentRollCount(14)).toBe(3)
-    const recorded = recordPortentRolls(sheet, [4, 17])
+    expect(recordPortentRolls(sheet, [4, 17]).ok).toBe(false)
+    const rested = applyCharacterRest(sheet, 'long', RULESET_2014_5E)
+    expect(rested.portentRollsOpen).toBe(true)
+    const recorded = recordPortentRolls(rested, [4, 17])
     expect(recorded.ok).toBe(true)
     if (!recorded.ok) return
-    const spent = spendPortentRoll(recorded.state, 17)
-    expect(spent.ok).toBe(true)
-    if (!spent.ok) return
-    expect(spent.state.portentRolls).toEqual([4])
-    const rested = applyCharacterRest(spent.state, 'long', RULESET_2014_5E)
-    expect(rested.portentRollsOpen).toBe(true)
-    expect(rested.portentRolls).toBeUndefined()
+    expect(recorded.state.portentRollsOpen).toBeUndefined()
+    expect(recordPortentRolls(recorded.state, [8, 12]).ok).toBe(false)
+    const spentOne = spendPortentRoll(recorded.state, 17)
+    expect(spentOne.ok).toBe(true)
+    if (!spentOne.ok) return
+    expect(spentOne.state.portentRolls).toEqual([4])
+    expect(spentOne.state.portentRollsOpen).toBeUndefined()
+    const spentAll = spendPortentRoll(spentOne.state, 4)
+    expect(spentAll.ok).toBe(true)
+    if (!spentAll.ok) return
+    expect(spentAll.state.portentRolls).toBeUndefined()
+    expect(spentAll.state.portentRollsOpen).toBeUndefined()
+    expect(recordPortentRolls(spentAll.state, [3, 19]).ok).toBe(false)
+    const fourteen = applyCharacterRest(diviner(14), 'long', RULESET_2014_5E)
+    const three = recordPortentRolls(fourteen, [2, 11, 20])
+    expect(three.ok).toBe(true)
+    if (!three.ok) return
+    expect(three.state.portentRolls).toEqual([2, 11, 20])
+    const reset = applyCharacterRest(three.state, 'long', RULESET_2014_5E)
+    expect(reset.portentRolls).toBeUndefined()
+    expect(reset.portentRollsOpen).toBe(true)
   })
 
   it('creates, absorbs, and restores Arcane Ward from abjuration casts', () => {
@@ -409,14 +507,181 @@ describe('Wizard school operations', () => {
     expect(rested.overchannelUsesSinceLongRest).toBeUndefined()
   })
 
-  it('recovers Expert Divination only for Divination wizards after a 2nd-level or higher divination slot', () => {
-    const evoker = wizard(6)
-    evoker.spellSlots[1] = { max: 4, used: 1 }
-    expect(applyExpertDivination(evoker, 2, 1).ok).toBe(false)
-    const diviner = { ...evoker, classes: [{ ...evoker.classes[0]!, subclassId: 'wizard-divination' }] }
-    expect(applyExpertDivination(diviner, 1, 1).ok).toBe(false)
-    const recovered = applyExpertDivination(diviner, 2, 1)
+  it('recovers Expert Divination only from a validated 2nd-level-or-higher divination slot cast', () => {
+    const base = diviner(6, {
+      spellbookIds: ['detect-magic', 'detect-thoughts', 'magic-missile', 'shield'],
+      preparedSpellIds: ['detect-magic', 'detect-thoughts', 'magic-missile'],
+    })
+    base.spellSlots[1] = { max: 4, used: 1 }
+    base.spellSlots[2] = { max: 3, used: 0 }
+    expect(applyExpertDivination(base, 1).ok).toBe(false)
+    expect(applyExpertDivination(wizard(6), 1).ok).toBe(false)
+
+    const evocation = applyWizardCast(
+      { ...base, classes: [{ ...base.classes[0]!, subclassId: 'wizard-evocation' }] },
+      WIZARD_2014,
+      'magic-missile',
+      'slot',
+      2,
+    )
+    expect(evocation.ok).toBe(true)
+    if (!evocation.ok) return
+    expect(evocation.state.expertDivinationPending).toBeUndefined()
+    expect(applyExpertDivination(evocation.state, 1).ok).toBe(false)
+
+    const firstLevel = applyWizardCast(base, WIZARD_2014, 'detect-magic', 'slot', 1)
+    expect(firstLevel.ok).toBe(true)
+    if (!firstLevel.ok) return
+    expect(firstLevel.state.expertDivinationPending).toBeUndefined()
+    expect(applyExpertDivination(firstLevel.state, 1).ok).toBe(false)
+
+    const cantrip = applyWizardCast(base, WIZARD_2014, 'fire-bolt', 'slot', 1)
+    expect(cantrip.ok).toBe(false)
+
+    const slotFree = applyWizardCast(
+      {
+        ...diviner(18, {
+          spellbookIds: ['detect-thoughts', 'magic-missile', 'shield', 'invisibility'],
+          preparedSpellIds: ['detect-thoughts', 'magic-missile'],
+        }),
+        classes: [
+          {
+            ...diviner(18).classes[0]!,
+            subclassId: 'wizard-divination',
+            choices: {
+              'wizard-class-skills': ['arcana', 'history'],
+              'wizard-spell-mastery-1st': ['magic-missile'],
+              'wizard-spell-mastery-2nd': ['detect-thoughts'],
+            },
+          },
+        ],
+      },
+      WIZARD_2014,
+      'detect-thoughts',
+      'spell-mastery',
+    )
+    expect(slotFree.ok).toBe(true)
+    if (!slotFree.ok) return
+    expect(slotFree.state.expertDivinationPending).toBeUndefined()
+    expect(applyExpertDivination(slotFree.state, 1).ok).toBe(false)
+
+    const triggered = applyWizardCast(base, WIZARD_2014, 'detect-thoughts', 'slot', 2)
+    expect(triggered.ok).toBe(true)
+    if (!triggered.ok) return
+    expect(triggered.state.expertDivinationPending).toEqual({ spellId: 'detect-thoughts', slotLevel: 2 })
+    expect(triggered.state.spellSlots[2].used).toBe(1)
+    expect(applyExpertDivination(triggered.state, 2).ok).toBe(false)
+    expect(applyExpertDivination(triggered.state, 6).ok).toBe(false)
+
+    const restoredTrigger = {
+      ...triggered.state,
+      spellSlots: { ...triggered.state.spellSlots, 2: { max: 3, used: 0 } },
+    }
+    expect(applyExpertDivination(restoredTrigger, 1).ok).toBe(false)
+
+    const noExpendedLower = {
+      ...triggered.state,
+      spellSlots: {
+        ...triggered.state.spellSlots,
+        1: { max: 4, used: 0 },
+      },
+    }
+    expect(applyExpertDivination(noExpendedLower, 1).ok).toBe(false)
+
+    const recovered = applyExpertDivination(triggered.state, 1)
     expect(recovered.ok).toBe(true)
+    if (!recovered.ok) return
+    expect(recovered.state.spellSlots[1].used).toBe(0)
+    expect(recovered.state.spellSlots[2].used).toBe(1)
+    expect(recovered.state.expertDivinationPending).toBeUndefined()
+    expect(applyExpertDivination(recovered.state, 1).ok).toBe(false)
+  })
+
+  it('applies Arcane Ward and Transmuter Stone on free Wizard casts without spending a slot', () => {
+    const abjurer = applyEngineSheetMigration(
+      wizard(20, {
+        spellbookIds: ['shield', 'magic-missile', 'invisibility', 'counterspell', 'fly', 'fireball'],
+        preparedSpellIds: ['shield', 'magic-missile'],
+      }),
+      RULESET_2014_5E,
+    )
+    abjurer.classes[0] = {
+      ...abjurer.classes[0]!,
+      subclassId: 'wizard-abjuration',
+      choices: {
+        'wizard-class-skills': ['arcana', 'history'],
+        'wizard-spell-mastery-1st': ['shield'],
+        'wizard-spell-mastery-2nd': ['invisibility'],
+        'wizard-signature-spells': ['counterspell', 'fireball'],
+      },
+    }
+    abjurer.spellSlots[1] = { max: 4, used: 0 }
+    abjurer.spellSlots[3] = { max: 3, used: 0 }
+    const mastery = applyWizardCast(abjurer, WIZARD_2014, 'shield', 'spell-mastery')
+    expect(mastery.ok).toBe(true)
+    if (!mastery.ok) return
+    expect(mastery.state.spellSlots[1].used).toBe(0)
+    expect(mastery.state.arcaneWardHp).toBe(2 * 20 + 3)
+    const hit = absorbArcaneWardDamage(mastery.state, 10)
+    expect(hit.ok).toBe(true)
+    if (!hit.ok) return
+    expect(hit.state.arcaneWardHp).toBe(2 * 20 + 3 - 10)
+    const signature = applyWizardCast(hit.state, WIZARD_2014, 'counterspell', 'signature-free')
+    expect(signature.ok).toBe(true)
+    if (!signature.ok) return
+    expect(signature.state.spellSlots[3].used).toBe(0)
+    expect(signature.state.arcaneWardHp).toBe(2 * 20 + 3 - 10 + 6)
+    const slotted = applyWizardCast(abjurer, WIZARD_2014, 'shield', 'slot', 1)
+    expect(slotted.ok).toBe(true)
+    if (!slotted.ok) return
+    expect(slotted.state.spellSlots[1].used).toBe(1)
+    expect(slotted.state.arcaneWardHp).toBe(2 * 20 + 3)
+
+    const transmuter = applyEngineSheetMigration(
+      wizard(20, {
+        spellbookIds: ['expeditious-retreat', 'magic-missile', 'invisibility', 'fly', 'haste', 'fireball'],
+        preparedSpellIds: ['expeditious-retreat', 'magic-missile'],
+      }),
+      RULESET_2014_5E,
+    )
+    transmuter.classes[0] = {
+      ...transmuter.classes[0]!,
+      subclassId: 'wizard-transmutation',
+      choices: {
+        'wizard-class-skills': ['arcana', 'history'],
+        'wizard-spell-mastery-1st': ['expeditious-retreat'],
+        'wizard-spell-mastery-2nd': ['invisibility'],
+        'wizard-signature-spells': ['fly', 'haste'],
+      },
+    }
+    transmuter.spellSlots[1] = { max: 4, used: 0 }
+    transmuter.spellSlots[3] = { max: 3, used: 0 }
+    const freeStone = applyWizardCast(transmuter, WIZARD_2014, 'expeditious-retreat', 'spell-mastery')
+    expect(freeStone.ok).toBe(true)
+    if (!freeStone.ok) return
+    expect(freeStone.state.spellSlots[1].used).toBe(0)
+    expect(freeStone.state.transmuterStoneChangeOpen).toBe(true)
+    const signatureStone = applyWizardCast(
+      { ...transmuter, transmuterStoneChangeOpen: false },
+      WIZARD_2014,
+      'fly',
+      'signature-free',
+    )
+    expect(signatureStone.ok).toBe(true)
+    if (!signatureStone.ok) return
+    expect(signatureStone.state.spellSlots[3].used).toBe(0)
+    expect(signatureStone.state.transmuterStoneChangeOpen).toBe(true)
+    const slottedStone = applyWizardCast(
+      { ...transmuter, transmuterStoneChangeOpen: false },
+      WIZARD_2014,
+      'expeditious-retreat',
+      'slot',
+      1,
+    )
+    expect(slottedStone.ok).toBe(true)
+    if (!slottedStone.ok) return
+    expect(slottedStone.state.spellSlots[1].used).toBe(1)
+    expect(slottedStone.state.transmuterStoneChangeOpen).toBe(true)
   })
 })
 

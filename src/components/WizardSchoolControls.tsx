@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { resolveSpell } from '../data/spellLibrary.ts'
 import { PHB_DAMAGE_TYPES } from '../logic/classEngine/production/phbChoices2014.ts'
 import {
   arcaneWardMaximum,
@@ -68,8 +69,7 @@ function TransmuterStoneNotice({ store }: { store: CharacterStore }) {
         <h2 className="text-2xl">Transmuter’s Stone</h2>
         <p className="mt-2 text-sm">
           You can change the stone’s benefit when you finish a short or long rest, or after you cast a transmutation
-          spell of 1st level or higher using a spell slot. Cast such a spell from the Spells tab, then choose a new
-          benefit on Features.
+          spell of 1st level or higher. Cast such a spell from the Spells tab, then choose a new benefit on Features.
         </p>
       </Panel>
     )
@@ -89,13 +89,13 @@ function PortentPanel({ store }: { store: CharacterStore }) {
   const needed = portentRollCount(store.state.identity.level)
   const [draft, setDraft] = useState(() => Array.from({ length: needed }, () => 10))
   const rolls = store.state.portentRolls ?? []
-  const open = store.state.portentRollsOpen === true || rolls.length === 0
+  const open = store.state.portentRollsOpen === true
   return (
     <Panel>
       <h2 className="text-2xl">Portent</h2>
       <p className="mt-2 text-sm">
         After a long rest, roll {needed} d20s and record them. Replace any attack, save, or check you can see with one
-        of those rolls, then spend it here.
+        of those rolls, then spend it here. Spending the last roll does not open a new recording window.
       </p>
       {rolls.length ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -106,7 +106,9 @@ function PortentPanel({ store }: { store: CharacterStore }) {
           ))}
         </div>
       ) : (
-        <p className="mt-2 text-sm panel-muted">No Portent numbers held.</p>
+        <p className="mt-2 text-sm panel-muted">
+          {open ? 'No Portent numbers held yet.' : 'No Portent numbers held. Finish a long rest to roll a new set.'}
+        </p>
       )}
       {open ? (
         <div className="mt-3 space-y-2">
@@ -139,60 +141,68 @@ function PortentPanel({ store }: { store: CharacterStore }) {
 }
 
 function ExpertDivinationPanel({ store }: { store: CharacterStore }) {
-  const [cast, setCast] = useState<SpellSlotLevel>(2)
+  const pending = store.state.expertDivinationPending
+  const pendingSpell = pending ? resolveSpell(store.state, pending.spellId) : null
+  const recoverChoices = SPELL_SLOT_LEVELS.filter(
+    (level) => level <= 5 && pending != null && level < pending.slotLevel,
+  )
   const [recover, setRecover] = useState<SpellSlotLevel>(1)
   const [message, setMessage] = useState<string | null>(null)
+  const selectedRecover = recoverChoices.includes(recover) ? recover : (recoverChoices[0] ?? 1)
   return (
     <Panel>
       <h2 className="text-2xl">Expert Divination</h2>
       <p className="mt-2 text-sm">
         After you cast a 2nd-level or higher divination spell using a slot, recover one expended slot of a lower level
-        (maximum 5th).
+        (maximum 5th). The recovery is tied to that cast.
       </p>
+      {pending && pendingSpell ? (
+        <p className="mt-2 text-sm">
+          Trigger: {pendingSpell.name} with a {pending.slotLevel}
+          {ordinal(pending.slotLevel)}-level slot.
+        </p>
+      ) : (
+        <p className="mt-2 text-sm panel-muted">
+          Cast a 2nd-level or higher divination spell with a slot from the Spells tab first.
+        </p>
+      )}
       {message ? <p className="mt-2 text-sm">{message}</p> : null}
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <label className="text-sm">
-          Slot just used
-          <select
-            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
-            value={cast}
-            onChange={(e) => setCast(Number(e.target.value) as SpellSlotLevel)}
+      {pending ? (
+        <div className="mt-3 space-y-2">
+          <label className="text-sm">
+            Slot to recover
+            <select
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              value={selectedRecover}
+              onChange={(e) => setRecover(Number(e.target.value) as SpellSlotLevel)}
+            >
+              {recoverChoices.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </select>
+          </label>
+          <BigButton
+            tone="gold"
+            onClick={() => {
+              const result = store.applyExpertDivination(selectedRecover)
+              setMessage(result.ok ? 'Lower-level slot recovered.' : result.errors[0] ?? 'Could not recover a slot.')
+            }}
           >
-            {SPELL_SLOT_LEVELS.filter((level) => level >= 2).map((level) => (
-              <option key={level} value={level}>
-                {level}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm">
-          Slot to recover
-          <select
-            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
-            value={recover}
-            onChange={(e) => setRecover(Number(e.target.value) as SpellSlotLevel)}
-          >
-            {SPELL_SLOT_LEVELS.filter((level) => level <= 5).map((level) => (
-              <option key={level} value={level}>
-                {level}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="mt-3">
-        <BigButton
-          tone="gold"
-          onClick={() => {
-            const result = store.applyExpertDivination(cast, recover)
-            setMessage(result.ok ? 'Lower-level slot recovered.' : result.errors[0] ?? 'Could not recover a slot.')
-          }}
-        >
-          Recover the lower slot
-        </BigButton>
-      </div>
+            Recover the lower slot
+          </BigButton>
+        </div>
+      ) : null}
     </Panel>
   )
+}
+
+function ordinal(level: number): string {
+  if (level === 1) return 'st'
+  if (level === 2) return 'nd'
+  if (level === 3) return 'rd'
+  return 'th'
 }
 
 function ArcaneWardPanel({ store }: { store: CharacterStore }) {

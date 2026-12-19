@@ -99,6 +99,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'fiendishResilienceOpen',
   'portentRolls',
   'portentRollsOpen',
+  'expertDivinationPending',
   'arcaneWardHp',
   'overchannelUsesSinceLongRest',
   'transmuterStoneChangeOpen',
@@ -241,6 +242,16 @@ function parsePactMagicUsage(raw: unknown): { max: number; used: number; slotLev
   const slotLevel = Math.min(9, Math.max(1, Math.floor(asNumber(raw.slotLevel, 1))))
   if (max <= 0 && used <= 0) return undefined
   return { max, used, slotLevel }
+}
+
+function parseExpertDivinationPending(
+  raw: unknown,
+): { spellId: string; slotLevel: SpellSlotLevel } | undefined {
+  if (!isRecord(raw)) return undefined
+  const spellId = typeof raw.spellId === 'string' ? raw.spellId.trim() : ''
+  const slotLevel = Math.floor(asNumber(raw.slotLevel, 0)) as SpellSlotLevel
+  if (!spellId || !SPELL_SLOT_LEVELS.includes(slotLevel) || slotLevel < 2) return undefined
+  return { spellId, slotLevel }
 }
 
 function parsePortentRolls(raw: unknown): number[] | undefined {
@@ -533,6 +544,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const portentRolls = parsePortentRolls(raw.portentRolls)
   const portentRollsOpen =
     raw.portentRollsOpen === true ? true : raw.portentRollsOpen === false ? false : undefined
+  const expertDivinationPending = parseExpertDivinationPending(raw.expertDivinationPending)
   const arcaneWardHp =
     typeof raw.arcaneWardHp === 'number' && Number.isFinite(raw.arcaneWardHp)
       ? Math.max(0, Math.floor(raw.arcaneWardHp))
@@ -672,6 +684,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(fiendishResilienceOpen !== undefined ? { fiendishResilienceOpen } : {}),
     ...(portentRolls ? { portentRolls } : {}),
     ...(portentRollsOpen !== undefined ? { portentRollsOpen } : {}),
+    ...(expertDivinationPending ? { expertDivinationPending } : {}),
     ...(arcaneWardHp !== undefined ? { arcaneWardHp } : {}),
     ...(overchannelUsesSinceLongRest !== undefined ? { overchannelUsesSinceLongRest } : {}),
     ...(transmuterStoneChangeOpen !== undefined ? { transmuterStoneChangeOpen } : {}),

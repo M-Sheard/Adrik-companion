@@ -258,14 +258,23 @@ describe('Wizard schools and Expert Divination', () => {
   it('recovers a lower slot only after a 2nd-level or higher divination, not a 1st-level one', () => {
     const sheet = evoker(6)
     sheet.classes[0] = { ...sheet.classes[0]!, subclassId: 'wizard-divination', choices: { 'wizard-class-skills': ['arcana', 'history'] } }
+    sheet.spellbookIds = ['detect-magic', 'detect-thoughts', 'magic-missile']
+    sheet.preparedSpellIds = ['detect-magic', 'detect-thoughts']
     sheet.spellSlots[1] = { max: 4, used: 1 }
-    sheet.spellSlots[2] = { max: 3, used: 1 }
-    expect(applyExpertDivination(sheet, 1, 1).ok).toBe(false)
-    const recovered = applyExpertDivination(sheet, 2, 1)
+    sheet.spellSlots[2] = { max: 3, used: 0 }
+    expect(applyExpertDivination(sheet, 1).ok).toBe(false)
+    const first = applyWizardCast(sheet, WIZARD_2014, 'detect-magic', 'slot', 1)
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    expect(applyExpertDivination(first.state, 1).ok).toBe(false)
+    const triggered = applyWizardCast(sheet, WIZARD_2014, 'detect-thoughts', 'slot', 2)
+    expect(triggered.ok).toBe(true)
+    if (!triggered.ok) return
+    const recovered = applyExpertDivination(triggered.state, 1)
     expect(recovered.ok).toBe(true)
     if (!recovered.ok) return
     expect(recovered.state.spellSlots[1].used).toBe(0)
-    expect(applyExpertDivination(sheet, 2, 2).ok).toBe(false)
+    expect(applyExpertDivination(triggered.state, 2).ok).toBe(false)
   })
 
   it('round-trips wizard book fields through backup without writing knownSpellIds', () => {

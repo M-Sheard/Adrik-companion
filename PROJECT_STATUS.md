@@ -20,6 +20,8 @@ Validation found that the Cleric spell list still contained Burning Hands, Faeri
 
 19 December 2026: companions and character-sheet layout are on this branch for review. Find Familiar, Pact of the Chain, original 2014 Beast Master, and DM-permitted HOMEbrew companions use a shared Creature Library of SRD 5.1 templates. Templates stay separate from companion records. Beast Master rejects bears, Large creatures, and swarms; a legal fly speed is allowed. Sheet layout is presentation only. Automated tests, lint, and the production build passed. The Android debug APK was rebuilt. No physical-device test was performed.
 
+19 December 2026: Beast Master commands now match original 2014 Ranger’s Companion. The explicit commands are Attack, Dash, Disengage, and Help. Dodge is not a command; if no command is issued, the beast takes Dodge. Exceptional Training from Ranger 7 allows a bonus action for Dash, Disengage, or Help only.
+
 ## Current milestone
 
 **Milestone 2.7B — 2014 Paladin and Druid + initial subclasses**. Production `PALADIN_2014` + Oath of Devotion and `DRUID_2014` + Circle of the Land through the existing class engine. Class-specific spell lists. Half-caster production table. Lay on Hands pool, Wild Shape unlimited at 20, Natural Recovery. No 2024 classes. No multiclassing. Report: [docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2.7B-REPORT.md).

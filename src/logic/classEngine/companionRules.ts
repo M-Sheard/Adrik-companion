@@ -303,10 +303,10 @@ export function companionBenefits(state: CharacterState, companion: CompanionRec
   }
   if (companion.origin === 'beast-master') {
     const level = rangerLevelOf(state)
-    notes.push('Command it to Attack, Dash, Disengage, Dodge, or Help. It takes the Dodge action if you give no command.')
+    notes.push('Command it to Attack, Dash, Disengage, or Help. If you issue no command, the beast takes the Dodge action.')
     notes.push('Attacks, AC, and proficient saves and skills already include your proficiency bonus.')
     if (level >= 5) notes.push('Extra Attack: you can make one weapon attack when you command the beast to Attack.')
-    if (level >= 7) notes.push('Exceptional Training: bonus action Dash, Disengage, Dodge, or Help when the beast does not attack. Its attacks count as magical.')
+    if (level >= 7) notes.push('Exceptional Training: bonus action Dash, Disengage, or Help when the beast does not attack. Its attacks count as magical.')
     if (level >= 11) notes.push('Bestial Fury: when commanded to Attack, the beast makes two attacks.')
     if (level >= 15) notes.push('Share Spells: a spell that targets you can also affect the beast within 30 feet.')
     return {
@@ -722,6 +722,12 @@ export function commandBeastCompanion(
     return { ok: false, errors: ['Only a Beast Master companion uses these commands.'] }
   }
   if (current.status === 'dead') return { ok: false, errors: ['That companion is dead. Bond a new beast after 8 hours.'] }
+  if (command === 'Dodge') {
+    return {
+      ok: false,
+      errors: ['Dodge is not a command. If you issue no command, the beast takes the Dodge action.'],
+    }
+  }
   const level = rangerLevelOf(state)
   if (asBonusAction) {
     if (level < 7) return { ok: false, errors: ['Exceptional Training is gained at Ranger 7.'] }

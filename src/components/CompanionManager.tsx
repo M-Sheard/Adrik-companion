@@ -28,7 +28,7 @@ import { CONDITIONS, type CompanionRecord, type FamiliarSpiritType } from '../ty
 import { BigButton, Field, Panel, Select, TextArea, TextInput } from './ui.tsx'
 
 const SPIRITS: FamiliarSpiritType[] = ['celestial', 'fey', 'fiend']
-const COMMANDS = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help'] as const
+const COMMANDS = ['Attack', 'Dash', 'Disengage', 'Help'] as const
 
 function originLabel(row: CompanionRecord): string {
   if (row.origin === 'find-familiar') return 'Find Familiar'
@@ -646,6 +646,9 @@ function CompanionEditor({
 
       {beast && companion.status !== 'dead' ? (
         <div className="grid grid-cols-2 gap-2">
+          <p className="col-span-2 text-sm panel-muted">
+            Command it to Attack, Dash, Disengage, or Help. If you issue no command, the beast takes the Dodge action.
+          </p>
           {COMMANDS.map((command) => (
             <BigButton
               key={command}

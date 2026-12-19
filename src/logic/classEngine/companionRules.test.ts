@@ -284,6 +284,54 @@ describe('companion actions, persistence, and progression', () => {
     expect(commandBeastCompanion(created.state, created.companionId!, 'Attack', true).ok).toBe(false)
   })
 
+  it('accepts Attack, Dash, Disengage, and Help as action commands and rejects Dodge', () => {
+    const created = createBeastMasterCompanion(beastMaster(3), { formId: 'wolf', name: 'Fang' })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const id = created.companionId!
+    for (const command of ['Attack', 'Dash', 'Disengage', 'Help'] as const) {
+      const commanded = commandBeastCompanion(created.state, id, command)
+      expect(commanded.ok).toBe(true)
+      if (!commanded.ok) return
+      expect(commanded.state.companions![0]!.lastCommand).toContain(command === 'Attack' ? 'Attack' : command)
+    }
+    const dodge = commandBeastCompanion(created.state, id, 'Dodge')
+    expect(dodge.ok).toBe(false)
+    if (dodge.ok) return
+    expect(dodge.errors.join(' ')).toMatch(/no command/)
+    const notes = companionBenefits(created.state, created.state.companions![0]!).notes.join(' ')
+    expect(notes).toMatch(/Attack, Dash, Disengage, or Help/)
+    expect(notes).toMatch(/If you issue no command, the beast takes the Dodge action/)
+    expect(notes).not.toMatch(/Attack, Dash, Disengage, Dodge/)
+  })
+
+  it('allows Exceptional Training bonus commands from Ranger 7 and rejects them earlier', () => {
+    const low = createBeastMasterCompanion(beastMaster(3), { formId: 'wolf', name: 'Fang' })
+    expect(low.ok).toBe(true)
+    if (!low.ok) return
+    for (const command of ['Dash', 'Disengage', 'Help'] as const) {
+      expect(commandBeastCompanion(low.state, low.companionId!, command, true).ok).toBe(false)
+    }
+    expect(commandBeastCompanion(low.state, low.companionId!, 'Dodge', true).ok).toBe(false)
+
+    const trained = createBeastMasterCompanion(beastMaster(7), { formId: 'wolf', name: 'Fang' })
+    expect(trained.ok).toBe(true)
+    if (!trained.ok) return
+    for (const command of ['Dash', 'Disengage', 'Help'] as const) {
+      const commanded = commandBeastCompanion(trained.state, trained.companionId!, command, true)
+      expect(commanded.ok).toBe(true)
+      if (!commanded.ok) return
+      expect(commanded.state.companions![0]!.lastCommand).toContain(command)
+    }
+    expect(commandBeastCompanion(trained.state, trained.companionId!, 'Attack', true).ok).toBe(false)
+    const dodge = commandBeastCompanion(trained.state, trained.companionId!, 'Dodge')
+    expect(dodge.ok).toBe(false)
+    expect(commandBeastCompanion(trained.state, trained.companionId!, 'Dodge', true).ok).toBe(false)
+    const notes = companionBenefits(trained.state, trained.state.companions![0]!).notes.join(' ')
+    expect(notes).toMatch(/Exceptional Training: bonus action Dash, Disengage, or Help/)
+    expect(notes).not.toMatch(/Dodge, or Help/)
+  })
+
   it('round-trips managed companions and still reads a legacy tracker record', () => {
     const created = createFindFamiliar(wizardWithFamiliarSpell(), {
       formId: 'raven',

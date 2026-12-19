@@ -810,7 +810,7 @@ export const BEAST_MASTER_2014: SubclassEngineDefinition = {
         ],
       },
     }),
-    feature({ id: 'ranger-bm-exceptional', name: 'Exceptional Training', level: 7, subclassId: 'ranger-beast-master', description: 'On any of your turns when your companion does not attack, you can use a bonus action to command it to take Dash, Disengage, Dodge, or Help.' }),
+    feature({ id: 'ranger-bm-exceptional', name: 'Exceptional Training', level: 7, subclassId: 'ranger-beast-master', description: 'On any of your turns when your companion does not attack, you can use a bonus action to command it to take Dash, Disengage, or Help.' }),
     feature({ id: 'ranger-bm-bestial-fury', name: 'Bestial Fury', level: 11, subclassId: 'ranger-beast-master', description: 'When you command the companion to take the Attack action, it can make two attacks.' }),
     feature({ id: 'ranger-bm-share-spells', name: 'Share Spells', level: 15, subclassId: 'ranger-beast-master', description: 'When you cast a spell targeting yourself, you can also affect your companion if it is within 30 feet.' }),
   ],

@@ -51,6 +51,7 @@ import {
   applyCharacterCreateSlot,
   applyCharacterDiamondSoulReroll,
   applyCharacterElementalWildShape,
+  applyCharacterEldritchMaster,
   applyCharacterMoonFormHeal,
   applyCharacterNaturalRecovery,
   applyCharacterProgression,
@@ -678,6 +679,11 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     spendSlot,
     spendPact,
     restorePact,
+    useEldritchMaster: () => {
+      const result = applyCharacterEldritchMaster(state, ruleset)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
     createSpellSlotFromPoints: (slotLevel: 1 | 2 | 3 | 4 | 5) => {
       const result = applyCharacterCreateSlot(state, ruleset, slotLevel)
       if (result.ok) commit(result.state, true)

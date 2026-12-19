@@ -32,6 +32,7 @@ export const WARLOCK_FEY_PRESENCE_ID = 'warlock-fey-presence' as const
 export const WARLOCK_MISTY_ESCAPE_ID = 'warlock-misty-escape' as const
 export const WARLOCK_DARK_DELIRIUM_ID = 'warlock-dark-delirium' as const
 export const WARLOCK_ENTROPIC_WARD_ID = 'warlock-entropic-ward' as const
+export const WARLOCK_ELDRITCH_MASTER_ID = 'warlock-eldritch-master' as const
 
 export const WARLOCK_CLASS_SKILL_IDS = [
   'arcana',
@@ -551,8 +552,9 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
     level: 20,
     source: 'class',
     grant: 'automatic',
+    resourceIds: [WARLOCK_ELDRITCH_MASTER_ID],
     description:
-      'You can spend 1 minute entreating your patron to regain all expended Pact Magic slots. Once you do, you cannot do so again until you finish a long rest. Restore pact uses on the Combat tab after you finish the minute.',
+      'You can spend 1 minute entreating your patron to regain all expended Pact Magic slots. Once you do, you cannot do so again until you finish a long rest. Ordinary short-rest Pact Magic recovery does not consume this feature.',
   },
 ]
 
@@ -584,6 +586,7 @@ export const WARLOCK_2014: ClassEngineDefinition = {
     { id: WARLOCK_MYSTIC_ARCANUM_7_ID, name: 'Mystic Arcanum (7th)', minLevel: 13, grantedByFeatureId: 'warlock-mystic-7', recharge: { short: 'none', long: 'all' }, max: { kind: 'fixed', value: 1 } },
     { id: WARLOCK_MYSTIC_ARCANUM_8_ID, name: 'Mystic Arcanum (8th)', minLevel: 15, grantedByFeatureId: 'warlock-mystic-8', recharge: { short: 'none', long: 'all' }, max: { kind: 'fixed', value: 1 } },
     { id: WARLOCK_MYSTIC_ARCANUM_9_ID, name: 'Mystic Arcanum (9th)', minLevel: 17, grantedByFeatureId: 'warlock-mystic-9', recharge: { short: 'none', long: 'all' }, max: { kind: 'fixed', value: 1 } },
+    { id: WARLOCK_ELDRITCH_MASTER_ID, name: 'Eldritch Master', minLevel: 20, grantedByFeatureId: 'warlock-eldritch-master', recharge: { short: 'none', long: 'all' }, max: { kind: 'fixed', value: 1 } },
   ],
   features: WARLOCK_FEATURES,
   subclasses: [ARCHFEY_2014, FIEND_2014, GREAT_OLD_ONE_2014],

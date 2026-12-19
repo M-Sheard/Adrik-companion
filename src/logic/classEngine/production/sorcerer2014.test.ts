@@ -3,7 +3,14 @@ import { classDefinition, subclassDefinition } from '../../../data/classCatalog.
 import { RULESET_2014_5E, RULESET_2024_5E } from '../../../types.ts'
 import type { CharacterState } from '../../../types.ts'
 import { parseCharacter, toBackup } from '../../validate.ts'
-import { applyCharacterConvertSlot, applyCharacterCreateSlot, applyEngineSheetMigration } from '../../classAutomation.ts'
+import {
+  applyCharacterConvertSlot,
+  applyCharacterCreateSlot,
+  applyCharacterRest,
+  applyEngineSheetMigration,
+  characterEffectiveAc,
+  previewCharacterProgression,
+} from '../../classAutomation.ts'
 import {
   asSubject,
   convertSlotToPoints,
@@ -141,5 +148,55 @@ describe('production 2014 Sorcerer', () => {
     expect(resources.ok && resources.value.some((row) => row.id === 'sorcerer-sorcery-points')).toBe(true)
     const spent = spendClassResource(asSubject(draconic(2), SORCERER_2014), SORCERER_2014, 'sorcerer-sorcery-points')
     expect(spent.ok).toBe(true)
+  })
+
+  it('restores up to 4 Sorcery Points on a short rest at Sorcerer 20 only, and all on long rest', () => {
+    const nineteen = spendClassResource(asSubject(draconic(19), SORCERER_2014), SORCERER_2014, 'sorcerer-sorcery-points', 6)
+    expect(nineteen.ok).toBe(true)
+    if (!nineteen.ok) return
+    const short19 = applyCharacterRest(nineteen.state, 'short', RULESET_2014_5E)
+    expect(short19.classResourceUsage?.['sorcerer-sorcery-points']?.used).toBe(6)
+
+    const twenty = spendClassResource(asSubject(draconic(20), SORCERER_2014), SORCERER_2014, 'sorcerer-sorcery-points', 6)
+    expect(twenty.ok).toBe(true)
+    if (!twenty.ok) return
+    const short20 = applyCharacterRest(twenty.state, 'short', RULESET_2014_5E)
+    expect(short20.classResourceUsage?.['sorcerer-sorcery-points']?.used).toBe(2)
+
+    const short20Low = applyCharacterRest(short20, 'short', RULESET_2014_5E)
+    expect(short20Low.classResourceUsage?.['sorcerer-sorcery-points']?.used).toBe(0)
+
+    const long20 = applyCharacterRest(twenty.state, 'long', RULESET_2014_5E)
+    expect(long20.classResourceUsage?.['sorcerer-sorcery-points']?.used).toBe(0)
+  })
+
+  it('calculates Draconic Resilience unarmoured AC as 13 + Dex, respects armour and overrides, and includes +1 HP in level-up preview', () => {
+    const unarmoured = draconic(3, {
+      abilities: { str: 8, dex: 16, con: 14, int: 10, wis: 12, cha: 16 },
+      equipment: [],
+    })
+    expect(characterEffectiveAc(unarmoured, RULESET_2014_5E)).toBe(16)
+
+    const overridden = { ...unarmoured, ac: 19, overrides: { ...unarmoured.overrides, ac: true } }
+    expect(characterEffectiveAc(overridden, RULESET_2014_5E)).toBe(19)
+
+    const armoured = {
+      ...unarmoured,
+      equipment: [{ id: 'a1', name: 'Chain Mail', category: 'armor' as const, equipped: true, attuned: false, magicalBonus: 0, notes: '' }],
+    }
+    expect(characterEffectiveAc(armoured, RULESET_2014_5E)).toBe(16)
+
+    const wild = sheetForFixture(SORCERER_2014, {
+      level: 3,
+      subclassId: 'sorcerer-wild',
+      abilities: { str: 8, dex: 16, con: 14, int: 10, wis: 12, cha: 16 },
+      equipment: [],
+      choices: { 'sorcerer-class-skills': ['arcana', 'persuasion'], 'sorcerer-metamagic': ['quickened', 'subtle'] },
+    })
+    expect(characterEffectiveAc(wild, RULESET_2014_5E)).toBe(13)
+
+    const preview = previewCharacterProgression(unarmoured, RULESET_2014_5E)
+    expect(preview?.hpFormula).toContain('Draconic Resilience')
+    expect(preview?.hpAverage).toBe(4 + 2 + 1)
   })
 })

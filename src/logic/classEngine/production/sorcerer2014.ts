@@ -173,7 +173,7 @@ const SORCERER_FEATURES: FeatureDefinition[] = [
     level: 20,
     source: 'class',
     grant: 'automatic',
-    description: 'When you finish a short rest, you regain 4 expended sorcery points. Restore them on the sorcery-point control after the rest.',
+    description: 'When you finish a short rest, you regain 4 expended sorcery points. Short Rest restores up to 4 spent points automatically.',
   },
 ]
 
@@ -353,8 +353,18 @@ export const SORCERER_2014: ClassEngineDefinition = {
       id: SORCERER_SORCERY_POINTS_ID,
       name: 'Sorcery Points',
       minLevel: 2,
+      maxLevel: 19,
       grantedByFeatureId: 'sorcerer-font',
       recharge: { short: 'none', long: 'all' },
+      max: { kind: 'class-level' },
+      presentation: 'pool',
+    },
+    {
+      id: SORCERER_SORCERY_POINTS_ID,
+      name: 'Sorcery Points',
+      minLevel: 20,
+      grantedByFeatureId: 'sorcerer-font',
+      recharge: { short: 4, long: 'all' },
       max: { kind: 'class-level' },
       presentation: 'pool',
     },

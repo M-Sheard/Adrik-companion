@@ -455,9 +455,8 @@ const ENCHANTMENT_FEATURES: FeatureDefinition[] = [
     source: 'subclass',
     subclassId: 'wizard-enchantment',
     grant: 'automatic',
-    resourceIds: [WIZARD_HYPNOTIC_GAZE_ID],
     description:
-      'Action. A creature within 5 feet that you can see must succeed on a Wisdom save against your spell save DC or be charmed until the end of your next turn. While charmed this way it is incapacitated and its speed is 0. The effect ends if it takes damage, if someone else uses an action to shake it, or if it cannot see or hear you. You can use an action on later turns to maintain it, extending the duration. Once it succeeds or the effect ends, you cannot use this on that creature again until you finish a long rest. Spend a use per creature; resolve the save at the table.',
+      'Action. A creature within 5 feet that you can see must succeed on a Wisdom save against your spell save DC or be charmed until the end of your next turn. While charmed this way it is incapacitated and its speed is 0. The effect ends if it takes damage, if someone else uses an action to shake it, or if it cannot see or hear you. You can use an action on later turns to maintain it, extending the duration. Once it succeeds or the effect ends, you cannot use this on that creature again until you finish a long rest. The per-creature limit is tracked at the table; you may still target different creatures.',
   },
   {
     id: 'wizard-enchantment-instinctive',
@@ -745,15 +744,6 @@ const SCHOOLS: SubclassEngineDefinition[] = [
     },
   ]),
   school('wizard-enchantment', ENCHANTMENT_FEATURES, [
-    {
-      id: WIZARD_HYPNOTIC_GAZE_ID,
-      name: 'Hypnotic Gaze (per creature this rest)',
-      minLevel: 2,
-      subclassId: 'wizard-enchantment',
-      grantedByFeatureId: 'wizard-enchantment-gaze',
-      recharge: { short: 'none', long: 'all' },
-      max: { kind: 'fixed', value: 1 },
-    },
     {
       id: WIZARD_INSTINCTIVE_CHARM_ID,
       name: 'Instinctive Charm',

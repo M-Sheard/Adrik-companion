@@ -35,6 +35,12 @@ export function restorePactSlot(state: CharacterState): CharacterState {
   return { ...state, pactMagicUsage: { ...pact, used: pact.used - 1 } }
 }
 
+export function restoreAllPactSlots(state: CharacterState): CharacterState {
+  const pact = state.pactMagicUsage
+  if (!pact || pact.used <= 0) return state
+  return { ...state, pactMagicUsage: { ...pact, used: 0 } }
+}
+
 export function remainingPactSlots(state: CharacterState): number {
   const pact = state.pactMagicUsage
   if (!pact) return 0

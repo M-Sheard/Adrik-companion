@@ -65,8 +65,9 @@ import { assumeElementalWildShape, healMoonFormFromSlot, type MoonElementalKind 
 import { spendDiamondSoulReroll } from './classEngine/diamondSoul.ts'
 import { isSavingThrowProficient, savingThrowBonusFromFeatures } from './classEngine/savingThrows.ts'
 import { applySchoolFeatureRest } from './classEngine/wizardCasting.ts'
-import { projectPactMagicUsage } from './classEngine/pactMagic.ts'
-import { unarmouredDefenceContributions } from './classEngine/unarmouredDefence.ts'
+import { projectPactMagicUsage, restoreAllPactSlots } from './classEngine/pactMagic.ts'
+import { WARLOCK_ELDRITCH_MASTER_ID } from './classEngine/production/warlock2014.ts'
+import { unarmouredBaseAc, unarmouredDefenceContributions } from './classEngine/unarmouredDefence.ts'
 
 export type ClassAutomation =
   | { kind: 'engine'; definition: ClassEngineDefinition }
@@ -345,17 +346,21 @@ export type CharacterProgressionPreview = {
   additionalSpellbookSpells: number
 }
 
-function withHillDwarf(state: CharacterState, hpAverage: number, hpFormula: string): {
+function withHpBonuses(state: CharacterState, hpAverage: number, hpFormula: string): {
   hpAverage: number
   hpFormula: string
 } {
-  if (!state.identity.race.toLowerCase().includes('hill dwarf')) {
-    return { hpAverage, hpFormula }
+  let avg = hpAverage
+  let formula = hpFormula
+  if (state.identity.race.toLowerCase().includes('hill dwarf')) {
+    avg += 1
+    formula = `${formula} + 1 (Hill Dwarf)`
   }
-  return {
-    hpAverage: hpAverage + 1,
-    hpFormula: `${hpFormula} + 1 (Hill Dwarf)`,
+  if (state.classes[0]?.classId === 'sorcerer' && state.classes[0]?.subclassId === 'sorcerer-draconic') {
+    avg += 1
+    formula = `${formula} + 1 (Draconic Resilience)`
   }
+  return { hpAverage: avg, hpFormula: formula }
 }
 
 export function previewCharacterProgression(
@@ -372,7 +377,7 @@ export function previewCharacterProgression(
     )
     if (!previewed.ok) return null
     const { preview } = previewed
-    const hill = withHillDwarf(state, preview.hpAverage, preview.hpFormula)
+    const hill = withHpBonuses(state, preview.hpAverage, preview.hpFormula)
     const viewAtNext = spellcastingView(
       engineSubject(
         {
@@ -649,8 +654,10 @@ export function listCharacterResources(state: CharacterState, ruleset: RulesetId
 }
 
 export function characterEquipmentAc(state: CharacterState, ruleset: RulesetId) {
-  const extras = unarmouredDefenceContributions(engineFeatures(state, ruleset), state)
-  return calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex'), extras)
+  const features = engineFeatures(state, ruleset)
+  const extras = unarmouredDefenceContributions(features, state)
+  const base = unarmouredBaseAc(features)
+  return calculatedEquipmentAc(state.equipment, effectiveAbilityMod(state, 'dex'), extras, base)
 }
 
 export function characterEffectiveAc(state: CharacterState, ruleset: RulesetId): number {
@@ -686,6 +693,28 @@ export function restoreCharacterResource(
     return result.ok ? result.state : migrated
   }
   return state
+}
+
+export function applyCharacterEldritchMaster(
+  state: CharacterState,
+  ruleset: RulesetId,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine' || automation.definition.id !== 'warlock') {
+    return { ok: false, errors: ['Eldritch Master is only available to Warlocks.'] }
+  }
+  const migrated = migrateLegacyClassResources(state, ruleset)
+  const listed = listClassResources(engineSubject(migrated, ruleset), automation.definition)
+  const master = listed.ok ? listed.value.find((row) => row.id === WARLOCK_ELDRITCH_MASTER_ID) : null
+  if (!master) {
+    return { ok: false, errors: ['Eldritch Master unlocks at Warlock level 20.'] }
+  }
+  if (master.remaining <= 0) {
+    return { ok: false, errors: ['Eldritch Master has already been used since your last long rest.'] }
+  }
+  const spent = spendClassResource(engineSubject(migrated, ruleset), automation.definition, WARLOCK_ELDRITCH_MASTER_ID, 1)
+  if (!spent.ok) return spent
+  return { ok: true, state: restoreAllPactSlots(spent.state) }
 }
 
 export function applyCharacterNaturalRecovery(

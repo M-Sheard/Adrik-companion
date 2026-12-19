@@ -191,6 +191,7 @@ export type { SlotSpendPrefer } from './sorcererFont.ts'
 export {
   projectPactMagicUsage,
   remainingPactSlots,
+  restoreAllPactSlots,
   restorePactSlot,
   spendPactSlot,
 } from './pactMagic.ts'
@@ -215,7 +216,7 @@ export { scalingReadoutsFromFeatures } from './scaling.ts'
 export { grantedSavingThrowAbilities, isSavingThrowProficient, savingThrowBonusFromFeatures } from './savingThrows.ts'
 export { spendDiamondSoulReroll } from './diamondSoul.ts'
 export type { ScalingReadout } from './scaling.ts'
-export { unarmouredDefenceContributions } from './unarmouredDefence.ts'
+export { unarmouredBaseAc, unarmouredDefenceContributions } from './unarmouredDefence.ts'
 export { valueAtMinLevel } from './tables.ts'
 export {
   ordinarySlotsAt,

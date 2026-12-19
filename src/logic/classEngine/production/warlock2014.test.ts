@@ -3,7 +3,7 @@ import { classDefinition, subclassDefinition } from '../../../data/classCatalog.
 import { RULESET_2014_5E, RULESET_2024_5E } from '../../../types.ts'
 import type { CharacterState } from '../../../types.ts'
 import { parseCharacter, toBackup } from '../../validate.ts'
-import { applyCharacterRest, applyEngineSheetMigration } from '../../classAutomation.ts'
+import { applyCharacterEldritchMaster, applyCharacterRest, applyEngineSheetMigration } from '../../classAutomation.ts'
 import {
   asSubject,
   engineReadiness,
@@ -212,5 +212,29 @@ describe('production 2014 Warlock', () => {
     const parsed = parseCharacter(JSON.parse(JSON.stringify(backup.character)) as unknown, errors)
     expect(errors).toEqual([])
     expect(parsed?.pactMagicUsage).toEqual({ max: 2, used: 1, slotLevel: 3 })
+  })
+
+  it('tracks Eldritch Master as 1/long at Warlock 20 without consuming it on short rest', () => {
+    const nineteen = applyEngineSheetMigration(fiend(19), RULESET_2014_5E)
+    expect(applyCharacterEldritchMaster(nineteen, RULESET_2014_5E).ok).toBe(false)
+
+    const twenty = spendPactSlot(spendPactSlot(applyEngineSheetMigration(fiend(20), RULESET_2014_5E)))
+    expect(twenty.pactMagicUsage?.used).toBe(2)
+
+    const shortRested = applyCharacterRest(twenty, 'short', RULESET_2014_5E)
+    expect(shortRested.pactMagicUsage?.used).toBe(0)
+    expect(shortRested.classResourceUsage?.['warlock-eldritch-master']?.used ?? 0).toBe(0)
+
+    const used = applyCharacterEldritchMaster(twenty, RULESET_2014_5E)
+    expect(used.ok).toBe(true)
+    if (!used.ok) return
+    expect(used.state.pactMagicUsage?.used).toBe(0)
+    expect(used.state.classResourceUsage?.['warlock-eldritch-master']?.used).toBe(1)
+
+    const again = applyCharacterEldritchMaster(spendPactSlot(used.state), RULESET_2014_5E)
+    expect(again.ok).toBe(false)
+
+    const longRested = applyCharacterRest(used.state, 'long', RULESET_2014_5E)
+    expect(longRested.classResourceUsage?.['warlock-eldritch-master']?.used).toBe(0)
   })
 })

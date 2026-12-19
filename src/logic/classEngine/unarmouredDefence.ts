@@ -14,6 +14,20 @@ export type UnarmouredDefenceContribution = {
   modifier: number
 }
 
+export function unarmouredBaseAc(features: ResolvedFeature[]): number {
+  let base = 10
+  for (const feature of features) {
+    for (const mechanic of feature.mechanics) {
+      if (mechanic.mechanicId !== 'unarmoured-defence') continue
+      const candidate = Number(mechanic.params?.base)
+      if (Number.isFinite(candidate) && candidate > base) {
+        base = Math.floor(candidate)
+      }
+    }
+  }
+  return base
+}
+
 function isAbility(value: unknown): value is Ability {
   return typeof value === 'string' && (ABILITIES as readonly string[]).includes(value)
 }

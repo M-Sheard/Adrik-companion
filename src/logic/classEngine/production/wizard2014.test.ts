@@ -376,6 +376,21 @@ describe('Wizard schools and Expert Divination', () => {
     expect(roundTrip.spellbookIds).toEqual(sheet.spellbookIds)
     expect(resolveClassAutomation(roundTrip, RULESET_2014_5E).kind).toBe('engine')
   })
+
+  it('does not cap Enchantment Hypnotic Gaze as a 1/long global resource while keeping Instinctive Charm 1/long', () => {
+    const enchanter = sheetForFixture(WIZARD_2014, {
+      level: 6,
+      subclassId: 'wizard-enchantment',
+      choices: { 'wizard-class-skills': ['arcana', 'history'] },
+    })
+    const resources = listClassResources(asSubject(enchanter, WIZARD_2014), WIZARD_2014)
+    expect(resources.ok).toBe(true)
+    if (!resources.ok) return
+    expect(resources.value.some((row) => row.id === 'wizard-hypnotic-gaze')).toBe(false)
+    const charm = resources.value.find((row) => row.id === 'wizard-instinctive-charm')
+    expect(charm?.max).toBe(1)
+    expect(charm?.recharge).toEqual({ short: 'none', long: 'all' })
+  })
 })
 
 describe('Wizard live prepare dispatcher', () => {

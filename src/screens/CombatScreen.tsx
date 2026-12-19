@@ -250,8 +250,21 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         </div>
         <p className="mt-2 text-sm panel-muted">
           These slots are independent of the 1st–9th-level table. They return when you finish a short or long rest.
-          Eldritch Master restores them after a 1-minute entreaty; tick them back here when you finish that minute.
         </p>
+        {classResources.find((r) => r.id === 'warlock-eldritch-master') ? (
+          <div className="mt-2">
+            <BigButton
+              tone="gold"
+              disabled={
+                (classResources.find((r) => r.id === 'warlock-eldritch-master')?.remaining ?? 0) <= 0 ||
+                state.pactMagicUsage.used <= 0
+              }
+              onClick={() => store.useEldritchMaster()}
+            >
+              Eldritch Master (1 min · regain all Pact slots)
+            </BigButton>
+          </div>
+        ) : null}
         <div className="mt-3 flex flex-wrap gap-2">
           {Array.from({ length: state.pactMagicUsage.max }, (_, i) => {
             const remaining = state.pactMagicUsage!.max - state.pactMagicUsage!.used

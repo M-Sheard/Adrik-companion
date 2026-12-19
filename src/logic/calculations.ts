@@ -148,13 +148,15 @@ export function calculatedEquipmentAc(
   equipment: Equipment[],
   dexMod: number,
   unarmouredDefence: UnarmouredDefenceBonus[] = [],
+  unarmouredBase = 10,
 ): {
   total: number
   breakdown: string[]
 } {
   const breakdown: string[] = []
-  let total = 10 + dexMod
-  breakdown.push(`Unarmoured 10 ${formatMod(dexMod)}`)
+  const baseAc = Math.max(10, Math.floor(unarmouredBase) || 10)
+  let total = baseAc + dexMod
+  breakdown.push(`Unarmoured ${baseAc} ${formatMod(dexMod)}`)
 
   const armor = equipment.find((e) => e.category === 'armor' && e.equipped)
   const shield = equipment.find((e) => e.category === 'shield' && e.equipped)

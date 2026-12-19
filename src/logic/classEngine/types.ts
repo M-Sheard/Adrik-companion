@@ -73,7 +73,7 @@ export type KnownListChange =
 
 export type FeatureGrantKind = 'automatic' | 'choice' | 'improvement'
 export type ProgressionEventKind = 'asi' | 'feat' | 'epic-boon'
-export type RechargeAmount = 'all' | 'one' | 'none'
+export type RechargeAmount = 'all' | 'one' | 'none' | number
 export type FeatureSource = 'class' | 'subclass' | 'choice'
 
 export type ResourceRechargePolicy = {

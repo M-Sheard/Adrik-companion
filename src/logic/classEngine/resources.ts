@@ -141,6 +141,7 @@ export function restoreClassResource(
 function rechargeUsed(used: number, amount: ResourceRechargePolicy['short']): number {
   if (amount === 'all') return 0
   if (amount === 'one') return Math.max(0, used - 1)
+  if (typeof amount === 'number') return Math.max(0, used - Math.max(0, Math.floor(amount)))
   return used
 }
 

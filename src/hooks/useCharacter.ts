@@ -48,6 +48,7 @@ import {
   applyCharacterArcaneRecovery,
   applyCharacterConvertSlot,
   applyCharacterCreateSlot,
+  applyCharacterDiamondSoulReroll,
   applyCharacterElementalWildShape,
   applyCharacterMoonFormHeal,
   applyCharacterNaturalRecovery,
@@ -693,6 +694,11 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
     },
     assumeElementalWildShape: (kind: 'air' | 'earth' | 'fire' | 'water') => {
       const result = applyCharacterElementalWildShape(state, ruleset, kind)
+      if (result.ok) commit(result.state, true)
+      return result
+    },
+    spendDiamondSoulReroll: () => {
+      const result = applyCharacterDiamondSoulReroll(state, ruleset)
       if (result.ok) commit(result.state, true)
       return result
     },

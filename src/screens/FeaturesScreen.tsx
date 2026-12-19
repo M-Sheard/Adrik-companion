@@ -65,6 +65,26 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       <WizardSchoolControls store={store} />
       <FiendishResilienceControl store={store} />
 
+      {features.some((feature) => feature.id === 'monk-diamond-soul') ? (
+        <Panel>
+          <h2 className="text-2xl">Diamond Soul</h2>
+          <p className="mt-2 text-sm">
+            You are proficient in all saving throws. When you fail a save, spend 1 ki to reroll it and use the new
+            roll.
+          </p>
+          <BigButton
+            className="mt-2"
+            tone="ember"
+            onClick={() => {
+              const result = store.spendDiamondSoulReroll()
+              setChoiceMessage(result.ok ? 'Spent 1 ki to reroll a failed save.' : result.errors.join(' '))
+            }}
+          >
+            Spend 1 ki to reroll a save
+          </BigButton>
+        </Panel>
+      ) : null}
+
       {resources
         .filter(
           (resource) =>

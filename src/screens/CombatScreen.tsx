@@ -19,13 +19,14 @@ import {
   lightbringerDamageBonus,
   passivePerception,
   preparedSpellLimit,
-  savingThrowBonus,
 } from '../logic/calculations.ts'
 import { interpretDeathSave, rollD20, rollWithBonus, type RollResult } from '../logic/dice.ts'
 import { remainingSlots } from '../logic/resources.ts'
 import { createdUnusedSlots } from '../logic/classEngine/sorcererFont.ts'
 import {
   characterEffectiveAc,
+  characterSavingThrowBonus,
+  characterSavingThrowProficient,
   engineFeatures,
   engineSpellcastingView,
   listCharacterResources,
@@ -342,8 +343,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <h2 className="text-xl">Saving throws</h2>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {ABILITIES.map((ability) => {
-            const bonus = savingThrowBonus(state, ability)
-            const proficient = state.savingThrowProficiency[ability]
+            const bonus = characterSavingThrowBonus(state, ruleset, ability)
+            const proficient = characterSavingThrowProficient(state, ruleset, ability)
             return (
               <BigButton
                 key={ability}
@@ -416,7 +417,12 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
                 tone="gold"
                 onClick={() =>
                   setLastRoll(
-                    rollWithBonus(savingThrowBonus(state, 'con'), 'normal', Math.random, 'Constitution (concentration)'),
+                    rollWithBonus(
+                      characterSavingThrowBonus(state, ruleset, 'con'),
+                      'normal',
+                      Math.random,
+                      'Constitution (concentration)',
+                    ),
                   )
                 }
               >
@@ -657,8 +663,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <Modal title={ABILITY_LABELS[abilityModal]} onClose={() => setAbilityModal(null)}>
           <p className="mb-3 text-sm">
             Score {state.abilities[abilityModal]} ({formatMod(effectiveAbilityMod(state, abilityModal))}).
-            Save {formatMod(savingThrowBonus(state, abilityModal))}
-            {state.savingThrowProficiency[abilityModal] ? ' (proficient)' : ''}.
+            Save {formatMod(characterSavingThrowBonus(state, ruleset, abilityModal))}
+            {characterSavingThrowProficient(state, ruleset, abilityModal) ? ' (proficient)' : ''}.
           </p>
           <div className="grid gap-2">
             <BigButton
@@ -676,7 +682,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               onClick={() => {
                 setLastRoll(
                   rollWithBonus(
-                    savingThrowBonus(state, abilityModal),
+                    characterSavingThrowBonus(state, ruleset, abilityModal),
                     'normal',
                     Math.random,
                     `${ABILITY_LABELS[abilityModal]} save`,

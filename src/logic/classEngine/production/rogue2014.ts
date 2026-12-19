@@ -275,7 +275,8 @@ const ROGUE_FEATURES: FeatureDefinition[] = [
     level: 15,
     source: 'class',
     grant: 'automatic',
-    description: 'You gain proficiency in Wisdom saving throws. Tick Wisdom on the Character tab.',
+    description:
+      'You gain proficiency in Wisdom saving throws. The Character and Combat tabs include this grant without rewriting your independent ticks.',
     mechanics: [{ mechanicId: 'grant-proficiency', params: { proficiencies: ['wisdom-saving-throws'] } }],
   },
   {

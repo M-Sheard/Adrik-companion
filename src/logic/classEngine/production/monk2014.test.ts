@@ -4,11 +4,15 @@ import { classCatalog, classDefinition, subclassDefinition } from '../../../data
 import { DATA_VERSION, RULESET_2014_5E, RULESET_2024_5E } from '../../../types.ts'
 import type { CharacterState, Equipment } from '../../../types.ts'
 import {
+  applyCharacterDiamondSoulReroll,
   applyCharacterRest,
   characterEffectiveAc,
   characterEquipmentAc,
+  characterSavingThrowBonus,
+  characterSavingThrowProficient,
   resolveClassAutomation,
 } from '../../classAutomation.ts'
+import { savingThrowBonus } from '../../calculations.ts'
 import { wrapCharacter } from '../../characterLibrary.ts'
 import { parseCharacter, toBackup, validateBackup } from '../../validate.ts'
 import {
@@ -315,6 +319,47 @@ describe('Monk Unarmoured Defence, armour, shields, and AC override', () => {
     const adrik = createDefaultAdrik()
     expect(characterEffectiveAc(adrik, RULESET_2014_5E)).toBe(18)
     expect(characterEquipmentAc(adrik, RULESET_2014_5E).total).toBe(16)
+  })
+})
+
+describe('Diamond Soul', () => {
+  it('grants all six saves at 14 without rewriting independent ticks', () => {
+    const thirteen = openHand(13)
+    expect(characterSavingThrowProficient(thirteen, RULESET_2014_5E, 'wis')).toBe(false)
+    expect(characterSavingThrowProficient(thirteen, RULESET_2014_5E, 'con')).toBe(false)
+    const fourteen = openHand(14)
+    expect(fourteen.savingThrowProficiency.wis).toBe(false)
+    expect(fourteen.savingThrowProficiency.str).toBe(false)
+    for (const ability of ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const) {
+      expect(characterSavingThrowProficient(fourteen, RULESET_2014_5E, ability), ability).toBe(true)
+      expect(characterSavingThrowBonus(fourteen, RULESET_2014_5E, ability)).toBe(
+        savingThrowBonus({ ...fourteen, savingThrowProficiency: { ...fourteen.savingThrowProficiency, [ability]: true } }, ability),
+      )
+    }
+    expect(applyCharacterDiamondSoulReroll(thirteen, RULESET_2014_5E).ok).toBe(false)
+    const reroll = applyCharacterDiamondSoulReroll(fourteen, RULESET_2014_5E)
+    expect(reroll.ok, reroll.ok ? '' : reroll.errors.join('; ')).toBe(true)
+    if (!reroll.ok) return
+    expect(kiOf(reroll.state)?.remaining).toBe(13)
+    const empty = { ...fourteen, classResourceUsage: { [MONK_KI_ID]: { used: 14 } } }
+    expect(applyCharacterDiamondSoulReroll(empty, RULESET_2014_5E).ok).toBe(false)
+  })
+
+  it('does not grant Monk saves to Adrik and leaves his Wis/Cha ticks alone', () => {
+    const adrik = createDefaultAdrik()
+    expect(adrik.savingThrowProficiency).toEqual({
+      str: false,
+      dex: false,
+      con: false,
+      int: false,
+      wis: true,
+      cha: true,
+    })
+    expect(characterSavingThrowProficient(adrik, RULESET_2014_5E, 'wis')).toBe(true)
+    expect(characterSavingThrowProficient(adrik, RULESET_2014_5E, 'cha')).toBe(true)
+    expect(characterSavingThrowProficient(adrik, RULESET_2014_5E, 'str')).toBe(false)
+    expect(characterSavingThrowProficient(adrik, RULESET_2014_5E, 'con')).toBe(false)
+    expect(applyCharacterDiamondSoulReroll(adrik, RULESET_2014_5E).ok).toBe(false)
   })
 })
 

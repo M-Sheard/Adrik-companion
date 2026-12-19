@@ -6,7 +6,7 @@
  * including every 2024 sheet, is `none`.
  */
 
-import { type CharacterState, type RulesetId, type SpellSlotLevel } from '../types.ts'
+import { type Ability, type CharacterState, type RulesetId, type SpellSlotLevel } from '../types.ts'
 import { calculatedEquipmentAc, effectiveAbilityMod, effectiveProficiency, skillBonus } from './calculations.ts'
 import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
@@ -62,6 +62,8 @@ import {
 } from './classEngine/index.ts'
 import { createSlotFromPoints, convertSlotToPoints } from './classEngine/sorcererFont.ts'
 import { assumeElementalWildShape, healMoonFormFromSlot, type MoonElementalKind } from './classEngine/moonForms.ts'
+import { spendDiamondSoulReroll } from './classEngine/diamondSoul.ts'
+import { isSavingThrowProficient, savingThrowBonusFromFeatures } from './classEngine/savingThrows.ts'
 import { applySchoolFeatureRest } from './classEngine/wizardCasting.ts'
 import { projectPactMagicUsage } from './classEngine/pactMagic.ts'
 import { unarmouredDefenceContributions } from './classEngine/unarmouredDefence.ts'
@@ -761,6 +763,17 @@ export function applyCharacterElementalWildShape(
   return assumeElementalWildShape(migrateLegacyClassResources(state, ruleset), automation.definition, kind)
 }
 
+export function applyCharacterDiamondSoulReroll(
+  state: CharacterState,
+  ruleset: RulesetId,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') {
+    return { ok: false, errors: ['Diamond Soul is only available to Monks.'] }
+  }
+  return spendDiamondSoulReroll(migrateLegacyClassResources(state, ruleset), automation.definition)
+}
+
 function bookResult(
   next: { ok: true; state: CharacterState } | { ok: false; errors: string[] },
   fallback: CharacterState,
@@ -989,6 +1002,18 @@ export function applyMagicalSecret(
     result: { ok: true, preparedSpellIds: next.state.preparedSpellIds ?? [] },
     state: next.state,
   }
+}
+
+export function characterSavingThrowProficient(
+  state: CharacterState,
+  ruleset: RulesetId,
+  ability: Ability,
+): boolean {
+  return isSavingThrowProficient(state, engineFeatures(state, ruleset), ability)
+}
+
+export function characterSavingThrowBonus(state: CharacterState, ruleset: RulesetId, ability: Ability): number {
+  return savingThrowBonusFromFeatures(state, engineFeatures(state, ruleset), ability)
 }
 
 /** Skill bonus plus Jack of All Trades-style half proficiency from granted mechanics. */

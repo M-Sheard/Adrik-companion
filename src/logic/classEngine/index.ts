@@ -212,6 +212,8 @@ export {
 } from './moonForms.ts'
 export type { MoonElementalKind } from './moonForms.ts'
 export { scalingReadoutsFromFeatures } from './scaling.ts'
+export { grantedSavingThrowAbilities, isSavingThrowProficient, savingThrowBonusFromFeatures } from './savingThrows.ts'
+export { spendDiamondSoulReroll } from './diamondSoul.ts'
 export type { ScalingReadout } from './scaling.ts'
 export { unarmouredDefenceContributions } from './unarmouredDefence.ts'
 export { valueAtMinLevel } from './tables.ts'

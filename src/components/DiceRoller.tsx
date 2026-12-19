@@ -6,9 +6,9 @@ import {
   effectiveSpellAttack,
   formatMod,
   lightbringerAttackBonus,
-  savingThrowBonus,
   skillBonus,
 } from '../logic/calculations.ts'
+import { characterSavingThrowBonus } from '../logic/classAutomation.ts'
 import type { DiceMode, RollResult } from '../logic/dice.ts'
 import { rollFormula, rollWithBonus } from '../logic/dice.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
@@ -121,7 +121,7 @@ export function DiceRoller({
       <h3 className="mt-4 text-lg">Saving throws</h3>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {ABILITIES.map((ability) => {
-          const bonus = savingThrowBonus(state, ability)
+          const bonus = characterSavingThrowBonus(state, ruleset, ability)
           return (
             <BigButton
               key={ability}

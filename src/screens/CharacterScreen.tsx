@@ -12,10 +12,11 @@ import {
   effectiveProficiency,
   formatMod,
   hasSkillExpertise,
-  savingThrowBonus,
 } from '../logic/calculations.ts'
 import { pendingChoiceLabel, pendingChoiceSummary } from '../logic/choiceCompletion.ts'
 import {
+  characterSavingThrowBonus,
+  characterSavingThrowProficient,
   characterSkillBonus,
   engineChoices,
   engineSpellcastingView,
@@ -299,8 +300,11 @@ export function CharacterScreen({
                 }
               />
               {ABILITY_LABELS[ability]}
+              {characterSavingThrowProficient(state, ruleset, ability) && !state.savingThrowProficiency[ability] ? (
+                <span className="text-xs panel-muted"> · class grant</span>
+              ) : null}
             </span>
-            <strong>{formatMod(savingThrowBonus(state, ability))}</strong>
+            <strong>{formatMod(characterSavingThrowBonus(state, ruleset, ability))}</strong>
           </label>
         ))}
       </Collapsible>

@@ -372,5 +372,5 @@ export const BARBARIAN_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['barbarian-primal-champion'] },
   ]),
   notes:
-    'Production 2014 Barbarian. Path of the Berserker is implemented. Path of the Totem Warrior is named only. Rage uses are unlimited at 20th level, not a numbered pool. Unarmoured Defence is a shared AC calculation. Wired through resolveClassAutomation.',
+    'Production 2014 Barbarian. Path of the Berserker and Path of the Totem Warrior are implemented. Rage uses are unlimited at 20th level, not a numbered pool. Unarmoured Defence is a shared AC calculation.',
 }

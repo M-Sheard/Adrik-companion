@@ -285,7 +285,22 @@ const MONK_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description:
-      'You gain proficiency in all saving throws. Tick them on the Character tab; the app does not tick them for you. Whenever you make a saving throw and fail, you can spend 1 ki point to reroll it and must use the new roll. Spend Ki above if you reroll.',
+      'You gain proficiency in all saving throws. The Character and Combat tabs include those grants without rewriting your independent ticks. Whenever you make a saving throw and fail, spend 1 ki on Features to reroll it and use the new roll. The app does not watch the failed roll.',
+    mechanics: [
+      {
+        mechanicId: 'grant-proficiency',
+        params: {
+          proficiencies: [
+            'strength-saving-throws',
+            'dexterity-saving-throws',
+            'constitution-saving-throws',
+            'intelligence-saving-throws',
+            'wisdom-saving-throws',
+            'charisma-saving-throws',
+          ],
+        },
+      },
+    ],
   },
   {
     id: 'monk-timeless-body',
@@ -457,5 +472,5 @@ export const MONK_2014: ClassEngineDefinition = {
     { level: 20, featureIds: ['monk-perfect-self'] },
   ]),
   notes:
-    'Production 2014 Monk. Way of the Open Hand is implemented. Way of Shadow and Way of the Four Elements are named only. Ki equals Monk level and returns on a short rest. Open Hand Technique options are described, not auto-resolved. Unarmoured Defence is a shared AC calculation. Wired through resolveClassAutomation.',
+    'Production 2014 Monk. Way of the Open Hand, Way of Shadow, and Way of the Four Elements are implemented. Ki equals Monk level and returns on a short rest. Diamond Soul grants all saving throws and spends 1 ki to reroll a failed save. Open Hand Technique options are described, not auto-resolved. Unarmoured Defence is a shared AC calculation.',
 }

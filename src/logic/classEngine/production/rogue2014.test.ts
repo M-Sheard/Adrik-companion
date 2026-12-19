@@ -4,6 +4,7 @@ import { classDefinition, subclassDefinition } from '../../../data/classCatalog.
 import { DATA_VERSION, RULESET_2014_5E, RULESET_2024_5E, SKILLS } from '../../../types.ts'
 import type { CharacterState } from '../../../types.ts'
 import { hasSkillExpertise, skillBonus } from '../../calculations.ts'
+import { characterSavingThrowProficient } from '../../classAutomation.ts'
 import { canCompleteCreation } from '../../choiceCompletion.ts'
 import { wrapCharacter } from '../../characterLibrary.ts'
 import { applyIndependentSkillTick, INDEPENDENT_SKILL_SOURCE } from '../../skillProficiencySources.ts'
@@ -130,6 +131,10 @@ describe('2014 Rogue progression 1–20', () => {
     expect(at(13)).toContain('rogue-thief-use-magic-device')
     expect(at(14)).toContain('rogue-blindsense')
     expect(at(15)).toContain('rogue-slippery-mind')
+    expect(thief(14).savingThrowProficiency.wis).toBe(false)
+    expect(characterSavingThrowProficient(thief(14), RULESET_2014_5E, 'wis')).toBe(false)
+    expect(characterSavingThrowProficient(thief(15), RULESET_2014_5E, 'wis')).toBe(true)
+    expect(characterSavingThrowProficient(thief(15), RULESET_2014_5E, 'int')).toBe(false)
     expect(at(16)).toContain('rogue-asi-16')
     expect(at(17)).toContain('rogue-thief-thiefs-reflexes')
     expect(at(18)).toContain('rogue-elusive')

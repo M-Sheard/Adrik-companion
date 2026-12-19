@@ -440,5 +440,5 @@ export const PALADIN_2014: ClassEngineDefinition = {
     { level: 19, featureIds: ['paladin-asi-19'], events: ['asi'] },
   ]),
   notes:
-    'Production 2014 Paladin. Oath of Devotion is implemented. Ancients and Vengeance are named only. Half-caster slots from 2nd. 2014 preparation is replace-all after a long rest. Lay on Hands and Channel Divinity usage live in classResourceUsage.',
+    'Production 2014 Paladin. Oath of Devotion, Oath of the Ancients, and Oath of Vengeance are implemented. Half-caster slots from 2nd. 2014 preparation is replace-all after a long rest. Lay on Hands and Channel Divinity usage live in classResourceUsage.',
 }

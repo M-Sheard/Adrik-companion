@@ -4,11 +4,15 @@ Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
 **Date:** 19 December 2026  
-**HEAD at last update:** `feature/complete-2014-class-system`, Light Domain spell-list correction
+**HEAD at last update:** `feature/complete-2014-class-system`, final class-system validation. Application corrections are in `29a4381`.
 
 ## This branch
 
-`feature/complete-2014-class-system` is the isolated 2014 class-system branch. It is not merged into `main`. The latest eligibility pass is [docs/ADRIK-COMPANION-CHOICE-ELIGIBILITY-AUDIT.md](docs/ADRIK-COMPANION-CHOICE-ELIGIBILITY-AUDIT.md). The class-system implementation record is [docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md](docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md). Do not merge this branch until ChatGPT reviews it.
+`feature/complete-2014-class-system` is the isolated 2014 class-system branch. It is not merged into `main`. The latest eligibility pass is [docs/ADRIK-COMPANION-CHOICE-ELIGIBILITY-AUDIT.md](docs/ADRIK-COMPANION-CHOICE-ELIGIBILITY-AUDIT.md). The class-system implementation record is [docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md](docs/ADRIK-COMPANION-COMPLETE-CLASS-SYSTEM-IMPLEMENTATION-REPORT.md). The validation record is [docs/ADRIK-COMPANION-FINAL-CLASS-SYSTEM-VALIDATION.md](docs/ADRIK-COMPANION-FINAL-CLASS-SYSTEM-VALIDATION.md). Do not merge this branch until ChatGPT reviews it.
+
+19 December 2026 validation: automated tests passed, 44 files and 637 tests. The debug APK was rebuilt. The Android app was not installed or launched here, and no physical-device test was performed. The class system is not accepted on automated tests and an APK build alone.
+
+Validation found that the Cleric spell list still contained Burning Hands, Faerie Fire, Flaming Sphere, Scorching Ray, Fireball, and Wall of Fire. After those ids were shown again on ordinary class lists, a Life Domain cleric could prepare Fireball. Those six spells were removed from the Cleric list. Light Domain clerics still always-prepare them. The Spells tab also labelled every always-prepared list as Light Domain; that heading is now limited to a Light Domain cleric.
 
 19 December 2026: the Spells tab no longer treats Light Domain spell ids as domain-only for every class. Wizard, Sorcerer, and other class lists again show Burning Hands, Scorching Ray, Fireball, and the other shared ids. Light Domain clerics still keep those spells always prepared and off the ordinary prepared count. A prepared Fireball on a Wizard survives reload.
 

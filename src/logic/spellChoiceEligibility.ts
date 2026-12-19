@@ -15,6 +15,14 @@ export function permittedSpellLevelFromView(view: SpellcastingView | Spellcastin
   return permittedSpellLevelForCaster(view)
 }
 
+/** Always-prepared subclass spells stay off the ordinary catalogue. The same spell id remains ordinary for other classes. */
+export function spellShownInOrdinaryCatalogue(
+  spellId: string,
+  alwaysPreparedIds: readonly string[],
+): boolean {
+  return !alwaysPreparedIds.includes(spellId)
+}
+
 /** Cantrips stay choosable. A stored spell stays visible so it can be reviewed or removed. */
 export function spellChoiceOffered(
   spell: Pick<LibrarySpell, 'level'>,

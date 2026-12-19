@@ -8,7 +8,6 @@ import {
   allClassListSpells,
   allLibrarySpells,
   emptyLibrarySpell,
-  isDomainSpellId,
   resolveSpell,
 } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
@@ -37,6 +36,7 @@ import {
   magicalSecretOffered,
   permittedSpellLevelFromView,
   spellChoiceOffered,
+  spellShownInOrdinaryCatalogue,
 } from '../logic/spellChoiceEligibility.ts'
 import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell } from '../types.ts'
@@ -74,7 +74,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     ? (caster?.ordinaryKnownCount ?? 0)
     : caster
       ? caster.ordinaryPreparedCount
-      : preparedCount(state)
+      : preparedCount(state, ruleset)
   const limit = isKnownCaster
     ? (caster?.ordinaryKnownLimit ?? 0)
     : (caster?.preparedLimit ?? preparedSpellLimit(state, ruleset))
@@ -144,7 +144,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     const q = query.trim().toLowerCase()
     return library
       .filter((spell) => {
-        if (isDomainSpellId(spell.id) || domainIds.includes(spell.id)) return false
+        if (!spellShownInOrdinaryCatalogue(spell.id, domainIds)) return false
         if (levelFilter !== 'all' && spell.level !== levelFilter) return false
         if (q && !`${spell.name} ${spell.description}`.toLowerCase().includes(q)) return false
         if (concentrationFilter === 'yes' && !spell.concentration) return false

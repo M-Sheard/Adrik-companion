@@ -520,7 +520,22 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const stringList = (value: unknown): string[] =>
     Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : []
 
-  let preparedSpellIds = stringList(raw.preparedSpellIds).filter((id) => !isDomainSpellId(id))
+  const parsedClasses = parseClassLevels(raw.classes, parsedClass, parsedSubclass, parsedLevel, ruleset)
+  const lightDomain = isLightDomain(
+    {
+      ...fallback,
+      identity: {
+        ...fallback.identity,
+        className: parsedClass,
+        subclass: parsedSubclass,
+        level: parsedLevel,
+      },
+      classes: parsedClasses,
+    },
+    ruleset,
+  )
+  const keepOrdinaryPrepared = (id: string) => !(lightDomain && isDomainSpellId(id))
+  let preparedSpellIds = stringList(raw.preparedSpellIds).filter(keepOrdinaryPrepared)
   let knownCantripIds = stringList(raw.knownCantripIds)
   const knownSpellIds = Array.isArray(raw.knownSpellIds) ? stringList(raw.knownSpellIds) : undefined
   const magicalSecretsIds = Array.isArray(raw.magicalSecretsIds) ? stringList(raw.magicalSecretsIds) : undefined
@@ -564,7 +579,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     preparedSpellIds = spells
       .filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0)
       .map((s) => matchLibraryIdByName(s.name) ?? s.id)
-      .filter((id) => !isDomainSpellId(id))
+      .filter(keepOrdinaryPrepared)
   }
   if (!Array.isArray(raw.knownCantripIds)) {
     const fromSheet = spells.filter((s) => s.kind === 'cantrip').map((s) => matchLibraryIdByName(s.name) ?? s.id)
@@ -765,7 +780,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       milestoneNotes: asString(progressionRaw.milestoneNotes),
       history,
     },
-    classes: parseClassLevels(raw.classes, parsedClass, parsedSubclass, parsedLevel, ruleset),
+    classes: parsedClasses,
     unrecognized: collectUnrecognized(raw),
   }
 

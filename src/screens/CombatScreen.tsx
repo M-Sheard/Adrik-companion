@@ -87,7 +87,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
     : (caster?.preparedLimit ?? preparedSpellLimit(state, ruleset))
   const preparedUsed = isKnownCaster
     ? (caster?.ordinaryKnownCount ?? 0)
-    : (caster?.ordinaryPreparedCount ?? preparedCount(state))
+    : (caster?.ordinaryPreparedCount ?? preparedCount(state, ruleset))
   const cantripCap = caster?.cantripLimit ?? cantripLimit(state, ruleset)
   const cantripUsed = caster
     ? (state.knownCantripIds ?? []).filter((id) => !(caster.grantedCantripIds ?? []).includes(id)).length

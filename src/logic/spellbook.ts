@@ -4,20 +4,33 @@ import {
   resolveSpell,
 } from '../data/spellLibrary.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import { preparedSpellLimit } from './calculations.ts'
 import { cantripProgressionForClass, type CantripProgression } from './classRules.ts'
 import { isLightDomain } from './identity.ts'
 
-export function ordinaryPreparedIds(state: CharacterState): string[] {
+/** Light Domain always-prepared spells. The same ids are ordinary spells for every other class. */
+export function lightDomainSpellLocked(
+  state: CharacterState,
+  ruleset: RulesetId,
+  spellId: string,
+): boolean {
+  return isLightDomain(state, ruleset) && isDomainSpellId(spellId)
+}
+
+export function ordinaryPreparedIds(
+  state: CharacterState,
+  ruleset: RulesetId = RULESET_2014_5E,
+): string[] {
   return (state.preparedSpellIds ?? []).filter((id) => {
     const spell = resolveSpell(state, id)
     if (!spell || spell.level <= 0) return false
-    return !isDomainSpellId(id)
+    return !lightDomainSpellLocked(state, ruleset, id)
   })
 }
 
-export function preparedCount(state: CharacterState): number {
-  return ordinaryPreparedIds(state).length
+export function preparedCount(state: CharacterState, ruleset: RulesetId = RULESET_2014_5E): number {
+  return ordinaryPreparedIds(state, ruleset).length
 }
 
 export function cantripCount(state: CharacterState): number {
@@ -45,14 +58,14 @@ export type PrepareResult =
 
 export function togglePrepared(state: CharacterState, spellId: string, ruleset: RulesetId): PrepareResult {
   const spell = resolveSpell(state, spellId)
-  const current = ordinaryPreparedIds(state)
+  const current = ordinaryPreparedIds(state, ruleset)
   if (!spell) {
     return { ok: false, reason: 'That spell is not in the library.', preparedSpellIds: current }
   }
   if (spell.level === 0) {
     return { ok: false, reason: 'Cantrips are chosen separately and do not use preparation slots.', preparedSpellIds: current }
   }
-  if (isDomainSpellId(spellId)) {
+  if (lightDomainSpellLocked(state, ruleset, spellId)) {
     return { ok: false, reason: 'Light Domain spells are always prepared and do not use these slots.', preparedSpellIds: current }
   }
   if (current.includes(spellId)) {

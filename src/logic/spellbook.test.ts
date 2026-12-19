@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
 import { domainSpellIdsForLevel, librarySpellById } from '../data/spellLibrary.ts'
-import { toBackup, validateBackup } from './validate.ts'
+import { parseCharacter, toBackup, validateBackup } from './validate.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { cantripLimit, cantripProgression, preparedCount, toggleCantrip, togglePrepared } from './spellbook.ts'
 
@@ -150,6 +150,37 @@ describe('cleric spellbook', () => {
     ])
     expect(domainSpellIdsForLevel(7)).toContain('guardian-of-faith')
     expect(domainSpellIdsForLevel(9)).toContain('scrying')
+  })
+
+  it('lets a wizard prepare Fireball and keeps it after reload', () => {
+    const wizard = createBlankCharacter({
+      name: 'Mira',
+      race: 'Human',
+      className: 'Wizard',
+      subclass: 'School of Evocation',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    wizard.spellbookIds = ['fireball']
+    const prepared = togglePrepared(wizard, 'fireball', RULESET_2014_5E)
+    expect(prepared.ok).toBe(true)
+    if (!prepared.ok) return
+    const next = { ...wizard, preparedSpellIds: prepared.preparedSpellIds }
+    expect(preparedCount(next, RULESET_2014_5E)).toBe(1)
+    const errors: string[] = []
+    const parsed = parseCharacter(JSON.parse(JSON.stringify(next)) as unknown, errors)
+    expect(errors).toEqual([])
+    expect(parsed?.preparedSpellIds).toContain('fireball')
+  })
+
+  it('still keeps Light Domain Fireball off a Light Domain cleric ordinary list', () => {
+    const adrik = createDefaultAdrik()
+    adrik.preparedSpellIds = ['bless', 'fireball']
+    expect(togglePrepared(adrik, 'fireball', RULESET_2014_5E).ok).toBe(false)
+    expect(preparedCount(adrik, RULESET_2014_5E)).toBe(1)
+    const errors: string[] = []
+    const parsed = parseCharacter(JSON.parse(JSON.stringify(adrik)) as unknown, errors)
+    expect(parsed?.preparedSpellIds).toEqual(['bless'])
   })
 
   it('round-trips prepared selections in a backup', () => {

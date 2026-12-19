@@ -4,7 +4,7 @@ import { ABILITY_LABELS, RULESET_2014_5E, SKILLS, SPELL_SLOT_LEVELS, emptySpellS
 import { inferArmorFromName, isPreparedCasterClass } from './classRules.ts'
 import { engineDefinitionFor } from './classEngine/production/index.ts'
 import { resolveFeaturesUnchecked } from './classEngine/resolve.ts'
-import { spellcastingAbility } from './identity.ts'
+import { isLightDomain, spellcastingAbility } from './identity.ts'
 
 export function abilityModifier(score: number): number {
   return Math.floor((Number(score) - 10) / 2)
@@ -84,9 +84,9 @@ export function preparedSpellCountFromList(spells: Spell[]): number {
   return spells.filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0).length
 }
 
-export function preparedSpellCount(state: CharacterState): number {
+export function preparedSpellCount(state: CharacterState, ruleset: RulesetId = RULESET_2014_5E): number {
   if (Array.isArray(state.preparedSpellIds)) {
-    return state.preparedSpellIds.filter((id) => !isDomainSpellId(id)).length
+    return state.preparedSpellIds.filter((id) => !(isLightDomain(state, ruleset) && isDomainSpellId(id))).length
   }
   return preparedSpellCountFromList(state.spells)
 }

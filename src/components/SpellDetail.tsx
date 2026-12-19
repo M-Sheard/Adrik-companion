@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { preparedSpellLimit } from '../logic/calculations.ts'
 import { wouldReplaceConcentration } from '../logic/resources.ts'
@@ -9,7 +8,8 @@ import {
   engineSpellcastingView,
   spellPreparationAvailability,
 } from '../logic/classAutomation.ts'
-import { cantripCount, cantripLimit, preparedCount } from '../logic/spellbook.ts'
+import { isLightDomain } from '../logic/identity.ts'
+import { cantripCount, cantripLimit, domainSpells, preparedCount } from '../logic/spellbook.ts'
 import type { LibrarySpell, SpellSlotLevel } from '../types.ts'
 import { SPELL_SLOT_LEVELS } from '../types.ts'
 import { BigButton, Field, Modal, TextArea } from './ui.tsx'
@@ -25,16 +25,19 @@ export function SpellDetail({
 }) {
   const { state, ruleset } = store
   const isCantrip = spell.level === 0
-  const isDomain = isDomainSpellId(spell.id) && state.identity.level >= domainMinLevel(spell.id)
   const casterView = engineSpellcastingView(state, ruleset)
   const caster = casterView?.kind === 'caster' ? casterView : null
+  const alwaysPreparedIds =
+    caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((row) => row.id)
+  const isDomain = alwaysPreparedIds.includes(spell.id)
+  const lightDomain = isLightDomain(state, ruleset)
   const isKnownCaster = caster?.collection.kind === 'known'
   const isSecret = (state.magicalSecretsIds ?? []).includes(spell.id)
   const prepared = isKnownCaster
     ? (state.knownSpellIds ?? []).includes(spell.id)
     : state.preparedSpellIds.includes(spell.id)
   const knownCantrip = state.knownCantripIds.includes(spell.id)
-  const used = isKnownCaster ? (caster?.ordinaryKnownCount ?? 0) : preparedCount(state)
+  const used = isKnownCaster ? (caster?.ordinaryKnownCount ?? 0) : preparedCount(state, ruleset)
   const limit = isKnownCaster ? (caster?.ordinaryKnownLimit ?? 0) : preparedSpellLimit(state, ruleset)
   const cantripsUsed = cantripCount(state)
   const cantripMax = cantripLimit(state, ruleset)
@@ -87,7 +90,7 @@ export function SpellDetail({
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">
           {isCantrip ? 'Cantrip' : `Level ${spell.level}`}
           {spell.school ? ` · ${spell.school}` : ''}
-          {isDomain ? ' · Light Domain' : ''}
+          {isDomain ? (lightDomain ? ' · Light Domain' : ' · Always prepared') : ''}
           {spell.concentration ? ' · Concentration' : ''}
           {spell.ritual ? ' · Ritual' : ''}
         </p>
@@ -264,14 +267,6 @@ export function SpellDetail({
       </div>
     </Modal>
   )
-}
-
-function domainMinLevel(id: string): number {
-  if (id === 'guardian-of-faith' || id === 'wall-of-fire') return 7
-  if (id === 'flame-strike' || id === 'scrying') return 9
-  if (id === 'flaming-sphere' || id === 'scorching-ray') return 3
-  if (id === 'daylight' || id === 'fireball') return 5
-  return 1
 }
 
 function saveEffectLabel(value: string): string {

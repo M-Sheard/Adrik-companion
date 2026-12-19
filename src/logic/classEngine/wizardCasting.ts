@@ -296,12 +296,16 @@ export function wizardSpellDealsDamage(spell: { damageType?: string; damageAtSlo
   )
 }
 
+export function overchannelSpellAvailable(state: CharacterState, spellId: string): boolean {
+  return (state.spellbookIds ?? []).includes(spellId) || (state.preparedSpellIds ?? []).includes(spellId)
+}
+
 export function overchannelCandidateSpells(state: CharacterState) {
   const ids = [...new Set([...(state.spellbookIds ?? []), ...(state.preparedSpellIds ?? [])])]
   const spells = []
   for (const id of ids) {
     const spell = resolveSpell(state, id)
-    if (spell && spell.level >= 1 && spell.level <= 5) spells.push(spell)
+    if (spell && spell.level >= 1 && spell.level <= 5 && wizardSpellDealsDamage(spell)) spells.push(spell)
   }
   return spells
 }
@@ -320,23 +324,24 @@ export function applyOverchannel(
   if (state.classes[0]?.subclassId !== 'wizard-evocation' || classLevelNumber(state) < 14) {
     return { ok: false, errors: ['Overchannel requires the School of Evocation at 14th level.'] }
   }
-  if (spellLevel < 1 || spellLevel > 5) {
+  if (typeof spellId !== 'string' || !spellId.trim()) {
+    return { ok: false, errors: ['Choose a wizard spell of 1st through 5th level that deals damage.'] }
+  }
+  const spell = resolveSpell(state, spellId)
+  if (!spell) {
+    return { ok: false, errors: ['Choose a wizard spell of 1st through 5th level that deals damage.'] }
+  }
+  if (!overchannelSpellAvailable(state, spellId)) {
+    return { ok: false, errors: ['That spell is not in your spellbook or otherwise available to this wizard.'] }
+  }
+  if (spell.level < 1 || spell.level > 5 || spellLevel < 1 || spellLevel > 5) {
     return { ok: false, errors: ['Overchannel only applies to wizard spells of 1st through 5th level that deal damage.'] }
   }
-  if (spellId) {
-    const spell = resolveSpell(state, spellId)
-    if (!spell) {
-      return { ok: false, errors: ['Choose a wizard spell of 1st through 5th level that deals damage.'] }
-    }
-    if (spell.level < 1 || spell.level > 5) {
-      return { ok: false, errors: ['Overchannel only applies to wizard spells of 1st through 5th level that deal damage.'] }
-    }
-    if (spellLevel < spell.level) {
-      return { ok: false, errors: ['The recorded slot level cannot be lower than the spell’s level.'] }
-    }
-    if (!wizardSpellDealsDamage(spell)) {
-      return { ok: false, errors: ['Overchannel only applies to a wizard spell that deals damage.'] }
-    }
+  if (spellLevel < spell.level) {
+    return { ok: false, errors: ['The recorded slot level cannot be lower than the spell’s level.'] }
+  }
+  if (!wizardSpellDealsDamage(spell)) {
+    return { ok: false, errors: ['Overchannel only applies to a wizard spell that deals damage.'] }
   }
   const uses = (state.overchannelUsesSinceLongRest ?? 0) + 1
   return {

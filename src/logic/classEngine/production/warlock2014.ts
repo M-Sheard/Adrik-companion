@@ -162,7 +162,7 @@ export const FIEND_2014: SubclassEngineDefinition = {
       grant: 'automatic',
       resourceIds: [WARLOCK_FIENDISH_RESILIENCE_ID],
       description:
-        'When you finish a short or long rest, choose one damage type. You have resistance to that damage type until you choose a different type after another rest. If you choose bludgeoning, piercing, or slashing, magical or silvered weapons ignore that resistance. Apply resistance at the table.',
+        'When you finish a short or long rest, choose one damage type other than bludgeoning, piercing, or slashing. You have resistance to that damage type until you choose a different type after another rest. Apply resistance at the table.',
     },
     {
       id: 'warlock-hurl-through-hell',

@@ -120,7 +120,7 @@ Every row below is a production engine definition, not a stub.
 - Arcane Ward leftover damage after the ward is reduced to 0 (ward HP is tracked).
 - Savant gold/time (halved cost is shown; confirm at the table).
 - Portent replacement of a seen roll (numbers are recorded and spent here).
-- Fiendish Resilience (type is chosen; bludgeoning/piercing/slashing do not cover magical or silvered weapons; resistance is applied at the table).
+- Fiendish Resilience (type is chosen from PHB damage types other than bludgeoning, piercing, or slashing; resistance is applied at the table).
 - Transmuter’s Stone numerical benefit (the pick can change after a Transmutation Wizard 6+ casts a transmutation spell of 1st level or higher while the stone is on their person; a rest alone does not open that opportunity).
 
 `implemented: true` on a subclass means the definition, choices, resources, and spell overlay exist. It does **not** mean the app plays the combat feature.
@@ -281,9 +281,9 @@ ChatGPT blocking issues from the first implementation, corrected on the same iso
 
 5. **Eldritch Knight / Arcane Trickster.** `unrestrictedQuota: 1` plus exceptions at 8/14/20. At 3rd, two restricted-school spells plus one any-school spell is legal; a second any-school spell is not until an exception level.
 
-6. **Warlock.** Fiendish Resilience type is chosen after rest. **Superseded by §17** for the magical/silvered-weapon exception (this pass had the exception inverted). Agonizing Blast, Eldritch Spear, and Repelling Blast require Eldritch Blast known. Pact of the Tome grants three any-list cantrips stored as granted cantrips, not counting against the Warlock cantrip table, only when Tome is selected. Mystic Arcanum lists are the 2014 PHB warlock spells at 6–9. Expanded patron spells are on `extraListSpellIds` and can be learned as ordinary known warlock spells (pact slot level is the permitted level).
+6. **Warlock.** Fiendish Resilience type is chosen after rest. **Superseded by §18:** bludgeoning, piercing, and slashing are not selectable. Agonizing Blast, Eldritch Spear, and Repelling Blast require Eldritch Blast known. Pact of the Tome grants three any-list cantrips stored as granted cantrips, not counting against the Warlock cantrip table, only when Tome is selected. Mystic Arcanum lists are the 2014 PHB warlock spells at 6–9. Expanded patron spells are on `extraListSpellIds` and can be learned as ordinary known warlock spells (pact slot level is the permitted level).
 
-7. **Wizard schools.** Portent, Arcane Ward, Overchannel, Expert Divination (Divination 6+, 2nd-level-or-higher divination slot, lower recovered slot), and Transmuter’s Stone have Features UI and engine operations. Overchannel necrotic-dice stacking in this pass is **superseded by §17** (2d12 per spell level on every use after the first). Transmuter’s Stone rest-based change in this pass is **superseded by §15** (change after an eligible 1st-level-or-higher transmutation cast by a Transmutation Wizard 6+, including free casts; a rest alone does not open the window). Dedicated resources are hidden from the generic pip list where the dedicated panel replaces them.
+7. **Wizard schools.** Portent, Arcane Ward, Overchannel, Expert Divination (Divination 6+, 2nd-level-or-higher divination slot, lower recovered slot), and Transmuter’s Stone have Features UI and engine operations. Overchannel necrotic-dice stacking in this pass is **superseded by §17** (2d12 per spell level on every use after the first). Overchannel now also **requires a damaging 1st–5th-level wizard spell that is in the book or prepared** (§18). Transmuter’s Stone rest-based change in this pass is **superseded by §15** (change after an eligible 1st-level-or-higher transmutation cast by a Transmutation Wizard 6+, including free casts; a rest alone does not open the window). Dedicated resources are hidden from the generic pip list where the dedicated panel replaces them.
 
 8. **Mandatory choices.** Bard three instruments; Bard ritual casting for known ritual-tagged bard spells; Monk artisan tool or instrument; Battle Master Student of War tools; Ranger Favoured Enemy including two humanoid races (required only when that option is chosen) plus associated languages; Knowledge Domain two languages and two skills with double proficiency; Champion additional Fighting Style excludes the already-selected style. Class-skill grandfathering no longer invents first-option picks.
 
@@ -471,7 +471,7 @@ The first use after a long rest is free. Every later use before a long rest is *
 
 ### Fiendish Resilience
 
-Bludgeoning, piercing, and slashing remain selectable. If one of those is chosen, the UI and feature copy state that **magical or silvered weapons ignore that resistance**. Energy types do not show that weapon exception on the current-type line. A rest opens the choice window; picking a type closes it until the next short or long rest.
+**Superseded by §18.** This pass kept bludgeoning, piercing, and slashing selectable with weapon-exception copy. The 2014 PHB choice is one damage type *other than* those three.
 
 ### Validation (this pass)
 
@@ -483,6 +483,61 @@ Bludgeoning, piercing, and slashing remain selectable. If one of those is chosen
 | `npm run build` | Succeeded |
 | `npx cap sync android` | Succeeded |
 | `./gradlew assembleDebug` | **BUILD SUCCESSFUL** |
+| Physical Android device | **Not tested** |
+
+Adrik-table was not modified. `main` was not merged, cherry-picked, released, or deployed.
+
+---
+
+## 18. Fiendish Resilience exclusion and Overchannel spell validation
+
+ChatGPT review of `8c253ad` required two rules-accuracy fixes. Isolated branch only. Parent of this pass: `8c253ad1cc84f336c94499c9132aad6ac1191e42`.
+
+### Fiendish Resilience
+
+2014 PHB: choose one damage type **other than bludgeoning, piercing, or slashing**.
+
+- The Features buttons no longer offer those three types.
+- `chooseFiendishResilience` rejects them (and unknown types) even when called directly; the stored type and open window are unchanged on failure.
+- Magical/silvered-weapon exception copy is gone. It is not needed once B/P/S cannot be chosen.
+- Short-rest and long-rest still open the choice window; a valid pick still closes it.
+- Saved records that already store bludgeoning, piercing, or slashing are left as stored. Backup parse does not rewrite them. The next rest choice cannot re-select those types.
+
+### Overchannel
+
+Necrotic dice are unchanged: first use after a long rest is free; every later use is **2d12 per spell level**.
+
+`applyOverchannel` now requires a wizard spell ID that:
+
+1. Resolves.
+2. Is in the spellbook or prepared (the existing wizard availability model). Found-but-not-inscribed spells do not count.
+3. Is 1st–5th level (cantrips and 6th+ are refused).
+4. Deals damage.
+5. Is recorded at a slot level no lower than the spell’s level, and no higher than 5th.
+
+Invalid attempts do not increment `overchannelUsesSinceLongRest`. The Features control lists only eligible damaging 1st–5th-level book/prepared spells and still tells the player to apply necrotic hit-point loss on Combat. The app does not auto-resolve combat damage.
+
+### Tests added or rewritten
+
+- Fiendish: reject bludgeoning, piercing, slashing; accept every other PHB damage type; invalid picks leave the previous type; valid picks close the window; short and long rest still reopen it; stored bludgeoning round-trips through backup.
+- Overchannel: missing ID, unknown ID, spell not in the book, cantrip, 6th-level spell, non-damaging spell, slot below the spell’s level, valid damaging spells, first–fourth uses, long-rest reset, invalid attempts do not consume a use.
+
+### Remaining limitations
+
+- Fiendish Resilience resistance is still applied at the table. The app records the type only.
+- Existing saved B/P/S types are displayed, not rewritten. They cannot be chosen again after a rest.
+- Overchannel necrotic hit-point loss is still applied on Combat by the player. The app records uses and dice only.
+
+### Validation (this pass)
+
+| Check | Result |
+| --- | --- |
+| Targeted Fiendish Resilience / Overchannel tests | **3 files, 50 tests, all passed** |
+| `npx vitest run` | **41 files, 605 tests, all passed** |
+| `npx oxlint` | Clean (one pre-existing Fast Refresh warning in `WizardSchoolControls.tsx`) |
+| `npm run build` | Succeeded |
+| `npx cap sync android` | Succeeded |
+| `gradlew assembleDebug` | **BUILD SUCCESSFUL** |
 | Physical Android device | **Not tested** |
 
 Adrik-table was not modified. `main` was not merged, cherry-picked, released, or deployed.

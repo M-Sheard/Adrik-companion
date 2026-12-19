@@ -268,7 +268,9 @@ describe('Wizard schools and Expert Divination', () => {
 
   it('charges 2d12 necrotic per spell level on the second, third, and fourth Overchannel', () => {
     const sheet = evoker(14, {
-      spellbookIds: ['magic-missile', 'scorching-ray', 'fireball', 'ice-storm', 'cone-of-cold'],
+      spellbookIds: ['magic-missile', 'scorching-ray', 'fireball', 'ice-storm', 'cone-of-cold', 'shield', 'fire-bolt', 'chain-lightning'],
+      preparedSpellIds: ['magic-missile'],
+      knownCantripIds: ['fire-bolt'],
     })
     expect(wizardSpellDealsDamage(resolveSpell(sheet, 'magic-missile')!)).toBe(true)
     expect(wizardSpellDealsDamage(resolveSpell(sheet, 'fireball')!)).toBe(true)
@@ -276,18 +278,61 @@ describe('Wizard schools and Expert Divination', () => {
     expect(overchannelNecroticDice(2, 4)).toBe(8)
     expect(overchannelNecroticDice(3, 1)).toBe(2)
     expect(overchannelNecroticDice(4, 3)).toBe(6)
+
+    const missing = applyOverchannel(sheet, 3)
+    expect(missing.ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
+
+    const unknown = applyOverchannel(sheet, 3, 'not-a-spell')
+    expect(unknown.ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
+
+    const unavailable = applyOverchannel(sheet, 3, 'lightning-bolt')
+    expect(unavailable.ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
+
+    const cantrip = applyOverchannel(sheet, 1, 'fire-bolt')
+    expect(cantrip.ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
+
+    const sixth = applyOverchannel(sheet, 5, 'chain-lightning')
+    expect(sixth.ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
+
+    const utility = applyOverchannel(sheet, 1, 'shield')
+    expect(utility.ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
+
+    const tooLow = applyOverchannel(sheet, 2, 'fireball')
+    expect(tooLow.ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
+
     const first = applyOverchannel(sheet, 1, 'magic-missile')
     expect(first.ok && first.necroticDice).toBe(0)
     if (!first.ok) return
+    expect(first.state.overchannelUsesSinceLongRest).toBe(1)
     const second = applyOverchannel(first.state, 4, 'ice-storm')
     expect(second.ok && second.necroticDice).toBe(8)
     if (!second.ok) return
+    expect(second.state.overchannelUsesSinceLongRest).toBe(2)
     const third = applyOverchannel(second.state, 1, 'magic-missile')
     expect(third.ok && third.necroticDice).toBe(2)
     if (!third.ok) return
+    expect(third.state.overchannelUsesSinceLongRest).toBe(3)
     const fourth = applyOverchannel(third.state, 3, 'fireball')
     expect(fourth.ok && fourth.necroticDice).toBe(6)
-    expect(applyOverchannel(evoker(13), 3).ok).toBe(false)
+    if (!fourth.ok) return
+    expect(fourth.state.overchannelUsesSinceLongRest).toBe(4)
+    expect(applyOverchannel(evoker(13), 3, 'fireball').ok).toBe(false)
+
+    const afterInvalid = applyOverchannel(fourth.state, 1, 'shield')
+    expect(afterInvalid.ok).toBe(false)
+    expect(fourth.state.overchannelUsesSinceLongRest).toBe(4)
+
+    const rested = applyCharacterRest(fourth.state, 'long', RULESET_2014_5E)
+    expect(rested.overchannelUsesSinceLongRest).toBeUndefined()
+    const afterRest = applyOverchannel(rested, 4, 'ice-storm')
+    expect(afterRest.ok && afterRest.necroticDice).toBe(0)
   })
 
   it('recovers a lower slot only after a 2nd-level or higher divination, not a 1st-level one', () => {

@@ -765,7 +765,7 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
       if (result.ok) commit(result.state, true)
       return result
     },
-    applyOverchannel: (slotLevel: SpellSlotLevel, spellId?: string) => {
+    applyOverchannel: (slotLevel: SpellSlotLevel, spellId: string) => {
       const result = applyOverchannel(state, slotLevel, spellId)
       if (result.ok) commit(result.state, true)
       return result

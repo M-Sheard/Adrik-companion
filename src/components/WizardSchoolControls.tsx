@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { resolveSpell } from '../data/spellLibrary.ts'
-import { PHB_DAMAGE_TYPES } from '../logic/classEngine/production/phbChoices2014.ts'
 import {
   fiendishResilienceCurrentCopy,
-  fiendishResilienceExceptionCopy,
-  isFiendishWeaponDamageType,
+  fiendishResilienceSelectableTypes,
 } from '../logic/classEngine/fiendishResilience.ts'
 import {
   arcaneWardMaximum,
@@ -12,7 +10,6 @@ import {
   overchannelNecroticDice,
   portentRollCount,
   wizardInscriptionCost,
-  wizardSpellDealsDamage,
 } from '../logic/classEngine/wizardCasting.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { SPELL_SLOT_LEVELS, type SpellSlotLevel } from '../types.ts'
@@ -42,8 +39,8 @@ export function FiendishResilienceControl({ store }: { store: CharacterStore }) 
     <Panel>
       <h2 className="text-2xl">Fiendish Resilience</h2>
       <p className="mt-2 text-sm">
-        After a short or long rest, choose one damage type. You have resistance to it until you choose a different type
-        after another rest. {fiendishResilienceExceptionCopy()} Apply the resistance at the table.
+        After a short or long rest, choose one damage type other than bludgeoning, piercing, or slashing. You have
+        resistance to it until you choose a different type after another rest. Apply the resistance at the table.
       </p>
       {state.fiendishResilienceType ? (
         <p className="mt-2 text-sm">{fiendishResilienceCurrentCopy(state.fiendishResilienceType)}</p>
@@ -52,15 +49,13 @@ export function FiendishResilienceControl({ store }: { store: CharacterStore }) 
       )}
       {state.fiendishResilienceOpen === true ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {PHB_DAMAGE_TYPES.map((row) => (
+          {fiendishResilienceSelectableTypes().map((row) => (
             <BigButton
               key={row.id}
               tone={state.fiendishResilienceType === row.id ? 'gold' : 'ink'}
               onClick={() => store.chooseFiendishResilience(row.id)}
             >
-              {isFiendishWeaponDamageType(row.id)
-                ? `${row.name} (not vs magical or silvered weapons)`
-                : row.name}
+              {row.name}
             </BigButton>
           ))}
         </div>
@@ -253,16 +248,14 @@ function ArcaneWardPanel({ store }: { store: CharacterStore }) {
 function OverchannelPanel({ store }: { store: CharacterStore }) {
   const uses = store.state.overchannelUsesSinceLongRest ?? 0
   const candidates = overchannelCandidateSpells(store.state)
-  const damaging = candidates.filter(wizardSpellDealsDamage)
-  const [spellId, setSpellId] = useState(damaging[0]?.id ?? candidates[0]?.id ?? '')
-  const selected = candidates.find((spell) => spell.id === spellId) ?? damaging[0] ?? candidates[0] ?? null
-  const selectedDealsDamage = selected ? wizardSpellDealsDamage(selected) : false
+  const [spellId, setSpellId] = useState(candidates[0]?.id ?? '')
+  const selected = candidates.find((spell) => spell.id === spellId) ?? candidates[0] ?? null
   const minLevel = (selected?.level ?? 1) as SpellSlotLevel
   const [level, setLevel] = useState<SpellSlotLevel>(minLevel)
   const [message, setMessage] = useState<string | null>(null)
   const slotLevel = (level < minLevel ? minLevel : level) as SpellSlotLevel
   const nextDice = overchannelNecroticDice(uses + 1, slotLevel)
-  const canRecord = Boolean(selected) && selectedDealsDamage
+  const canRecord = Boolean(selected)
   return (
     <Panel>
       <h2 className="text-2xl">Overchannel</h2>
@@ -293,16 +286,11 @@ function OverchannelPanel({ store }: { store: CharacterStore }) {
               {candidates.map((spell) => (
                 <option key={spell.id} value={spell.id}>
                   {spell.name} ({spell.level}
-                  {ordinal(spell.level)}){wizardSpellDealsDamage(spell) ? '' : ' — does not deal damage'}
+                  {ordinal(spell.level)})
                 </option>
               ))}
             </select>
           </label>
-          {selected && !selectedDealsDamage ? (
-            <p className="mt-2 text-sm">
-              {selected.name} does not deal damage. Overchannel cannot be used with it.
-            </p>
-          ) : null}
           <p className="mt-2 text-sm">
             Next use at {slotLevel}
             {ordinal(slotLevel)}-level:{' '}

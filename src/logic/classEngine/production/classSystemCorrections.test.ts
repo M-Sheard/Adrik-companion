@@ -495,7 +495,7 @@ describe('Wizard school operations', () => {
 
   it('keeps Overchannel necrotic dice at 2d12 per spell level after the first use', () => {
     const sheet = wizard(14, {
-      spellbookIds: ['magic-missile', 'scorching-ray', 'fireball', 'ice-storm', 'cone-of-cold', 'shield'],
+      spellbookIds: ['magic-missile', 'scorching-ray', 'fireball', 'ice-storm', 'cone-of-cold', 'shield', 'chain-lightning'],
     })
     expect(overchannelNecroticDice(1, 1)).toBe(0)
     expect(overchannelNecroticDice(1, 5)).toBe(0)
@@ -504,6 +504,9 @@ describe('Wizard school operations', () => {
     expect(overchannelNecroticDice(3, 2)).toBe(4)
     expect(overchannelNecroticDice(3, 3)).toBe(6)
     expect(overchannelNecroticDice(4, 5)).toBe(10)
+    expect(applyOverchannel(sheet, 3).ok).toBe(false)
+    expect(applyOverchannel(sheet, 3, 'not-a-spell').ok).toBe(false)
+    expect(applyOverchannel(sheet, 3, 'lightning-bolt').ok).toBe(false)
     const first = applyOverchannel(sheet, 3, 'fireball')
     expect(first.ok && first.necroticDice).toBe(0)
     if (!first.ok) return
@@ -515,8 +518,9 @@ describe('Wizard school operations', () => {
     if (!third.ok) return
     const fourth = applyOverchannel(third.state, 5, 'cone-of-cold')
     expect(fourth.ok && fourth.necroticDice).toBe(10)
-    expect(applyOverchannel(fourth.ok ? fourth.state : sheet, 6).ok).toBe(false)
+    expect(applyOverchannel(fourth.ok ? fourth.state : sheet, 6, 'chain-lightning').ok).toBe(false)
     expect(applyOverchannel(sheet, 1, 'shield').ok).toBe(false)
+    expect(sheet.overchannelUsesSinceLongRest).toBeUndefined()
     const rested = applyCharacterRest(fourth.ok ? fourth.state : sheet, 'long', RULESET_2014_5E)
     expect(rested.overchannelUsesSinceLongRest).toBeUndefined()
     const afterRest = applyOverchannel(rested, 4, 'ice-storm')

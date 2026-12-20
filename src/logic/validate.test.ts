@@ -174,4 +174,39 @@ describe('backup import', () => {
     }
   })
 
+
+  it('round-trips structured feat selections and ASI history', () => {
+    const base = createBlankCharacter({
+      name: 'Feat Test',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 4,
+      ruleset: '2014',
+      classId: 'fighter',
+    })
+    const character = {
+      ...base,
+      feats: [{ featId: 'athlete', name: 'Athlete', level: 4, abilityIncrease: 'dex' as const }],
+      progression: {
+        ...base.progression,
+        history: [{
+          level: 4,
+          date: '2026-12-20',
+          hpGained: 6,
+          notes: '',
+          asi: 'Athlete',
+          features: 'asi',
+          improvement: { kind: 'feat' as const, featId: 'athlete', abilityIncrease: 'dex' as const },
+        }],
+      },
+    }
+    const result = validateBackup(toBackup(character, '2026-12-20T00:00:00.000Z'))
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.character.feats).toEqual(character.feats)
+      expect(result.character.progression.history[0]?.improvement).toEqual(character.progression.history[0]?.improvement)
+    }
+  })
+
 })

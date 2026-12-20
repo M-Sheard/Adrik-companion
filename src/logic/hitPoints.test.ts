@@ -63,7 +63,7 @@ describe('starting hit points', () => {
     expect(later.maxHp).toBe(9 + 6 + 6)
   })
 
-  it('recalculates new-character HP after racial and starting ASI Constitution increases', () => {
+  it('recalculates new-character HP across all levels after a Constitution increase', () => {
     const fighter = createBlankCharacter({
       name: 'Bram',
       race: 'Human',
@@ -80,8 +80,8 @@ describe('starting hit points', () => {
       abilities: { ...fighter.abilities, con: 18 },
     }
     const recalculated = recalculateCreationHitPoints(improved, RULESET_2014_5E)
-    expect(recalculated.maxHp).toBe(40)
-    expect(recalculated.currentHp).toBe(40)
+    expect(recalculated.maxHp).toBe(44)
+    expect(recalculated.currentHp).toBe(44)
     expect(recalculateCreationHitPoints(improved, RULESET_2024_5E)).toBe(improved)
   })
 

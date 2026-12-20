@@ -190,9 +190,12 @@ export function applyBackgroundSelection(
     originSelections: { ...previousOrigins, backgroundId: background.id },
     originChoiceSelections: {
       ...(granted.originChoiceSelections ?? {}),
-      background: Object.fromEntries(
-        Object.entries(input.choices ?? {}).map(([key, values]) => [key, unique(values.map((value) => value.trim().toLowerCase()))]),
-      ),
+      background: Object.fromEntries([
+        ...Object.entries(input.choices ?? {}).map(([key, values]) => [key, unique(values.map((value) => value.trim().toLowerCase()))] as [string, string[]]),
+        ...Object.entries(input.replacements?.skills ?? {}).map(([key, value]) => [`replace:skill:${key}`, [value.trim().toLowerCase()]] as [string, string[]]),
+        ...Object.entries(input.replacements?.tools ?? {}).map(([key, value]) => [`replace:tool:${key}`, [value.trim().toLowerCase()]] as [string, string[]]),
+        ...Object.entries(input.replacements?.languages ?? {}).map(([key, value]) => [`replace:language:${key}`, [value.trim().toLowerCase()]] as [string, string[]]),
+      ]),
     },
   }
   return { ok: true, state: next, grantedSkills, grantedTools, grantedLanguages }
@@ -274,4 +277,30 @@ export function materializeBackgroundStartingEquipment(
     startingGold: resolved.startingGold,
     notes: resolved.notes,
   }
+}
+
+/** Re-check an applied background after later class choices may have introduced duplicates. */
+export function revalidateAppliedBackground(
+  state: CharacterState,
+  ruleset: string,
+): BackgroundApplicationResult {
+  const backgroundId = state.originSelections?.backgroundId
+  if (!backgroundId) {
+    return { ok: true, state, grantedSkills: [], grantedTools: [], grantedLanguages: [] }
+  }
+  const saved = state.originChoiceSelections?.background ?? {}
+  const choices: Record<string, string[]> = {}
+  const replacements: BackgroundReplacementSelections = { skills: {}, tools: {}, languages: {} }
+  for (const [key, values] of Object.entries(saved)) {
+    if (key.startsWith('replace:')) {
+      const [, kind, original] = key.split(':')
+      const value = values[0]
+      if (value && (kind === 'skill' || kind === 'tool' || kind === 'language')) {
+        replacements[kind === 'skill' ? 'skills' : kind === 'tool' ? 'tools' : 'languages']![original!] = value
+      }
+    } else {
+      choices[key] = values
+    }
+  }
+  return applyBackgroundSelection(state, ruleset, { backgroundId, choices, replacements })
 }

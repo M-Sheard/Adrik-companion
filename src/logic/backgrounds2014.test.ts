@@ -84,7 +84,6 @@ describe('2014 SRD backgrounds', () => {
     const second = applyBackgroundSelection(first.state, RULESET_2014_5E, {
       backgroundId: 'acolyte',
       choices: { languages: ['dwarvish', 'celestial'] },
-      replacements: { skills: { insight: 'medicine' } },
     })
     expect(second.ok).toBe(true)
     if (second.ok) {

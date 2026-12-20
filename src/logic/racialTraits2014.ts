@@ -66,7 +66,7 @@ export function validateRacialApplication(
 ): string[] {
   if (ruleset !== RULESET_2014_5E) return ['2014 SRD racial traits cannot be applied to a different ruleset.']
   const race = racialTraitDefinition2014(input.raceId)
-  if (!race) return [`No SRD 5.1 racial automation is available for "${input.raceId}". Use manual tracking for this race.`]
+  if (!race) return [`No 2014 racial automation is available for "${input.raceId}". Use manual tracking for this race.`]
   const previousRaceId = state.originSelections?.raceId
   const cleanState = previousRaceId
     ? removeOriginProficiencyGrants(state, originBenefitSourceId('race', previousRaceId))
@@ -224,6 +224,7 @@ export function applyRacialSelection(
   const racialGrantedCantripIds = unique([
     ...(race.id === 'forest-gnome' ? ['minor-illusion'] : []),
     ...(race.id === 'tiefling' ? ['thaumaturgy'] : []),
+    ...(race.id === 'dark-elf' ? ['dancing-lights'] : []),
     ...(race.id === 'high-elf' ? input.choices?.['wizard-cantrip'] ?? [] : []),
   ])
   const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }

@@ -34,6 +34,7 @@ export type BackgroundChoiceSelections = Record<string, string[]>
 export type BackgroundReplacementSelections = {
   skills?: Record<string, string>
   tools?: Record<string, string>
+  languages?: Record<string, string>
 }
 export type BackgroundApplicationInput = {
   backgroundId: string
@@ -61,9 +62,8 @@ export function validateBackgroundApplication(
   if (!background) return [`Unknown 2014 SRD background: ${input.backgroundId}`]
   const errors: string[] = []
   const sourceId = originBenefitSourceId('background', background.id)
-  const current = { ...state }
   // Exclude the same background's old grants when checking a replacement selection.
-  const cleanState = removeOriginProficiencyGrants(current, sourceId)
+  const cleanState = removeOriginProficiencyGrants(state, sourceId)
 
   for (const choice of background.choices) {
     const selected = unique((input.choices?.[choice.id] ?? []).map((id) => id.trim().toLowerCase()).filter(Boolean))
@@ -77,8 +77,23 @@ export function validateBackgroundApplication(
     }
   }
 
+  const languageReplacements = input.replacements?.languages ?? {}
+  const selectedLanguages = background.choices
+    .filter((choice) => choice.kind === 'language')
+    .flatMap((choice) => input.choices?.[choice.id] ?? [])
+  for (const languageId of selectedLanguages) {
+    if (!(cleanState.languages ?? []).includes(languageId)) continue
+    const replacement = languageReplacements[languageId]?.trim().toLowerCase()
+    if (!replacement) {
+      errors.push(`${background.name}: ${languageId} is already known; choose a different language.`)
+      continue
+    }
+    if (!(LANGUAGE_OPTIONS_2014 as readonly string[]).includes(replacement) || (cleanState.languages ?? []).includes(replacement)) {
+      errors.push(`${background.name}: the replacement for ${languageId} must be a language you do not already know.`)
+    }
+  }
+
   const skillReplacements = input.replacements?.skills ?? {}
-  const skillGrants = [...background.skillProficiencies]
   for (const skillId of background.skillProficiencies) {
     if (!cleanState.skillProficiency[skillId]) continue
     const replacement = skillReplacements[skillId]?.trim().toLowerCase()
@@ -147,6 +162,12 @@ export function applyBackgroundSelection(
   const languages = background.choices
     .filter((choice) => choice.kind === 'language')
     .flatMap((choice) => input.choices?.[choice.id] ?? [])
+    .map((languageId) => {
+      const replacement = (clean.languages ?? []).includes(languageId)
+        ? input.replacements?.languages?.[languageId]?.trim().toLowerCase()
+        : undefined
+      return replacement || languageId
+    })
   const grantedSkills = unique(skills)
   const grantedTools = unique([...fixedTools, ...choiceTools])
   const grantedLanguages = unique(languages)

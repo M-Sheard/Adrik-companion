@@ -475,7 +475,7 @@ function featureMechanics(
     const picked = selectedIds(state, feature.id)
     for (const option of feature.choice.options) {
       if (!picked.includes(option.id)) continue
-      if (!optionEligibleForChoice(option, state, definition, grantedIds, grantedSkills, feature.id)) continue
+      if (!optionEligible(option, state, definition, grantedIds, grantedSkills)) continue
       refs.push(...(option.mechanics ?? []))
     }
   }

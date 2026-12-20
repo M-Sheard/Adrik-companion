@@ -8,7 +8,8 @@ import { FiendishResilienceControl, WizardSchoolControls } from '../components/W
 import { LayoutSection } from '../components/LayoutSection.tsx'
 import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
-import { effectiveAbilityMod, formatMod } from '../logic/calculations.ts'
+import { effectiveAbilityMod, effectiveProficiency, formatMod } from '../logic/calculations.ts'
+import { activateRelentlessEndurance, dragonbornBreathWeaponDamage, markRacialFeatureUsed, racialFeatureUsed } from '../logic/racialFeatureUses.ts'
 import { backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { racialFeatureSummary2014 } from '../data/racialFeatureSummaries2014.ts'
 import { racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
@@ -52,6 +53,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   })
   const skillProficiencies = Object.entries(state.skillProficiency).filter(([, proficient]) => proficient).map(([id]) => id)
   const toolProficiencies = Object.entries(state.toolProficiencySources ?? {}).filter(([, sources]) => sources.length > 0).map(([id]) => id)
+  const breathWeaponSaveDc = 8 + effectiveProficiency(state) + effectiveAbilityMod(state, 'con')
+  const breathWeaponDamage = dragonbornBreathWeaponDamage(state.identity.level)
   const timedPreparation = spellPreparationAvailability(state, ruleset) !== 'unrestricted'
   const duringRecovery = resources.find(
     (row) => row.slotRecoveryWindow === 'during-short-rest' && row.remaining > 0,
@@ -104,11 +107,47 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                   <p className="text-sm">Recorded resistance: {state.racialDamageResistance} damage.</p>
                 ) : null}
                 {state.racialBreathWeapon ? (
-                  <p className="text-sm">
-                    Breath weapon: {state.racialBreathWeapon.damageType} damage, {state.racialBreathWeapon.shape},
-                    {' '}{state.racialBreathWeapon.lengthFeet} ft.
-                    {state.racialBreathWeapon.widthFeet ? ` × ${state.racialBreathWeapon.widthFeet} ft.` : ''}.
-                  </p>
+                  <div className="space-y-2 text-sm">
+                    <p>
+                      Breath weapon: {breathWeaponDamage} {state.racialBreathWeapon.damageType} damage,
+                      {' '}{state.racialBreathWeapon.shape}, {state.racialBreathWeapon.lengthFeet} ft.
+                      {state.racialBreathWeapon.widthFeet ? ` × ${state.racialBreathWeapon.widthFeet} ft.` : ''}.
+                      {' '}DC {breathWeaponSaveDc} Dexterity save. Recharges on a short or long rest.
+                    </p>
+                    {racialFeatureUsed(state, 'breath-weapon') ? (
+                      <p className="panel-muted">Used; a short or long rest restores it.</p>
+                    ) : (
+                      <BigButton
+                        tone="gold"
+                        onClick={() => store.patch((current) => {
+                          const result = markRacialFeatureUsed(current, 'breath-weapon')
+                          return result.ok ? result.state : current
+                        })}
+                      >
+                        Mark breath weapon used
+                      </BigButton>
+                    )}
+                  </div>
+                ) : null}
+                {racialFeatures.some((feature) => feature.id === 'relentless-endurance') ? (
+                  <div className="mt-3 border-t border-[var(--line)] pt-3 text-sm">
+                    <strong>Relentless Endurance</strong>
+                    {racialFeatureUsed(state, 'relentless-endurance') ? (
+                      <p className="panel-muted">Used; restored on a long rest.</p>
+                    ) : state.currentHp <= 0 ? (
+                      <BigButton
+                        tone="gold"
+                        onClick={() => store.patch((current) => {
+                          const result = activateRelentlessEndurance(current)
+                          return result.ok ? result.state : current
+                        })}
+                      >
+                        Use Relentless Endurance — restore to 1 HP
+                      </BigButton>
+                    ) : (
+                      <p className="panel-muted">Available once per long rest when damage would reduce you to 0 HP but not kill you outright.</p>
+                    )}
+                  </div>
                 ) : null}
                 {state.racialGrantedCantripIds?.length ? (
                   <p className="text-sm">Racial cantrip(s): {state.racialGrantedCantripIds.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { RULESET_2014_5E } from '../types.ts'
-import { applyAbilityImprovement, validateAbilityImprovement } from './abilityImprovements2014.ts'
+import { abilityImprovementLevels2014, applyAbilityImprovement, applyStartingAbilityImprovements, validateAbilityImprovement } from './abilityImprovements2014.ts'
 
 function character() {
   const state = createBlankCharacter({
@@ -26,6 +26,54 @@ function character() {
 }
 
 describe('2014 ability improvements', () => {
+  it('lists class-specific ASI levels for starting characters', () => {
+    expect(abilityImprovementLevels2014('fighter', 20)).toEqual([4, 6, 8, 12, 14, 16, 19])
+    expect(abilityImprovementLevels2014('rogue', 20)).toEqual([4, 8, 10, 12, 16, 19])
+    expect(abilityImprovementLevels2014('cleric', 20)).toEqual([4, 8, 12, 16, 19])
+    expect(abilityImprovementLevels2014('custom', 20)).toEqual([])
+  })
+
+  it('applies every starting-level improvement in order and records it in history', () => {
+    const base = createBlankCharacter({
+      name: 'Starting Fighter',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 6,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    const result = applyStartingAbilityImprovements({
+      ...base,
+      startingImprovementSelections: {
+        '4': { kind: 'increase', increases: { str: 2 } },
+        '6': { kind: 'feat', featId: 'actor', abilityIncrease: 'cha' },
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.state.abilities.str).toBe(12)
+    expect(result.state.abilities.cha).toBe(11)
+    expect(result.state.feats?.[0]).toMatchObject({ featId: 'actor', level: 6 })
+    expect(result.state.progression.history.map((record) => record.level)).toEqual([4, 6])
+    expect(result.state.startingImprovementSelections).toEqual({})
+  })
+
+  it('blocks starting-character finalisation when an ASI level has no selection', () => {
+    const base = createBlankCharacter({
+      name: 'Starting Rogue',
+      race: 'Human',
+      className: 'Rogue',
+      subclass: '',
+      level: 10,
+      ruleset: RULESET_2014_5E,
+      classId: 'rogue',
+    })
+    const result = applyStartingAbilityImprovements(base)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors).toHaveLength(3)
+  })
+
   it('applies +2 to one ability and updates the pre-racial base score', () => {
     const result = applyAbilityImprovement(character(), { kind: 'increase', increases: { str: 2 } }, 4)
     expect(result.ok).toBe(true)

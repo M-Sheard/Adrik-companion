@@ -22,10 +22,6 @@ type Props = {
   onDirty: () => void
 }
 
-function pretty(value: string): string {
-  return value.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
-}
-
 function ChoiceGroup({
   group,
   value,

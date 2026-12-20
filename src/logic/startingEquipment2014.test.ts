@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CLASS_STARTING_EQUIPMENT_2014_SRD } from '../data/startingEquipment2014.ts'
 import { RULESET_2014_5E } from '../types.ts'
-import { classStartingWealthFormula, resolveClassStartingEquipment, startingItemPool2014 } from './startingEquipment2014.ts'
+import { classStartingWealthFormula, materializeClassStartingEquipment, resolveClassStartingEquipment, startingItemPool2014 } from './startingEquipment2014.ts'
 
 const id = (slug: string) => `srd51-2014-${slug}`
 
@@ -111,6 +111,21 @@ describe('2014 SRD class starting equipment', () => {
       expect(result.wealth).toEqual({ diceCount: 5, diceSides: 4, multiplier: 1 })
     }
     expect(classStartingWealthFormula('wizard')).toBe('4d4 × 10 gp')
+  })
+
+  it('materializes selected class equipment as inventory records', () => {
+    const result = materializeClassStartingEquipment({
+      classId: 'wizard',
+      mode: 'equipment',
+      choices: selections.wizard,
+    }, 'new-wizard')
+    expect('errors' in result).toBe(false)
+    if (!('errors' in result)) {
+      expect(result.equipment.some((item) => item.name === 'Spellbook')).toBe(true)
+      expect(result.equipment.every((item) => item.inventoryOrigin === 'catalog' && item.catalogId)).toBe(true)
+      expect(result.equipment[0]?.id).toBe('new-wizard-1')
+      expect(result.wealth).toBeNull()
+    }
   })
 
   it('builds equipment pools from the 2014 catalogue only', () => {

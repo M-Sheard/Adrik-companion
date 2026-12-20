@@ -206,6 +206,13 @@ export function applyRacialSelection(
       ])) as Record<Ability, number>
   const abilities = { ...baseAbilityScores }
   for (const ability of ABILITY_IDS) abilities[ability] += abilityBonuses[ability] ?? 0
+  const abilityScoreErrors = ABILITY_IDS.flatMap((ability) => {
+    if (baseAbilityScores[ability] > 20 || abilities[ability] > 20) {
+      return [`${ABILITY_LABELS[ability]} would exceed the 2014 ability-score maximum of 20 after racial increases.`]
+    }
+    return []
+  })
+  if (abilityScoreErrors.length) return { ok: false, state, errors: abilityScoreErrors, abilityBonuses }
 
   const dragonAncestryId = input.choices?.['draconic-ancestry']?.[0]
   const dragonAncestry = race.id === 'dragonborn' && dragonAncestryId

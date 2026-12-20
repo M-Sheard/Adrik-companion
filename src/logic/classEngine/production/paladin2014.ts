@@ -64,7 +64,7 @@ const PALADIN_FEATURES: FeatureDefinition[] = [
       'All armour, shields, simple weapons, and martial weapons. Saving throws: Wisdom and Charisma. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium', 'heavy'] } },
-      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons', ] } },
+      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons'] } },
     ],
   },
   classSkillFeature('paladin-class-skills', 2, PALADIN_CLASS_SKILL_IDS, 'Choose two Paladin skills'),

@@ -130,7 +130,7 @@ const RANGER_FEATURES: FeatureDefinition[] = [
       'Light and medium armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Dexterity. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
-      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons', 'strength-saving-throws', 'dexterity-saving-throws'] } },
+      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons', ] } },
     ],
   },
   classSkillFeature('ranger-class-skills', 3, RANGER_CLASS_SKILL_IDS, 'Choose three Ranger skills'),

@@ -28,6 +28,9 @@ describe('2014 SRD backgrounds', () => {
       background.ruleset === RULESET_2014_5E && background.source === 'SRD 5.1' && background.license === 'CC BY 4.0',
     )).toBe(true)
     expect(backgroundCatalog2014().filter((background) => background.source === "Player's Handbook (2014)")).toHaveLength(7)
+    expect(backgroundDefinition2014('charlatan')?.equipment.map((item) => item.itemName)).toContain('Tools of the con')
+    expect(backgroundDefinition2014('charlatan')?.equipment.map((item) => item.itemName)).not.toContain('False identity papers')
+    expect(backgroundDefinition2014('sailor')?.equipment.map((item) => item.itemName)).toContain('Lucky charm')
     expect(backgroundDefinition2014('SAGE')?.name).toBe('Sage')
     expect(backgroundDefinition2014('urchin')?.name).toBe('Urchin')
   })

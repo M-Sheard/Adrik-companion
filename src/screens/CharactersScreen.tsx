@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CreationSpellChoices } from '../components/CreationSpellChoices.tsx'
 import { CreationOriginChoices } from '../components/CreationOriginChoices.tsx'
+import { CreationAbilityImprovements } from '../components/CreationAbilityImprovements.tsx'
 import { CreationStartingEquipment, type StartingEquipmentDraft } from '../components/CreationStartingEquipment.tsx'
 import { BigButton, Field, Modal, Panel, Select, TextInput } from '../components/ui.tsx'
 import { createBlankCharacter, parseAbilityScore } from '../data/defaults.ts'
@@ -17,6 +18,7 @@ import {
 } from '../logic/choiceCompletion.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import { revalidateAppliedBackground } from '../logic/backgrounds2014.ts'
+import { applyStartingAbilityImprovements } from '../logic/abilityImprovements2014.ts'
 import { revalidateAppliedRace } from '../logic/racialTraits2014.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
@@ -546,6 +548,16 @@ export function CharactersScreen({
               />
             ) : null}
             {creationRuleset === RULESET_2014_5E ? (
+              <CreationAbilityImprovements
+                state={creationSheet}
+                ruleset={creationRuleset}
+                onChange={(next) => {
+                  setCreationSheet(next)
+                  setCreationGateError(null)
+                }}
+              />
+            ) : null}
+            {creationRuleset === RULESET_2014_5E ? (
               <CreationStartingEquipment
                 state={creationSheet}
                 onApply={(draft) => {
@@ -623,6 +635,14 @@ export function CharactersScreen({
                     return
                   }
                   creationBase = backgroundCheck.state
+                }
+                if (creationRuleset === RULESET_2014_5E) {
+                  const improvements = applyStartingAbilityImprovements(creationBase)
+                  if (!improvements.ok) {
+                    setCreationGateError(improvements.errors.join(' '))
+                    return
+                  }
+                  creationBase = improvements.state
                 }
                 const finalized = finalizeCreationSheet(creationBase, creationRuleset)
                 const completed = creationRuleset === RULESET_2014_5E && creationStartingEquipment

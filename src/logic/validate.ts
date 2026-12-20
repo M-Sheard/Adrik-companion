@@ -138,6 +138,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'racialSpellGrants',
   'racialSpellUses',
   'racialFeatureUses',
+  'startingImprovementSelections',
   'racialSpellcastingAbility',
   'languages',
   'languageProficiencySources',
@@ -870,6 +871,29 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const racialFeatureUses = isRecord(raw.racialFeatureUses)
     ? Object.fromEntries(Object.entries(raw.racialFeatureUses).filter(([, used]) => used === true).map(([id]) => [id.trim(), true])) as Record<string, boolean>
     : undefined
+  const startingImprovementSelections = isRecord(raw.startingImprovementSelections)
+    ? Object.fromEntries(Object.entries(raw.startingImprovementSelections).flatMap(([level, value]) => {
+        if (!/^([1-9]|1[0-9]|20)$/.test(level) || !isRecord(value)) return []
+        if (value.kind === 'increase' && isRecord(value.increases)) {
+          const increases = Object.fromEntries(Object.entries(value.increases).filter(([ability, amount]) =>
+            ABILITIES.includes(ability as Ability) && typeof amount === 'number' && Number.isFinite(amount) && amount > 0,
+          )) as Partial<Record<Ability, number>>
+          return [[level, { kind: 'increase' as const, increases }]]
+        }
+        if (value.kind === 'feat' && typeof value.featId === 'string' && value.featId.trim()) {
+          return [[level, {
+            kind: 'feat' as const,
+            featId: value.featId.trim().toLowerCase(),
+            ...(typeof value.abilityIncrease === 'string' && ABILITIES.includes(value.abilityIncrease as Ability)
+              ? { abilityIncrease: value.abilityIncrease as Ability }
+              : {}),
+            ...(value.prerequisitesConfirmed === true ? { prerequisitesConfirmed: true } : {}),
+            ...(typeof value.notes === 'string' && value.notes.trim() ? { notes: value.notes.trim() } : {}),
+          }]]
+        }
+        return []
+      }))
+    : undefined
   const racialSpellcastingAbility = typeof raw.racialSpellcastingAbility === 'string'
     && ABILITIES.includes(raw.racialSpellcastingAbility as Ability)
     ? raw.racialSpellcastingAbility as Ability
@@ -1039,6 +1063,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(racialSpellGrants ? { racialSpellGrants } : {}),
     ...(racialSpellUses ? { racialSpellUses } : {}),
     ...(racialFeatureUses ? { racialFeatureUses } : {}),
+    ...(startingImprovementSelections ? { startingImprovementSelections } : {}),
     ...(racialSpellcastingAbility ? { racialSpellcastingAbility } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),

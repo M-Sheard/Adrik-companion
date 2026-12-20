@@ -195,7 +195,7 @@ const DRUID_FEATURES: FeatureDefinition[] = [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
       {
         mechanicId: 'grant-proficiency',
-        params: { proficiencies: ['shields', ...DRUID_WEAPON_PROFICIENCIES, 'intelligence-saving-throws', 'wisdom-saving-throws'] },
+        params: { proficiencies: ['shields', ...DRUID_WEAPON_PROFICIENCIES, ] },
       },
     ],
   },

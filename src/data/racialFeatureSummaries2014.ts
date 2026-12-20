@@ -36,7 +36,7 @@ export const RACIAL_FEATURE_SUMMARIES_2014: RacialFeatureSummary2014[] = [
   { id: 'natural-illusionist', name: 'Natural Illusionist', summary: 'You know the Minor Illusion cantrip.', tracking: 'recorded' },
   { id: 'speak-with-small-beasts', name: 'Speak with Small Beasts', summary: 'You can communicate simple ideas with Small or smaller beasts.', tracking: 'manual' },
   { id: 'artificers-lore', name: 'Artificer’s Lore', summary: 'Double your proficiency bonus on History checks about magic, alchemy or technology.', tracking: 'manual' },
-  { id: 'tinker', name: 'Tinker', summary: 'You have tinker's tools proficiency and can make small clockwork devices with them.', tracking: 'manual' },
+  { id: 'tinker', name: 'Tinker', summary: "You have tinkers tools proficiency and can make small clockwork devices with them.", tracking: 'manual' },
   { id: 'skill-versatility', name: 'Skill Versatility', summary: 'You gain proficiency in two skills of your choice.', tracking: 'applied' },
   { id: 'menacing', name: 'Menacing', summary: 'You gain proficiency in Intimidation.', tracking: 'applied' },
   { id: 'relentless-endurance', name: 'Relentless Endurance', summary: 'Once per long rest, when damage would reduce you to 0 hit points but not kill you outright, you can drop to 1 hit point instead.', tracking: 'manual' },

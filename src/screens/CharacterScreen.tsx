@@ -30,6 +30,8 @@ import {
 import { customInventoryItem, enhancementLabel, inventoryDisplayName, inventoryOriginLabel, itemSupportsEnhancement } from '../logic/equipmentCatalog.ts'
 import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
+import { FEATS_2014_SRD, featDefinition2014 } from '../data/feats2014.ts'
+import type { AbilityImprovementSelection } from '../logic/abilityImprovements2014.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
 import { allLibrarySpells, resolveSpell } from '../data/spellLibrary.ts'
 import { permittedSpellLevelFromView } from '../logic/spellChoiceEligibility.ts'
@@ -48,6 +50,13 @@ export function CharacterScreen({
   const [levelUp, setLevelUp] = useState(false)
   const [hpGained, setHpGained] = useState(8)
   const [asiNotes, setAsiNotes] = useState('')
+  const [improvementKind, setImprovementKind] = useState<'increase' | 'feat'>('increase')
+  const [asiMode, setAsiMode] = useState<'plus-two' | 'plus-one-each'>('plus-two')
+  const [asiAbilityOne, setAsiAbilityOne] = useState<Ability | ''>('')
+  const [asiAbilityTwo, setAsiAbilityTwo] = useState<Ability | ''>('')
+  const [selectedFeatId, setSelectedFeatId] = useState('')
+  const [featAbility, setFeatAbility] = useState<Ability | ''>('')
+  const [featPrerequisitesConfirmed, setFeatPrerequisitesConfirmed] = useState(false)
   const [levelNotes, setLevelNotes] = useState('')
   const [levelUpError, setLevelUpError] = useState<string | null>(null)
   const [dropCantrip, setDropCantrip] = useState('')
@@ -403,6 +412,13 @@ export function CharacterScreen({
           <BigButton
             onClick={() => {
               setHpGained(preview.hpAverage)
+              setImprovementKind('increase')
+              setAsiMode('plus-two')
+              setAsiAbilityOne('')
+              setAsiAbilityTwo('')
+              setSelectedFeatId('')
+              setFeatAbility('')
+              setFeatPrerequisitesConfirmed(false)
               setLevelUpError(null)
               setDropCantrip('')
               setAddCantrip('')
@@ -687,9 +703,117 @@ export function CharacterScreen({
               <TextInput type="number" value={hpGained} onChange={(v) => setHpGained(Number(v) || 0)} />
             </Field>
             {preview.asi ? (
-              <Field label="Ability score improvement notes">
-                <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} />
-              </Field>
+              <div className="space-y-3 rounded-lg border border-[var(--line)] p-3">
+                <h3 className="font-semibold">Ability Score Improvement</h3>
+                <Field label="Choose how to use this improvement">
+                  <select
+                    className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2"
+                    value={improvementKind}
+                    onChange={(event) => setImprovementKind(event.target.value as 'increase' | 'feat')}
+                  >
+                    <option value="increase">Increase ability scores</option>
+                    <option value="feat">Choose a feat</option>
+                  </select>
+                </Field>
+                {improvementKind === 'increase' ? (
+                  <>
+                    <Field label="Ability score increase">
+                      <select
+                        className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2"
+                        value={asiMode}
+                        onChange={(event) => setAsiMode(event.target.value as 'plus-two' | 'plus-one-each')}
+                      >
+                        <option value="plus-two">+2 to one ability</option>
+                        <option value="plus-one-each">+1 to each of two different abilities</option>
+                      </select>
+                    </Field>
+                    <Field label="First ability">
+                      <select
+                        className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2"
+                        value={asiAbilityOne}
+                        onChange={(event) => setAsiAbilityOne(event.target.value as Ability | '')}
+                      >
+                        <option value="">Choose an ability</option>
+                        {ABILITIES.map((ability) => (
+                          <option key={ability} value={ability} disabled={state.abilities[ability] + (asiMode === 'plus-two' ? 2 : 1) > 20}>
+                            {ABILITY_LABELS[ability]} ({state.abilities[ability]})
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    {asiMode === 'plus-one-each' ? (
+                      <Field label="Second ability">
+                        <select
+                          className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2"
+                          value={asiAbilityTwo}
+                          onChange={(event) => setAsiAbilityTwo(event.target.value as Ability | '')}
+                        >
+                          <option value="">Choose a different ability</option>
+                          {ABILITIES.filter((ability) => ability !== asiAbilityOne).map((ability) => (
+                            <option key={ability} value={ability} disabled={state.abilities[ability] + 1 > 20}>
+                              {ABILITY_LABELS[ability]} ({state.abilities[ability]})
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <Field label="Feat">
+                      <select
+                        className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2"
+                        value={selectedFeatId}
+                        onChange={(event) => {
+                          setSelectedFeatId(event.target.value)
+                          setFeatAbility('')
+                          setFeatPrerequisitesConfirmed(false)
+                        }}
+                      >
+                        <option value="">Choose a feat</option>
+                        {FEATS_2014_SRD.filter((feat) => !(state.feats ?? []).some((saved) => saved.featId === feat.id)).map((feat) => (
+                          <option key={feat.id} value={feat.id}>{feat.name}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    {selectedFeatId && featDefinition2014(selectedFeatId)?.prerequisite ? (
+                      <p className="text-sm panel-muted">Prerequisite: {featDefinition2014(selectedFeatId)?.prerequisite}</p>
+                    ) : null}
+                    {selectedFeatId && featDefinition2014(selectedFeatId)?.abilityIncrease ? (
+                      <Field label="Ability increased by this feat">
+                        <select
+                          className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2"
+                          value={featAbility}
+                          onChange={(event) => setFeatAbility(event.target.value as Ability | '')}
+                        >
+                          <option value="">Choose an ability</option>
+                          {ABILITIES.filter((ability) => {
+                            const allowed = featDefinition2014(selectedFeatId)?.abilityIncrease?.abilities
+                            return allowed === 'any' || Boolean(allowed?.includes(ability))
+                          }).map((ability) => (
+                            <option key={ability} value={ability} disabled={state.abilities[ability] + 1 > 20}>
+                              {ABILITY_LABELS[ability]} ({state.abilities[ability]})
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    ) : null}
+                    {selectedFeatId && featDefinition2014(selectedFeatId)?.manualPrerequisiteConfirmation ? (
+                      <label className="flex items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={featPrerequisitesConfirmed}
+                          onChange={(event) => setFeatPrerequisitesConfirmed(event.target.checked)}
+                        />
+                        I confirm that this character meets the prerequisite shown above.
+                      </label>
+                    ) : null}
+                  </>
+                )}
+                <Field label="Notes (optional)">
+                  <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} />
+                </Field>
+              </div>
             ) : null}
             {preview.additionalOrdinaryCantrips > 0 ? (
               <div className="space-y-2">
@@ -896,9 +1020,44 @@ export function CharacterScreen({
                   )
                   return
                 }
+                let improvement: AbilityImprovementSelection | undefined
+                if (preview.asi) {
+                  if (improvementKind === 'increase') {
+                    if (!asiAbilityOne) {
+                      setLevelUpError('Choose the ability score to increase.')
+                      return
+                    }
+                    if (asiMode === 'plus-one-each') {
+                      if (!asiAbilityTwo || asiAbilityTwo === asiAbilityOne) {
+                        setLevelUpError('Choose two different abilities for the +1/+1 increase.')
+                        return
+                      }
+                      improvement = { kind: 'increase', increases: { [asiAbilityOne]: 1, [asiAbilityTwo]: 1 } }
+                    } else {
+                      improvement = { kind: 'increase', increases: { [asiAbilityOne]: 2 } }
+                    }
+                  } else {
+                    if (!selectedFeatId) {
+                      setLevelUpError('Choose a feat.')
+                      return
+                    }
+                    const definition = featDefinition2014(selectedFeatId)
+                    if (definition?.abilityIncrease && !featAbility) {
+                      setLevelUpError('Choose the ability increased by this feat.')
+                      return
+                    }
+                    improvement = {
+                      kind: 'feat',
+                      featId: selectedFeatId,
+                      ...(featAbility ? { abilityIncrease: featAbility } : {}),
+                      ...(featPrerequisitesConfirmed ? { prerequisitesConfirmed: true } : {}),
+                    }
+                  }
+                }
                 const result = store.confirmLevelUp({
                   hpGained,
                   asiNotes,
+                  ...(improvement ? { improvement } : {}),
                   notes: levelNotes,
                   date: new Date().toISOString().slice(0, 10),
                   ...(learnCantrip ? { cantripLearn: learnCantrip } : {}),

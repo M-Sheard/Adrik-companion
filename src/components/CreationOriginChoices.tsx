@@ -273,9 +273,15 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   label={choice.label}
                   count={choice.count}
                   options={optionsForRacePool(choice.pool).filter((candidate) =>
-                    choice.pool === 'skills' ? !otherSkillSource(candidate)
-                      : choice.pool === 'languages' ? !otherLanguageSource(candidate)
-                        : choice.pool === 'dwarf-tools' ? !otherToolSource(candidate)
+                    choice.pool === 'skills'
+                      ? !otherSkillSource(candidate) && !(race?.skillProficiencies.includes(candidate))
+                      : choice.pool === 'languages'
+                        ? !otherLanguageSource(candidate)
+                          && !(race?.languages.includes(candidate))
+                          && !raceChoices['extra-language']?.includes(candidate)
+                        : choice.pool === 'dwarf-tools'
+                          ? !otherToolSource(candidate)
+                            && !raceChoices[choice.id]?.includes(candidate)
                           : true,
                   )}
                   values={raceChoices[choice.id] ?? []}

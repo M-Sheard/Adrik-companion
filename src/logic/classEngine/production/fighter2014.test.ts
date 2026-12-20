@@ -105,6 +105,19 @@ describe('production 2014 Fighter registry', () => {
   })
 })
 
+  it('excludes a racial or background skill proficiency from Fighter skill choices', () => {
+    const base = sheetForFixture(FIGHTER_2014, { level: 2, name: 'Skill overlap' })
+    const state = {
+      ...base,
+      skillProficiency: { ...base.skillProficiency, perception: true },
+    }
+    const pending = requiredPendingChoices(asSubject(state, FIGHTER_2014), FIGHTER_2014)
+    const skills = pending.find((choice) => choice.featureId === 'fighter-class-skills')
+    expect(skills?.eligibleOptionIds).not.toContain('perception')
+    const duplicate = selectChoice(asSubject(state, FIGHTER_2014), FIGHTER_2014, 'fighter-class-skills', ['perception', 'athletics'])
+    expect(duplicate.ok).toBe(false)
+  })
+
 describe('2014 Fighter progression 1–20', () => {
   it('unlocks class features, ASI, Extra Attack, and resources at the PHB levels', () => {
     const at = (level: number) => featuresOf(battleMaster(level)).map((row) => row.id)

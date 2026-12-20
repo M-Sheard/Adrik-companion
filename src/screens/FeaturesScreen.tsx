@@ -103,6 +103,20 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                     <p className="text-sm">{feature.summary}</p>
                   </div>
                 ))}
+                {(state.feats ?? []).length ? (
+                  <div className="border-t border-[var(--line)] pt-2">
+                    <strong>Feats</strong>
+                    <ul className="mt-1 space-y-2">
+                      {(state.feats ?? []).map((feat, index) => (
+                        <li key={feat.featId + ':' + feat.level + ':' + index} className="text-sm">
+                          <span className="font-medium">{feat.name}</span> · Level {feat.level}
+                          {feat.abilityIncrease ? ' · +1 ' + feat.abilityIncrease.toUpperCase() : ''}
+                          {feat.notes ? <p className="panel-muted whitespace-pre-wrap">{feat.notes}</p> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
                 {state.racialDamageResistance ? (
                   <p className="text-sm">Recorded resistance: {state.racialDamageResistance} damage.</p>
                 ) : null}

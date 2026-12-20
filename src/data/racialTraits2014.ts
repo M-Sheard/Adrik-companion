@@ -46,7 +46,7 @@ const phbSource = "Player's Handbook (2014)"
 const phbLicense = 'Original short summary; no verbatim PHB text reproduced'
 const languages = (fixed: string[]) => fixed
 
-export const RACE_CHOICE_OPTIONS_2014: Record<Exclude<RaceChoicePool2014, 'wizard-cantrips' | 'half-elf-abilities'>, string[]> = {
+export const RACE_CHOICE_OPTIONS_2014: Record<Exclude<RaceChoicePool2014, 'wizard-cantrips' | 'half-elf-abilities' | 'feats'>, string[]> = {
   languages: [
     'abyssal', 'celestial', 'common', 'deep-speech', 'draconic', 'dwarvish', 'elvish',
     'giant', 'gnomish', 'goblin', 'halfling', 'infernal', 'orc', 'primordial',

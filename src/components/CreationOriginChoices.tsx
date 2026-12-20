@@ -303,9 +303,14 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 <ChoiceField
                   label={`${variantHumanFeat.name}: choose the ability to increase by +1`}
                   count={1}
-                  options={variantHumanFeat.abilityIncrease.abilities === 'any'
-                    ? ['str', 'dex', 'con', 'int', 'wis', 'cha'].filter((ability) => state.abilities[ability as keyof typeof state.abilities] < 20)
-                    : variantHumanFeat.abilityIncrease.abilities.filter((ability) => state.abilities[ability] < 20)}
+                  options={(variantHumanFeat.abilityIncrease.abilities === 'any'
+                    ? ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
+                    : variantHumanFeat.abilityIncrease.abilities).filter((ability) => {
+                    const base = state.baseAbilityScores?.[ability]
+                      ?? state.abilities[ability] - (state.racialAbilityBonuses?.[ability] ?? 0)
+                    const priorIncreases = (raceChoices['ability-increases'] ?? []).includes(ability) ? 1 : 0
+                    return base + priorIncreases < 20
+                  })}
                   values={raceChoices['bonus-feat-ability'] ?? []}
                   onChange={(values) => updateRaceChoice('bonus-feat-ability', values)}
                 />

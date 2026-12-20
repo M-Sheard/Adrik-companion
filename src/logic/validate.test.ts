@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { createDefaultAdrik } from '../data/adrikFixture.ts'
 import { parseCharacter, toBackup, validateBackup } from './validate.ts'
 
 describe('backup import', () => {

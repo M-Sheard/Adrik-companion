@@ -1,10 +1,10 @@
+import { emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { ADRIK_LOCAL_ID, LIBRARY_FORMAT, LIBRARY_FORMAT_VERSION, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { createMemoryBackupDocuments } from '../platform/backupDocuments.ts'
 import {
   createCharacter,
-  emptyAdrikLibrary,
   emptyLibrary,
 } from './characterLibrary.ts'
 import {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { createDefaultAdrik } from '../data/adrikFixture.ts'
 import { spellsOnList } from '../data/spellLibrary.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { exportLibraryBackup, inspectBackupText } from './backup.ts'

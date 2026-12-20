@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../../data/defaults.ts'
+import { createDefaultAdrik } from '../../data/adrikFixture.ts'
 import { DATA_VERSION, RULESET_2014_5E, RULESET_2024_5E, emptySpellSlots } from '../../types.ts'
 import { cantripLimit, cantripProgression, toggleCantrip } from '../spellbook.ts'
 import { preparedSpellLimit } from '../calculations.ts'

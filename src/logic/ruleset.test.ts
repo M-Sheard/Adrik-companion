@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { classCatalog, classDefinition, classIdFromName } from '../data/classCatalog.ts'
-import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { createDefaultAdrik, emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import {
   ADRIK_LOCAL_ID,
   RULESET_2014_5E,
@@ -12,7 +13,6 @@ import { calculatedSpellSaveDc, preparedSpellLimit } from './calculations.ts'
 import {
   createCharacter,
   duplicateCharacter,
-  emptyAdrikLibrary,
   emptyLibrary,
   parseLibrary,
   wrapCharacter,

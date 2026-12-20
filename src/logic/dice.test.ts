@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../data/defaults.ts'
+import { createDefaultAdrik } from '../data/adrikFixture.ts'
 import {
   DiceError,
   SUPPORTED_DICE,

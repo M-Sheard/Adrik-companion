@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter } from '../data/defaults.ts'
+import * as productionDefaults from '../data/defaults.ts'
+import { createDefaultAdrik, emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import { domainSpellIdsForLevel } from '../data/spellLibrary.ts'
 import { hitDieForClass } from './identity.ts'
 import { domainSpells } from './spellbook.ts'
@@ -35,6 +37,12 @@ describe('Adrik sheet invariants (must survive any later refactor)', () => {
     expect(adrik.spellSlots[1].max).toBe(4)
     expect(adrik.spellSlots[2].max).toBe(3)
     expect(adrik.spellSlots[3].max).toBe(2)
+  })
+
+  it('keeps the Adrik fixture out of production defaults', () => {
+    expect('createDefaultAdrik' in productionDefaults).toBe(false)
+    expect(emptyAdrikLibrary().characters[0]?.id).toBe(ADRIK_LOCAL_ID)
+    expect(emptyAdrikLibrary().characters[0]?.state.identity.name).toBe('Adrik Frostbeard')
   })
 
   it('does not put Adrik’s gear or Light Domain spells on a new fighter', () => {

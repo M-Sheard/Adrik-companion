@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../../data/defaults.ts'
+import { createDefaultAdrik } from '../../data/adrikFixture.ts'
 import { classCatalog, classDefinition } from '../../data/classCatalog.ts'
 import { DATA_VERSION, RULESET_2014_5E, RULESET_2024_5E } from '../../types.ts'
 import type { CharacterState } from '../../types.ts'

@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { createDefaultAdrik, emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import { ADRIK_LOCAL_ID, RULESET_2014_5E } from '../types.ts'
 import { parseCharacter } from './validate.ts'
 import {
   createCharacter,
   deleteCharacter,
   duplicateCharacter,
-  emptyAdrikLibrary,
   emptyLibrary,
   replaceActiveState,
   selectCharacter,

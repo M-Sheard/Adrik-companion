@@ -1,7 +1,6 @@
-import { createBlankCharacter, createDefaultAdrik, type NewCharacterDraft } from '../data/defaults.ts'
+import { createBlankCharacter, type NewCharacterDraft } from '../data/defaults.ts'
 import type { CharacterRecord, CharacterState, LocalCharacterLibrary, RulesetId } from '../types.ts'
 import {
-  ADRIK_LOCAL_ID,
   LIBRARY_FORMAT,
   LIBRARY_FORMAT_VERSION,
   RULESET_2014_5E,
@@ -60,22 +59,6 @@ export function activeCharacter(library: LocalCharacterLibrary): CharacterRecord
 export function activeCharacterState(library: LocalCharacterLibrary): CharacterState | undefined {
   const record = activeCharacter(library)
   return record ? unwrapCharacter(record) : undefined
-}
-
-/** Test fixture: one wrapped Adrik record. Not a fresh install and not used by the app. */
-export function emptyAdrikLibrary(savedAt?: string): LocalCharacterLibrary {
-  const record = wrapCharacter(createDefaultAdrik(), {
-    id: ADRIK_LOCAL_ID,
-    ruleset: RULESET_2014_5E,
-    createdAt: savedAt,
-    updatedAt: savedAt,
-  })
-  return {
-    format: LIBRARY_FORMAT,
-    formatVersion: LIBRARY_FORMAT_VERSION,
-    activeCharacterId: record.id,
-    characters: [record],
-  }
 }
 
 export function emptyLibrary(): LocalCharacterLibrary {

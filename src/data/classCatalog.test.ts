@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankCharacter, createDefaultAdrik } from './defaults.ts'
+import { createBlankCharacter } from './defaults.ts'
+import { createDefaultAdrik } from './adrikFixture.ts'
 import {
   CLASS_CATALOG_VERSION,
   classCatalog,

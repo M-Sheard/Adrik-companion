@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankCharacter, createDefaultAdrik } from '../data/defaults.ts'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { createDefaultAdrik, emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import { RULESET_2014_5E, RULESET_2024_5E, SPELL_SLOT_LEVELS } from '../types.ts'
 import {
   applyCharacterProgression,
@@ -32,7 +33,7 @@ import {
   engineDefinitionFor,
   sheetForFixture,
 } from './classEngine/index.ts'
-import { emptyAdrikLibrary, wrapCharacter } from './characterLibrary.ts'
+import { wrapCharacter } from './characterLibrary.ts'
 import { inspectBackupText } from './backup.ts'
 import { migrateCharacter, toBackup, validateBackup } from './validate.ts'
 

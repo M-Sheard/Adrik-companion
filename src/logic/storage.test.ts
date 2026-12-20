@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createDefaultAdrik } from '../data/defaults.ts'
+import { createDefaultAdrik, emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import { ADRIK_LOCAL_ID, DATA_VERSION } from '../types.ts'
 import { toBackup } from './validate.ts'
 import {
   addImportedCharacter,
   createCharacter,
-  emptyAdrikLibrary,
   replaceActiveState,
 } from './characterLibrary.ts'
 import {

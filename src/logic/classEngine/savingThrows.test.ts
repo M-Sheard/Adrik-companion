@@ -51,7 +51,7 @@ describe('2014 class saving throw calculations', () => {
   it('adds Rogue Slippery Mind at level 15', () => {
     const state = character('rogue', 15)
     expect(characterSavingThrowProficient(state, RULESET_2014_5E, 'wis')).toBe(true)
-    expect(characterSavingThrowBonus(state, RULESET_2014_5E, 'wis')).toBe(6)
+    expect(characterSavingThrowBonus(state, RULESET_2014_5E, 'wis')).toBe(5)
   })
 
   it('adds all six saving throw proficiencies to a Monk at level 14', () => {

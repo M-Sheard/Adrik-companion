@@ -62,8 +62,11 @@ export function validateBackgroundApplication(
   if (!background) return [`Unknown 2014 SRD background: ${input.backgroundId}`]
   const errors: string[] = []
   const sourceId = originBenefitSourceId('background', background.id)
-  // Exclude the same background's old grants when checking a replacement selection.
-  const cleanState = removeOriginProficiencyGrants(state, sourceId)
+  // Remove the previous background's grants before resolving duplicates.
+  const previousBackgroundId = state.originSelections?.backgroundId
+  const cleanState = previousBackgroundId
+    ? removeOriginProficiencyGrants(state, originBenefitSourceId('background', previousBackgroundId))
+    : state
 
   for (const choice of background.choices) {
     const selected = unique((input.choices?.[choice.id] ?? []).map((id) => id.trim().toLowerCase()).filter(Boolean))
@@ -136,7 +139,10 @@ export function applyBackgroundSelection(
   if (errors.length) return { ok: false, errors }
   const background = backgroundDefinition2014(input.backgroundId)!
   const sourceId = originBenefitSourceId('background', background.id)
-  const clean = removeOriginProficiencyGrants(state, sourceId)
+  const previousBackgroundId = state.originSelections?.backgroundId
+  const clean = previousBackgroundId
+    ? removeOriginProficiencyGrants(state, originBenefitSourceId('background', previousBackgroundId))
+    : state
 
   const skills = background.skillProficiencies.map((skillId) => {
     const replacement = clean.skillProficiency[skillId]
@@ -171,11 +177,22 @@ export function applyBackgroundSelection(
   const grantedSkills = unique(skills)
   const grantedTools = unique([...fixedTools, ...choiceTools])
   const grantedLanguages = unique(languages)
-  const next = replaceOriginProficiencyGrants(clean, sourceId, {
+  const granted = replaceOriginProficiencyGrants(clean, sourceId, {
     skills: grantedSkills,
     tools: grantedTools,
     languages: grantedLanguages,
   })
+  const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }
+  const next: CharacterState = {
+    ...granted,
+    originSelections: { ...previousOrigins, backgroundId: background.id },
+    originChoiceSelections: {
+      ...(granted.originChoiceSelections ?? {}),
+      background: Object.fromEntries(
+        Object.entries(input.choices ?? {}).map(([key, values]) => [key, unique(values.map((value) => value.trim().toLowerCase()))]),
+      ),
+    },
+  }
   return { ok: true, state: next, grantedSkills, grantedTools, grantedLanguages }
 }
 

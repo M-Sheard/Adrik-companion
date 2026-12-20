@@ -229,12 +229,12 @@ export function applyRacialSelection(
   ])
   const racialSpellGrants = race.id === 'tiefling'
     ? [
-        { spellId: 'hellish-rebuke', minimumLevel: 3, usesPerLongRest: 1 },
-        { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
+        { spellId: 'hellish-rebuke', spellLevel: 2, minimumLevel: 3, usesPerLongRest: 1 },
+        { spellId: 'darkness', spellLevel: 2, minimumLevel: 5, usesPerLongRest: 1 },
       ]
     : race.id === 'dark-elf'
       ? [
-          { spellId: 'faerie-fire', minimumLevel: 3, usesPerLongRest: 1 },
+          { spellId: 'faerie-fire', spellLevel: 1, minimumLevel: 3, usesPerLongRest: 1 },
           { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
         ]
       : []

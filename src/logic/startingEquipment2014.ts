@@ -1,4 +1,6 @@
 import { EQUIPMENT_CATALOG, type EquipmentCatalogEntry } from '../data/equipmentCatalog.ts'
+import { inventoryFromCatalog } from './equipmentCatalog.ts'
+import type { Equipment } from '../types.ts'
 import { classStartingEquipment2014, type StartingItemPool2014 } from '../data/startingEquipment2014.ts'
 
 export type ClassEquipmentSelections = Record<string, {
@@ -103,4 +105,18 @@ export function classStartingWealthFormula(classId: string): string | null {
   if (!definition) return null
   const { diceCount, diceSides, multiplier } = definition.wealth
   return `${diceCount}d${diceSides} × ${multiplier} gp`
+}
+
+export function materializeClassStartingEquipment(
+  input: ClassStartingEquipmentInput,
+  idPrefix = `class-${input.classId}`,
+): { equipment: Equipment[]; wealth: { diceCount: number; diceSides: number; multiplier: number } | null } | { errors: string[] } {
+  const resolved = resolveClassStartingEquipment(input)
+  if (!resolved.ok) return { errors: resolved.errors }
+  return {
+    equipment: resolved.items.map(({ entry, quantity }, index) =>
+      inventoryFromCatalog(entry, { id: `${idPrefix}-${index + 1}`, quantity }),
+    ),
+    wealth: resolved.wealth,
+  }
 }

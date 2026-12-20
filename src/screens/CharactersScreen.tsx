@@ -16,6 +16,7 @@ import {
   shouldPresentCreationChoices,
 } from '../logic/choiceCompletion.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
+import { revalidateAppliedBackground } from '../logic/backgrounds2014.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
 import { ABILITIES, ABILITY_LABELS, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
@@ -608,7 +609,16 @@ export function CharactersScreen({
                   setCreationGateError(`Still required: ${creationGateReasons(gate).join('; ')}.`)
                   return
                 }
-                const finalized = finalizeCreationSheet(creationSheet, creationRuleset)
+                let creationBase = creationSheet
+                if (creationRuleset === RULESET_2014_5E) {
+                  const backgroundCheck = revalidateAppliedBackground(creationSheet, creationRuleset)
+                  if (!backgroundCheck.ok) {
+                    setCreationGateError(backgroundCheck.errors.join(' '))
+                    return
+                  }
+                  creationBase = backgroundCheck.state
+                }
+                const finalized = finalizeCreationSheet(creationBase, creationRuleset)
                 const completed = creationRuleset === RULESET_2014_5E && creationStartingEquipment
                   ? {
                       ...finalized,

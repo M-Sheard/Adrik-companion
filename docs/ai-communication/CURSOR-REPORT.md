@@ -4,52 +4,74 @@
 
 | Field | Value |
 | --- | --- |
-| Task | Companion System — Attack Selection UI Correction |
+| Task | Scope correction — expand Customisable Sheet to all five tabs and move controls into Game Settings |
 | Branch | `feature/complete-2014-class-system` |
-| Start commit | `9a7c879` |
-| Implementation commit | `a7c95aa107e5ebc7b171ea4bd2868c5fc66f6104` |
+| Start commit | `22f5620` |
+| Implementation commit | `38bf3135eeab4b9d67d0f8212d0ab1a9b6c56063` |
 | Push destination | `origin` → `https://github.com/M-Sheard/Adrik-companion.git`, branch `feature/complete-2014-class-system` |
 | Merge, release, deploy | Not done. `main` was not modified. |
 
 ## Result
 
-The generic familiar attack button is replaced by an attack-selection interface. The choices come from the companion record’s stored `attacks` list. The Imp Sting attack is not hardcoded. Selecting an attack shows its name, attack bonus, damage dice, damage type, and special effects or saving throw text. Recording writes that attack into the companion’s activity text. Nothing is rolled, and the app does not claim that the attack hit.
+Layout customisation now covers Combat, Spells, Features, Journal, and Character. Each tab has its own section list. Changing one tab does not change another tab.
 
-Pact of the Chain still requires the Warlock to forgo one attack so the familiar can make one attack with its reaction. The recorded activity keeps that rule and names the selected attack.
+Each tab can reorder its sections and hide or show them. Collapse and expand stay on the tab and are separate from hiding. Layouts are stored on the character. Global defaults are copied only when a new character is created. An existing character with no saved layout keeps the built-in order and does not inherit a later global default. Resetting one tab leaves the other tabs unchanged. Game Settings can also reset the defaults for one tab, or reset every global default.
 
-Ordinary Find Familiar creatures still cannot attack. A HOMEbrew companion can record a selected stored attack only when attacking is permitted. A Beast Master companion still uses Attack, Dash, Disengage, and Help. Dodge remains unavailable as a command. The familiar attack path refuses a Beast Master companion.
+The Character tab no longer has a Customise sheet button. A settings icon in the app header opens Game Settings. There is no sixth main tab. Enable layout customisation is off by default. When it is off, the five gameplay tabs show no layout editor. When it is on, the editor stays inside Game Settings. The toggle is stored with the character library and survives a restart. Turning it off does not delete saved layouts. Saved layouts still apply while the editor is hidden.
 
-Creature statistics and rules were not changed.
+An older Character-only `sheetLayout` migrates into the Character tab. Other tabs stay at their built-in order until that character saves a layout for them. Older backups without `tabLayouts`, `tabLayoutDefaults`, or `layoutCustomisationEnabled` still load. Layout changes do not change hit points, armour class, abilities, spell slots, resources, or other mechanics.
+
+The five tabs and their customisable sections are:
+
+- Combat: Hit points and combat stats, Death saves, Pact Magic, Spell slots, Ability scores, Saving throws, Proficiency and passive scores, Class resources, Concentration and effects, Attacks and armour, Spell shortcuts, This turn, Conditions, Temporary effects, Exhaustion, Dice and checks.
+- Spells: Spellcasting summary, Spell slots, Spellbook, Found spells, Prepared spells, Known spells, Book of Shadows rituals, Magical Secrets, Always prepared, Known cantrips, Spell catalogue, Historical notes. Filters stay inside the catalogue. Add a spell stays outside the section list.
+- Features: Class controls, Class resources, Channel Divinity, Scaling features, Combat Superiority, Class features, Choices, Rest, Arcane Recovery, Companions, Companion tracker.
+- Journal: Story so far, Sessions. Add a session stays with Sessions.
+- Character: Identity, Companions, Ability scores, Saving throws, Skills, Progression, Currency, Custom resources, Equipment, Personality, Backstory, Notes. Backup and restore stays outside the section list.
+
+Conditional sections appear only when that character has them. They remain in the saved order.
 
 ## Files changed
 
-- `src/logic/classEngine/companionRules.ts` — attack options and recording read the companion record; a selected attack is required; Pact of the Chain and permitted HOMEbrew recording keep their existing rules.
-- `src/components/CompanionManager.tsx` — selectable attacks, selected-attack details, and a record action for Pact of the Chain and permitted HOMEbrew companions.
-- `src/logic/classEngine/companionRules.test.ts` — selection, stored attack details, ordinary familiar refusal, HOMEbrew permission, and Beast Master command preservation.
-- `PROJECT_STATUS.md` — records this correction.
+- `src/types.ts` — five-tab layout fields on the character and the library.
+- `src/logic/sheetLayout.ts` — per-tab order, hiding, migration helpers, global defaults, and the customisation toggle.
+- `src/logic/validate.ts` — reads old Character-only layouts and the new tab layouts.
+- `src/logic/characterLibrary.ts` — copies defaults only onto new characters and preserves the toggle.
+- `src/logic/backup.ts` — writes the new library fields.
+- `src/hooks/useCharacter.ts` — saves per-tab defaults and the toggle.
+- `src/components/LayoutSection.tsx` — applies one tab’s order and hidden state.
+- `src/components/SheetCustomiser.tsx` — edits one selected tab from Game Settings.
+- `src/components/GameSettings.tsx` — settings screen and the Enable layout customisation toggle.
+- `src/App.tsx` — header settings icon. The five tabs are unchanged.
+- `src/screens/CharacterScreen.tsx` — removes the inline customise button.
+- `src/screens/CombatScreen.tsx`, `SpellsScreen.tsx`, `FeaturesScreen.tsx`, `JournalScreen.tsx` — apply each tab’s layout.
+- `src/logic/sheetLayout.test.ts` — reorder, hide, independence, persistence, defaults, reset, toggle, migration, backup, and unchanged mechanics.
+- `PROJECT_STATUS.md` — records this scope.
 - `docs/ai-communication/CURSOR-REPORT.md` — this report.
 
 ## Checks run
 
-- `npm test`: 47 files, 722 tests, all passed.
-- `src/logic/classEngine/companionRules.test.ts`: 23 tests, all passed, including attack selection, Sprite Shortbow details, ordinary familiar refusal, HOMEbrew attack recording, and unchanged Beast Master commands.
+- `npm test`: 47 files, 732 tests, all passed.
+- `src/logic/sheetLayout.test.ts`: 16 tests, all passed.
 - `npm run lint`: passed, with the existing warning at `src/components/WizardSchoolControls.tsx:343`.
 - `npx tsc -b`: passed.
 - `npm run build`: passed. Vite warned that the main chunk is larger than 500 kB.
-- Android debug APK: `npm run cap:sync` and `npm run android:gradle` succeeded.
-- Browser check: a Pact of the Chain Sprite showed Longsword and Shortbow from the companion record. Shortbow showed +6, 1 piercing, and the DC 10 Constitution effect, including the saving throw result of 5 or lower. Recording wrote the forgo-one-attack and reaction text with that Shortbow detail. An ordinary hawk familiar showed that it cannot attack and had no attack-selection interface. A Beast Master wolf still showed Attack, Dash, Disengage, and Help, with no Dodge command.
+- `npm run cap:sync`: passed.
+- Android debug APK: `assembleDebug` succeeded.
+- Browser check: the Character tab had no Customise sheet button. Game Settings opened from the header icon with the toggle off and no editor. After enabling it, hiding Dice and checks on Combat left Journal unchanged, and moving Story so far below Sessions changed Journal only. Identity still collapsed. Turning the toggle off hid the editor and kept the hidden Combat section and the Journal order. A reload kept the toggle off and kept both layouts.
 
 ## APK
 
 - Location: `/agent/repos/Adrik-companion/android/app/build/outputs/apk/debug/app-debug.apk`
-- Size: 4,859,767 bytes
-- Time: 19 December 2026, 22:16
-- SHA-256: `3dce25d83601ee4799d15126502611ed45072781b2c38c932ad5f9b414f54a3a`
-- The packaged script contains “Select an attack”, “Record selected attack”, and the Pact of the Chain forgo-one-attack text. It does not contain a button labelled only “Familiar attack”.
+- Copy: `/opt/cursor/artifacts/adrik-companion-debug.apk`
+- Size: 5,430,803 bytes
+- Time: 20 December 2026, 13:13
+- SHA-256: `d7e866b2d72bcc1af94e40e2583b4aa949e0d561f2f756918bb79dc6158232d4`
+- The packaged script contains “Game Settings” and “Enable layout customisation”. It does not contain “Customise sheet”.
 
 The Android app was not installed or launched. No physical-device test was performed.
 
 ## Outstanding issues
 
-- HOMEbrew attack selection was covered by automated tests. The browser check covered Pact of the Chain, ordinary Find Familiar, and Beast Master commands.
 - This branch is not merged.
+- Stopped for ChatGPT review and Android testing. No further milestone was started.

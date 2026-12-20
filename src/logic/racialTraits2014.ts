@@ -109,7 +109,7 @@ export function validateRacialApplication(
     .filter((choice) => choice.pool === 'skills')
     .flatMap((choice) => input.choices?.[choice.id] ?? [])
   for (const skillId of selectedSkills) {
-    if (cleanState.skillProficiency[skillId]) errors.push(`${race.name}: ${skillId} is already proficient; choose a different skill.`)
+    if (race.skillProficiencies.includes(skillId) || cleanState.skillProficiency[skillId]) errors.push(`${race.name}: ${skillId} is already proficient; choose a different skill.`)
   }
 
   const selectedTools = race.toolProficiencies.concat(

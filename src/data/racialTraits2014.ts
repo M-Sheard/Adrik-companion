@@ -1,9 +1,9 @@
 /**
- * 2014 SRD 5.1 racial traits.
+ * 2014 PHB racial choices and structured benefits.
  *
- * Drow are intentionally excluded: they are in the PHB race picker but not
- * in the SRD 5.1 material licensed for this catalogue. Unsupported and
- * homebrew races remain manually tracked and receive no invented bonuses.
+ * SRD entries retain CC BY 4.0 attribution. Drow uses original concise summaries;
+ * non-automated table-side effects remain clearly recorded as manual traits.
+ * Unsupported and homebrew races receive no invented bonuses.
  */
 import { RULESET_2014_5E } from '../types.ts'
 import { EQUIPMENT_CATALOG_LICENSE, EQUIPMENT_CATALOG_SOURCE } from './equipmentCatalog.ts'

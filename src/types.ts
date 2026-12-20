@@ -358,6 +358,19 @@ export type Journal = {
 
 export type ProgressionMode = 'xp' | 'milestone'
 
+export type LevelImprovementRecord =
+  | { kind: 'increase'; increases: Partial<Record<Ability, number>> }
+  | { kind: 'feat'; featId: string; abilityIncrease?: Ability }
+
+export type CharacterFeatRecord = {
+  featId: string
+  name: string
+  level: number
+  abilityIncrease?: Ability
+  prerequisite?: string
+  notes?: string
+}
+
 export type LevelRecord = {
   level: number
   date: string
@@ -365,6 +378,7 @@ export type LevelRecord = {
   notes: string
   asi: string
   features: string
+  improvement?: LevelImprovementRecord
 }
 
 export type Progression = {
@@ -495,6 +509,8 @@ export type CharacterState = {
   originSelections?: { raceId: string | null; backgroundId: string | null }
   /** Persisted selectable benefits for the currently selected race and background. */
   originChoiceSelections?: { race?: Record<string, string[]>; background?: Record<string, string[]> }
+  /** Feats selected through an Ability Score Improvement or recorded manually. */
+  feats?: CharacterFeatRecord[]
   /** Ability scores entered before applying 2014 racial increases. */
   baseAbilityScores?: Record<Ability, number>
   racialAbilityBonuses?: Partial<Record<Ability, number>>

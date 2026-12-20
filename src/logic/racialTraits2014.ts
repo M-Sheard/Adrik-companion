@@ -130,8 +130,18 @@ export function validateRacialApplication(
 
   const seenLanguages = new Set<string>()
   for (const languageId of race.languages) {
-    if (seenLanguages.has(languageId)) errors.push(`${race.name}: ${languageId} is listed more than once.`)
-    seenLanguages.add(languageId)
+    const replacement = (cleanState.languages ?? []).includes(languageId)
+      ? input.replacements?.languages?.[languageId]?.trim().toLowerCase()
+      : undefined
+    const finalLanguage = replacement || languageId
+    if ((cleanState.languages ?? []).includes(languageId) && !replacement) {
+      errors.push(`${race.name}: ${languageId} is already known; choose a different language.`)
+    }
+    if (replacement && (!(LANGUAGE_OPTIONS_2014 as readonly string[]).includes(replacement) || (cleanState.languages ?? []).includes(replacement))) {
+      errors.push(`${race.name}: the replacement for ${languageId} must be a valid language not already known.`)
+    }
+    if (seenLanguages.has(finalLanguage)) errors.push(`${race.name}: ${finalLanguage} is listed more than once.`)
+    seenLanguages.add(finalLanguage)
   }
   for (const choice of race.choices.filter((item) => item.pool === 'languages')) {
     for (const languageId of input.choices?.[choice.id] ?? []) {
@@ -141,8 +151,8 @@ export function validateRacialApplication(
         errors.push(`${race.name}: ${finalLanguage} is already known; choose a different language.`)
       }
       seenLanguages.add(finalLanguage)
-      if (replacement && !(LANGUAGE_OPTIONS_2014 as readonly string[]).includes(replacement)) {
-        errors.push(`${race.name}: the replacement for ${languageId} is not a valid language.`)
+      if (replacement && (!(LANGUAGE_OPTIONS_2014 as readonly string[]).includes(replacement) || (cleanState.languages ?? []).includes(replacement))) {
+        errors.push(`${race.name}: the replacement for ${languageId} must be a valid language not already known.`)
       }
     }
   }
@@ -182,7 +192,11 @@ export function applyRacialSelection(
         : toolId),
   ]
   const languages = [
-    ...race.languages,
+    ...race.languages.map((languageId) =>
+      (clean.languages ?? []).includes(languageId)
+        ? input.replacements?.languages?.[languageId]?.trim().toLowerCase() || languageId
+        : languageId,
+    ),
     ...race.choices.filter((choice) => choice.pool === 'languages')
       .flatMap((choice) => input.choices?.[choice.id] ?? [])
       .map((languageId) => input.replacements?.languages?.[languageId]?.trim().toLowerCase() || languageId),

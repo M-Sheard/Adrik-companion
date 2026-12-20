@@ -15,7 +15,7 @@ export const RACIAL_FEATURE_SUMMARIES_2014: RacialFeatureSummary2014[] = [
   { id: 'darkvision-120', name: 'Darkvision (120 ft.)', summary: 'In darkness, you see as if in dim light; in dim light, you see as if in bright light. Colours are not distinguished in darkness.', tracking: 'recorded' },
   { id: 'drow-weapon-training', name: 'Drow Weapon Training', summary: 'Proficiency with rapiers, shortswords and hand crossbows.', tracking: 'manual' },
   { id: 'sunlight-sensitivity', name: 'Sunlight Sensitivity', summary: 'Direct sunlight hinders your sight-based Perception checks and attacks that rely on sight.', tracking: 'manual' },
-  { id: 'drow-magic', name: 'Drow Magic', summary: 'You know Dancing Lights; Faerie Fire and Darkness become available at later character levels. The higher-level spells are currently reminders rather than automated spell resources.', tracking: 'recorded' },
+  { id: 'drow-magic', name: 'Drow Magic', summary: 'You know Dancing Lights; Faerie Fire is available from 3rd level and Darkness from 5th level, each once per long rest.', tracking: 'recorded' },
   { id: 'darkvision-60', name: 'Darkvision (60 ft.)', summary: 'In darkness, you see as if in dim light; in dim light, you see as if in bright light. Colours are not distinguished in darkness.', tracking: 'recorded' },
   { id: 'dwarven-resilience', name: 'Dwarven Resilience', summary: 'You have advantage on saving throws against poison and resistance to poison damage.', tracking: 'manual' },
   { id: 'dwarven-combat-training', name: 'Dwarven Combat Training', summary: 'Proficiency with battleaxes, handaxes, light hammers and warhammers.', tracking: 'manual' },
@@ -46,7 +46,7 @@ export const RACIAL_FEATURE_SUMMARIES_2014: RacialFeatureSummary2014[] = [
   { id: 'relentless-endurance', name: 'Relentless Endurance', summary: 'Once per long rest, when damage would reduce you to 0 hit points but not kill you outright, you can drop to 1 hit point instead.', tracking: 'manual' },
   { id: 'savage-attacks', name: 'Savage Attacks', summary: 'When you score a critical hit with a melee weapon attack, add one extra weapon damage die.', tracking: 'manual' },
   { id: 'hellish-resistance', name: 'Hellish Resistance', summary: 'You have resistance to fire damage.', tracking: 'recorded' },
-  { id: 'infernal-legacy', name: 'Infernal Legacy', summary: 'You know Thaumaturgy; additional spells become available as you gain levels. The current sheet records the cantrip, while the higher-level grants still need automation.', tracking: 'recorded' },
+  { id: 'infernal-legacy', name: 'Infernal Legacy', summary: 'You know Thaumaturgy; Hellish Rebuke is available from 3rd level and Darkness from 5th level, each once per long rest.', tracking: 'recorded' },
 ]
 
 export function racialFeatureSummary2014(id: string): RacialFeatureSummary2014 | null {

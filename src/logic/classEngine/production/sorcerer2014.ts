@@ -67,7 +67,7 @@ const SORCERER_FEATURES: FeatureDefinition[] = [
     source: 'class',
     grant: 'automatic',
     description: 'Daggers, darts, slings, quarterstaffs, light crossbows. Saving throws: Constitution and Charisma. No armour.',
-    mechanics: [{ mechanicId: 'grant-proficiency', params: { proficiencies: ['daggers', 'darts', 'slings', 'quarterstaffs', 'light-crossbows', ] } }],
+    mechanics: [{ mechanicId: 'grant-proficiency', params: { proficiencies: ['daggers', 'darts', 'slings', 'quarterstaffs', 'light-crossbows'] } }],
   },
   {
     id: 'sorcerer-class-skills',

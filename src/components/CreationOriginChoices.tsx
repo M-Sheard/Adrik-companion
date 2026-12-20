@@ -3,7 +3,7 @@ import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
-import { originBenefitSourceId, removeOriginProficiencyGrants } from '../logic/skillProficiencySources.ts'
+import { removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
 import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from '../logic/backgrounds2014.ts'
 import { applyRacialSelection } from '../logic/racialTraits2014.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
@@ -88,16 +88,25 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
   const racialLanguages = [...(race?.languages ?? []), ...(race?.choices
     .filter((choice) => choice.pool === 'languages')
     .flatMap((choice) => raceChoices[choice.id] ?? []) ?? [])]
-  const duplicateBackgroundSkills = (background?.skillProficiencies ?? []).filter((skill) =>
-    state.skillProficiency[skill] || racialSkills.includes(skill),
-  )
+  const duplicateBackgroundSkills = (background?.skillProficiencies ?? []).filter((skill) => {
+    const otherSources = sourcesForSkill(state, skill).filter((source) => !source.startsWith('background:'))
+    const manuallyRecorded = state.skillProficiency[skill] && sourcesForSkill(state, skill).length === 0
+    return racialSkills.includes(skill) || otherSources.length > 0 || manuallyRecorded
+  })
   const duplicateBackgroundTools = [
     ...(background?.toolProficiencies ?? []),
     ...(background?.choices.filter((choice) => choice.kind === 'tool').flatMap((choice) => backgroundChoices[choice.id] ?? []) ?? []),
-  ].filter((tool) => racialTools.includes(tool))
+  ].filter((tool) => {
+    const otherSources = sourcesForTool(state, tool).filter((source) => !source.startsWith('background:'))
+    return racialTools.includes(tool) || otherSources.length > 0
+  })
   const duplicateBackgroundLanguages = (background?.choices.filter((choice) => choice.kind === 'language')
     .flatMap((choice) => backgroundChoices[choice.id] ?? []) ?? [])
-    .filter((language) => racialLanguages.includes(language) || (state.languages ?? []).includes(language))
+    .filter((language) => {
+      const otherSources = sourcesForLanguage(state, language).filter((source) => !source.startsWith('background:'))
+      const manuallyRecorded = (state.languages ?? []).includes(language) && sourcesForLanguage(state, language).length === 0
+      return racialLanguages.includes(language) || otherSources.length > 0 || manuallyRecorded
+    })
 
   if (ruleset !== RULESET_2014_5E) return null
 

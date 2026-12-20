@@ -183,19 +183,23 @@ export default function App() {
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3 md:px-6">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.18em] text-[var(--gold)]">Adrik Companion</p>
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-3 min-[360px]:gap-3 min-[360px]:px-4 md:px-6">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs uppercase tracking-[0.18em] text-[var(--gold)]">Adrik Companion</p>
             <button
               type="button"
+              aria-label={listOpen ? 'Close character list' : `${characterName} · Switch`}
+              title={listOpen ? 'Close character list' : `${characterName} · Switch`}
               onClick={() => setPickerOpen((open) => !open)}
-              className="mt-1 flex min-h-11 max-w-full items-center rounded-xl bg-[#2a231c] px-3 text-left text-sm font-semibold text-[var(--ink)]"
+              className="mt-1 flex min-h-11 w-full max-w-full items-center overflow-hidden rounded-xl bg-[#2a231c] px-3 text-left text-sm font-semibold text-[var(--ink)]"
             >
-              {listOpen ? 'Close character list' : `${characterName} · Switch`}
+              <span className="block min-w-0 truncate whitespace-nowrap">
+                {listOpen ? 'Close character list' : `${characterName} · Switch`}
+              </span>
             </button>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <p className="text-xs text-[var(--muted)]">{formatSaved(store)}</p>
+            <p className="hidden text-xs text-[var(--muted)] min-[384px]:block">{formatSaved(store)}</p>
             <button
               type="button"
               aria-label="Dice"

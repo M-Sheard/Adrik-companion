@@ -113,11 +113,43 @@ describe('dice', () => {
     expect(rollDie(6)).toBe(1)
   })
 
-  it('falls back when a secure random source is unavailable', () => {
+  it('fails closed when secure randomness is missing', () => {
+    const random = Math.random
+    let usedMathRandom = false
+    Math.random = () => {
+      usedMathRandom = true
+      return 0.5
+    }
     Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined })
-    const value = rollDie(20)
-    expect(value).toBeGreaterThanOrEqual(1)
-    expect(value).toBeLessThanOrEqual(20)
+    try {
+      expect(() => rollDie(20)).toThrow(DiceError)
+      expect(() => rollDie(20)).toThrow(/physical dice/)
+      expect(usedMathRandom).toBe(false)
+    } finally {
+      Math.random = random
+    }
+  })
+
+  it('fails closed when the secure source throws', () => {
+    Object.defineProperty(globalThis, 'crypto', {
+      configurable: true,
+      value: {
+        getRandomValues() {
+          throw new Error('crypto failed')
+        },
+      },
+    })
+    expect(() => rollFormula(1, 20, 0)).toThrow(DiceError)
+    expect(() => rollFormula(1, 20, 0)).toThrow(/physical dice/)
+  })
+
+  it('keeps injected randomness and physical entry when secure randomness is missing', () => {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined })
+    expect(rollDie(8, () => 0)).toBe(1)
+    expect(rollFormula(2, 6, 1, () => 0.5).total).toBe(9)
+    const physical = rollFromFaces(1, 20, 3, [14])
+    expect(physical.total).toBe(17)
+    expect(physical.detail).toBe('14+3 = 17')
   })
 
   it('accepts physical dice results and rejects bad entries', () => {

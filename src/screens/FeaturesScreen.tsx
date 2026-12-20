@@ -17,7 +17,7 @@ import {
   spellPreparationAvailability,
 } from '../logic/classAutomation.ts'
 import { scalingReadoutsFromFeatures, superiorityDieAt } from '../logic/classEngine/index.ts'
-import { rollFormula } from '../logic/dice.ts'
+import { DiceError, rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
 
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
@@ -248,9 +248,13 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
               tone="ok"
               disabled={diceLeft <= 0}
               onClick={() => {
-                const roll = rollFormula(1, state.hitDice.die, 0)
-                store.spendHitDieAndHeal(roll.total)
-                setLastHitDie(`Rolled ${roll.detail}. Healed ${hitDieHealing(roll.total, conMod)} HP.`)
+                try {
+                  const roll = rollFormula(1, state.hitDice.die, 0)
+                  store.spendHitDieAndHeal(roll.total)
+                  setLastHitDie(`Rolled ${roll.detail}. Healed ${hitDieHealing(roll.total, conMod)} HP.`)
+                } catch (caught) {
+                  setLastHitDie(caught instanceof DiceError ? caught.message : 'Could not roll the hit die.')
+                }
               }}
             >
               Roll 1d{state.hitDice.die}{formatMod(conMod)} and heal

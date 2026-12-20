@@ -62,6 +62,42 @@ describe('dice entry point', () => {
     expect(document.body.textContent).toContain('No action has requested a roll')
   })
 
+  it('explains a missing secure source and still accepts a physical result', async () => {
+    const originalCrypto = globalThis.crypto
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined })
+    try {
+      await renderApp()
+      await act(async () => {
+        diceButton().click()
+      })
+      const roll = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Roll 1d20')
+      await act(async () => {
+        roll?.click()
+      })
+      expect(document.body.textContent).toContain('Secure dice rolling is unavailable')
+      expect(document.body.textContent).toContain('Enter the physical dice result instead')
+      const physical = [...document.querySelectorAll('label')].find((label) =>
+        label.textContent?.startsWith('Physical dice results'),
+      )
+      const physicalInput = physical?.querySelector('input')
+      await act(async () => {
+        if (!physicalInput) return
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+        setter?.call(physicalInput, '12')
+        physicalInput.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      const usePhysical = [...document.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Use physical result',
+      )
+      await act(async () => {
+        usePhysical?.click()
+      })
+      expect(document.body.textContent).toContain('12 = 12')
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { configurable: true, value: originalCrypto })
+    }
+  })
+
   it('highlights only after a request, shows the expression, and returns the result', async () => {
     await renderApp()
     expect(diceButton().getAttribute('data-dice-pending')).toBe('false')

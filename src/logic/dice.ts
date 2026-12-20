@@ -50,13 +50,24 @@ export function validateRollInput(count: number, sides: number, modifier: number
   }
 }
 
-/** Uniform unit value. Uses rejection sampling when a secure source exists. */
-export function secureUnitRandom(): number {
+const SECURE_RANDOM_UNAVAILABLE =
+  'Secure dice rolling is unavailable. Enter the physical dice result instead.'
+
+function secureDie(sides: number): number {
   const source = globalThis.crypto
-  if (!source || typeof source.getRandomValues !== 'function') return Math.random()
+  if (!source || typeof source.getRandomValues !== 'function') {
+    throw new DiceError(SECURE_RANDOM_UNAVAILABLE)
+  }
+  const limit = Math.floor(0x100000000 / sides) * sides
   const buffer = new Uint32Array(1)
-  source.getRandomValues(buffer)
-  return buffer[0]! / 0x100000000
+  try {
+    do {
+      source.getRandomValues(buffer)
+    } while (buffer[0]! >= limit)
+  } catch {
+    throw new DiceError(SECURE_RANDOM_UNAVAILABLE)
+  }
+  return (buffer[0]! % sides) + 1
 }
 
 export function rollDie(sides: number, rng?: Rng): number {
@@ -64,16 +75,7 @@ export function rollDie(sides: number, rng?: Rng): number {
     throw new DiceError('That die is not supported. Use d4, d6, d8, d10, d12, d20, or d100.')
   }
   if (rng) return Math.floor(rng() * sides) + 1
-  const source = globalThis.crypto
-  if (!source || typeof source.getRandomValues !== 'function') {
-    return Math.floor(Math.random() * sides) + 1
-  }
-  const limit = Math.floor(0x100000000 / sides) * sides
-  const buffer = new Uint32Array(1)
-  do {
-    source.getRandomValues(buffer)
-  } while (buffer[0]! >= limit)
-  return (buffer[0]! % sides) + 1
+  return secureDie(sides)
 }
 
 export function rollDice(count: number, sides: number, rng?: Rng): DieRoll[] {

@@ -96,7 +96,10 @@ export function validateRacialApplication(
 
   const selectedTools = race.toolProficiencies.concat(
     ...race.choices.filter((choice) => choice.pool === 'dwarf-tools')
-      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+      .flatMap((choice) => input.choices?.[choice.id] ?? [])
+      .map((toolId) => sourcesForTool(clean, toolId).length
+        ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId
+        : toolId),
   )
   for (const toolId of selectedTools) {
     if (!sourcesForTool(cleanState, toolId).length) continue
@@ -110,17 +113,25 @@ export function validateRacialApplication(
     }
   }
 
-  const selectedLanguages = [...race.languages, ...race.choices
-    .filter((choice) => choice.pool === 'languages')
-    .flatMap((choice) => input.choices?.[choice.id] ?? [])]
   const seenLanguages = new Set<string>()
-  for (const languageId of selectedLanguages) {
-    if (seenLanguages.has(languageId)) {
-      errors.push(`${race.name}: ${languageId} is selected more than once; choose another language.`)
-    }
+  for (const languageId of race.languages) {
+    if (seenLanguages.has(languageId)) errors.push(`${race.name}: ${languageId} is listed more than once.`)
     seenLanguages.add(languageId)
     if ((cleanState.languages ?? []).includes(languageId)) {
       errors.push(`${race.name}: ${languageId} is already known from another source; adjust that source's language choice.`)
+    }
+  }
+  for (const choice of race.choices.filter((item) => item.pool === 'languages')) {
+    for (const languageId of input.choices?.[choice.id] ?? []) {
+      const replacement = input.replacements?.languages?.[languageId]?.trim().toLowerCase()
+      const finalLanguage = replacement || languageId
+      if (seenLanguages.has(finalLanguage) || (cleanState.languages ?? []).includes(finalLanguage)) {
+        errors.push(`${race.name}: ${finalLanguage} is already known; choose a different language.`)
+      }
+      seenLanguages.add(finalLanguage)
+      if (replacement && !(LANGUAGE_OPTIONS_2014 as readonly string[]).includes(replacement)) {
+        errors.push(`${race.name}: the replacement for ${languageId} is not a valid language.`)
+      }
     }
   }
 
@@ -146,7 +157,7 @@ export function applyRacialSelection(
   )
   const tools = [
     ...race.toolProficiencies.map((toolId) =>
-      sourcesForTool(clean, toolId) ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId : toolId,
+      sourcesForTool(clean, toolId).length ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId : toolId,
     ),
     ...race.choices.filter((choice) => choice.pool === 'dwarf-tools')
       .flatMap((choice) => input.choices?.[choice.id] ?? []),
@@ -154,7 +165,8 @@ export function applyRacialSelection(
   const languages = [
     ...race.languages,
     ...race.choices.filter((choice) => choice.pool === 'languages')
-      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+      .flatMap((choice) => input.choices?.[choice.id] ?? [])
+      .map((languageId) => input.replacements?.languages?.[languageId]?.trim().toLowerCase() || languageId),
   ]
   const granted = applyOriginProficiencyGrants(clean, sourceId, {
     skills: unique(skills),
@@ -179,6 +191,7 @@ export function applyRacialSelection(
     racialAbilityBonuses: abilityBonuses,
     racialFeatureIds: [...race.featureIds],
     racialDarkvisionFeet: race.darkvisionFeet,
+    racialSpeedFeet: race.speed,
     originSelections: { ...previousOrigins, raceId: race.id },
     originChoiceSelections: {
       ...(granted.originChoiceSelections ?? {}),

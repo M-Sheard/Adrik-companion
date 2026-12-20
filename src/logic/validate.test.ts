@@ -189,6 +189,7 @@ describe('backup import', () => {
     const character = {
       ...base,
       feats: [{ featId: 'athlete', name: 'Athlete', level: 4, abilityIncrease: 'dex' as const }],
+      backgroundFeatureNotes: 'My hermit discovered a hidden shrine.'
       progression: {
         ...base.progression,
         history: [{
@@ -206,6 +207,7 @@ describe('backup import', () => {
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.character.feats).toEqual(character.feats)
+      expect(result.character.backgroundFeatureNotes).toBe(character.backgroundFeatureNotes)
       expect(result.character.progression.history[0]?.improvement).toEqual(character.progression.history[0]?.improvement)
     }
   })

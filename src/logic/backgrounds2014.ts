@@ -63,7 +63,6 @@ export function validateBackgroundApplication(
   const background = backgroundDefinition2014(input.backgroundId)
   if (!background) return [`Unknown 2014 SRD background: ${input.backgroundId}`]
   const errors: string[] = []
-  const sourceId = originBenefitSourceId('background', background.id)
   // Remove the previous background's grants before resolving duplicates.
   const previousBackgroundId = state.originSelections?.backgroundId
   const cleanState = previousBackgroundId

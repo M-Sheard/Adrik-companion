@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../../data/defaults.ts'
-import { RULESET_2014_5E, type Ability } from '../../types.ts'
+import { RULESET_2014_5E, RULESET_2024_5E, type Ability } from '../../types.ts'
 import { resolveClassAutomation } from '../classAutomation.ts'
 import { engineDefinitionFor, resolveFeatures } from './index.ts'
 import { grantedSavingThrowAbilities, isSavingThrowProficient, savingThrowBonusFromFeatures } from './savingThrows.ts'
@@ -70,6 +70,6 @@ describe('2014 class saving throw proficiencies', () => {
   })
 
   it('returns no engine definition for 2024 classes', () => {
-    expect(engineDefinitionFor('fighter', 'dnd-5e-2024')).toBeNull()
+    expect(engineDefinitionFor('fighter', RULESET_2024_5E)).toBeNull()
   })
 })

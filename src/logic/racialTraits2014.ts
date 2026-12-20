@@ -1,7 +1,7 @@
 import { RACE_CHOICE_OPTIONS_2014, racialTraitDefinition2014, type RaceChoicePool2014 } from '../data/racialTraits2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import type { Ability, CharacterState, RulesetId } from '../types.ts'
-import { RULESET_2014_5E } from '../types.ts'
+import { ABILITY_LABELS, RULESET_2014_5E } from '../types.ts'
 import {
   applyOriginProficiencyGrants,
   originBenefitSourceId,

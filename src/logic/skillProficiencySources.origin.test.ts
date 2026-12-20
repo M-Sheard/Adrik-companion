@@ -4,6 +4,7 @@ import {
   applyOriginProficiencyGrants,
   originBenefitSourceId,
   removeOriginProficiencyGrants,
+  replaceOriginProficiencyGrants,
   sourcesForLanguage,
   sourcesForSkill,
   sourcesForTool,
@@ -84,3 +85,21 @@ describe('shared race/background proficiency grants', () => {
     expect(sourcesForSkill(twice, 'perception')).toEqual([source])
   })
 })
+
+  it('replaces stale grants when the same origin selection changes', () => {
+    const source = originBenefitSourceId('background', 'custom')
+    const original = applyOriginProficiencyGrants(character(), source, {
+      skills: ['arcana'],
+      languages: ['draconic'],
+    })
+    const changed = replaceOriginProficiencyGrants(original, source, {
+      skills: ['history'],
+      languages: ['elvish'],
+    })
+
+    expect(changed.skillProficiency.arcana).toBe(false)
+    expect(changed.skillProficiency.history).toBe(true)
+    expect(changed.languages).not.toContain('draconic')
+    expect(changed.languages).toContain('elvish')
+    expect(sourcesForSkill(changed, 'history')).toEqual([source])
+  })

@@ -72,3 +72,88 @@ export function applyIndependentSkillTick(
   const next = current.filter((id) => id !== INDEPENDENT_SKILL_SOURCE)
   return withSkillProficiencySources(state, skillId, next, next.length > 0)
 }
+
+/** Stable source ids used by the shared race/background origin-benefit layer. */
+export function originBenefitSourceId(kind: 'race' | 'background', id: string): string {
+  return `${kind}:${id.trim()}`
+}
+
+export type OriginProficiencyGrants = {
+  skills?: string[]
+  tools?: string[]
+  languages?: string[]
+}
+
+function uniqueValues(values: string[] = []): string[] {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))]
+}
+
+export function sourcesForLanguage(state: CharacterState, languageId: string): string[] {
+  return uniqueSourceIds(state.languageProficiencySources?.[languageId] ?? [])
+}
+
+function withLanguageSources(state: CharacterState, languageId: string, nextSources: string[]): CharacterState {
+  const sources = { ...(state.languageProficiencySources ?? {}) }
+  const cleaned = uniqueSourceIds(nextSources)
+  if (cleaned.length) sources[languageId] = cleaned
+  else delete sources[languageId]
+  const languages = uniqueValues(state.languages ?? [])
+  if (cleaned.length && !languages.includes(languageId)) languages.push(languageId)
+  if (!cleaned.length && !sources[languageId]) {
+    // A language with no tracked origin source remains if it was manually recorded.
+    const wasOriginTracked = Boolean(state.languageProficiencySources?.[languageId]?.length)
+    if (wasOriginTracked) {
+      const nextLanguages = languages.filter((id) => id !== languageId)
+      const { languageProficiencySources: _removed, ...rest } = state
+      return Object.keys(sources).length
+        ? { ...rest, languages: nextLanguages, languageProficiencySources: sources }
+        : { ...rest, languages: nextLanguages }
+    }
+  }
+  return Object.keys(sources).length
+    ? { ...state, languages, languageProficiencySources: sources }
+    : { ...state, languages }
+}
+
+/**
+ * Apply or remove only one race/background's grants. Other origins, class
+ * choices and manually recorded proficiencies are retained.
+ */
+export function applyOriginProficiencyGrants(
+  state: CharacterState,
+  sourceId: string,
+  grants: OriginProficiencyGrants,
+): CharacterState {
+  let next = state
+  for (const skillId of uniqueValues(grants.skills)) {
+    let sources = sourcesForSkill(next, skillId)
+    if (next.skillProficiency[skillId] && sources.length === 0) sources = [INDEPENDENT_SKILL_SOURCE]
+    if (!sources.includes(sourceId)) sources = [...sources, sourceId]
+    next = withSkillProficiencySources(next, skillId, sources, true)
+  }
+  for (const toolId of uniqueValues(grants.tools)) {
+    const sources = sourcesForTool(next, toolId)
+    next = withToolProficiencySources(next, toolId, sources.includes(sourceId) ? sources : [...sources, sourceId])
+  }
+  for (const languageId of uniqueValues(grants.languages)) {
+    const sources = sourcesForLanguage(next, languageId)
+    next = withLanguageSources(next, languageId, sources.includes(sourceId) ? sources : [...sources, sourceId])
+  }
+  return next
+}
+
+export function removeOriginProficiencyGrants(state: CharacterState, sourceId: string): CharacterState {
+  let next = state
+  for (const [skillId, current] of Object.entries(next.skillProficiencySources ?? {})) {
+    if (!current.includes(sourceId)) continue
+    const sources = current.filter((id) => id !== sourceId)
+    next = withSkillProficiencySources(next, skillId, sources, sources.length > 0)
+  }
+  for (const [toolId, current] of Object.entries(next.toolProficiencySources ?? {})) {
+    if (current.includes(sourceId)) next = withToolProficiencySources(next, toolId, current.filter((id) => id !== sourceId))
+  }
+  for (const [languageId, current] of Object.entries(next.languageProficiencySources ?? {})) {
+    if (current.includes(sourceId)) next = withLanguageSources(next, languageId, current.filter((id) => id !== sourceId))
+  }
+  return next
+}

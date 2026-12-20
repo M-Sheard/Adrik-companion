@@ -122,6 +122,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'sectionOpen',
   'toolProficiencySources',
   'originSelections',
+  'originChoiceSelections',
   'languages',
   'languageProficiencySources',
   'customLibrarySpells',
@@ -773,6 +774,23 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
           : null,
       }
     : undefined
+  const parseOriginChoices = (value: unknown): Record<string, string[]> | undefined => {
+    if (!isRecord(value)) return undefined
+    const result: Record<string, string[]> = {}
+    for (const [key, selected] of Object.entries(value)) {
+      if (Array.isArray(selected)) {
+        const cleaned = [...new Set(selected.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim()))]
+        if (cleaned.length) result[key] = cleaned
+      }
+    }
+    return Object.keys(result).length ? result : undefined
+  }
+  const originChoiceSelections = isRecord(raw.originChoiceSelections)
+    ? {
+        ...(parseOriginChoices(raw.originChoiceSelections.race) ? { race: parseOriginChoices(raw.originChoiceSelections.race) } : {}),
+        ...(parseOriginChoices(raw.originChoiceSelections.background) ? { background: parseOriginChoices(raw.originChoiceSelections.background) } : {}),
+      }
+    : undefined
   const languages = Array.isArray(raw.languages)
     ? [...new Set(raw.languages.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).map((value) => value.trim()))]
     : undefined
@@ -886,6 +904,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     skillProficiency,
     ...(skillProficiencySources ? { skillProficiencySources } : {}),
     ...(originSelections ? { originSelections } : {}),
+    ...(originChoiceSelections ? { originChoiceSelections } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),
     spells,

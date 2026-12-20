@@ -190,6 +190,9 @@ describe('backup import', () => {
       ...base,
       feats: [{ featId: 'athlete', name: 'Athlete', level: 4, abilityIncrease: 'dex' as const }],
       backgroundFeatureNotes: 'My hermit discovered a hidden shrine.',
+      racialSpellGrants: [{ spellId: 'hellish-rebuke', minimumLevel: 3, usesPerLongRest: 1 }],
+      racialSpellUses: { 'hellish-rebuke': 1 },
+      racialSpellcastingAbility: 'cha' as const,
       progression: {
         ...base.progression,
         history: [{
@@ -208,6 +211,9 @@ describe('backup import', () => {
     if (result.ok) {
       expect(result.character.feats).toEqual(character.feats)
       expect(result.character.backgroundFeatureNotes).toBe(character.backgroundFeatureNotes)
+      expect(result.character.racialSpellGrants).toEqual(character.racialSpellGrants)
+      expect(result.character.racialSpellUses).toEqual(character.racialSpellUses)
+      expect(result.character.racialSpellcastingAbility).toBe('cha')
       expect(result.character.progression.history[0]?.improvement).toEqual(character.progression.history[0]?.improvement)
     }
   })

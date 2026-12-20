@@ -139,7 +139,7 @@ const BARD_FEATURES: FeatureDefinition[] = [
       {
         mechanicId: 'grant-proficiency',
         params: {
-          proficiencies: ['simple-weapons', 'hand-crossbows', 'longswords', 'rapiers', 'shortswords'],
+          proficiencies: ['simple-weapons', 'hand-crossbows', 'longswords', 'rapiers', 'shortswords', 'dexterity-saving-throws', 'charisma-saving-throws'],
         },
       },
     ],

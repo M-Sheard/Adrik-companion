@@ -121,6 +121,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'tabLayouts',
   'sectionOpen',
   'toolProficiencySources',
+  'originSelections',
   'languages',
   'languageProficiencySources',
   'customLibrarySpells',
@@ -762,6 +763,16 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const toolProficiencySources = parseSkillProficiencySources(raw.toolProficiencySources)
   const skillProficiencySources = parseSkillProficiencySources(raw.skillProficiencySources)
   const languageProficiencySources = parseSkillProficiencySources(raw.languageProficiencySources)
+  const originSelections = isRecord(raw.originSelections)
+    ? {
+        raceId: typeof raw.originSelections.raceId === 'string' && raw.originSelections.raceId.trim()
+          ? raw.originSelections.raceId.trim()
+          : null,
+        backgroundId: typeof raw.originSelections.backgroundId === 'string' && raw.originSelections.backgroundId.trim()
+          ? raw.originSelections.backgroundId.trim()
+          : null,
+      }
+    : undefined
   const languages = Array.isArray(raw.languages)
     ? [...new Set(raw.languages.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).map((value) => value.trim()))]
     : undefined
@@ -874,6 +885,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     savingThrowProficiency,
     skillProficiency,
     ...(skillProficiencySources ? { skillProficiencySources } : {}),
+    ...(originSelections ? { originSelections } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),
     spells,

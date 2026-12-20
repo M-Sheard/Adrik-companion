@@ -10,10 +10,10 @@ export type Feat2014 = {
   prerequisite: string | null
   abilityMinimum?: Partial<Record<Ability, number>>
   abilityIncrease?: { amount: 1; abilities: Ability[] | 'any' }
+  abilityAnyMinimum?: { abilities: Ability[]; minimum: number }
   manualPrerequisiteConfirmation?: boolean
 }
 
-const any = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as Ability[]
 const spellcasting = 'Ability to cast at least one spell'
 const feat = (
   id: string,
@@ -52,7 +52,7 @@ export const FEATS_2014_SRD: Feat2014[] = [
   feat('observant', 'Observant', null, { abilityIncrease: { amount: 1, abilities: ['int', 'wis'] } }),
   feat('polearm-master', 'Polearm Master'),
   feat('resilient', 'Resilient', null, { abilityIncrease: { amount: 1, abilities: 'any' } }),
-  feat('ritual-caster', 'Ritual Caster', 'Intelligence or Wisdom 13 or higher', { manualPrerequisiteConfirmation: true }),
+  feat('ritual-caster', 'Ritual Caster', 'Intelligence or Wisdom 13 or higher', { abilityAnyMinimum: { abilities: ['int', 'wis'], minimum: 13 } }),
   feat('savage-attacker', 'Savage Attacker'),
   feat('sentinel', 'Sentinel'),
   feat('sharpshooter', 'Sharpshooter'),

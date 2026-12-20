@@ -37,15 +37,31 @@ This document records the first implementation layer for race, background, and s
 - Descriptive feature identifiers are recorded, but this layer does not yet implement every racial feature as a live rules engine. For example, Fey Ancestry, Lucky, Relentless Endurance, and spell-like racial features still need sheet presentation and any appropriate action/rest automation.
 - Unsupported races do not receive guessed ability bonuses or traits.
 
+## Character-creation integration
+
+- The 2014 creation modal now includes race/background choices and starting-equipment choices.
+- The character remains an unsaved draft until origin choices, equipment choices, and existing class-choice requirements are complete.
+- Race and background benefits are applied with source attribution. Finalisation revalidates both after later class choices so a duplicate proficiency cannot silently slip through.
+- Class equipment and background equipment are materialised as character-owned inventory only at finalisation. Changing a choice does not append duplicate inventory copies.
+- Choosing class starting wealth suppresses the class equipment package, accepts the player's rolled total, and still adds the separate background package and background currency.
+- Custom background names and unsupported races can be recorded without receiving guessed SRD benefits. Their detailed benefits and equipment remain manual.
+
 ## Remaining implementation work
 
-1. Integrate these data resolvers into the character-creation draft UI and mandatory-choice gate.
-2. Add an origin review step before permanent character creation; keep the draft unsaved until all mandatory selections are valid.
-3. Connect class wealth rolling to the app's dice workflow and add the rolled amount to currency only when that alternative is selected.
-4. Display racial/background features, languages, tool proficiencies, darkvision, resistance, breath weapon, and racial cantrips on the character sheet without mixing racial cantrips into class spell limits.
-5. Add an editable custom background/race path that preserves unsupported material as user-entered data without claiming official automation.
-6. Complete regression coverage for migration, backup, changing choices, inventory duplication, class feature choices, and both ruleset boundaries.
-7. Run the full CI suite and build the Android APK; then manually test the creation journey on an Android device.
+1. Present the stored racial traits and background features more fully on the character sheet, including languages, tool proficiencies, darkvision, resistance, breath weapon, and racial cantrips.
+2. Connect racial features that need ongoing rules automation (for example, Fey Ancestry, Lucky, Relentless Endurance, and racial spellcasting) to the relevant sheet actions and rest workflows.
+3. Add structured editing for custom/homebrew backgrounds and races. The current custom-background path records the name; it does not yet provide a full custom benefits editor.
+4. Add clearer in-app explanations for unsupported non-SRD 2014 options. The current SRD catalogue intentionally does not reproduce the complete Player's Handbook background/race lists.
+5. Manually test the complete creation flow on an Android device, including duplicate proficiencies, all class equipment alternatives, starting-wealth rolls, background packages, and custom/unsupported options.
+
+## Automated validation
+
+- GitHub Actions run 50667999088 on code commit a17b7d12e8846f9540edb982933ab034eb0bab59 completed successfully.
+- 855 automated tests passed across 63 test files.
+- Lint completed with no errors.
+- The web production build succeeded.
+- Android debug APK compilation succeeded. APK size: 4.7 MB. SHA-256: 5eba2c7caa3374f9d93430b08e7755cfe9d0784fcdd88a69767f5ece91072397.
+- The APK has not yet been manually installed and tested on an Android device.
 
 ## Important workflow constraints
 

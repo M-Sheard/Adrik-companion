@@ -41,6 +41,8 @@ export type RaceTraitDefinition2014 = {
 
 const source = EQUIPMENT_CATALOG_SOURCE
 const license = EQUIPMENT_CATALOG_LICENSE
+const phbSource = "Player's Handbook (2014)"
+const phbLicense = 'Original short summary; no verbatim PHB text reproduced'
 const languages = (fixed: string[]) => fixed
 
 export const RACE_CHOICE_OPTIONS_2014: Record<Exclude<RaceChoicePool2014, 'wizard-cantrips' | 'half-elf-abilities'>, string[]> = {

@@ -294,6 +294,29 @@ function projectEngineSlots(
   return projectPactMagicUsage(withSlots, view.value.pact)
 }
 
+export function levelConflict(state: CharacterState): { sheetLevel: number; classLevel: number } | null {
+  const classLevel = state.classes[0]?.levels
+  if (classLevel == null || classLevel === state.identity.level) return null
+  return { sheetLevel: state.identity.level, classLevel }
+}
+
+/** Explicit level edit. Does not rewrite hit points or level-up history. */
+export function setCharacterLevel(state: CharacterState, ruleset: RulesetId, level: number): CharacterState {
+  const nextLevel = Math.max(1, Math.min(20, Math.floor(level) || 1))
+  const classes =
+    state.classes.length === 1
+      ? state.classes.map((row) => ({ ...row, levels: nextLevel }))
+      : state.classes
+  const next: CharacterState = {
+    ...state,
+    identity: { ...state.identity, level: nextLevel },
+    classes,
+  }
+  const automation = resolveClassAutomation(next, ruleset)
+  if (automation.kind !== 'engine') return next
+  return projectEngineSlots(next, ruleset, automation.definition)
+}
+
 /** Parse/load migration: dedicated resources + derived slot maxes for engine Clerics. */
 export function applyEngineSheetMigration(state: CharacterState, ruleset: RulesetId): CharacterState {
   const migrated = migrateLegacyClassResources(state, ruleset)

@@ -109,6 +109,20 @@ export type NewCharacterDraft = {
   classId?: string | null
   /** Catalog subclass id. Ignored when it does not belong to classId. */
   subclassId?: string | null
+  /** Entered ability scores. Omitted only for sheets that are not created through the form. */
+  abilities?: CharacterState['abilities']
+}
+
+function clampAbility(score: number): number {
+  return Math.max(1, Math.min(30, Math.floor(score) || 1))
+}
+
+export function parseAbilityScore(value: string): number | null {
+  const trimmed = value.trim()
+  if (!/^\d+$/.test(trimmed)) return null
+  const score = Number(trimmed)
+  if (!Number.isInteger(score) || score < 1 || score > 30) return null
+  return score
 }
 
 function emptyIdentity(): Identity {
@@ -151,6 +165,23 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
   })
   const hitDie = resolved.hitDie
   const classes = resolved.classes
+  const abilities = draft.abilities
+    ? {
+        str: clampAbility(draft.abilities.str),
+        dex: clampAbility(draft.abilities.dex),
+        con: clampAbility(draft.abilities.con),
+        int: clampAbility(draft.abilities.int),
+        wis: clampAbility(draft.abilities.wis),
+        cha: clampAbility(draft.abilities.cha),
+      }
+    : { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }
+  const maxHp = startingHitPoints({
+    level,
+    hitDie,
+    conMod: abilityModifier(abilities.con),
+    race: draft.race.trim(),
+    ruleset,
+  })
   return {
     version: DATA_VERSION,
     identity: {
@@ -161,22 +192,10 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
       subclass: resolved.subclass,
       level,
     },
-    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    abilities,
     abilityModOverrides: {},
-    maxHp: startingHitPoints({
-      level,
-      hitDie,
-      conMod: abilityModifier(10),
-      race: draft.race.trim(),
-      ruleset,
-    }),
-    currentHp: startingHitPoints({
-      level,
-      hitDie,
-      conMod: abilityModifier(10),
-      race: draft.race.trim(),
-      ruleset,
-    }),
+    maxHp,
+    currentHp: maxHp,
     tempHp: 0,
     ac: 10,
     speed: 30,

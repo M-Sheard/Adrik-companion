@@ -115,8 +115,7 @@ import type {
   Spell,
   SpellSlotLevel,
 } from '../types.ts'
-import { RULESET_2024_5E } from '../types.ts'
-import { classCatalogReady, rulesetLabel, rulesetLimitationNote } from '../logic/ruleset.ts'
+import { classCatalogReady, DEFAULT_NEW_CHARACTER_RULESET, rulesetLabel, rulesetLimitationNote } from '../logic/ruleset.ts'
 import { EMPTY_DEATH_SAVES } from '../types.ts'
 import type { DeathSaveOutcome } from '../logic/dice.ts'
 
@@ -262,7 +261,7 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
 
   const activeRecord = library.characters.find((record) => record.id === library.activeCharacterId)
   const hasActive = Boolean(activeRecord)
-  const ruleset: RulesetId = activeRecord?.ruleset ?? RULESET_2024_5E
+  const ruleset: RulesetId = activeRecord?.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
   const state =
     activeRecord?.state ??
     createBlankCharacter({ name: '', race: '', className: '', subclass: '', level: 1, ruleset })

@@ -22,7 +22,9 @@ import {
   characterSkillBonus,
   engineChoices,
   engineSpellcastingView,
+  levelConflict,
   previewCharacterProgression,
+  setCharacterLevel,
 } from '../logic/classAutomation.ts'
 import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
@@ -68,6 +70,7 @@ export function CharacterScreen({
   }
   const destinationPermitted = permittedSpellLevelFromView(engineSpellcastingView(destinationState, ruleset))
   const pending = pendingChoiceSummary(state, ruleset)
+  const conflict = levelConflict(state)
   const levelUpChoices = engineChoices(state, ruleset).filter(
     (choice) => choice.kind === 'required-pending' || choice.kind === 'invalid' || choice.kind === 'available',
   )
@@ -159,11 +162,25 @@ export function CharacterScreen({
             <TextInput
               type="number"
               value={state.identity.level}
-              onChange={(v) =>
-                store.patch((c) => ({ ...c, identity: { ...c.identity, level: Number(v) || 1 } }))
-              }
+              onChange={(v) => store.patch((c) => setCharacterLevel(c, ruleset, Number(v) || 1))}
             />
           </Field>
+          {conflict ? (
+            <div className="rounded-lg border border-[#c44532] p-3 text-sm">
+              <p>
+                This sheet lists level {conflict.sheetLevel}, but class progression is level {conflict.classLevel}.
+                The saved values were left unchanged.
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <BigButton tone="ink" onClick={() => store.patch((c) => setCharacterLevel(c, ruleset, conflict.sheetLevel))}>
+                  Use sheet level {conflict.sheetLevel}
+                </BigButton>
+                <BigButton tone="ink" onClick={() => store.patch((c) => setCharacterLevel(c, ruleset, conflict.classLevel))}>
+                  Use class level {conflict.classLevel}
+                </BigButton>
+              </div>
+            </div>
+          ) : null}
           <Field label="Deity">
             <TextInput
               value={state.identity.deity}

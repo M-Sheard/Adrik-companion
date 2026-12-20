@@ -325,6 +325,18 @@ describe('new character ruleset form', () => {
       setter?.call(customClass, 'Wanderer')
       customClass.dispatchEvent(new Event('input', { bubbles: true }))
     })
+    const scoreInputs = [...document.querySelectorAll('input')].filter((input) =>
+      ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'].some((label) =>
+        input.closest('label')?.textContent?.includes(label),
+      ),
+    )
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      for (const input of scoreInputs) {
+        setter?.call(input, '12')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+    })
     const create = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Create character')
     await act(async () => {
       create?.click()

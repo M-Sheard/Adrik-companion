@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CreationSpellChoices } from '../components/CreationSpellChoices.tsx'
 import { BigButton, Field, Modal, Panel, Select, TextInput } from '../components/ui.tsx'
-import { createBlankCharacter } from '../data/defaults.ts'
+import { createBlankCharacter, parseAbilityScore } from '../data/defaults.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
   applyCreationFeatureChoice,
@@ -15,8 +15,8 @@ import {
 } from '../logic/choiceCompletion.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import { migrateCharacter } from '../logic/validate.ts'
-import type { CharacterRecord, CharacterState, RulesetId } from '../types.ts'
-import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
+import { ABILITIES, ABILITY_LABELS, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import type { LibraryBackupSummary } from '../logic/backup.ts'
 import {
   CUSTOM_CLASS_ID,
@@ -70,6 +70,14 @@ export function CharactersScreen({
   const [subclassId, setSubclassId] = useState('')
   const [customSubclass, setCustomSubclass] = useState('')
   const [level, setLevel] = useState('1')
+  const [abilities, setAbilities] = useState<Record<Ability, string>>({
+    str: '',
+    dex: '',
+    con: '',
+    int: '',
+    wis: '',
+    cha: '',
+  })
   const [ruleset, setRuleset] = useState<RulesetId>(DEFAULT_NEW_CHARACTER_RULESET)
   const [createError, setCreateError] = useState<string | null>(null)
   const [creationSheet, setCreationSheet] = useState<CharacterState | null>(null)
@@ -360,6 +368,18 @@ export function CharactersScreen({
                 }}
               />
             </Field>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {ABILITIES.map((ability) => (
+                <Field key={ability} label={ABILITY_LABELS[ability]}>
+                  <TextInput
+                    type="number"
+                    value={abilities[ability]}
+                    onChange={(value) => setAbilities((current) => ({ ...current, [ability]: value }))}
+                  />
+                </Field>
+              ))}
+            </div>
+            <p className="text-sm panel-muted">Enter each ability score from 1 to 30. These are not filled in for you.</p>
           </div>
           {createError ? (
             <p role="alert" className="rounded-xl border border-[#c44532] bg-[#2a1614] p-3 text-sm text-[#f7efdc]">
@@ -383,16 +403,26 @@ export function CharactersScreen({
                 setCreateError(built.reason)
                 return
               }
-              const sheet = migrateCharacter(createBlankCharacter(built.draft), built.draft.ruleset)
+              const scores = {} as Record<Ability, number>
+              for (const ability of ABILITIES) {
+                const score = parseAbilityScore(abilities[ability])
+                if (score == null) {
+                  setCreateError('Enter all six ability scores as whole numbers from 1 to 30.')
+                  return
+                }
+                scores[ability] = score
+              }
+              const draft = { ...built.draft, abilities: scores }
+              const sheet = migrateCharacter(createBlankCharacter(draft), draft.ruleset)
               if (shouldPresentCreationChoices(sheet, built.draft.ruleset)) {
                 setCreationSheet(sheet)
-                setCreationRuleset(built.draft.ruleset)
+                setCreationRuleset(draft.ruleset)
                 setCreationMessage(null)
                 setCreationGateError(null)
                 setCreateError(null)
                 return
               }
-              const result = store.makeCharacter(built.draft)
+              const result = store.makeCharacter(draft)
               if (result && !result.ok) setCreateError(result.reason)
               else {
                 setName('')
@@ -403,6 +433,7 @@ export function CharactersScreen({
                 setSubclassId('')
                 setCustomSubclass('')
                 setLevel('1')
+                setAbilities({ str: '', dex: '', con: '', int: '', wis: '', cha: '' })
                 setRuleset(DEFAULT_NEW_CHARACTER_RULESET)
                 setCreateError(null)
                 onOpen()
@@ -547,6 +578,7 @@ export function CharactersScreen({
                 setSubclassId('')
                 setCustomSubclass('')
                 setLevel('1')
+                setAbilities({ str: '', dex: '', con: '', int: '', wis: '', cha: '' })
                 setRuleset(DEFAULT_NEW_CHARACTER_RULESET)
                 setCreateError(null)
                 onOpen()

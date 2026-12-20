@@ -72,7 +72,7 @@ describe('2014 ability improvements', () => {
     if (!result.ok) return
     expect(result.state.abilities.dex).toBe(15)
     expect(result.state.feats).toEqual([
-      { featId: 'athlete', name: 'Athlete', level: 4, abilityIncrease: 'dex' },
+      { featId: 'athlete', name: 'Athlete', level: 4, abilityIncrease: 'dex', source: 'SRD 5.1', license: 'CC BY 4.0' },
     ])
     expect(result.state.progression.history[0]?.improvement).toEqual({
       kind: 'feat',

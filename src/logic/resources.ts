@@ -136,10 +136,13 @@ export function restoreCustomResources(
 }
 
 export function applyShortRest(state: CharacterState): CharacterState {
+  const racialFeatureUses = { ...(state.racialFeatureUses ?? {}) }
+  delete racialFeatureUses['breath-weapon']
   return {
     ...state,
     channelDivinity: { ...state.channelDivinity, used: 0 },
     customResources: restoreCustomResources(state.customResources, 'short'),
+    racialFeatureUses,
   }
 }
 
@@ -167,6 +170,7 @@ export function applyLongRest(
     actionEconomy: { ...EMPTY_ACTION_ECONOMY },
     customResources: restoreCustomResources(state.customResources, 'long'),
     racialSpellUses: {},
+    racialFeatureUses: {},
     concentration: endConcentration ? { ...EMPTY_CONCENTRATION } : state.concentration,
   }
 }

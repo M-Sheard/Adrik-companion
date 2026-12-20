@@ -29,7 +29,7 @@ describe('2014 racial traits', () => {
     const result = applyRacialSelection(character(), RULESET_2014_5E, {
       raceId: 'variant-human',
       choices: {
-        'ability-increases': ['str', 'dex'],
+        'ability-increases': ['str', 'cha'],
         'skill-proficiency': ['perception'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
@@ -38,8 +38,8 @@ describe('2014 racial traits', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.state.abilities.str).toBe(11)
-    expect(result.state.abilities.dex).toBe(11)
-    expect(result.state.abilities.cha).toBe(11)
+    expect(result.state.abilities.dex).toBe(10)
+    expect(result.state.abilities.cha).toBe(12)
     expect(sourcesForSkill(result.state, 'perception')).toEqual(['race:variant-human'])
     expect(result.state.feats).toContainEqual(expect.objectContaining({
       featId: 'actor', name: 'Actor', level: 1, abilityIncrease: 'cha',

@@ -15,6 +15,7 @@ export type RaceChoicePool2014 =
   | 'wizard-cantrips'
   | 'dragon-ancestry'
   | 'half-elf-abilities'
+  | 'variant-human-abilities'
   | 'feats'
 
 export type RaceChoice2014 = {
@@ -46,7 +47,7 @@ const phbSource = "Player's Handbook (2014)"
 const phbLicense = 'Original short summary; no verbatim PHB text reproduced'
 const languages = (fixed: string[]) => fixed
 
-export const RACE_CHOICE_OPTIONS_2014: Record<Exclude<RaceChoicePool2014, 'wizard-cantrips' | 'half-elf-abilities' | 'feats'>, string[]> = {
+export const RACE_CHOICE_OPTIONS_2014: Record<Exclude<RaceChoicePool2014, 'wizard-cantrips' | 'half-elf-abilities' | 'variant-human-abilities' | 'feats'>, string[]> = {
   languages: [
     'abyssal', 'celestial', 'common', 'deep-speech', 'draconic', 'dwarvish', 'elvish',
     'giant', 'gnomish', 'goblin', 'halfling', 'infernal', 'orc', 'primordial',
@@ -129,7 +130,7 @@ export const RACE_TRAITS_2014: RaceTraitDefinition2014[] = [
     id: 'variant-human', name: 'Variant Human', ruleset: RULESET_2014_5E, source: phbSource, license: phbLicense,
     abilityBonuses: {},
     choices: [
-      { id: 'ability-increases', label: 'Choose two different abilities to increase by 1', count: 2, pool: 'half-elf-abilities' },
+      { id: 'ability-increases', label: 'Choose two different abilities to increase by 1', count: 2, pool: 'variant-human-abilities' },
       { id: 'skill-proficiency', label: 'Choose one skill proficiency', count: 1, pool: 'skills' },
       { id: 'bonus-feat', label: 'Choose one feat', count: 1, pool: 'feats' },
     ],

@@ -57,6 +57,7 @@ function choiceOptions(pool: RaceChoicePool2014): readonly string[] {
   if (pool === 'dwarf-tools' || pool === 'dragon-ancestry') return RACE_CHOICE_OPTIONS_2014[pool]
   if (pool === 'wizard-cantrips') return SRD_WIZARD_SPELLS.filter((spell) => spell.level === 0).map((spell) => spell.id)
   if (pool === 'feats') return FEATS_2014_ALL.map((feat) => feat.id)
+  if (pool === 'variant-human-abilities') return ABILITY_IDS
   return HALF_ELF_ABILITY_OPTIONS
 }
 

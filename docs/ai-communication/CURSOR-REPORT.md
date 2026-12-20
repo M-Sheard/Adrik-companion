@@ -4,68 +4,41 @@
 
 | Field | Value |
 | --- | --- |
-| Task | Secure dice fallback and narrow-header correction |
+| Task | 2014 Character-Building Coverage Audit, including paper character-sheet scanning and import |
 | Branch | `feature/complete-2014-class-system` |
-| Corrects | `ff8b0b4d2ceebe0c8132da9049bdbe7d07334c96` |
+| Source inspected | `333247e` |
 | Push destination | `origin` → `https://github.com/M-Sheard/Adrik-companion.git`, branch `feature/complete-2014-class-system` |
-| Merge, release, deploy | Not done. `main` was not modified. |
+| Application code | Not modified |
+| Merge, release, deploy | Not done. `main` was not modified. Adrik-table was not touched. |
 
-## Changed files
+## Result
 
-- `src/logic/dice.ts` — digital rolls use `crypto.getRandomValues` with rejection sampling. A missing or throwing secure source throws `DiceError`. The unused `secureUnitRandom` helper and the `Math.random()` fallback are gone. Injected test randomness is unchanged.
-- `src/logic/dice.test.ts` — rejection sampling, missing secure source, throwing secure source, injected randomness, and physical entry without secure randomness.
-- `src/logic/diceUi.test.ts` — the roller shows the secure-randomness explanation and still accepts a physical result.
-- `src/components/DiceRoller.tsx` — unchanged in this correction. It already shows `DiceError` text and keeps physical entry available.
-- `src/screens/FeaturesScreen.tsx` — the existing hit-die roll shows the same `DiceError` and does not heal when secure randomness is unavailable. Manual hit-die entry is unchanged.
-- `src/App.tsx` — the character-switch control stays on one line, long names truncate, dice and Game Settings stay visible, and saved status is hidden below 384 px.
-- `PROJECT_STATUS.md` and this report.
+The audit is in [docs/ADRIK-COMPANION-2014-CHARACTER-BUILDING-COVERAGE-AUDIT.md](../ADRIK-COMPANION-2014-CHARACTER-BUILDING-COVERAGE-AUDIT.md).
 
-## Randomness
+The 12 classes and 40 subclasses remain the established class engine. Creation can name a 2014 character, choose a catalog race and class, and require class skills and spells. The created sheet is not yet a complete 2014 character.
 
-`src/logic/dice.ts` contains no `Math.random()` call. Digital rolls without an injected source call `crypto.getRandomValues` and reject values outside the largest multiple of the die size, so each face stays equally likely.
+Confirmed on current source, including live creation probes:
 
-If `crypto.getRandomValues` is missing or throws, the engine throws `DiceError`: “Secure dice rolling is unavailable. Enter the physical dice result instead.” The roller displays that text. Physical entry does not call the random source and still produces a result.
+- New characters start with every ability at 10. There is no standard array, point buy, or racial ability increase.
+- A level 5 Fighter was created with 10 hit points and 5 hit dice. A level 5 Wizard was created with 6 hit points. Hit points equal one hit die.
+- A new level 5 Fighter was not proficient in Strength saves, and the Strength save bonus was +0.
+- A new Wood Elf calculated speed 30. Hill Dwarf speed 25 still works. Hill Dwarf starting hit points omit the +1 from Dwarven Toughness; the +1 appears on level-up preview.
+- Background is free text. There is no background catalogue and no feat catalogue. ASI levels are recognised, including Fighter 6, and the improvement is stored as notes.
+- Class skill choices do tick skills. Monk tool choices are stored and not shown on the sheet. There is no language list.
+- Creation does not grant equipment. Manual equipment and armour class calculation work.
+- Editing the Character Level field changes proficiency without changing class level. A level 5 Fighter whose identity level was set to 8 then showed proficiency +3, while level-up still started from class level 5.
+- Spell selection works for spells in the library. Ordinary lists omit many 2014 PHB spells, including Hex. Five granted ids have no library text and disappear from the Spells tab: Thorn Whip, Ensnaring Strike, Crusader’s Mantle, Destructive Wave, and Grasping Vine.
+- Duplicate and library backup kept background, ability scores, class skill choices, skill ticks, and the 2014 ruleset.
+- 2014 and 2024 catalogues stay separate. `useCharacter` still falls back to 2024 when no character is open. Speed still uses the race name on every ruleset.
+- Paper-sheet scanning is not implemented. The data model can hold most confirmed sheet fields, but not languages or feats as structured data. Import belongs after creation numbers are correct, and it is not essential for the first 2014 beta.
 
-Tests inject a deterministic `0..1` source. That path is unchanged: `0` is 1, and `0.999` is the highest face.
+## Checks run
 
-Dice expressions, modifiers, advantage, disadvantage, and death-save interpretation were not changed.
+- Read current branch source, creation, calculation, spell, persistence, and ruleset paths.
+- Live probes through `tsx` for creation hit points, saves, speed, spell slots, pending choices, skill and tool grants, unresolved granted spells, duplicate, and library backup restore.
+- Compared local spell ids with the commonly omitted 2014 PHB spells.
+- Did not re-run `npm test`, lint, typecheck, or the Android build. No application code changed. The last recorded suite remains 51 files and 762 tests.
 
-## Header
+## Stopped
 
-Checked in Chrome at 320, 360, 384, 390, and 412 CSS pixels.
-
-| Width | Page overflow | Switch control | Dice and Game Settings | Bottom labels |
-| --- | --- | --- | --- | --- |
-| 320 | 0 | One line, “Close character list” fully visible | Fully visible, 44 px | All five full labels, one line |
-| 360 | 0 | One line, fully visible | Fully visible, 44 px | All five full labels, one line |
-| 384 | 0 | One line, fully visible | Fully visible, 44 px | All five full labels, one line |
-| 390 | 0 | One line, fully visible | Fully visible, 44 px | All five full labels, one line |
-| 412 | 0 | One line, fully visible | Fully visible, 44 px | All five full labels, one line |
-
-The switch control keeps `aria-label` and `title`. Dice and Game Settings keep their accessible labels and titles. Bottom labels were not abbreviated. Saved status is hidden below 384 px and visible from 384 px up. A long character name truncates with an ellipsis instead of wrapping.
-
-## Checks
-
-- `npm test`: 51 files, 762 tests, all passed.
-- `src/logic/dice.test.ts`: rejection sampling passed; missing secure randomness threw `DiceError` and did not call `Math.random()`; a throwing secure source threw `DiceError`; injected randomness still returned the expected faces; physical entry without secure randomness returned total 17 for `14+3`.
-- `src/logic/diceUi.test.ts`: with secure randomness removed, Roll 1d20 showed the explanation, and physical entry of 12 showed `12 = 12`.
-- `npm run lint`: passed, with the existing warning at `src/components/WizardSchoolControls.tsx:343`.
-- `npx tsc -b`: passed.
-- `npm run build`: passed. Vite warned that the main chunk is larger than 500 kB.
-- `npm run cap:sync`: passed.
-- Android debug APK: `assembleDebug` succeeded.
-
-## APK
-
-- Location: `/agent/repos/Adrik-companion/android/app/build/outputs/apk/debug/app-debug.apk`
-- Copy: `/opt/cursor/artifacts/adrik-companion-debug.apk`
-- Size: 5,435,040 bytes
-- Time: 20 December 2026, 14:31 UTC
-- SHA-256: `5ef97818a3847e842337db42f2182f1fb16654752c7f65b7382c74c37d2ebf9a`
-- The packaged dice engine uses `crypto.getRandomValues` and the secure-randomness error. The only `Math.random()` calls in the bundle are React internals, not dice rolls.
-
-## Outstanding issues
-
-- The Android app was not installed or launched. No physical-device test was performed.
-- This branch is not merged.
-- Stopped for ChatGPT review and Android testing. No further task was started.
+Waiting for review before any implementation. No class definitions were rebuilt. No scanning feature was started.

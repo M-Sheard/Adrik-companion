@@ -511,9 +511,14 @@ function levelUpApply(definition: ClassEngineDefinition, state: CharacterState) 
   if (preview.additionalSpellbookSpells > 0) {
     expect(spellbookLearn, `${definition.id} extra book at ${nextLevel}`).toHaveLength(preview.additionalSpellbookSpells)
   }
+  const asiAbility = preview.asi
+    ? (['str', 'dex', 'con', 'int', 'wis', 'cha'] as const).find((ability) => state.abilities[ability] < 18)
+      ?? (['str', 'dex', 'con', 'int', 'wis', 'cha'] as const).find((ability) => state.abilities[ability] <= 18)
+    : undefined
   return {
     hpGained: preview.hpAverage,
     asiNotes: preview.asi ? 'ASI recorded' : '',
+    ...(asiAbility ? { improvement: { kind: 'increase' as const, increases: { [asiAbility]: 2 } } } : {}),
     notes: `to ${nextLevel}`,
     date: '2026-12-19',
     ...(cantripLearn ? { cantripLearn } : {}),

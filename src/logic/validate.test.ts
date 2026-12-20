@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { createDefaultAdrik } from '../data/adrikFixture.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import { parseCharacter, toBackup, validateBackup } from './validate.ts'
 
 describe('backup import', () => {
@@ -182,7 +183,7 @@ describe('backup import', () => {
       className: 'Fighter',
       subclass: '',
       level: 4,
-      ruleset: '2014',
+      ruleset: RULESET_2014_5E,
       classId: 'fighter',
     })
     const character = {

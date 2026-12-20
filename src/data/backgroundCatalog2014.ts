@@ -68,7 +68,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Incense (stick)', quantity: 5 },
       { itemName: 'Vestments', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [
       {
@@ -105,7 +104,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     equipment: [
       { itemName: 'Crowbar', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentNotes: 'The common clothes are dark and include a hood.',
     equipmentChoices: [],
@@ -126,7 +124,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Shovel', quantity: 1 },
       { itemName: 'Pot, iron', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [{ id: 'artisan-tools', label: 'Choose one type of artisan’s tools', options: ARTISAN_TOOL_IDS.map((id) => ({ id, itemName: id })) }],
     startingGold: 10,
@@ -146,7 +143,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Clothes, fine', quantity: 1 },
       { itemName: 'Signet ring', quantity: 1 },
       { itemName: 'Scroll of pedigree', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [],
     startingGold: 25,
@@ -168,7 +164,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Small knife', quantity: 1 },
       { itemName: 'Letter from a dead colleague', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [],
     startingGold: 10,
@@ -188,7 +183,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Insignia of rank', quantity: 1 },
       { itemName: 'Military trophy', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [{ id: 'gaming-set', label: 'Choose one gaming set', options: [{ id: 'dice-set', itemName: 'Dice set' }, { id: 'playing-card-set', itemName: 'Playing card set' }] }],
     startingGold: 10,
@@ -207,7 +201,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     equipment: [
       { itemName: 'Disguise kit', quantity: 1 },
       { itemName: 'Clothes, fine', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentNotes: 'False identity papers are represented by the False Identity background feature.',
     equipmentChoices: [{
@@ -236,7 +229,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     equipment: [
       { itemName: 'Favor from an admirer', quantity: 1 },
       { itemName: 'Clothes, costume', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [{
       id: 'musical-instrument',
@@ -265,7 +257,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     equipment: [
       { itemName: 'Letter of introduction', quantity: 1 },
       { itemName: 'Clothes, traveler’s', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [{
       id: 'artisan-tools',
@@ -313,7 +304,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Hunting trap', quantity: 1 },
       { itemName: 'Trophy', quantity: 1 },
       { itemName: 'Clothes, traveler’s', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [{
       id: 'musical-instrument',
@@ -338,7 +328,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Rope, silk (50 feet)', quantity: 1 },
       { itemName: 'Lucky charm', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentNotes: 'The club represents the sailor’s belaying pin.',
     equipmentChoices: [],
@@ -361,7 +350,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Pet mouse', quantity: 1 },
       { itemName: 'Token to remember parents', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
-      { itemName: 'Pouch', quantity: 1 },
     ],
     equipmentChoices: [],
     startingGold: 10,

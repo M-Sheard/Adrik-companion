@@ -37,6 +37,24 @@ describe('2014 SRD backgrounds', () => {
     expect(backgroundDefinition2014('urchin')?.name).toBe('Urchin')
   })
 
+  it('does not add an unlisted pouch to any 2014 background package', () => {
+    for (const background of backgroundCatalog2014()) {
+      expect(background.equipment.some((item) => item.itemName.toLowerCase() === 'pouch'), background.id).toBe(false)
+      const selections: Record<string, string[]> = {}
+      for (const choice of background.choices) {
+        selections[choice.id] = choice.pool === 'languages'
+          ? Array.from({ length: choice.count }, (_, index) => ['celestial', 'elvish', 'draconic'][index]!)
+          : Array.from({ length: choice.count }, (_, index) => BACKGROUND_CHOICE_OPTIONS[choice.pool][index]!)
+      }
+      for (const choice of background.equipmentChoices) {
+        if (!selections[choice.id]) selections[choice.id] = [choice.options[0]!.id]
+      }
+      const resolved = resolveBackgroundStartingEquipment(background.id, selections)
+      expect(resolved.ok, background.id).toBe(true)
+      if (resolved.ok) expect(resolved.items.some((item) => item.entry.name.toLowerCase() === 'pouch'), background.id).toBe(false)
+    }
+  })
+
   it('resolves starting equipment for every 2014 PHB background', () => {
     for (const background of backgroundCatalog2014()) {
       const selections: Record<string, string[]> = {}

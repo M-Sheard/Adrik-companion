@@ -243,7 +243,10 @@ export function CharactersScreen({
           <div className="grid grid-cols-2 gap-2">
             <Field
               label={ruleset === RULESET_2024_5E ? 'Species' : 'Race'}
-              hint="Names only. Racial features are not automated."
+              hint={ruleset === RULESET_2024_5E
+                ? 'Names only. Unsupported species benefits are recorded manually.'
+                : 'Supported 2014 racial benefits and choices are applied during creation; some traits remain manual.'
+              }
             >
               <Select value={raceId} onChange={setRaceId}>
                 <option value="">Choose…</option>

@@ -1,11 +1,9 @@
 /**
  * Race / species names for character creation.
  *
- * This is a selection list, not a racial-features engine. Stored
- * `identity.race` remains a free-text string so older and custom records keep
- * working. Speed still uses `baseSpeedForRace` (dwarf / halfling / gnome → 25).
- * Hill Dwarf hit points still use the existing substring check. Do not treat
- * these ids as automated racial traits, ASIs, or darkvision.
+ * 2014 entries are linked to the structured racial-benefit catalogue where
+ * supported. 2024 entries remain display-only until their rules are implemented.
+ * Stored identity strings remain compatible with legacy and custom records.
  */
 
 import type { RulesetId } from '../types.ts'

@@ -273,7 +273,7 @@ describe('created sheets', () => {
     expect(cleric.hitDice.die).toBe(8)
     expect(cleric.classes[0]?.classId).toBe('cleric')
     expect(cleric.classes[0]?.subclassId).toBe('cleric-light')
-    expect(calculatedSpeed(cleric)).toBe(25)
+    expect(calculatedSpeed(cleric, RULESET_2014_5E)).toBe(25)
     const clericAuto = resolveClassAutomation(cleric, RULESET_2014_5E)
     expect(clericAuto.kind).toBe('engine')
     if (clericAuto.kind === 'engine') expect(clericAuto.definition.id).toBe('cleric')

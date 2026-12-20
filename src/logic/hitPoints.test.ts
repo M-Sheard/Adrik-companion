@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { createDefaultAdrik } from '../data/adrikFixture.ts'
+import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { previewCharacterProgression, applyCharacterProgression } from './classAutomation.ts'
+import { baseSpeedForRace, calculatedSpeed, effectiveSpeed } from './calculations.ts'
+import { startingHitPoints } from './hitPoints.ts'
+import { parseCharacter } from './validate.ts'
+
+describe('starting hit points', () => {
+  it('uses the hit-die maximum plus Constitution at level 1', () => {
+    expect(
+      startingHitPoints({ level: 1, hitDie: 12, conMod: 2, race: 'Human', ruleset: RULESET_2014_5E }),
+    ).toBe(14)
+    expect(
+      startingHitPoints({ level: 1, hitDie: 6, conMod: 0, race: 'Human', ruleset: RULESET_2014_5E }),
+    ).toBe(6)
+    expect(
+      startingHitPoints({ level: 1, hitDie: 8, conMod: -1, race: 'Human', ruleset: RULESET_2014_5E }),
+    ).toBe(7)
+  })
+
+  it('adds the 2014 average and Constitution for each later level', () => {
+    expect(
+      startingHitPoints({ level: 3, hitDie: 10, conMod: 2, race: 'Human', ruleset: RULESET_2014_5E }),
+    ).toBe(12 + 8 + 8)
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    expect(fighter.hitDice.die).toBe(10)
+    expect(fighter.maxHp).toBe(22)
+    expect(fighter.currentHp).toBe(22)
+  })
+
+  it('adds Hill Dwarf toughness once per level at creation', () => {
+    const cleric = createBlankCharacter({
+      name: 'Mira',
+      race: 'Hill Dwarf',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'cleric',
+      subclassId: 'cleric-light',
+    })
+    expect(cleric.maxHp).toBe(9)
+    const later = createBlankCharacter({
+      name: 'Mira',
+      race: 'Hill Dwarf',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+      classId: 'cleric',
+      subclassId: 'cleric-light',
+    })
+    expect(later.maxHp).toBe(9 + 6 + 6)
+  })
+
+  it('does not apply 2014 Hill Dwarf hit points to a 2024 sheet', () => {
+    const sheet = createBlankCharacter({
+      name: 'Mira',
+      race: 'Hill Dwarf',
+      className: 'Cleric',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(sheet.maxHp).toBe(sheet.hitDice.die)
+  })
+
+  it('adds Hill Dwarf toughness once on level-up and does not rewrite a saved total', () => {
+    const cleric = createBlankCharacter({
+      name: 'Mira',
+      race: 'Hill Dwarf',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'cleric',
+      subclassId: 'cleric-light',
+    })
+    cleric.classes = cleric.classes.map((row) => ({
+      ...row,
+      choices: { ...row.choices, 'cleric-class-skills': ['insight', 'religion'] },
+    }))
+    const preview = previewCharacterProgression(cleric, RULESET_2014_5E)
+    expect(preview?.hpAverage).toBe(6)
+    const applied = applyCharacterProgression(
+      cleric,
+      { hpGained: preview?.hpAverage ?? 0, asiNotes: '', notes: '', date: '2026-12-20' },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.maxHp).toBe(15)
+
+    const saved = createDefaultAdrik()
+    const errors: string[] = []
+    const parsed = parseCharacter(saved, errors, RULESET_2014_5E)
+    expect(parsed?.maxHp).toBe(38)
+    expect(parsed?.currentHp).toBe(38)
+  })
+})
+
+describe('racial speed', () => {
+  it('uses 35 feet for a 2014 Wood Elf and keeps a saved override', () => {
+    expect(baseSpeedForRace('Wood Elf', RULESET_2014_5E)).toBe(35)
+    const elf = createBlankCharacter({
+      name: 'Leth',
+      race: 'Wood Elf',
+      className: 'Ranger',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'ranger',
+    })
+    expect(calculatedSpeed(elf, RULESET_2014_5E)).toBe(35)
+    elf.overrides.speed = true
+    elf.speed = 40
+    expect(calculatedSpeed(elf, RULESET_2014_5E)).toBe(35)
+    expect(effectiveSpeed(elf, RULESET_2014_5E)).toBe(40)
+  })
+
+  it('does not apply the 2014 Wood Elf speed to a 2024 character of that name', () => {
+    expect(baseSpeedForRace('Wood Elf', RULESET_2024_5E)).toBe(30)
+    expect(baseSpeedForRace('Hill Dwarf', RULESET_2024_5E)).toBe(30)
+  })
+})

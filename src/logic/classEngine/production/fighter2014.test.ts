@@ -378,6 +378,6 @@ describe('Fighter resources, rests, and persistence', () => {
     expect(fighter.classes[0]?.classId).toBe('fighter')
     expect(fighter.hitDice.die).toBe(10)
     expect(adrik.maxHp).toBe(38)
-    expect(fighter.maxHp).toBe(10)
+    expect(fighter.maxHp).toBe(22)
   })
 })

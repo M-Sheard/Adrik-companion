@@ -648,7 +648,7 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
   )
 
   const acInfo = characterEquipmentAc(state, ruleset)
-  const speedCalc = calculatedSpeed(state)
+  const speedCalc = calculatedSpeed(state, ruleset)
 
   return {
     state,

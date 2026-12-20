@@ -61,8 +61,8 @@ describe('Adrik sheet invariants (must survive any later refactor)', () => {
     expect(bram.hitDice.die).toBe(10)
     expect(hitDieForClass('Fighter', RULESET_2014_5E)).toBe(10)
     expect(domainSpells(bram, RULESET_2014_5E)).toEqual([])
-    expect(calculatedSpeed(bram)).toBe(30)
-    expect(calculatedSpeed(createDefaultAdrik())).toBe(30)
+    expect(calculatedSpeed(bram, RULESET_2014_5E)).toBe(30)
+    expect(calculatedSpeed(createDefaultAdrik(), RULESET_2014_5E)).toBe(30)
     expect(createDefaultAdrik().overrides.speed).toBe(true)
   })
 

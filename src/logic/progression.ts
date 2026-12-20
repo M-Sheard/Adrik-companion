@@ -13,6 +13,7 @@ import {
   wardingFlareMax,
 } from './calculations.ts'
 import type { RulesetId } from '../types.ts'
+import { is2014HillDwarf } from './hitPoints.ts'
 import { hitDieForClass, isCleric, isLightDomain } from './identity.ts'
 
 /** 2014 PHB experience points needed to reach each level. */
@@ -93,7 +94,7 @@ export function previewLevelUp(state: CharacterState, ruleset: RulesetId, toLeve
   const conMod = effectiveAbilityMod(state, 'con')
   const wisMod = effectiveAbilityMod(state, 'wis')
   const hitDie = state.hitDice.die || hitDieForClass(state.identity.className, ruleset)
-  const hillDwarf = state.identity.race.toLowerCase().includes('hill dwarf')
+  const hillDwarf = is2014HillDwarf(state.identity.race, ruleset)
   if (!isCleric(state, ruleset)) {
     const averageDie = Math.floor(hitDie / 2) + 1
     return {

@@ -215,24 +215,26 @@ export function dwarfBaseSpeed(): number {
   return 25
 }
 
-export function baseSpeedForRace(race: string): number {
-  const key = race.toLowerCase()
+export function baseSpeedForRace(race: string, ruleset: RulesetId = RULESET_2014_5E): number {
+  if (ruleset !== RULESET_2014_5E) return 30
+  const key = race.trim().toLowerCase()
+  if (key === 'wood elf') return 35
   if (key.includes('dwarf') || key.includes('halfling') || key.includes('gnome')) return 25
   return 30
 }
 
-export function calculatedSpeed(state: CharacterState): number {
+export function calculatedSpeed(state: CharacterState, ruleset: RulesetId = RULESET_2014_5E): number {
   const boots = state.equipment.find(
     (e) => e.equipped && e.name.toLowerCase().includes('striding'),
   )
-  const base = baseSpeedForRace(state.identity.race)
+  const base = baseSpeedForRace(state.identity.race, ruleset)
   if (boots) return Math.max(30, base)
   return base
 }
 
-export function effectiveSpeed(state: CharacterState): number {
+export function effectiveSpeed(state: CharacterState, ruleset: RulesetId = RULESET_2014_5E): number {
   if (state.overrides.speed) return state.speed
-  return calculatedSpeed(state)
+  return calculatedSpeed(state, ruleset)
 }
 
 export function effectiveAc(state: CharacterState, unarmouredDefence: UnarmouredDefenceBonus[] = []): number {

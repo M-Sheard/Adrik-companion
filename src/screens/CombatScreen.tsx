@@ -135,7 +135,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         ) : null}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <Stat label="AC" value={String(characterEffectiveAc(state, ruleset))} note={<OverrideBadge overridden={state.overrides.ac} />} />
-          <Stat label="Speed" value={`${effectiveSpeed(state)} ft`} />
+          <Stat label="Speed" value={`${effectiveSpeed(state, ruleset)} ft`} />
           <Stat label="Initiative" value={formatMod(effectiveInitiative(state))} />
         </div>
         {state.overrides.ac ? (

@@ -1,3 +1,5 @@
+import { abilityModifier } from '../logic/calculations.ts'
+import { startingHitPoints } from '../logic/hitPoints.ts'
 import { resolveCreatedClass } from '../logic/identity.ts'
 import { DEFAULT_NEW_CHARACTER_RULESET } from '../logic/ruleset.ts'
 import type { CharacterState, Identity, RulesetId, Spell } from '../types.ts'
@@ -161,8 +163,20 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     },
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     abilityModOverrides: {},
-    maxHp: hitDie,
-    currentHp: hitDie,
+    maxHp: startingHitPoints({
+      level,
+      hitDie,
+      conMod: abilityModifier(10),
+      race: draft.race.trim(),
+      ruleset,
+    }),
+    currentHp: startingHitPoints({
+      level,
+      hitDie,
+      conMod: abilityModifier(10),
+      race: draft.race.trim(),
+      ruleset,
+    }),
     tempHp: 0,
     ac: 10,
     speed: 30,

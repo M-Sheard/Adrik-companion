@@ -128,7 +128,7 @@ describe('class automation dispatcher', () => {
     })
     expect(mira.overrides.ac).toBe(false)
     expect(mira.ac).toBe(10)
-    expect(mira.maxHp).toBe(8)
+    expect(mira.maxHp).toBe(28)
     expect(mira.equipment).toEqual([])
     expect(resolveClassAutomation(mira, RULESET_2014_5E).kind).toBe('engine')
   })

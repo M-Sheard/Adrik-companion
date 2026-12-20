@@ -8,6 +8,7 @@
 
 import { type Ability, type CharacterState, type RulesetId, type SpellSlotLevel } from '../types.ts'
 import { calculatedEquipmentAc, effectiveAbilityMod, effectiveProficiency, skillBonus } from './calculations.ts'
+import { is2014HillDwarf } from './hitPoints.ts'
 import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
 import { applyLongRest, applyShortRest } from './resources.ts'
@@ -64,7 +65,7 @@ import {
 import { createSlotFromPoints, convertSlotToPoints } from './classEngine/sorcererFont.ts'
 import { assumeElementalWildShape, healMoonFormFromSlot, type MoonElementalKind } from './classEngine/moonForms.ts'
 import { spendDiamondSoulReroll } from './classEngine/diamondSoul.ts'
-import { isSavingThrowProficient, savingThrowBonusFromFeatures } from './classEngine/savingThrows.ts'
+import { isSavingThrowProficient } from './classEngine/savingThrows.ts'
 import { applySchoolFeatureRest } from './classEngine/wizardCasting.ts'
 import { projectPactMagicUsage, restoreAllPactSlots } from './classEngine/pactMagic.ts'
 import { WARLOCK_ELDRITCH_MASTER_ID } from './classEngine/production/warlock2014.ts'
@@ -347,13 +348,18 @@ export type CharacterProgressionPreview = {
   additionalSpellbookSpells: number
 }
 
-function withHpBonuses(state: CharacterState, hpAverage: number, hpFormula: string): {
+function withHpBonuses(
+  state: CharacterState,
+  ruleset: RulesetId,
+  hpAverage: number,
+  hpFormula: string,
+): {
   hpAverage: number
   hpFormula: string
 } {
   let avg = hpAverage
   let formula = hpFormula
-  if (state.identity.race.toLowerCase().includes('hill dwarf')) {
+  if (is2014HillDwarf(state.identity.race, ruleset)) {
     avg += 1
     formula = `${formula} + 1 (Hill Dwarf)`
   }
@@ -378,7 +384,7 @@ export function previewCharacterProgression(
     )
     if (!previewed.ok) return null
     const { preview } = previewed
-    const hill = withHpBonuses(state, preview.hpAverage, preview.hpFormula)
+    const hill = withHpBonuses(state, ruleset, preview.hpAverage, preview.hpFormula)
     const viewAtNext = spellcastingView(
       engineSubject(
         {
@@ -1034,16 +1040,27 @@ export function applyMagicalSecret(
   }
 }
 
+function classSavingThrowProficient(state: CharacterState, ruleset: RulesetId, ability: Ability): boolean {
+  const automation = resolveClassAutomation(state, ruleset)
+  if (automation.kind !== 'engine') return false
+  return automation.definition.savingThrows.includes(ability)
+}
+
 export function characterSavingThrowProficient(
   state: CharacterState,
   ruleset: RulesetId,
   ability: Ability,
 ): boolean {
-  return isSavingThrowProficient(state, engineFeatures(state, ruleset), ability)
+  return (
+    classSavingThrowProficient(state, ruleset, ability) ||
+    isSavingThrowProficient(state, engineFeatures(state, ruleset), ability)
+  )
 }
 
 export function characterSavingThrowBonus(state: CharacterState, ruleset: RulesetId, ability: Ability): number {
-  return savingThrowBonusFromFeatures(state, engineFeatures(state, ruleset), ability)
+  const mod = effectiveAbilityMod(state, ability)
+  const proficient = characterSavingThrowProficient(state, ruleset, ability)
+  return mod + (proficient ? effectiveProficiency(state) : 0)
 }
 
 /** Skill bonus plus Jack of All Trades-style half proficiency from granted mechanics. */

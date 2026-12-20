@@ -1,0 +1,49 @@
+/**
+ * 2014 hit-point totals for newly created characters.
+ * Saved max HP is not rewritten on load.
+ */
+
+import type { RulesetId } from '../types.ts'
+import { RULESET_2014_5E } from '../types.ts'
+
+export function averageHitDie(hitDie: number): number {
+  const die = Math.max(1, Math.floor(hitDie) || 1)
+  return Math.floor(die / 2) + 1
+}
+
+export function is2014HillDwarf(race: string, ruleset: RulesetId): boolean {
+  return ruleset === RULESET_2014_5E && race.trim().toLowerCase() === 'hill dwarf'
+}
+
+function hitPointsForLevel(hitDieGain: number, conMod: number, hillDwarf: boolean): number {
+  return Math.max(1, hitDieGain + conMod) + (hillDwarf ? 1 : 0)
+}
+
+/** Level 1 uses the hit-die maximum. Later levels use the 2014 rounded-up average. */
+export function startingHitPoints(input: {
+  level: number
+  hitDie: number
+  conMod: number
+  race: string
+  ruleset: RulesetId
+}): number {
+  const level = Math.max(1, Math.min(20, Math.floor(input.level) || 1))
+  const hill = is2014HillDwarf(input.race, input.ruleset)
+  let total = hitPointsForLevel(input.hitDie, input.conMod, hill)
+  const average = averageHitDie(input.hitDie)
+  for (let next = 2; next <= level; next += 1) {
+    total += hitPointsForLevel(average, input.conMod, hill)
+  }
+  return total
+}
+
+export function levelUpHitPointGain(input: {
+  hitDie: number
+  conMod: number
+  race: string
+  ruleset: RulesetId
+  rolled?: number
+}): number {
+  const dieGain = input.rolled ?? averageHitDie(input.hitDie)
+  return hitPointsForLevel(dieGain, input.conMod, is2014HillDwarf(input.race, input.ruleset))
+}

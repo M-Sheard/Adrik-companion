@@ -1,5 +1,7 @@
 import { BACKGROUND_CHOICE_OPTIONS, backgroundDefinition2014, type BackgroundChoicePool } from '../data/backgroundCatalog2014.ts'
 import { EQUIPMENT_CATALOG, type EquipmentCatalogEntry } from '../data/equipmentCatalog.ts'
+import { inventoryFromCatalog } from './equipmentCatalog.ts'
+import type { Equipment } from '../types.ts'
 import { RULESET_2014_5E, type CharacterState } from '../types.ts'
 import {
   originBenefitSourceId,
@@ -250,4 +252,26 @@ export function resolveBackgroundStartingEquipment(
   return errors.length
     ? { ok: false, errors }
     : { ok: true, items: resolved, startingGold: background.startingGold, notes: background.equipmentNotes ? [background.equipmentNotes] : [] }
+}
+
+export type MaterializedBackgroundEquipment = {
+  equipment: Equipment[]
+  startingGold: number
+  notes: string[]
+}
+
+export function materializeBackgroundStartingEquipment(
+  backgroundId: string,
+  selections: Record<string, string[]>,
+  idPrefix = `background-${backgroundId}`,
+): MaterializedBackgroundEquipment | { errors: string[] } {
+  const resolved = resolveBackgroundStartingEquipment(backgroundId, selections)
+  if (!resolved.ok) return { errors: resolved.errors }
+  return {
+    equipment: resolved.items.map(({ entry, quantity }, index) =>
+      inventoryFromCatalog(entry, { id: `${idPrefix}-${index + 1}`, quantity }),
+    ),
+    startingGold: resolved.startingGold,
+    notes: resolved.notes,
+  }
 }

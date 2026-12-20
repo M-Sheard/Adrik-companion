@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CreationSpellChoices } from '../components/CreationSpellChoices.tsx'
 import { CreationOriginChoices } from '../components/CreationOriginChoices.tsx'
+import { CreationStartingEquipment, type StartingEquipmentDraft } from '../components/CreationStartingEquipment.tsx'
 import { BigButton, Field, Modal, Panel, Select, TextInput } from '../components/ui.tsx'
 import { createBlankCharacter, parseAbilityScore } from '../data/defaults.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
@@ -86,6 +87,8 @@ export function CharactersScreen({
   const [creationMessage, setCreationMessage] = useState<string | null>(null)
   const [creationGateError, setCreationGateError] = useState<string | null>(null)
   const [creationOriginsApplied, setCreationOriginsApplied] = useState(false)
+  const [creationEquipmentApplied, setCreationEquipmentApplied] = useState(false)
+  const [creationStartingEquipment, setCreationStartingEquipment] = useState<StartingEquipmentDraft | null>(null)
   const classOptions = creationClassOptions(ruleset)
   const raceOptions = creationRaceOptions(ruleset)
   const selectedClass = classOptions.find((row) => row.id === classId)
@@ -422,6 +425,8 @@ export function CharactersScreen({
                 setCreationMessage(null)
                 setCreationGateError(null)
                 setCreationOriginsApplied(false)
+                setCreationEquipmentApplied(false)
+                setCreationStartingEquipment(null)
                 setCreateError(null)
                 return
               }
@@ -510,6 +515,8 @@ export function CharactersScreen({
             setCreationMessage(null)
             setCreationGateError(null)
             setCreationOriginsApplied(false)
+            setCreationEquipmentApplied(false)
+            setCreationStartingEquipment(null)
           }}
         >
           <div className="flex max-h-[70vh] flex-col gap-3 text-sm">
@@ -529,7 +536,25 @@ export function CharactersScreen({
                   setCreationOriginsApplied(true)
                   setCreationGateError(null)
                 }}
-                onDirty={() => setCreationOriginsApplied(false)}
+                onDirty={() => {
+                  setCreationOriginsApplied(false)
+                  setCreationEquipmentApplied(false)
+                  setCreationStartingEquipment(null)
+                }}
+              />
+            ) : null}
+            {creationRuleset === RULESET_2014_5E ? (
+              <CreationStartingEquipment
+                state={creationSheet}
+                onApply={(draft) => {
+                  setCreationStartingEquipment(draft)
+                  setCreationEquipmentApplied(true)
+                  setCreationGateError(null)
+                }}
+                onDirty={() => {
+                  setCreationEquipmentApplied(false)
+                  setCreationStartingEquipment(null)
+                }}
               />
             ) : null}
             <ChoiceList
@@ -570,6 +595,10 @@ export function CharactersScreen({
             ) : null}
             <BigButton
               onClick={() => {
+                if (creationRuleset === RULESET_2014_5E && !creationEquipmentApplied) {
+                  setCreationGateError('Apply the starting equipment and currency choices before finishing character creation.')
+                  return
+                }
                 if (creationRuleset === RULESET_2014_5E && !creationOriginsApplied) {
                   setCreationGateError('Apply the race and background choices before finishing character creation.')
                   return
@@ -579,10 +608,25 @@ export function CharactersScreen({
                   setCreationGateError(`Still required: ${creationGateReasons(gate).join('; ')}.`)
                   return
                 }
-                const result = store.makeCharacterFromState(
-                  finalizeCreationSheet(creationSheet, creationRuleset),
-                  creationRuleset,
-                )
+                const finalized = finalizeCreationSheet(creationSheet, creationRuleset)
+                const completed = creationRuleset === RULESET_2014_5E && creationStartingEquipment
+                  ? {
+                      ...finalized,
+                      equipment: [...finalized.equipment, ...creationStartingEquipment.equipment],
+                      currency: {
+                        ...finalized.currency,
+                        gp: finalized.currency.gp + creationStartingEquipment.startingGold,
+                      },
+                      identity: {
+                        ...finalized.identity,
+                        notes: [
+                          finalized.identity.notes,
+                          ...creationStartingEquipment.notes,
+                        ].filter(Boolean).join('\\n'),
+                      },
+                    }
+                  : finalized
+                const result = store.makeCharacterFromState(completed, creationRuleset)
                 if (result && !result.ok) {
                   setCreationGateError(result.reason)
                   return
@@ -592,6 +636,8 @@ export function CharactersScreen({
                 setCreationMessage(null)
                 setCreationGateError(null)
                 setCreationOriginsApplied(false)
+                setCreationEquipmentApplied(false)
+                setCreationStartingEquipment(null)
                 setName('')
                 setRaceId('')
                 setCustomRace('')

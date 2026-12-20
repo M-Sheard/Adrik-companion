@@ -1,0 +1,177 @@
+import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
+import { abilityImprovementLevels2014 } from '../logic/abilityImprovements2014.ts'
+import type { AbilityImprovementSelection, CharacterState, RulesetId } from '../types.ts'
+import { ABILITIES, ABILITY_LABELS, RULESET_2014_5E } from '../types.ts'
+import { Field, Panel, TextArea } from './ui.tsx'
+
+type Props = {
+  state: CharacterState
+  ruleset: RulesetId
+  onChange: (next: CharacterState) => void
+}
+
+const selectClass = 'w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]'
+
+export function CreationAbilityImprovements({ state, ruleset, onChange }: Props) {
+  const classId = state.classes[0]?.classId ?? ''
+  const levels = ruleset === RULESET_2014_5E
+    ? abilityImprovementLevels2014(classId, state.identity.level)
+    : []
+  if (!levels.length) return null
+
+  const selections = state.startingImprovementSelections ?? {}
+  const update = (level: number, selection: AbilityImprovementSelection) => {
+    onChange({
+      ...state,
+      startingImprovementSelections: { ...selections, [String(level)]: selection },
+    })
+  }
+  const abilityOptions = (amount: number, exclude?: string) => ABILITIES.filter((ability) =>
+    ability !== exclude && state.abilities[ability] + amount <= 20,
+  )
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <h2 className="text-xl font-semibold">Starting ability improvements and feats</h2>
+        <p className="text-sm panel-muted">
+          A character created above 1st level must account for every Ability Score Improvement gained at earlier levels.
+          Choose an ability increase or a feat at each level shown.
+        </p>
+      </div>
+      {levels.map((level) => {
+        const selection = selections[String(level)]
+        const feat = selection?.kind === 'feat' ? featDefinition2014(selection.featId) : null
+        const increaseKeys = selection?.kind === 'increase'
+          ? Object.entries(selection.increases).filter(([, amount]) => amount > 0).map(([ability]) => ability as (typeof ABILITIES)[number])
+          : []
+        const mode = increaseKeys.length === 2 ? 'split' : 'single'
+        const firstAbility = increaseKeys[0] ?? 'str'
+        const secondAbility = increaseKeys[1] ?? (firstAbility === 'str' ? 'dex' : 'str')
+        return (
+          <Panel key={level}>
+            <h3 className="font-semibold">Level {level} improvement</h3>
+            <Field label="Choose an improvement">
+              <select
+                className={selectClass}
+                value={selection?.kind ?? ''}
+                onChange={(event) => {
+                  if (event.currentTarget.value === 'increase') {
+                    update(level, { kind: 'increase', increases: { str: 2 } })
+                  } else if (event.currentTarget.value === 'feat') {
+                    update(level, { kind: 'feat', featId: '' })
+                  }
+                }}
+              >
+                <option value="">Choose…</option>
+                <option value="increase">Ability Score Improvement</option>
+                <option value="feat">Feat</option>
+              </select>
+            </Field>
+            {selection?.kind === 'increase' ? (
+              <div className="mt-3 space-y-2">
+                <Field label="Increase method">
+                  <select
+                    className={selectClass}
+                    value={mode}
+                    onChange={(event) => update(level, event.currentTarget.value === 'split'
+                      ? { kind: 'increase', increases: { [firstAbility]: 1, [secondAbility]: 1 } }
+                      : { kind: 'increase', increases: { [firstAbility]: 2 } })}
+                  >
+                    <option value="single">Increase one ability by +2</option>
+                    <option value="split">Increase two different abilities by +1</option>
+                  </select>
+                </Field>
+                <Field label={mode === 'single' ? 'Ability to increase by +2' : 'First ability to increase by +1'}>
+                  <select
+                    className={selectClass}
+                    value={firstAbility}
+                    onChange={(event) => {
+                      const nextFirst = event.currentTarget.value as (typeof ABILITIES)[number]
+                      if (mode === 'single') update(level, { kind: 'increase', increases: { [nextFirst]: 2 } })
+                      else {
+                        const nextSecond = nextFirst === secondAbility
+                          ? abilityOptions(1, nextFirst)[0] ?? 'dex'
+                          : secondAbility
+                        update(level, { kind: 'increase', increases: { [nextFirst]: 1, [nextSecond]: 1 } })
+                      }
+                    }}
+                  >
+                    {abilityOptions(mode === 'single' ? 2 : 1).map((ability) => (
+                      <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
+                    ))}
+                  </select>
+                </Field>
+                {mode === 'split' ? (
+                  <Field label="Second ability to increase by +1">
+                    <select
+                      className={selectClass}
+                      value={secondAbility}
+                      onChange={(event) => update(level, {
+                        kind: 'increase',
+                        increases: { [firstAbility]: 1, [event.currentTarget.value]: 1 },
+                      })}
+                    >
+                      {abilityOptions(1, firstAbility).map((ability) => (
+                        <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
+                      ))}
+                    </select>
+                  </Field>
+                ) : null}
+              </div>
+            ) : null}
+            {selection?.kind === 'feat' ? (
+              <div className="mt-3 space-y-2">
+                <Field label="Feat">
+                  <select
+                    className={selectClass}
+                    value={selection.featId}
+                    onChange={(event) => update(level, { kind: 'feat', featId: event.currentTarget.value })}
+                  >
+                    <option value="">Choose a feat…</option>
+                    {FEATS_2014_ALL.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </Field>
+                {feat?.prerequisite ? <p className="text-xs panel-muted">Prerequisite: {feat.prerequisite}</p> : null}
+                {feat?.abilityIncrease ? (
+                  <Field label="Ability score to increase by +1">
+                    <select
+                      className={selectClass}
+                      value={selection.abilityIncrease ?? ''}
+                      onChange={(event) => update(level, { ...selection, abilityIncrease: event.currentTarget.value as (typeof ABILITIES)[number] })}
+                    >
+                      <option value="">Choose an ability…</option>
+                      {feat.abilityIncrease.abilities.filter((ability) => state.abilities[ability] < 20).map((ability) => (
+                        <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
+                      ))}
+                    </select>
+                  </Field>
+                ) : null}
+                {feat?.manualPrerequisiteConfirmation ? (
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={selection.prerequisitesConfirmed === true}
+                      onChange={(event) => update(level, { ...selection, prerequisitesConfirmed: event.currentTarget.checked })}
+                    />
+                    I confirm that this character meets the feat prerequisite.
+                  </label>
+                ) : null}
+                {feat?.manualChoicesRequired ? (
+                  <Field label="Required feat choices">
+                    <TextArea
+                      rows={3}
+                      value={selection.notes ?? ''}
+                      onChange={(notes) => update(level, { ...selection, notes })}
+                      placeholder={feat.manualChoicesRequired}
+                    />
+                  </Field>
+                ) : null}
+              </div>
+            ) : null}
+          </Panel>
+        )
+      })}
+    </div>
+  )
+}

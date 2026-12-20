@@ -136,6 +136,9 @@ describe('backup import', () => {
     character.racialFeatureIds = ['keen-senses', 'fey-ancestry']
     character.racialDarkvisionFeet = 60
     character.racialSpeedFeet = 30
+    character.racialDamageResistance = 'lightning'
+    character.racialBreathWeapon = { damageType: 'lightning', shape: 'line', lengthFeet: 30, widthFeet: 5 }
+    character.racialGrantedCantripIds = ['mage-hand']
     character.languages = ['common', 'elvish', 'draconic']
     character.languageProficiencySources = { draconic: ['background:sage'] }
     const result = validateBackup(toBackup(character, new Date().toISOString()))
@@ -149,6 +152,9 @@ describe('backup import', () => {
       expect(result.character.racialFeatureIds).toEqual(['keen-senses', 'fey-ancestry'])
       expect(result.character.racialDarkvisionFeet).toBe(60)
       expect(result.character.racialSpeedFeet).toBe(30)
+      expect(result.character.racialDamageResistance).toBe('lightning')
+      expect(result.character.racialBreathWeapon).toEqual({ damageType: 'lightning', shape: 'line', lengthFeet: 30, widthFeet: 5 })
+      expect(result.character.racialGrantedCantripIds).toEqual(['mage-hand'])
       expect(result.character.languages).toEqual(['common', 'elvish', 'draconic'])
       expect(result.character.languageProficiencySources).toEqual({ draconic: ['background:sage'] })
     }

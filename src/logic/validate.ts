@@ -830,7 +830,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     && Number.isFinite(raw.racialBreathWeapon.lengthFeet)
     ? {
         damageType: raw.racialBreathWeapon.damageType,
-        shape: raw.racialBreathWeapon.shape,
+        shape: raw.racialBreathWeapon.shape as 'line' | 'cone',
         lengthFeet: Math.max(0, Math.min(120, Math.floor(raw.racialBreathWeapon.lengthFeet))),
         ...(typeof raw.racialBreathWeapon.widthFeet === 'number' && Number.isFinite(raw.racialBreathWeapon.widthFeet)
           ? { widthFeet: Math.max(0, Math.min(120, Math.floor(raw.racialBreathWeapon.widthFeet))) }

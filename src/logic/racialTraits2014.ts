@@ -256,7 +256,7 @@ export function applyRacialSelection(
     racialGrantedCantripIds,
     racialSpellGrants,
     racialSpellUses: {},
-    ...(racialSpellcastingAbility ? { racialSpellcastingAbility } : {}),
+    racialSpellcastingAbility,
     originSelections: { ...previousOrigins, raceId: race.id },
     originChoiceSelections: {
       ...(granted.originChoiceSelections ?? {}),

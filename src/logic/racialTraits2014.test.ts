@@ -16,10 +16,21 @@ function character() {
 }
 
 describe('2014 SRD racial traits', () => {
-  it('catalogues supported SRD races but does not automate Drow', () => {
+  it('keeps SRD attribution separate while supporting the 2014 Drow entry', () => {
     expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).toContain('dragonborn')
     expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).toContain('half-elf')
-    expect(racialTraitDefinition2014('dark-elf')).toBeNull()
+    expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).not.toContain('dark-elf')
+    expect(racialTraitDefinition2014('dark-elf')?.darkvisionFeet).toBe(120)
+  })
+
+  it('applies Drow ability bonuses, darkvision and Dancing Lights', () => {
+    const result = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'dark-elf' })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.state.abilities.dex).toBe(12)
+    expect(result.state.abilities.cha).toBe(11)
+    expect(result.state.racialDarkvisionFeet).toBe(120)
+    expect(result.state.racialGrantedCantripIds).toEqual(['dancing-lights'])
   })
 
   it('applies Hill Dwarf ability bonuses once and recalculates from base when race changes', () => {

@@ -27,13 +27,17 @@ import { parseCharacter, toBackup, validateBackup } from './validate.ts'
 const longsword = EQUIPMENT_CATALOG.find((entry) => entry.name === 'Longsword')!
 
 describe('equipment catalogue', () => {
-  it('validates every shipped entry and records SRD 5.1 under CC BY 4.0', () => {
+  it('validates every shipped entry and records its correct source and licence', () => {
     expect(validateEquipmentCatalog()).toEqual([])
     expect(EQUIPMENT_CATALOG.length).toBeGreaterThan(150)
     expect(new Set(EQUIPMENT_CATALOG.map((entry) => entry.id)).size).toBe(EQUIPMENT_CATALOG.length)
     for (const entry of EQUIPMENT_CATALOG) {
-      expect(entry.source).toBe(EQUIPMENT_CATALOG_SOURCE)
-      expect(entry.license).toBe(EQUIPMENT_CATALOG_LICENSE)
+      if (entry.source === EQUIPMENT_CATALOG_SOURCE) {
+        expect(entry.license).toBe(EQUIPMENT_CATALOG_LICENSE)
+      } else {
+        expect(entry.source).toBe("Player's Handbook (2014)")
+        expect(entry.license).toBe('Original short summary; no verbatim PHB text reproduced')
+      }
       expect(entry.ruleset).toBe(RULESET_2014_5E)
     }
     expect(EQUIPMENT_CATALOG_ATTRIBUTION).toContain('Creative Commons Attribution 4.0')

@@ -13,6 +13,8 @@ export type Feat2014 = {
   abilityAnyMinimum?: { abilities: Ability[]; minimum: number }
   manualPrerequisiteConfirmation?: boolean
   manualChoicesRequired?: string
+  source?: string
+  license?: string
 }
 
 const spellcasting = 'Ability to cast at least one spell'
@@ -21,7 +23,7 @@ const feat = (
   name: string,
   prerequisite: string | null = null,
   extra: Partial<Feat2014> = {},
-): Feat2014 => ({ id, name, prerequisite, ...extra })
+): Feat2014 => ({ id, name, prerequisite, source: 'SRD 5.1', license: 'CC BY 4.0', ...extra })
 
 export const FEATS_2014_SRD: Feat2014[] = [
   feat('alert', 'Alert'),
@@ -67,6 +69,16 @@ export const FEATS_2014_SRD: Feat2014[] = [
   feat('weapon-master', 'Weapon Master', null, { abilityIncrease: { amount: 1, abilities: ['str', 'dex'] }, manualChoicesRequired: 'Record the four weapon proficiencies selected.' }),
 ]
 
+export const PHB_ONLY_FEATS_2014: Feat2014[] = [
+  feat('actor', 'Actor', null, {
+    abilityIncrease: { amount: 1, abilities: ['cha'] },
+    source: "Player's Handbook (2014)",
+    license: 'Original short summary; no verbatim PHB text reproduced',
+  }),
+]
+
+export const FEATS_2014_ALL = [...FEATS_2014_SRD, ...PHB_ONLY_FEATS_2014]
+
 export function featDefinition2014(id: string): Feat2014 | null {
-  return FEATS_2014_SRD.find((item) => item.id === id.trim().toLowerCase()) ?? null
+  return FEATS_2014_ALL.find((item) => item.id === id.trim().toLowerCase()) ?? null
 }

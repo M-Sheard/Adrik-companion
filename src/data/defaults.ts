@@ -223,6 +223,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
       cha: false,
     },
     skillProficiency: skillProficiency(),
+    languages: [],
     spells: [],
     spellSlots: emptySpellSlots(),
     wardingFlare: { max: 0, used: 0 },

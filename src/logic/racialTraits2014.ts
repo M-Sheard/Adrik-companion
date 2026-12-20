@@ -222,7 +222,7 @@ export function applyRacialSelection(
   const racialGrantedCantripIds = unique([
     ...(race.id === 'forest-gnome' ? ['minor-illusion'] : []),
     ...(race.id === 'tiefling' ? ['thaumaturgy'] : []),
-    ...(input.choices?.['wizard-cantrip'] ?? []),
+    ...(race.id === 'high-elf' ? input.choices?.['wizard-cantrip'] ?? [] : []),
   ])
   const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }
   const next: CharacterState = {
@@ -233,8 +233,8 @@ export function applyRacialSelection(
     racialFeatureIds: [...race.featureIds],
     racialDarkvisionFeet: race.darkvisionFeet,
     racialSpeedFeet: race.speed,
-    ...(racialDamageResistance ? { racialDamageResistance } : {}),
-    ...(racialBreathWeapon ? { racialBreathWeapon } : {}),
+    racialDamageResistance,
+    racialBreathWeapon,
     racialGrantedCantripIds,
     originSelections: { ...previousOrigins, raceId: race.id },
     originChoiceSelections: {

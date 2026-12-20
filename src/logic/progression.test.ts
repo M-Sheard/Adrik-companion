@@ -3,6 +3,7 @@ import { createBlankCharacter } from '../data/defaults.ts'
 import { createDefaultAdrik } from '../data/adrikFixture.ts'
 import { RULESET_2014_5E } from '../types.ts'
 import { applyLevelUp, previewLevelUp, xpToNextLevel } from './progression.ts'
+import { levelConflict, setCharacterLevel } from './classAutomation.ts'
 
 describe('level-up', () => {
   it('does not mutate until applyLevelUp', () => {
@@ -31,6 +32,46 @@ describe('level-up', () => {
     expect(next.channelDivinity.max).toBe(2)
     expect(next.progression.history).toHaveLength(1)
     expect(next.progression.history[0].hpGained).toBe(8)
+  })
+
+  it('keeps a single-class sheet level and class progression level synchronized', () => {
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    expect(levelConflict(fighter)).toBeNull()
+
+    const changed = setCharacterLevel(fighter, RULESET_2014_5E, 4)
+    expect(changed.identity.level).toBe(4)
+    expect(changed.classes[0]?.levels).toBe(4)
+    expect(levelConflict(changed)).toBeNull()
+  })
+
+  it('detects a saved level conflict and allows a single-class correction', () => {
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    const conflicted = {
+      ...fighter,
+      classes: fighter.classes.map((row) => ({ ...row, levels: 4 })),
+    }
+    expect(levelConflict(conflicted)).toEqual({ sheetLevel: 3, classLevel: 4 })
+
+    const corrected = setCharacterLevel(conflicted, RULESET_2014_5E, 3)
+    expect(corrected.identity.level).toBe(3)
+    expect(corrected.classes[0]?.levels).toBe(3)
+    expect(levelConflict(corrected)).toBeNull()
   })
 
   it('needs 14000 XP to reach level 6', () => {

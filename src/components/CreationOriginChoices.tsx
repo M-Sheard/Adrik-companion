@@ -3,6 +3,7 @@ import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
+import { originBenefitSourceId, removeOriginProficiencyGrants } from '../logic/skillProficiencySources.ts'
 import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from '../logic/backgrounds2014.ts'
 import { applyRacialSelection } from '../logic/racialTraits2014.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
@@ -142,10 +143,16 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
         setError('Enter the custom background name.')
         return
       }
+      const previousBackgroundId = next.originSelections?.backgroundId
+      const cleaned = previousBackgroundId
+        ? removeOriginProficiencyGrants(next, originBenefitSourceId('background', previousBackgroundId))
+        : next
+      const { background: _oldBackgroundChoices, ...otherOriginChoices } = cleaned.originChoiceSelections ?? {}
       next = {
-        ...next,
-        identity: { ...next.identity, background: customBackground.trim() },
-        originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
+        ...cleaned,
+        identity: { ...cleaned.identity, background: customBackground.trim() },
+        originSelections: { ...(cleaned.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
+        originChoiceSelections: Object.keys(otherOriginChoices).length ? otherOriginChoices : undefined,
       }
     } else {
       setError('Choose a background or select Custom / Homebrew.')

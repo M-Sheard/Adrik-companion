@@ -17,6 +17,12 @@ export type BackgroundChoice = {
   pool: BackgroundChoicePool
 }
 
+export type BackgroundEquipmentChoice = {
+  id: string
+  label: string
+  options: { id: string; itemName: string }[]
+}
+
 export type BackgroundDefinition2014 = {
   id: string
   name: string
@@ -30,6 +36,8 @@ export type BackgroundDefinition2014 = {
   featureSummary: string
   /** Equipment item names; resolved against the equipment catalogue at grant time. */
   equipment: { itemName: string; quantity: number }[]
+  equipmentChoices: BackgroundEquipmentChoice[]
+  equipmentNotes?: string
   startingGold: number
 }
 
@@ -49,11 +57,29 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
     featureName: 'Shelter of the Faithful',
     featureSummary: 'You can request shelter and basic support from temples and other members of your faith, subject to the feature’s limits.',
     equipment: [
-      { itemName: 'Holy symbol', quantity: 1 },
-      { itemName: 'Prayer book', quantity: 1 },
-      { itemName: 'Incense', quantity: 5 },
+      { itemName: 'Incense (stick)', quantity: 5 },
       { itemName: 'Vestments', quantity: 1 },
-      { itemName: 'Common clothes', quantity: 1 },
+      { itemName: 'Clothes, common', quantity: 1 },
+      { itemName: 'Pouch', quantity: 1 },
+    ],
+    equipmentChoices: [
+      {
+        id: 'holy-symbol',
+        label: 'Choose a holy symbol',
+        options: [
+          { id: 'holy-symbol-amulet', itemName: 'Holy symbol, amulet' },
+          { id: 'holy-symbol-emblem', itemName: 'Holy symbol, emblem' },
+          { id: 'holy-symbol-reliquary', itemName: 'Holy symbol, reliquary' },
+        ],
+      },
+      {
+        id: 'prayer-text',
+        label: 'Choose a prayer book or prayer wheel',
+        options: [
+          { id: 'prayer-book', itemName: 'Prayer book' },
+          { id: 'prayer-wheel', itemName: 'Prayer wheel' },
+        ],
+      },
     ],
     startingGold: 15,
   },
@@ -70,8 +96,12 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
     featureSummary: 'You have a reliable, though not necessarily safe, contact among other criminals.',
     equipment: [
       { itemName: 'Crowbar', quantity: 1 },
-      { itemName: 'Common clothes', quantity: 1 },
+      { itemName: 'Clothes, common', quantity: 1 },
+      { itemName: 'Pouch', quantity: 1 },
     ],
+    equipmentChoices: [],
+    equipmentNotes: 'The common clothes are dark and include a hood.',
+    equipmentChoices: [{ id: 'gaming-set', label: 'Choose one gaming set', options: [{ id: 'dice-set', itemName: 'Dice set' }, { id: 'playing-card-set', itemName: 'Playing card set' }] }],
     startingGold: 15,
   },
   {
@@ -86,11 +116,12 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
     featureName: 'Rustic Hospitality',
     featureSummary: 'Common folk are inclined to shelter and assist you, while you avoid putting them at risk.',
     equipment: [
-      { itemName: 'Artisan tools', quantity: 1 },
       { itemName: 'Shovel', quantity: 1 },
-      { itemName: 'Iron pot', quantity: 1 },
-      { itemName: 'Common clothes', quantity: 1 },
+      { itemName: 'Pot, iron', quantity: 1 },
+      { itemName: 'Clothes, common', quantity: 1 },
+      { itemName: 'Pouch', quantity: 1 },
     ],
+    equipmentChoices: [{ id: 'artisan-tools', label: 'Choose one type of artisan’s tools', options: BACKGROUND_CHOICE_OPTIONS['artisan-tools'].map((id) => ({ id, itemName: id })) }],
     startingGold: 10,
   },
   {
@@ -105,10 +136,12 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
     featureName: 'Position of Privilege',
     featureSummary: 'People are generally aware of your noble standing and may offer appropriate access and consideration.',
     equipment: [
-      { itemName: 'Fine clothes', quantity: 1 },
+      { itemName: 'Clothes, fine', quantity: 1 },
       { itemName: 'Signet ring', quantity: 1 },
       { itemName: 'Scroll of pedigree', quantity: 1 },
+      { itemName: 'Pouch', quantity: 1 },
     ],
+    equipmentChoices: [{ id: 'gaming-set', label: 'Choose one gaming set', options: [{ id: 'dice-set', itemName: 'Dice set' }, { id: 'playing-card-set', itemName: 'Playing card set' }] }],
     startingGold: 25,
   },
   {
@@ -123,12 +156,14 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
     featureName: 'Researcher',
     featureSummary: 'You usually know where to seek information, or how to obtain it, when you do not know an answer.',
     equipment: [
-      { itemName: 'Ink', quantity: 1 },
-      { itemName: 'Quill', quantity: 1 },
+      { itemName: 'Ink (1 ounce bottle)', quantity: 1 },
+      { itemName: 'Ink pen', quantity: 1 },
       { itemName: 'Small knife', quantity: 1 },
       { itemName: 'Letter from a dead colleague', quantity: 1 },
-      { itemName: 'Common clothes', quantity: 1 },
+      { itemName: 'Clothes, common', quantity: 1 },
+      { itemName: 'Pouch', quantity: 1 },
     ],
+    equipmentChoices: [],
     startingGold: 10,
   },
   {
@@ -144,9 +179,11 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
     featureSummary: 'Former military comrades recognise your rank and may offer limited assistance or access.',
     equipment: [
       { itemName: 'Insignia of rank', quantity: 1 },
-      { itemName: 'Trophy', quantity: 1 },
-      { itemName: 'Common clothes', quantity: 1 },
+      { itemName: 'Military trophy', quantity: 1 },
+      { itemName: 'Clothes, common', quantity: 1 },
+      { itemName: 'Pouch', quantity: 1 },
     ],
+    equipmentChoices: [{ id: 'gaming-set', label: 'Choose one gaming set', options: [{ id: 'dice-set', itemName: 'Dice set' }, { id: 'playing-card-set', itemName: 'Playing card set' }] }],
     startingGold: 10,
   },
 ]

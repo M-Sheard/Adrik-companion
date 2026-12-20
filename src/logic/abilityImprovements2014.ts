@@ -136,3 +136,36 @@ export function applyAbilityImprovement(
     },
   }
 }
+
+
+export function abilityImprovementLevels2014(classId: string, characterLevel: number): number[] {
+  if (!classId || classId === 'custom') return []
+  const levels = [4, 8, 12, 16, 19]
+  if (classId === 'fighter') levels.push(6, 14)
+  if (classId === 'rogue') levels.push(10)
+  return levels.filter((level) => level <= characterLevel).sort((a, b) => a - b)
+}
+
+export function applyStartingAbilityImprovements(
+  state: CharacterState,
+): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const classId = state.classes[0]?.classId ?? ''
+  const levels = abilityImprovementLevels2014(classId, state.identity.level)
+  let next = state
+  const errors: string[] = []
+  for (const level of levels) {
+    const selection = next.startingImprovementSelections?.[String(level)]
+    if (!selection) {
+      errors.push(`Level ${level}: choose an Ability Score Improvement or feat.`)
+      continue
+    }
+    const result = applyAbilityImprovement(next, selection, level)
+    if (!result.ok) errors.push(...result.errors.map((error) => `Level ${level}: ${error}`))
+    else next = result.state
+  }
+  if (errors.length) return { ok: false, errors }
+  return {
+    ok: true,
+    state: { ...next, startingImprovementSelections: {} },
+  }
+}

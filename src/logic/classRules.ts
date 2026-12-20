@@ -79,7 +79,6 @@ const NAMED_ARMOUR: { match: string; kind: ArmorKind; base: number }[] = [
   { match: 'studded leather', kind: 'light', base: 12 },
   { match: 'scale mail', kind: 'medium', base: 14 },
   { match: 'breastplate', kind: 'medium', base: 14 },
-  { match: 'dragonguard', kind: 'medium', base: 14 },
   { match: 'splint', kind: 'heavy', base: 17 },
   { match: 'plate', kind: 'heavy', base: 18 },
   { match: 'hide', kind: 'medium', base: 12 },

@@ -211,14 +211,6 @@ export function calculatedEquipmentAc(
   return { total, breakdown }
 }
 
-export function lightbringerAttackBonus(state: CharacterState): number {
-  return effectiveAbilityMod(state, 'str') + effectiveProficiency(state) + 1
-}
-
-export function lightbringerDamageBonus(state: CharacterState): number {
-  return effectiveAbilityMod(state, 'str') + 1
-}
-
 export function dwarfBaseSpeed(): number {
   return 25
 }

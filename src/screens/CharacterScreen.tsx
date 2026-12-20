@@ -1139,6 +1139,62 @@ function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterSto
             onChange={(v) => update({ magicalBonus: Number(v) || 0 })}
           />
         </Field>
+        {item.category === 'weapon' ? (
+          <>
+            <Field label="Weapon range">
+              <select
+                className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#fff8ea]"
+                value={item.weaponRange ?? ''}
+                onChange={(e) =>
+                  update({ weaponRange: e.target.value === 'melee' || e.target.value === 'ranged' ? e.target.value : null })
+                }
+              >
+                <option value="">Not recorded</option>
+                <option value="melee">Melee</option>
+                <option value="ranged">Ranged</option>
+              </select>
+            </Field>
+            <Field label="Finesse">
+              <select
+                className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#fff8ea]"
+                value={item.weaponFinesse == null ? '' : item.weaponFinesse ? 'yes' : 'no'}
+                onChange={(e) =>
+                  update({
+                    weaponFinesse: e.target.value === 'yes' ? true : e.target.value === 'no' ? false : null,
+                  })
+                }
+              >
+                <option value="">Not recorded</option>
+                <option value="no">No</option>
+                <option value="yes">Yes</option>
+              </select>
+            </Field>
+            <Field label="Weapon training">
+              <select
+                className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#fff8ea]"
+                value={item.weaponTraining ?? ''}
+                onChange={(e) =>
+                  update({
+                    weaponTraining: e.target.value === 'simple' || e.target.value === 'martial' ? e.target.value : null,
+                  })
+                }
+              >
+                <option value="">Not recorded</option>
+                <option value="simple">Simple</option>
+                <option value="martial">Martial</option>
+              </select>
+            </Field>
+            <Field label="Specific proficiency id">
+              <TextInput
+                value={item.weaponProficiencyId ?? ''}
+                onChange={(weaponProficiencyId) => update({ weaponProficiencyId: weaponProficiencyId.trim() || null })}
+              />
+            </Field>
+            <p className="text-sm panel-muted">
+              Attack and damage use these properties. Thrown, reach, versatile, and two-handed use are not stored.
+            </p>
+          </>
+        ) : null}
         <Field label="Damage">
           <TextInput value={item.damage} onChange={(damage) => update({ damage })} />
         </Field>

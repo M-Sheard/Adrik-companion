@@ -189,6 +189,12 @@ export type EquipmentCategory =
 
 export type ArmorKind = 'light' | 'medium' | 'heavy'
 
+/** Stored weapon reach. Null means the sheet does not record it. */
+export type WeaponRange = 'melee' | 'ranged'
+
+/** Stored weapon training. Null means the sheet does not record it. */
+export type WeaponTraining = 'simple' | 'martial'
+
 export type Equipment = {
   id: string
   name: string
@@ -209,6 +215,15 @@ export type Equipment = {
   maxCharges: number
   attunementRequired: boolean
   attuned: boolean
+  /**
+   * Optional weapon properties. Missing or null means unknown.
+   * The sheet does not invent these on load.
+   */
+  weaponRange?: WeaponRange | null
+  weaponFinesse?: boolean | null
+  weaponTraining?: WeaponTraining | null
+  /** Specific proficiency id such as `shortswords`, when the class grants one weapon. */
+  weaponProficiencyId?: string | null
 }
 
 export type ExtraWeapon = {

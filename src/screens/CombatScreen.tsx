@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
-import { parseAttackBonus } from '../logic/dice.ts'
+import { characterWeaponAttacks, equippedArmourAndShields } from '../logic/weapons.ts'
 import { useDiceSession } from '../components/useDiceSession.ts'
 import { SpellDetail } from '../components/SpellDetail.tsx'
 import { LayoutSection } from '../components/LayoutSection.tsx'
@@ -17,8 +17,6 @@ import {
   effectiveSpellSaveDc,
   effectiveSpeed,
   formatMod,
-  lightbringerAttackBonus,
-  lightbringerDamageBonus,
   passivePerception,
   preparedSpellLimit,
 } from '../logic/calculations.ts'
@@ -61,9 +59,8 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   const maxHp = effectiveMaxHp(state, ruleset)
   const hpRatio = maxHp > 0 ? state.currentHp / maxHp : 0
   const bar = hpRatio <= 0.25 ? 'hp-low' : hpRatio <= 0.5 ? 'hp-mid' : 'hp-ok'
-  const lightbringer = state.equipment.find((e) => e.id === 'lightbringer')
-  const dragonguard = state.equipment.find((e) => e.id === 'dragonguard')
-  const shield = state.equipment.find((e) => e.id === 'shield')
+  const weaponAttacks = characterWeaponAttacks(state, ruleset)
+  const wornGear = equippedArmourAndShields(state.equipment)
   const dying = state.currentHp <= 0
   const prof = effectiveProficiency(state)
   const classResources = listCharacterResources(state, ruleset)
@@ -406,12 +403,17 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           <Stat label="Spell attack" value={formatMod(effectiveSpellAttack(state, ruleset))} />
         ) : null}
         <Stat label="Passive Perception" value={String(passivePerception(state))} />
-        {lightbringer ? (
+        {weaponAttacks.map((attack) => (
           <Stat
-            label={lightbringer.name}
-            value={`${formatMod(lightbringerAttackBonus(state))} / ${lightbringer.damage}${formatMod(lightbringerDamageBonus(state))}`}
+            key={`${attack.source}-${attack.id}`}
+            label={attack.name}
+            value={
+              attack.kind === 'ready'
+                ? `${formatMod(attack.attackBonus)} / ${attack.damage}${formatMod(attack.damageBonus)}`
+                : 'Needs weapon properties'
+            }
           />
-        ) : null}
+        ))}
       </div>
       <p className="px-1 text-xs panel-muted">
         Passive Perception is 10 + Wisdom modifier
@@ -498,76 +500,27 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       <LayoutSection store={store} tab="combat" id="attacks">
       <Panel>
-        {lightbringer ? (
-          <>
-            <h3 className="mt-1 text-2xl">{lightbringer.name}</h3>
-            <p className="text-sm">
-              Attack {formatMod(lightbringerAttackBonus(state))} · Damage {lightbringer.damage}
-              {formatMod(lightbringerDamageBonus(state))} {lightbringer.damageType} · Magical +{lightbringer.magicalBonus}
-            </p>
-            <p className="mt-2 text-sm">{lightbringer.description}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <BigButton
-                tone="ember"
-                onClick={() =>
-                  dice.requestRoll({
-                    requesterId: 'lightbringer-attack',
-                    category: 'attack',
-                    count: 1,
-                    sides: 20,
-                    modifier: lightbringerAttackBonus(state),
-                    label: lightbringer.name,
-                    context: 'This rolls the attack. It does not decide a hit or roll damage.',
-                  })
-                }
-              >
-                Roll attack
-              </BigButton>
-              {caster || isLightDomain(state, ruleset) ? (
-                <BigButton
-                  tone="ink"
-                  onClick={() =>
-                    dice.requestRoll({
-                      requesterId: 'spell-attack',
-                      category: 'attack',
-                      count: 1,
-                      sides: 20,
-                      modifier: effectiveSpellAttack(state, ruleset),
-                      label: 'Spell attack',
-                      context: 'This rolls the spell attack. It does not decide a hit or roll damage.',
-                    })
-                  }
-                >
-                  Spell attack
-                </BigButton>
-              ) : null}
-            </div>
-          </>
-        ) : null}
-        {state.extraWeapons.map((weapon) => {
-          const bonus = parseAttackBonus(weapon.attackBonus)
-          return (
-            <div key={weapon.id} className="mt-3">
-              <h3 className="text-xl">{weapon.name}</h3>
-              <p className="text-sm">
-                Attack {weapon.attackBonus} · {weapon.damage} {weapon.damageType}
-              </p>
-              {bonus == null ? (
-                <p className="mt-1 text-sm panel-muted">
-                  The stored attack bonus is not a whole number, so this attack stays manual.
+        {weaponAttacks.map((attack) => (
+          <div key={`${attack.source}-${attack.id}`} className="mt-3">
+            <h3 className="text-xl">{attack.name}</h3>
+            {attack.kind === 'ready' ? (
+              <>
+                <p className="text-sm">
+                  Attack {formatMod(attack.attackBonus)} · Damage {attack.damage}
+                  {formatMod(attack.damageBonus)} {attack.damageType}
                 </p>
-              ) : (
+                <p className="mt-1 text-sm panel-muted">{attack.note}</p>
                 <div className="mt-2">
                   <BigButton
                     tone="ember"
                     onClick={() =>
                       dice.requestRoll({
-                        requesterId: `weapon-${weapon.id}`,
+                        requesterId: `${attack.source}-attack-${attack.id}`,
                         category: 'attack',
                         count: 1,
                         sides: 20,
-                        modifier: bonus,
-                        label: weapon.name,
+                        modifier: attack.attackBonus,
+                        label: attack.name,
                         context: 'This rolls the attack. It does not decide a hit or roll damage.',
                       })
                     }
@@ -575,23 +528,40 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
                     Roll attack
                   </BigButton>
                 </div>
-              )}
-            </div>
-          )
-        })}
-        {!lightbringer && state.extraWeapons.length === 0 ? (
-          <p className="text-sm panel-muted">No weapons on this sheet yet. Add them on the Character tab.</p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm panel-muted">{attack.limitation}</p>
+            )}
+          </div>
+        ))}
+        {caster || isLightDomain(state, ruleset) ? (
+          <div className="mt-3">
+            <BigButton
+              tone="ink"
+              onClick={() =>
+                dice.requestRoll({
+                  requesterId: 'spell-attack',
+                  category: 'attack',
+                  count: 1,
+                  sides: 20,
+                  modifier: effectiveSpellAttack(state, ruleset),
+                  label: 'Spell attack',
+                  context: 'This rolls the spell attack. It does not decide a hit or roll damage.',
+                })
+              }
+            >
+              Spell attack
+            </BigButton>
+          </div>
         ) : null}
-        {dragonguard ? (
-          <p className="mt-3 text-sm">
-            <strong>{dragonguard.name}</strong> {dragonguard.equipped ? '(equipped)' : '(unequipped)'}. {dragonguard.description}
+        {weaponAttacks.length === 0 ? (
+          <p className="text-sm panel-muted">No equipped weapons on this sheet yet. Add them on the Character tab.</p>
+        ) : null}
+        {wornGear.map((item) => (
+          <p key={item.id} className="mt-3 text-sm">
+            <strong>{item.name}</strong> {item.equipped ? '(equipped)' : '(unequipped)'}. {item.description}
           </p>
-        ) : null}
-        {shield ? (
-          <p className="mt-2 text-sm">
-            <strong>{shield.name}</strong> {shield.equipped ? '(equipped)' : '(unequipped)'}. {shield.description}
-          </p>
-        ) : null}
+        ))}
       </Panel>
       </LayoutSection>
 

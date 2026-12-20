@@ -72,6 +72,10 @@ const equipment: Equipment[] = [
     damage: '1d6',
     damageType: 'bludgeoning',
     attackBonusNote: '+1 weapon attack bonus, +1 damage bonus',
+    weaponRange: 'melee',
+    weaponFinesse: false,
+    weaponTraining: 'simple',
+    weaponProficiencyId: 'maces',
     description:
       'Magical +1 mace. Base damage 1d6 bludgeoning. Emits bright light in a 20 ft radius and dim light for an additional 20 ft.',
     notes: '',

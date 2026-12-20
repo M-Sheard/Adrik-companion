@@ -6,15 +6,14 @@ import {
   effectiveAbilityMod,
   effectiveSpellAttack,
   formatMod,
-  lightbringerAttackBonus,
   skillBonus,
 } from '../logic/calculations.ts'
+import { characterWeaponAttacks } from '../logic/weapons.ts'
 import { characterSavingThrowBonus } from '../logic/classAutomation.ts'
 import {
   DiceError,
   SUPPORTED_DICE,
   rollFormula,
-  parseAttackBonus,
   rollFromFaces,
   rollWithBonus,
   type DiceMode,
@@ -244,24 +243,33 @@ export function DiceRoller({
           </div>
           <h3 className="mt-4 text-lg">Attacks</h3>
           <div className="mt-2 grid gap-2">
-            {state.equipment.some((item) => item.id === 'lightbringer') ? (
-              <BigButton
-                tone="ember"
-                onClick={() =>
-                  session.requestRoll({
-                    requesterId: 'roller-lightbringer',
-                    category: 'attack',
-                    count: 1,
-                    sides: 20,
-                    modifier: lightbringerAttackBonus(state),
-                    label: 'Lightbringer',
-                    context: 'This rolls the attack. It does not decide a hit or roll damage.',
-                  })
-                }
-              >
-                Lightbringer {formatMod(lightbringerAttackBonus(state))}
-              </BigButton>
-            ) : null}
+            {ruleset
+              ? characterWeaponAttacks(state, ruleset).map((attack) =>
+                  attack.kind === 'ready' ? (
+                    <BigButton
+                      key={`${attack.source}-${attack.id}`}
+                      tone="ember"
+                      onClick={() =>
+                        session.requestRoll({
+                          requesterId: `roller-${attack.source}-${attack.id}`,
+                          category: 'attack',
+                          count: 1,
+                          sides: 20,
+                          modifier: attack.attackBonus,
+                          label: attack.name,
+                          context: 'This rolls the attack. It does not decide a hit or roll damage.',
+                        })
+                      }
+                    >
+                      {attack.name} {formatMod(attack.attackBonus)}
+                    </BigButton>
+                  ) : (
+                    <p key={`${attack.source}-${attack.id}`} className="text-sm">
+                      {attack.limitation}
+                    </p>
+                  ),
+                )
+              : null}
             {isSpellcaster(state, ruleset) ? (
               <BigButton
                 tone="ink"
@@ -280,35 +288,6 @@ export function DiceRoller({
                 Spell attack {formatMod(effectiveSpellAttack(state, ruleset))}
               </BigButton>
             ) : null}
-            {state.extraWeapons.map((weapon) => {
-              const bonus = parseAttackBonus(weapon.attackBonus)
-              if (bonus == null) {
-                return (
-                  <p key={weapon.id} className="text-sm">
-                    {weapon.name} attack bonus “{weapon.attackBonus}” is not a number, so it is not rolled here.
-                  </p>
-                )
-              }
-              return (
-                <BigButton
-                  key={weapon.id}
-                  tone="ink"
-                  onClick={() =>
-                    session.requestRoll({
-                      requesterId: `roller-weapon-${weapon.id}`,
-                      category: 'attack',
-                      count: 1,
-                      sides: 20,
-                      modifier: bonus,
-                      label: weapon.name,
-                      context: 'This rolls the attack. It does not decide a hit or roll damage.',
-                    })
-                  }
-                >
-                  {weapon.name} {formatMod(bonus)}
-                </BigButton>
-              )
-            })}
           </div>
           <details className="mt-3">
             <summary className="min-h-11 cursor-pointer text-sm font-semibold">Skill checks</summary>

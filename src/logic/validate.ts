@@ -576,6 +576,12 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
             damage: asString(item.damage),
             damageType: asString(item.damageType),
             attackBonusNote: asString(item.attackBonusNote),
+            weaponRange: item.weaponRange === 'melee' || item.weaponRange === 'ranged' ? item.weaponRange : null,
+            weaponFinesse: typeof item.weaponFinesse === 'boolean' ? item.weaponFinesse : null,
+            weaponTraining: item.weaponTraining === 'simple' || item.weaponTraining === 'martial' ? item.weaponTraining : null,
+            weaponProficiencyId: typeof item.weaponProficiencyId === 'string' && item.weaponProficiencyId.trim()
+              ? item.weaponProficiencyId.trim()
+              : null,
             quantity: Math.max(0, Math.floor(asNumber(item.quantity, 1))),
             charges: Math.max(0, Math.floor(asNumber(item.charges, 0))),
             maxCharges: Math.max(0, Math.floor(asNumber(item.maxCharges, 0))),

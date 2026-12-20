@@ -1,0 +1,153 @@
+import { BACKGROUND_CHOICE_OPTIONS, backgroundDefinition2014, type BackgroundChoicePool } from '../data/backgroundCatalog2014.ts'
+import { RULESET_2014_5E, type CharacterState } from '../types.ts'
+import {
+  originBenefitSourceId,
+  replaceOriginProficiencyGrants,
+  sourcesForSkill,
+  sourcesForTool,
+} from './skillProficiencySources.ts'
+
+export const SKILL_IDS_2014 = [
+  'acrobatics', 'animal-handling', 'arcana', 'athletics', 'deception', 'history',
+  'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception',
+  'performance', 'persuasion', 'religion', 'sleight-of-hand', 'stealth', 'survival',
+] as const
+
+export const LANGUAGE_OPTIONS_2014 = [
+  'abyssal', 'celestial', 'common', 'deep-speech', 'draconic', 'dwarvish', 'elvish',
+  'giant', 'gnomish', 'goblin', 'halfling', 'infernal', 'orc', 'primordial',
+  'sylvan', 'undercommon',
+] as const
+
+export type BackgroundChoiceSelections = Record<string, string[]>
+export type BackgroundReplacementSelections = {
+  skills?: Record<string, string>
+  tools?: Record<string, string>
+}
+export type BackgroundApplicationInput = {
+  backgroundId: string
+  choices?: BackgroundChoiceSelections
+  replacements?: BackgroundReplacementSelections
+}
+export type BackgroundApplicationResult =
+  | { ok: true; state: CharacterState; grantedSkills: string[]; grantedTools: string[]; grantedLanguages: string[] }
+  | { ok: false; errors: string[] }
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)]
+}
+
+function choiceOptions(pool: BackgroundChoicePool): readonly string[] {
+  return pool === 'languages' ? LANGUAGE_OPTIONS_2014 : BACKGROUND_CHOICE_OPTIONS[pool]
+}
+
+/** Validate every selectable background benefit before changing the character. */
+export function validateBackgroundApplication(
+  state: CharacterState,
+  input: BackgroundApplicationInput,
+): string[] {
+  const background = backgroundDefinition2014(input.backgroundId)
+  if (!background) return [`Unknown 2014 SRD background: ${input.backgroundId}`]
+  const errors: string[] = []
+  const sourceId = originBenefitSourceId('background', background.id)
+  const current = { ...state }
+  // Exclude the same background's old grants when checking a replacement selection.
+  const { removeOriginProficiencyGrants } = requireOriginHelpers()
+  const cleanState = removeOriginProficiencyGrants(current, sourceId)
+
+  for (const choice of background.choices) {
+    const selected = unique((input.choices?.[choice.id] ?? []).map((id) => id.trim().toLowerCase()).filter(Boolean))
+    if (selected.length !== choice.count) {
+      errors.push(`${background.name}: ${choice.label} requires exactly ${choice.count} selection(s).`)
+      continue
+    }
+    const allowed = choiceOptions(choice.pool)
+    if (selected.some((id) => !allowed.includes(id))) {
+      errors.push(`${background.name}: ${choice.label} contains an invalid option.`)
+    }
+  }
+
+  const skillReplacements = input.replacements?.skills ?? {}
+  const skillGrants = [...background.skillProficiencies]
+  for (const skillId of background.skillProficiencies) {
+    if (!cleanState.skillProficiency[skillId]) continue
+    const replacement = skillReplacements[skillId]?.trim().toLowerCase()
+    if (!replacement) {
+      errors.push(`${background.name}: ${skillId} is already proficient; choose a different skill.`)
+      continue
+    }
+    if (!(SKILL_IDS_2014 as readonly string[]).includes(replacement) || cleanState.skillProficiency[replacement]) {
+      errors.push(`${background.name}: the replacement for ${skillId} must be a valid skill you are not already proficient in.`)
+    }
+  }
+
+  const toolReplacements = input.replacements?.tools ?? {}
+  const selectedTools = background.toolProficiencies.concat(
+    ...background.choices.filter((choice) => choice.kind === 'tool')
+      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+  )
+  for (const toolId of selectedTools) {
+    if (!sourcesForTool(cleanState, toolId).length) continue
+    const replacement = toolReplacements[toolId]?.trim().toLowerCase()
+    if (!replacement) {
+      errors.push(`${background.name}: ${toolId} is already proficient; choose a different tool proficiency.`)
+      continue
+    }
+    const validTool = Object.values(BACKGROUND_CHOICE_OPTIONS).some((options) => options.includes(replacement))
+    if (!validTool || sourcesForTool(cleanState, replacement).length) {
+      errors.push(`${background.name}: the replacement for ${toolId} must be a valid tool proficiency you do not already have.`)
+    }
+  }
+  return errors
+}
+
+// Kept as a local indirection to avoid exposing mutation helpers as part of this module's public API.
+function requireOriginHelpers() {
+  return { removeOriginProficiencyGrants: removeOriginProficiencyGrantsImported }
+}
+import { removeOriginProficiencyGrants as removeOriginProficiencyGrantsImported } from './skillProficiencySources.ts'
+
+export function applyBackgroundSelection(
+  state: CharacterState,
+  ruleset: string,
+  input: BackgroundApplicationInput,
+): BackgroundApplicationResult {
+  if (ruleset !== RULESET_2014_5E) return { ok: false, errors: ['2014 SRD backgrounds cannot be applied to a different ruleset.'] }
+  const errors = validateBackgroundApplication(state, input)
+  if (errors.length) return { ok: false, errors }
+  const background = backgroundDefinition2014(input.backgroundId)!
+  const sourceId = originBenefitSourceId('background', background.id)
+  const clean = removeOriginProficiencyGrantsImported(state, sourceId)
+
+  const skills = background.skillProficiencies.map((skillId) => {
+    const replacement = input.replacements?.skills?.[skillId]?.trim().toLowerCase()
+    return replacement || skillId
+  })
+  const fixedTools = background.toolProficiencies.map((toolId) => {
+    const replacement = input.replacements?.tools?.[toolId]?.trim().toLowerCase()
+    return replacement || toolId
+  })
+  const choiceTools = background.choices
+    .filter((choice) => choice.kind === 'tool')
+    .flatMap((choice) => input.choices?.[choice.id] ?? [])
+    .map((toolId) => {
+      const replacement = input.replacements?.tools?.[toolId]?.trim().toLowerCase()
+      return replacement || toolId
+    })
+  const languages = background.choices
+    .filter((choice) => choice.kind === 'language')
+    .flatMap((choice) => input.choices?.[choice.id] ?? [])
+  const grantedSkills = unique(skills)
+  const grantedTools = unique([...fixedTools, ...choiceTools])
+  const grantedLanguages = unique(languages)
+  const next = replaceOriginProficiencyGrants(clean, sourceId, {
+    skills: grantedSkills,
+    tools: grantedTools,
+    languages: grantedLanguages,
+  })
+  return { ok: true, state: next, grantedSkills, grantedTools, grantedLanguages }
+}
+
+export function backgroundFeatureSummary(id: string): string | null {
+  return backgroundDefinition2014(id)?.featureSummary ?? null
+}

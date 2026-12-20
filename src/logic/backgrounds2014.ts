@@ -1,10 +1,10 @@
 import { BACKGROUND_CHOICE_OPTIONS, backgroundDefinition2014, type BackgroundChoicePool } from '../data/backgroundCatalog2014.ts'
+import { EQUIPMENT_CATALOG, type EquipmentCatalogEntry } from '../data/equipmentCatalog.ts'
 import { RULESET_2014_5E, type CharacterState } from '../types.ts'
 import {
   originBenefitSourceId,
   replaceOriginProficiencyGrants,
   removeOriginProficiencyGrants,
-  sourcesForSkill,
   sourcesForTool,
 } from './skillProficiencySources.ts'
 
@@ -150,4 +150,56 @@ export function applyBackgroundSelection(
 
 export function backgroundFeatureSummary(id: string): string | null {
   return backgroundDefinition2014(id)?.featureSummary ?? null
+}
+
+export type BackgroundStartingEquipmentResult =
+  | { ok: true; items: { entry: EquipmentCatalogEntry; quantity: number }[]; startingGold: number; notes: string[] }
+  | { ok: false; errors: string[] }
+
+/** Resolve a background's fixed package and its equipment choices without mutating inventory. */
+export function resolveBackgroundStartingEquipment(
+  backgroundId: string,
+  selections: Record<string, string[]>,
+): BackgroundStartingEquipmentResult {
+  const background = backgroundDefinition2014(backgroundId)
+  if (!background) return { ok: false, errors: [`Unknown 2014 SRD background: ${backgroundId}`] }
+  const errors: string[] = []
+  const resolved: { entry: EquipmentCatalogEntry; quantity: number }[] = []
+  const byName = (name: string) => EQUIPMENT_CATALOG.find((entry) =>
+    entry.name.toLowerCase().replace(/[^a-z0-9]/g, '') === name.toLowerCase().replace(/[^a-z0-9]/g, ''),
+  )
+  const add = (name: string, quantity: number) => {
+    const item = byName(name)
+    if (!item) {
+      errors.push(`${background.name}: equipment item "${name}" is missing from the catalogue.`)
+      return
+    }
+    resolved.push({ entry: item, quantity })
+  }
+
+  for (const item of background.equipment) add(item.itemName, item.quantity)
+  for (const choice of background.equipmentChoices) {
+    const selected = unique((selections[choice.id] ?? []).map((id) => id.trim().toLowerCase()).filter(Boolean))
+    if (selected.length !== 1) {
+      errors.push(`${background.name}: ${choice.label} requires exactly one selection.`)
+      continue
+    }
+    const option = choice.options.find((candidate) => candidate.id === selected[0])
+    if (!option) {
+      errors.push(`${background.name}: invalid selection for ${choice.label}.`)
+      continue
+    }
+    const catalogId = option.itemName === option.id ? `srd51-2014-${option.id}` : null
+    const item = catalogId
+      ? EQUIPMENT_CATALOG.find((entry) => entry.id === catalogId)
+      : byName(option.itemName)
+    if (!item) {
+      errors.push(`${background.name}: selected equipment "${option.itemName}" is missing from the catalogue.`)
+      continue
+    }
+    resolved.push({ entry: item, quantity: 1 })
+  }
+  return errors.length
+    ? { ok: false, errors }
+    : { ok: true, items: resolved, startingGold: background.startingGold, notes: background.equipmentNotes ? [background.equipmentNotes] : [] }
 }

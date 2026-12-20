@@ -3,7 +3,7 @@
  * Saved max HP is not rewritten on load.
  */
 
-import type { RulesetId } from '../types.ts'
+import type { CharacterState, RulesetId } from '../types.ts'
 import { RULESET_2014_5E } from '../types.ts'
 
 export function averageHitDie(hitDie: number): number {
@@ -26,6 +26,24 @@ function hitPointsForLevel(
   draconicBloodline: boolean,
 ): number {
   return Math.max(1, hitDieGain + conMod) + (hillDwarf ? 1 : 0) + (draconicBloodline ? 1 : 0)
+}
+
+/** Recalculate HP for a new character after racial and starting ASI Constitution increases. */
+export function recalculateCreationHitPoints(state: CharacterState, ruleset: RulesetId): CharacterState {
+  if (ruleset !== RULESET_2014_5E) return state
+  const maxHp = startingHitPoints({
+    level: state.identity.level,
+    hitDie: state.hitDice.die,
+    conMod: abilityModifierForHitPoints(state.abilities.con),
+    race: state.identity.race,
+    ruleset,
+    subclassId: state.classes[0]?.subclassId,
+  })
+  return { ...state, maxHp, currentHp: maxHp }
+}
+
+function abilityModifierForHitPoints(score: number): number {
+  return Math.floor((score - 10) / 2)
 }
 
 /** Level 1 uses the hit-die maximum. Later levels use the 2014 rounded-up average. */

@@ -29,6 +29,7 @@ function optionsForRacePool(pool: string): string[] {
   if (pool === 'wizard-cantrips') return SRD_WIZARD_SPELLS.filter((spell) => spell.level === 0).map((spell) => spell.id)
   if (pool === 'feats') return FEATS_2014_ALL.map((feat) => feat.id)
   if (pool === 'half-elf-abilities') return ['str', 'dex', 'con', 'int', 'wis']
+  if (pool === 'variant-human-abilities') return ['str', 'dex', 'con', 'int', 'wis', 'cha']
   return [...(RACE_CHOICE_OPTIONS_2014[pool as keyof typeof RACE_CHOICE_OPTIONS_2014] ?? [])]
 }
 

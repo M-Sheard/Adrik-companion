@@ -3,7 +3,7 @@ import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
-import { removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
+import { originBenefitSourceId, removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
 import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from '../logic/backgrounds2014.ts'
 import { applyRacialSelection } from '../logic/racialTraits2014.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
@@ -72,6 +72,11 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
   const [customBackground, setCustomBackground] = useState('')
   const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>({})
   const [backgroundChoices, setBackgroundChoices] = useState<Record<string, string[]>>({})
+  const [raceReplacements, setRaceReplacements] = useState<{
+    skills: Record<string, string>
+    tools: Record<string, string>
+    languages: Record<string, string>
+  }>({ skills: {}, tools: {}, languages: {} })
   const [backgroundReplacements, setBackgroundReplacements] = useState<{
     skills: Record<string, string>
     tools: Record<string, string>
@@ -83,11 +88,27 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
   const background = backgroundDefinition2014(backgroundId)
   const customRace = !race
   const backgrounds = backgroundCatalog2014()
+  const otherSkillSource = (skill: string) => {
+    const sources = sourcesForSkill(state, skill)
+    return sources.some((source) => !source.startsWith('race:') && !source.startsWith('background:'))
+      || (state.skillProficiency[skill] && sources.length === 0)
+  }
+  const otherToolSource = (tool: string) => sourcesForTool(state, tool)
+    .some((source) => !source.startsWith('race:') && !source.startsWith('background:'))
+  const otherLanguageSource = (language: string) => {
+    const sources = sourcesForLanguage(state, language)
+    return sources.some((source) => !source.startsWith('race:') && !source.startsWith('background:'))
+      || ((state.languages ?? []).includes(language) && sources.length === 0)
+  }
   const racialSkills = [...(race?.skillProficiencies ?? []), ...(raceChoices['skill-versatility'] ?? [])]
   const racialTools = [...(race?.toolProficiencies ?? []), ...(raceChoices['dwarf-tool'] ?? [])]
   const racialLanguages = [...(race?.languages ?? []), ...(race?.choices
     .filter((choice) => choice.pool === 'languages')
     .flatMap((choice) => raceChoices[choice.id] ?? []) ?? [])]
+  const duplicateRaceSkills = (race?.skillProficiencies ?? []).filter(otherSkillSource)
+  const duplicateRaceTools = racialTools.filter(otherToolSource)
+  const duplicateRaceLanguages = (race?.choices.filter((choice) => choice.pool === 'languages')
+    .flatMap((choice) => raceChoices[choice.id] ?? []) ?? []).filter(otherLanguageSource)
   const duplicateBackgroundSkills = (background?.skillProficiencies ?? []).filter((skill) => {
     const otherSources = sourcesForSkill(state, skill).filter((source) => !source.startsWith('background:'))
     const manuallyRecorded = state.skillProficiency[skill] && sourcesForSkill(state, skill).length === 0
@@ -133,7 +154,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
       }
     }
     if (race) {
-      const result = applyRacialSelection(next, ruleset, { raceId: race.id, choices: raceChoices })
+      const result = applyRacialSelection(next, ruleset, { raceId: race.id, choices: raceChoices, replacements: raceReplacements })
       if (!result.ok) {
         setError(result.errors.join(' '))
         return
@@ -192,12 +213,71 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
           {race ? (
             <>
               <p className="mb-2 text-xs panel-muted">Automated SRD traits: {race.featureIds.map(labelForId).join(', ')}.</p>
+              {duplicateRaceSkills.map((skill) => (
+                <Field key={skill} label={`Alternative for duplicate racial ${labelForId(skill)} proficiency`}>
+                  <select
+                    value={raceReplacements.skills[skill] ?? ''}
+                    onChange={(event) => {
+                      setRaceReplacements((current) => ({ ...current, skills: { ...current.skills, [skill]: event.currentTarget.value } }))
+                      setApplied(false)
+                      onDirty()
+                    }}
+                    className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                  >
+                    <option value="">Choose a different skill…</option>
+                    {SKILL_IDS_2014.filter((candidate) => !otherSkillSource(candidate) && !racialSkills.includes(candidate)).map((candidate) => (
+                      <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
+              {duplicateRaceTools.map((tool) => (
+                <Field key={tool} label={`Alternative for duplicate racial ${labelForId(tool)} tool proficiency`}>
+                  <select
+                    value={raceReplacements.tools[tool] ?? ''}
+                    onChange={(event) => {
+                      setRaceReplacements((current) => ({ ...current, tools: { ...current.tools, [tool]: event.currentTarget.value } }))
+                      setApplied(false)
+                      onDirty()
+                    }}
+                    className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                  >
+                    <option value="">Choose a different tool…</option>
+                    {TOOL_PROFICIENCY_IDS_2014.filter((candidate) => !otherToolSource(candidate) && !racialTools.includes(candidate)).map((candidate) => (
+                      <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
+              {duplicateRaceLanguages.map((language) => (
+                <Field key={language} label={`Alternative for duplicate racial ${labelForId(language)} language`}>
+                  <select
+                    value={raceReplacements.languages[language] ?? ''}
+                    onChange={(event) => {
+                      setRaceReplacements((current) => ({ ...current, languages: { ...current.languages, [language]: event.currentTarget.value } }))
+                      setApplied(false)
+                      onDirty()
+                    }}
+                    className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                  >
+                    <option value="">Choose a different language…</option>
+                    {LANGUAGE_OPTIONS_2014.filter((candidate) => !otherLanguageSource(candidate) && !racialLanguages.includes(candidate)).map((candidate) => (
+                      <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
               {race.choices.map((choice) => (
                 <ChoiceField
                   key={choice.id}
                   label={choice.label}
                   count={choice.count}
-                  options={optionsForRacePool(choice.pool)}
+                  options={optionsForRacePool(choice.pool).filter((candidate) =>
+                    choice.pool === 'skills' ? !otherSkillSource(candidate)
+                      : choice.pool === 'languages' ? !otherLanguageSource(candidate)
+                        : choice.pool === 'dwarf-tools' ? !otherToolSource(candidate)
+                          : true,
+                  )}
                   values={raceChoices[choice.id] ?? []}
                   onChange={(values) => updateRaceChoice(choice.id, values)}
                 />

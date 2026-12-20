@@ -11,6 +11,8 @@ import type {
   ArmorKind,
   BackupFile,
   CharacterState,
+  CharacterFeatRecord,
+  LevelImprovementRecord,
   CompanionAttack,
   CompanionKind,
   CompanionOrigin,
@@ -121,6 +123,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'tabLayouts',
   'sectionOpen',
   'toolProficiencySources',
+  'feats',
   'originSelections',
   'originChoiceSelections',
   'baseAbilityScores',
@@ -888,14 +891,51 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   }
 
   const history = Array.isArray(progressionRaw.history)
-    ? progressionRaw.history.filter(isRecord).map((item) => ({
-        level: Math.max(1, Math.floor(asNumber(item.level, 1))),
-        date: asString(item.date),
-        hpGained: Math.max(0, Math.floor(asNumber(item.hpGained, 0))),
-        notes: asString(item.notes),
-        asi: asString(item.asi),
-        features: asString(item.features),
-      }))
+    ? progressionRaw.history.filter(isRecord).map((item) => {
+        let improvement: LevelImprovementRecord | undefined
+        if (isRecord(item.improvement) && item.improvement.kind === 'increase' && isRecord(item.improvement.increases)) {
+          const increases: Partial<Record<Ability, number>> = {}
+          for (const ability of ABILITIES) {
+            const amount = item.improvement.increases[ability]
+            if (amount === 1 || amount === 2) increases[ability] = amount
+          }
+          if (Object.values(increases).reduce((sum, amount) => sum + (amount ?? 0), 0) === 2) {
+            improvement = { kind: 'increase', increases }
+          }
+        } else if (isRecord(item.improvement) && item.improvement.kind === 'feat' && typeof item.improvement.featId === 'string') {
+          improvement = {
+            kind: 'feat',
+            featId: item.improvement.featId,
+            ...(typeof item.improvement.abilityIncrease === 'string' && ABILITIES.includes(item.improvement.abilityIncrease as Ability)
+              ? { abilityIncrease: item.improvement.abilityIncrease as Ability }
+              : {}),
+          }
+        }
+        return {
+          level: Math.max(1, Math.floor(asNumber(item.level, 1))),
+          date: asString(item.date),
+          hpGained: Math.max(0, Math.floor(asNumber(item.hpGained, 0))),
+          notes: asString(item.notes),
+          asi: asString(item.asi),
+          features: asString(item.features),
+          ...(improvement ? { improvement } : {}),
+        }
+      })
+    : []
+  const feats: CharacterFeatRecord[] = Array.isArray(raw.feats)
+    ? raw.feats.filter(isRecord).flatMap((item) => {
+        if (typeof item.featId !== 'string' || typeof item.name !== 'string') return []
+        return [{
+          featId: item.featId.trim().toLowerCase(),
+          name: item.name.trim(),
+          level: Math.max(1, Math.floor(asNumber(item.level, 1))),
+          ...(typeof item.abilityIncrease === 'string' && ABILITIES.includes(item.abilityIncrease as Ability)
+            ? { abilityIncrease: item.abilityIncrease as Ability }
+            : {}),
+          ...(typeof item.prerequisite === 'string' ? { prerequisite: item.prerequisite } : {}),
+          ...(typeof item.notes === 'string' ? { notes: item.notes } : {}),
+        }]
+      })
     : []
 
   const spellcastingAbilityOverride =
@@ -1058,6 +1098,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       storySoFar: asString(journalRaw.storySoFar),
       sessions,
     },
+    feats,
     progression: {
       mode: progressionRaw.mode === 'milestone' ? 'milestone' : 'xp',
       xp: Math.max(0, Math.floor(asNumber(progressionRaw.xp, 0))),

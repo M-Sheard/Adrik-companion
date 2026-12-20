@@ -17,6 +17,7 @@ import {
 } from '../logic/choiceCompletion.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
 import { revalidateAppliedBackground } from '../logic/backgrounds2014.ts'
+import { revalidateAppliedRace } from '../logic/racialTraits2014.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
 import { ABILITIES, ABILITY_LABELS, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
@@ -611,7 +612,12 @@ export function CharactersScreen({
                 }
                 let creationBase = creationSheet
                 if (creationRuleset === RULESET_2014_5E) {
-                  const backgroundCheck = revalidateAppliedBackground(creationSheet, creationRuleset)
+                  const raceCheck = revalidateAppliedRace(creationSheet, creationRuleset)
+                  if (!raceCheck.ok) {
+                    setCreationGateError(raceCheck.errors.join(' '))
+                    return
+                  }
+                  const backgroundCheck = revalidateAppliedBackground(raceCheck.state, creationRuleset)
                   if (!backgroundCheck.ok) {
                     setCreationGateError(backgroundCheck.errors.join(' '))
                     return

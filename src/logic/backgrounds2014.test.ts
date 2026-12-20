@@ -126,6 +126,7 @@ describe('2014 SRD backgrounds', () => {
     const laterClassChoice = {
       ...first.state,
       skillProficiency: { ...first.state.skillProficiency, arcana: true },
+      skillProficiencySources: { ...(first.state.skillProficiencySources ?? {}), arcana: ['class:fighter-skills'] },
     }
     const checked = revalidateAppliedBackground(laterClassChoice, RULESET_2014_5E)
     expect(checked.ok).toBe(false)

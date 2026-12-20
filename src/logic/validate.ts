@@ -123,6 +123,10 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'toolProficiencySources',
   'originSelections',
   'originChoiceSelections',
+  'baseAbilityScores',
+  'racialAbilityBonuses',
+  'racialFeatureIds',
+  'racialDarkvisionFeet',
   'languages',
   'languageProficiencySources',
   'customLibrarySpells',
@@ -791,6 +795,24 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
         ...(parseOriginChoices(raw.originChoiceSelections.background) ? { background: parseOriginChoices(raw.originChoiceSelections.background) } : {}),
       }
     : undefined
+  const parseAbilityRecord = (value: unknown, requireAll: boolean): Partial<Record<Ability, number>> | undefined => {
+    if (!isRecord(value)) return undefined
+    const result: Partial<Record<Ability, number>> = {}
+    for (const ability of ABILITIES) {
+      const score = value[ability]
+      if (typeof score === 'number' && Number.isFinite(score)) result[ability] = score
+      else if (requireAll) return undefined
+    }
+    return Object.keys(result).length ? result : undefined
+  }
+  const baseAbilityScores = parseAbilityRecord(raw.baseAbilityScores, true) as Record<Ability, number> | undefined
+  const racialAbilityBonuses = parseAbilityRecord(raw.racialAbilityBonuses, false)
+  const racialFeatureIds = Array.isArray(raw.racialFeatureIds)
+    ? [...new Set(raw.racialFeatureIds.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim()))]
+    : undefined
+  const racialDarkvisionFeet = typeof raw.racialDarkvisionFeet === 'number' && Number.isFinite(raw.racialDarkvisionFeet)
+    ? Math.max(0, Math.min(120, Math.floor(raw.racialDarkvisionFeet)))
+    : undefined
   const languages = Array.isArray(raw.languages)
     ? [...new Set(raw.languages.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).map((value) => value.trim()))]
     : undefined
@@ -905,6 +927,10 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(skillProficiencySources ? { skillProficiencySources } : {}),
     ...(originSelections ? { originSelections } : {}),
     ...(originChoiceSelections ? { originChoiceSelections } : {}),
+    ...(baseAbilityScores ? { baseAbilityScores } : {}),
+    ...(racialAbilityBonuses ? { racialAbilityBonuses } : {}),
+    ...(racialFeatureIds ? { racialFeatureIds } : {}),
+    ...(racialDarkvisionFeet != null ? { racialDarkvisionFeet } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),
     spells,

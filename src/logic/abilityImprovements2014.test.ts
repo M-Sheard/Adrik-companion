@@ -68,7 +68,7 @@ describe('2014 ability improvements', () => {
   })
 
   it('enforces feat prerequisites and prevents duplicate feat records', () => {
-    const state = character()
+    const state = { ...character(), abilities: { ...character().abilities, dex: 12 } }
     expect(validateAbilityImprovement(state, { kind: 'feat', featId: 'defensive-duelist' })).toContain(
       'Defensive Duelist requires DEX 13.',
     )

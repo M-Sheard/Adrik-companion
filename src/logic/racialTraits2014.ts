@@ -233,7 +233,7 @@ export function applyRacialSelection(
     ? DRAGON_ANCESTRY_2014[dragonAncestryId]
     : undefined
   const racialDamageResistance = dragonAncestry?.damageType
-    ?? (race.id === 'tiefling' ? 'fire' : ['hill-dwarf', 'mountain-dwarf', 'stout-halfling'].includes(race.id) ? 'poison' : undefined)
+    ?? (race.id === 'tiefling' ? 'fire' : ['hill-dwarf', 'mountain-dwarf'].includes(race.id) ? 'poison' : undefined)
   const racialBreathWeapon = dragonAncestry
     ? {
         damageType: dragonAncestry.damageType,

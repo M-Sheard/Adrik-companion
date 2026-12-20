@@ -85,7 +85,9 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                 <h3 className="font-semibold">{racialDefinition.name}</h3>
                 <p className="text-sm panel-muted">
                   Walking speed {state.racialSpeedFeet ?? racialDefinition.speed} ft.
-                  {', '}Darkvision {state.racialDarkvisionFeet ?? racialDefinition.darkvisionFeet} ft.
+                  {(state.racialDarkvisionFeet ?? racialDefinition.darkvisionFeet) > 0
+                    ? ` · Darkvision ${state.racialDarkvisionFeet ?? racialDefinition.darkvisionFeet} ft.`
+                    : ''}
                 </p>
                 {racialFeatures.map((feature) => (
                   <div key={feature.id} className="border-t border-[var(--line)] pt-2">

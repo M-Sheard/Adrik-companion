@@ -38,6 +38,20 @@ describe('2014 ability improvements', () => {
     })
   })
 
+  it('derives the pre-racial base safely for legacy records missing baseAbilityScores', () => {
+    const legacy = {
+      ...character(),
+      baseAbilityScores: undefined,
+      abilities: { ...character().abilities, str: 16 },
+      racialAbilityBonuses: { str: 1 },
+    }
+    const result = applyAbilityImprovement(legacy, { kind: 'increase', increases: { str: 1 } }, 4)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.state.baseAbilityScores?.str).toBe(16)
+    expect(result.state.abilities.str).toBe(17)
+  })
+
   it('applies +1 to two different abilities', () => {
     const result = applyAbilityImprovement(character(), { kind: 'increase', increases: { dex: 1, con: 1 } }, 4)
     expect(result.ok).toBe(true)

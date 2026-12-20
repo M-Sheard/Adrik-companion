@@ -493,6 +493,8 @@ export type CharacterState = {
   toolProficiencySources?: Record<string, string[]>
   /** Stable catalogue selections for the character's race and background, when selected. */
   originSelections?: { raceId: string | null; backgroundId: string | null }
+  /** Persisted selectable benefits for the currently selected race and background. */
+  originChoiceSelections?: { race?: Record<string, string[]>; background?: Record<string, string[]> }
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]
   /** Source ids that grant each language, parallel to skill/tool proficiency sources. */

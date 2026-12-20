@@ -5,8 +5,8 @@ This document records the first implementation layer for race, background, and s
 ## Rules and content boundary
 
 - Catalogue entries in this implementation are limited to material checked against the 2014 SRD 5.1 and carry the existing SRD 5.1 / CC BY 4.0 metadata.
-- The background catalogue currently includes the six SRD backgrounds: Acolyte, Criminal, Folk Hero, Noble, Sage, and Soldier. It is not the complete 2014 Player's Handbook background list.
-- The racial catalogue covers the 2014 SRD-supported race/subrace entries. Drow is intentionally not automated because it is not in SRD 5.1, even though the existing race picker includes it.
+- The catalogue includes all thirteen 2014 Player's Handbook backgrounds. Six are SRD 5.1 / CC BY 4.0 entries; the other seven use original concise summaries and are clearly labelled as Player's Handbook (2014) content without reproducing its rules text.
+- The racial catalogue covers the supported 2014 SRD race/subrace entries and includes a separately labelled Drow entry using original concise summaries, not SRD attribution or copied Player's Handbook text.
 - Unsupported Player's Handbook and homebrew options must remain manually trackable; the app must not invent their rules or bonuses.
 - The 2024 ruleset is not modified by these 2014 catalogues.
 
@@ -34,7 +34,7 @@ This document records the first implementation layer for race, background, and s
 - High Elf Wizard cantrip, Forest Gnome Minor Illusion, Tiefling Thaumaturgy, and Dragonborn ancestry choices are recorded as racial grants/selections. These are kept separate from class cantrip limits.
 - Dragonborn ancestry resolves damage type, breath weapon shape/range, and matching resistance metadata.
 - Ability scores are recalculated from a saved pre-racial base. Changing a race does not stack bonuses or rewrite that base.
-- Descriptive feature identifiers are recorded, but this layer does not yet implement every racial feature as a live rules engine. For example, Fey Ancestry, Lucky, Relentless Endurance, and spell-like racial features still need sheet presentation and any appropriate action/rest automation.
+- Selected racial speed now feeds sheet calculations. Hill Dwarf Toughness is included in starting and level-up HP; Dragonborn breath weapon and Half-Orc Relentless Endurance have use tracking; racial spells and rest resets are recorded. Other traits such as Fey Ancestry, Lucky, and several weapon/armour proficiencies remain descriptive or manual.
 - Unsupported races do not receive guessed ability bonuses or traits.
 
 ## Character-creation integration
@@ -48,20 +48,18 @@ This document records the first implementation layer for race, background, and s
 
 ## Remaining implementation work
 
-1. Present the stored racial traits and background features more fully on the character sheet, including languages, tool proficiencies, darkvision, resistance, breath weapon, and racial cantrips.
-2. Connect racial features that need ongoing rules automation (for example, Fey Ancestry, Lucky, Relentless Endurance, and racial spellcasting) to the relevant sheet actions and rest workflows.
+1. Complete character-sheet presentation of all stored origin benefits, including language and tool proficiency sources, background equipment, and feature notes.
+2. Finish appropriate live automation for remaining racial traits where it can be represented reliably by the app; keep table-dependent effects clearly manual rather than pretending they are resolved.
 3. Add structured editing for custom/homebrew backgrounds and races. The current custom-background path records the name; it does not yet provide a full custom benefits editor.
-4. Add clearer in-app explanations for unsupported non-SRD 2014 options. The current SRD catalogue intentionally does not reproduce the complete Player's Handbook background/race lists.
-5. Manually test the complete creation flow on an Android device, including duplicate proficiencies, all class equipment alternatives, starting-wealth rolls, background packages, and custom/unsupported options.
+4. Complete the full 2014 rules audit and automated regression suite.
+5. Defer Android device testing until the implementation is complete, as requested; it is the final acceptance stage, not an immediate development task.
 
 ## Automated validation
 
-- GitHub Actions run 50667999088 on code commit a17b7d12e8846f9540edb982933ab034eb0bab59 completed successfully.
-- 855 automated tests passed across 63 test files.
-- Lint completed with no errors.
-- The web production build succeeded.
-- Android debug APK compilation succeeded. APK size: 4.7 MB. SHA-256: 5eba2c7caa3374f9d93430b08e7755cfe9d0784fcdd88a69767f5ece91072397.
-- The APK has not yet been manually installed and tested on an Android device.
+- The last fully successful baseline remains GitHub Actions run 50667999088 on commit a17b7d12e8846f9540edb982933ab034eb0bab59: 855 tests across 63 files, lint, web build, and Android debug APK build all passed.
+- That baseline predates the current origin, ASI, racial-feature, and HP corrections and must not be treated as validation of the current branch head.
+- A fresh full CI run is queued for the latest implementation commit. Current-branch test, lint, web-build, and APK results remain unconfirmed until that run completes.
+- Android device testing is deliberately deferred until all implementation work is complete.
 
 ## Important workflow constraints
 

@@ -121,11 +121,13 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
               <div className="mt-4 border-t border-[var(--line)] pt-3">
                 <h3 className="font-semibold">{backgroundDefinition.name} — {backgroundDefinition.featureName}</h3>
                 <p className="mt-1 text-sm">{backgroundDefinition.featureSummary}</p>
+                {state.backgroundFeatureNotes ? <p className="mt-2 whitespace-pre-wrap text-sm">{state.backgroundFeatureNotes}</p> : null}
               </div>
             ) : state.identity.background ? (
               <div className="mt-4 border-t border-[var(--line)] pt-3">
                 <h3 className="font-semibold">{state.identity.background}</h3>
                 <p className="text-sm panel-muted">Custom or unsupported background. Its feature and benefits are manually tracked.</p>
+                {state.backgroundFeatureNotes ? <p className="mt-2 whitespace-pre-wrap text-sm">{state.backgroundFeatureNotes}</p> : null}
               </div>
             ) : null}
             {(skillProficiencies.length || toolProficiencies.length || state.languages?.length) ? (

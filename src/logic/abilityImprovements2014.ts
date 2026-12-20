@@ -15,12 +15,20 @@ export type AbilityImprovementResult =
   | { ok: true; state: CharacterState }
   | { ok: false; errors: string[] }
 
+function baseScoresFor(state: CharacterState): Record<Ability, number> {
+  if (state.baseAbilityScores) return { ...state.baseAbilityScores }
+  return Object.fromEntries(ABILITIES.map((ability) => [
+    ability,
+    state.abilities[ability] - (state.racialAbilityBonuses?.[ability] ?? 0),
+  ])) as Record<Ability, number>
+}
+
 export function validateAbilityImprovement(
   state: CharacterState,
   selection: AbilityImprovementSelection | undefined,
 ): string[] {
   if (!selection) return ['Choose an Ability Score Improvement or a feat before confirming this level.']
-  const base = state.baseAbilityScores ?? state.abilities
+  const base = baseScoresFor(state)
   const racial = state.racialAbilityBonuses ?? {}
   const errors: string[] = []
 
@@ -99,7 +107,7 @@ export function applyAbilityImprovement(
     }
   }
 
-  const baseAbilityScores = { ...(state.baseAbilityScores ?? state.abilities) }
+  const baseAbilityScores = baseScoresFor(state)
   for (const ability of ABILITIES) baseAbilityScores[ability] += increases[ability] ?? 0
   const abilities = { ...baseAbilityScores }
   for (const ability of ABILITIES) abilities[ability] += state.racialAbilityBonuses?.[ability] ?? 0

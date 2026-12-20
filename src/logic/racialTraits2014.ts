@@ -227,6 +227,21 @@ export function applyRacialSelection(
     ...(race.id === 'dark-elf' ? ['dancing-lights'] : []),
     ...(race.id === 'high-elf' ? input.choices?.['wizard-cantrip'] ?? [] : []),
   ])
+  const racialSpellGrants = race.id === 'tiefling'
+    ? [
+        { spellId: 'hellish-rebuke', minimumLevel: 3, usesPerLongRest: 1 },
+        { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
+      ]
+    : race.id === 'dark-elf'
+      ? [
+          { spellId: 'faerie-fire', minimumLevel: 3, usesPerLongRest: 1 },
+          { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
+        ]
+      : []
+  const racialSpellcastingAbility: Ability | undefined =
+    ['tiefling', 'dark-elf'].includes(race.id) ? 'cha'
+      : ['forest-gnome', 'high-elf'].includes(race.id) ? 'int'
+        : undefined
   const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }
   const next: CharacterState = {
     ...granted,
@@ -239,6 +254,9 @@ export function applyRacialSelection(
     racialDamageResistance,
     racialBreathWeapon,
     racialGrantedCantripIds,
+    racialSpellGrants,
+    racialSpellUses: {},
+    ...(racialSpellcastingAbility ? { racialSpellcastingAbility } : {}),
     originSelections: { ...previousOrigins, raceId: race.id },
     originChoiceSelections: {
       ...(granted.originChoiceSelections ?? {}),

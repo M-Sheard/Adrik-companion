@@ -30,8 +30,8 @@ describe('2014 racial traits', () => {
       expect(tiefling.state.racialGrantedCantripIds).toEqual(['thaumaturgy'])
       expect(tiefling.state.racialSpellcastingAbility).toBe('cha')
       expect(tiefling.state.racialSpellGrants).toEqual([
-        { spellId: 'hellish-rebuke', minimumLevel: 3, usesPerLongRest: 1 },
-        { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
+        { spellId: 'hellish-rebuke', spellLevel: 2, minimumLevel: 3, usesPerLongRest: 1 },
+        { spellId: 'darkness', spellLevel: 2, minimumLevel: 5, usesPerLongRest: 1 },
       ])
     }
 

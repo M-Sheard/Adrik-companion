@@ -362,6 +362,8 @@ export type LevelImprovementRecord =
   | { kind: 'increase'; increases: Partial<Record<Ability, number>> }
   | { kind: 'feat'; featId: string; abilityIncrease?: Ability }
 
+export type RacialSpellGrant = { spellId: string; minimumLevel: number; usesPerLongRest: number }
+
 export type CharacterFeatRecord = {
   featId: string
   name: string
@@ -523,6 +525,9 @@ export type CharacterState = {
   racialDamageResistance?: string
   racialBreathWeapon?: { damageType: string; shape: 'line' | 'cone'; lengthFeet: number; widthFeet?: number }
   racialGrantedCantripIds?: string[]
+  racialSpellGrants?: RacialSpellGrant[]
+  racialSpellUses?: Record<string, number>
+  racialSpellcastingAbility?: Ability
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]
   /** Source ids that grant each language, parallel to skill/tool proficiency sources. */

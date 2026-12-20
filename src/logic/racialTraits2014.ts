@@ -132,9 +132,6 @@ export function validateRacialApplication(
   for (const languageId of race.languages) {
     if (seenLanguages.has(languageId)) errors.push(`${race.name}: ${languageId} is listed more than once.`)
     seenLanguages.add(languageId)
-    if ((cleanState.languages ?? []).includes(languageId)) {
-      errors.push(`${race.name}: ${languageId} is already known from another source; adjust that source's language choice.`)
-    }
   }
   for (const choice of race.choices.filter((item) => item.pool === 'languages')) {
     for (const languageId of input.choices?.[choice.id] ?? []) {
@@ -239,10 +236,41 @@ export function applyRacialSelection(
     originSelections: { ...previousOrigins, raceId: race.id },
     originChoiceSelections: {
       ...(granted.originChoiceSelections ?? {}),
-      race: Object.fromEntries(
-        Object.entries(input.choices ?? {}).map(([key, values]) => [key, unique(values.map((value) => value.trim().toLowerCase()))]),
-      ),
+      race: Object.fromEntries([
+        ...Object.entries(input.choices ?? {}).map(([key, values]) => [key, unique(values.map((value) => value.trim().toLowerCase()))] as [string, string[]]),
+        ...Object.entries(input.replacements?.skills ?? {}).map(([key, value]) => [`replace:skill:${key}`, [value.trim().toLowerCase()]] as [string, string[]]),
+        ...Object.entries(input.replacements?.tools ?? {}).map(([key, value]) => [`replace:tool:${key}`, [value.trim().toLowerCase()]] as [string, string[]]),
+        ...Object.entries(input.replacements?.languages ?? {}).map(([key, value]) => [`replace:language:${key}`, [value.trim().toLowerCase()]] as [string, string[]]),
+      ]),
     },
   }
   return { ok: true, state: next, abilityBonuses }
+}
+
+/** Re-check race benefits after class choices may have introduced duplicate proficiencies. */
+export function revalidateAppliedRace(
+  state: CharacterState,
+  ruleset: RulesetId,
+): RacialApplicationResult {
+  const raceId = state.originSelections?.raceId
+  if (!raceId) return { ok: true, state, abilityBonuses: state.racialAbilityBonuses ?? {} }
+  const backgroundId = state.originSelections?.backgroundId
+  const clean = backgroundId
+    ? removeOriginProficiencyGrants(state, originBenefitSourceId('background', backgroundId))
+    : state
+  const saved = state.originChoiceSelections?.race ?? {}
+  const choices: Record<string, string[]> = {}
+  const replacements: RacialReplacementSelections = { skills: {}, tools: {}, languages: {} }
+  for (const [key, values] of Object.entries(saved)) {
+    if (key.startsWith('replace:')) {
+      const [, kind, original] = key.split(':')
+      const value = values[0]
+      if (value && (kind === 'skill' || kind === 'tool' || kind === 'language')) {
+        replacements[kind === 'skill' ? 'skills' : kind === 'tool' ? 'tools' : 'languages']![original!] = value
+      }
+    } else {
+      choices[key] = values
+    }
+  }
+  return applyRacialSelection(clean, ruleset, { raceId, choices, replacements })
 }

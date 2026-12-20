@@ -44,6 +44,13 @@ export type BackgroundDefinition2014 = {
 const source = EQUIPMENT_CATALOG_SOURCE
 const license = EQUIPMENT_CATALOG_LICENSE
 
+const ARTISAN_TOOL_IDS = [
+  'alchemists-supplies', 'brewers-supplies', 'calligraphers-supplies', 'carpenters-tools',
+  'cartographers-tools', 'cobblers-tools', 'cooks-utensils', 'glassblowers-tools',
+  'jewelers-tools', 'leatherworkers-tools', 'masons-tools', 'painters-supplies',
+  'potters-tools', 'smiths-tools', 'tinkers-tools', 'weavers-tools', 'woodcarvers-tools',
+]
+
 export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
   {
     id: 'acolyte',
@@ -120,7 +127,7 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
       { itemName: 'Clothes, common', quantity: 1 },
       { itemName: 'Pouch', quantity: 1 },
     ],
-    equipmentChoices: [{ id: 'artisan-tools', label: 'Choose one type of artisan’s tools', options: BACKGROUND_CHOICE_OPTIONS['artisan-tools'].map((id) => ({ id, itemName: id })) }],
+    equipmentChoices: [{ id: 'artisan-tools', label: 'Choose one type of artisan’s tools', options: ARTISAN_TOOL_IDS.map((id) => ({ id, itemName: id })) }],
     startingGold: 10,
   },
   {
@@ -189,12 +196,7 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
 
 export const BACKGROUND_CHOICE_OPTIONS: Record<BackgroundChoicePool, string[]> = {
   languages: [],
-  'artisan-tools': [
-    'alchemists-supplies', 'brewers-supplies', 'calligraphers-supplies', 'carpenters-tools',
-    'cartographers-tools', 'cobblers-tools', 'cooks-utensils', 'glassblowers-tools',
-    'jewelers-tools', 'leatherworkers-tools', 'masons-tools', 'painters-supplies',
-    'potters-tools', 'smiths-tools', 'tinkers-tools', 'weavers-tools', 'woodcarvers-tools',
-  ],
+  'artisan-tools': [...ARTISAN_TOOL_IDS],
   'gaming-sets': ['dice-set', 'playing-card-set'],
 }
 

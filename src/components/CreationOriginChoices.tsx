@@ -211,8 +211,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
               <p className="panel-muted">{background.featureSummary}</p>
               <p className="mt-1 text-xs panel-muted">
                 Skills: {background.skillProficiencies.map(labelForId).join(', ') || 'None'}.
-                {background.toolProficiencies.length ? ` Tools: ${background.toolProficiencies.map(labelForId).join(', ')}.` : ''}
-                ` Starting currency: ${background.startingGold} gp.`
+                {background.toolProficiencies.length ? ` Tools: ${background.toolProficiencies.map(labelForId).join(', ')}.` : ''} Starting currency: {background.startingGold} gp.
               </p>
             </div>
             {background.choices.map((choice) => (
@@ -231,7 +230,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   value={backgroundReplacements.skills[skill] ?? ''}
                   onChange={(event) => setBackgroundReplacements((current) => ({
                     ...current, skills: { ...current.skills, [skill]: event.currentTarget.value },
-                  }))}
+                  })); setApplied(false); onDirty() }
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different skill…</option>
@@ -247,7 +246,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   value={backgroundReplacements.tools[tool] ?? ''}
                   onChange={(event) => setBackgroundReplacements((current) => ({
                     ...current, tools: { ...current.tools, [tool]: event.currentTarget.value },
-                  }))}
+                  })); setApplied(false); onDirty() }
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different tool…</option>
@@ -263,7 +262,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   value={backgroundReplacements.languages[language] ?? ''}
                   onChange={(event) => setBackgroundReplacements((current) => ({
                     ...current, languages: { ...current.languages, [language]: event.currentTarget.value },
-                  }))}
+                  })); setApplied(false); onDirty() }
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different language…</option>

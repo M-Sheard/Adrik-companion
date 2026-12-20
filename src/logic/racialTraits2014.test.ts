@@ -112,13 +112,13 @@ describe('2014 racial traits', () => {
     }
   })
 
-  it('distinguishes Dwarf poison resistance from Stout Halfling poison-save advantage', () => {
+  it('applies poison damage resistance to Dwarves and Stout Halflings', () => {
     const dwarf = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'hill-dwarf', choices: { 'dwarf-tool': ['smiths-tools'] } })
     const halfling = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'stout-halfling' })
     expect(dwarf.ok).toBe(true)
     expect(halfling.ok).toBe(true)
     if (dwarf.ok) expect(dwarf.state.racialDamageResistance).toBe('poison')
-    if (halfling.ok) expect(halfling.state.racialDamageResistance).toBeUndefined()
+    if (halfling.ok) expect(halfling.state.racialDamageResistance).toBe('poison')
   })
 
   it('requires the Dragonborn ancestry choice and stores the selection', () => {

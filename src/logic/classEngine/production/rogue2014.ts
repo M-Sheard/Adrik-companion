@@ -118,7 +118,6 @@ const ROGUE_FEATURES: FeatureDefinition[] = [
             'rapiers',
             'shortswords',
             'thieves-tools',
-            
           ],
         },
       },

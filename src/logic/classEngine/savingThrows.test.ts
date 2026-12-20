@@ -49,7 +49,7 @@ describe('2014 class saving throw proficiencies', () => {
   })
 
   it('adds Rogue Slippery Mind at level 15 without replacing the original proficiencies', () => {
-    const { state, features } = featuresFor('rogue', 15)
+    const { features } = featuresFor('rogue', 15)
     expect(grantedSavingThrowAbilities(features)).toEqual(['dex', 'int', 'wis'])
   })
 

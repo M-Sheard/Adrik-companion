@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CompanionManager } from '../components/CompanionManager.tsx'
-import { resolveCharacterTabLayout } from '../logic/sheetLayout.ts'
-import type { SheetSectionId } from '../types.ts'
+import { LayoutSection } from '../components/LayoutSection.tsx'
 import { PendingChoicesBanner } from '../components/PendingChoicesBanner.tsx'
-import { BigButton, Collapsible, Field, Modal, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
+import { BigButton, Field, Modal, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
   abilityModifier,
@@ -104,14 +103,6 @@ export function CharacterScreen({
     URL.revokeObjectURL(url)
   }
 
-  const sheetLayout = resolveCharacterTabLayout(state, 'character')
-  function sectionBox(id: SheetSectionId) {
-    return {
-      hidden: sheetLayout.hidden.includes(id),
-      style: { order: sheetLayout.order.indexOf(id) },
-    }
-  }
-
   return (
     <div className="flex flex-col gap-4 pb-4">
       <header>
@@ -131,14 +122,11 @@ export function CharacterScreen({
         onOpenSpells={onOpenSpells}
       />
 
-      <div {...sectionBox('companions')}>
-        <Collapsible title="Companions" defaultOpen>
+      <LayoutSection store={store} tab="character" id="companions">
           <CompanionManager store={store} />
-        </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('identity')}>
-      <Collapsible title="Identity" defaultOpen>
+      <LayoutSection store={store} tab="character" id="identity">
         <p className="text-sm">
           Rules: <strong>{rulesetLabel}</strong>. This cannot be changed on an existing sheet.
         </p>
@@ -227,11 +215,9 @@ export function CharacterScreen({
             rows={3}
           />
         </Field>
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('abilities')}>
-      <Collapsible title="Ability scores" defaultOpen>
+      <LayoutSection store={store} tab="character" id="abilities">
         <div className="grid grid-cols-3 gap-2">
           {ABILITIES.map((ability) => (
             <AbilityEditor key={ability} ability={ability} store={store} />
@@ -311,11 +297,9 @@ export function CharacterScreen({
             />
           </Field>
         </div>
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('saves')}>
-      <Collapsible title="Saving throws">
+      <LayoutSection store={store} tab="character" id="saves">
         {ABILITIES.map((ability) => (
           <label key={ability} className="flex min-h-12 items-center justify-between gap-2">
             <span>
@@ -338,11 +322,9 @@ export function CharacterScreen({
             <strong>{formatMod(characterSavingThrowBonus(state, ruleset, ability))}</strong>
           </label>
         ))}
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('skills')}>
-      <Collapsible title="Skills" badge="Proficiencies unconfirmed">
+      <LayoutSection store={store} tab="character" id="skills" badge="Proficiencies unconfirmed">
         <p className="text-sm panel-muted">No skill proficiencies are confirmed. Tick any that apply.</p>
         {SKILLS.map((skill) => (
           <label key={skill.id} className="flex min-h-12 items-center justify-between gap-2">
@@ -370,11 +352,9 @@ export function CharacterScreen({
             <strong>{formatMod(characterSkillBonus(state, ruleset, skill.id))}</strong>
           </label>
         ))}
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('progression')}>
-      <Collapsible title="Progression">
+      <LayoutSection store={store} tab="character" id="progression">
         <p className="text-sm panel-muted">XP and milestones start blank. Nothing is assumed beyond the level on this sheet.</p>
         <div className="grid grid-cols-2 gap-2">
           <BigButton
@@ -451,11 +431,9 @@ export function CharacterScreen({
         ) : (
           <p className="text-sm panel-muted">No level-up records yet. This sheet starts at level {state.identity.level}.</p>
         )}
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('currency')}>
-      <Collapsible title="Currency">
+      <LayoutSection store={store} tab="character" id="currency">
         <p className="text-sm panel-muted">Unconfirmed. Enter coin as you count it.</p>
         <div className="grid grid-cols-5 gap-2">
           {(['pp', 'gp', 'ep', 'sp', 'cp'] as const).map((coin) => (
@@ -473,11 +451,9 @@ export function CharacterScreen({
             </Field>
           ))}
         </div>
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('resources')}>
-      <Collapsible title="Custom resources">
+      <LayoutSection store={store} tab="character" id="resources">
         <p className="text-sm panel-muted">Limited-use magic items and extra abilities. Short-rest resources also return on a long rest.</p>
         {state.customResources.map((resource) => (
           <ResourceEditor key={resource.id} resource={resource} store={store} />
@@ -497,11 +473,9 @@ export function CharacterScreen({
         >
           Add a resource tracker
         </BigButton>
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('equipment')}>
-      <Collapsible title="Equipment" defaultOpen>
+      <LayoutSection store={store} tab="character" id="equipment">
         <p className="text-sm">
           Attuned items: {attuned}/3{ruleset === 'dnd-5e-2014' ? ' (2014 limit)' : ''}.
         </p>
@@ -612,11 +586,9 @@ export function CharacterScreen({
         >
           Add a weapon slot
         </BigButton>
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('personality')}>
-      <Collapsible title="Personality">
+      <LayoutSection store={store} tab="character" id="personality">
         <p className="text-sm italic">“{state.identity.belief}”</p>
         <p className="text-sm font-semibold">{state.identity.motto}</p>
         <Field label="Personality">
@@ -644,28 +616,23 @@ export function CharacterScreen({
             onChange={(flaws) => store.patch((c) => ({ ...c, identity: { ...c.identity, flaws } }))}
           />
         </Field>
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('backstory')}>
-      <Collapsible title="Backstory">
+      <LayoutSection store={store} tab="character" id="backstory">
         <TextArea
           value={state.identity.backstory}
           onChange={(backstory) => store.patch((c) => ({ ...c, identity: { ...c.identity, backstory } }))}
           rows={8}
         />
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
-      <div {...sectionBox('notes')}>
-      <Collapsible title="Notes">
+      <LayoutSection store={store} tab="character" id="notes">
         <TextArea
           value={state.identity.notes}
           onChange={(notes) => store.patch((c) => ({ ...c, identity: { ...c.identity, notes } }))}
           rows={6}
         />
-      </Collapsible>
-      </div>
+      </LayoutSection>
 
       {levelUp && preview ? (
         <Modal

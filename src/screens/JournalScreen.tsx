@@ -30,9 +30,8 @@ export function JournalScreen({ store }: { store: CharacterStore }) {
         <p className="text-[var(--muted)]">{state.identity.campaign}</p>
       </header>
 
-      <LayoutSection state={state} tab="journal" id="story">
+      <LayoutSection store={store} tab="journal" id="story">
       <Panel>
-        <h2 className="text-2xl">Story so far</h2>
         <p className="mb-2 text-sm panel-muted">Write this by hand. Nothing here is invented.</p>
         <TextArea
           value={state.journal.storySoFar}
@@ -44,7 +43,7 @@ export function JournalScreen({ store }: { store: CharacterStore }) {
       </Panel>
       </LayoutSection>
 
-      <LayoutSection state={state} tab="journal" id="sessions">
+      <LayoutSection store={store} tab="journal" id="sessions">
       <>
       <BigButton
         onClick={() => {
@@ -57,7 +56,7 @@ export function JournalScreen({ store }: { store: CharacterStore }) {
       </BigButton>
 
       {sessions.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">No sessions recorded yet.</p>
+        <p className="text-sm panel-muted">No sessions recorded yet.</p>
       ) : null}
 
       {sessions.map((session) => (

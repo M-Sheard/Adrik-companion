@@ -1,4 +1,10 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
+
+const InsideLayoutSection = createContext(false)
+
+export function LayoutSectionScope({ children }: { children: ReactNode }) {
+  return <InsideLayoutSection.Provider value={true}>{children}</InsideLayoutSection.Provider>
+}
 
 export function Panel({
   children,
@@ -7,6 +13,8 @@ export function Panel({
   children: ReactNode
   className?: string
 }) {
+  const nested = useContext(InsideLayoutSection)
+  if (nested) return <div className={className}>{children}</div>
   return <section className={`panel p-4 ${className}`}>{children}</section>
 }
 
@@ -144,20 +152,39 @@ export function Collapsible({
   title,
   children,
   defaultOpen = false,
+  open,
+  onOpenChange,
   badge,
 }: {
   title: string
   children: ReactNode
   defaultOpen?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   badge?: string
 }) {
+  const [internalOpen, setInternalOpen] = useState(defaultOpen)
+  const isOpen = open ?? internalOpen
   return (
-    <details open={defaultOpen} className="panel overflow-hidden">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 text-left font-semibold">
+    <details open={isOpen} className="panel overflow-hidden">
+      <summary
+        className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left font-semibold"
+        onClick={(event) => {
+          event.preventDefault()
+          const next = !isOpen
+          if (open === undefined) setInternalOpen(next)
+          onOpenChange?.(next)
+        }}
+      >
         <span className="font-[Palatino,Georgia,serif] text-lg">{title}</span>
-        {badge ? <span className="text-sm font-normal panel-muted">{badge}</span> : null}
+        <span className="flex shrink-0 items-center gap-2">
+          {badge ? <span className="text-sm font-normal panel-muted">{badge}</span> : null}
+          <span className="text-sm font-normal panel-muted">{isOpen ? 'Collapse' : 'Expand'}</span>
+        </span>
       </summary>
-      <div className="space-y-3 border-t border-[#c9b17a] px-4 py-3">{children}</div>
+      <div className="space-y-3 border-t border-[#c9b17a] px-4 py-3" hidden={!isOpen}>
+        {children}
+      </div>
     </details>
   )
 }

@@ -228,7 +228,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
-      <LayoutSection state={state} tab="spells" id="castingSummary">
+      <LayoutSection store={store} tab="spells" id="castingSummary">
       {isCaster ? (
       <Panel>
         <p className="font-[Palatino,Georgia,serif] text-2xl">
@@ -342,7 +342,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       </LayoutSection>
 
       {isCaster ? (
-      <LayoutSection state={state} tab="spells" id="spellSlots">
+      <LayoutSection store={store} tab="spells" id="spellSlots">
       <Panel>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Spell slots</p>
         <p className="mb-3 text-sm panel-muted">Preparing a spell does not spend a slot. Tap a pip to spend or restore.</p>
@@ -393,8 +393,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {isSpellbookCaster ? (
-      <LayoutSection state={state} tab="spells" id="spellbook">
+      <LayoutSection store={store} tab="spells" id="spellbook">
       <SpellGroup
+        hideTitle
         title="Spellbook"
         hint="Ordinary prepared spells come from this list. Finding a spell does not inscribe it. These are not known spells."
         spells={(state.spellbookIds ?? [])
@@ -415,8 +416,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {isSpellbookCaster ? (
-      <LayoutSection state={state} tab="spells" id="foundSpells">
+      <LayoutSection store={store} tab="spells" id="foundSpells">
       <SpellGroup
+        hideTitle
         title="Found, not yet copied"
         hint="Mark a wizard spell as found from the catalogue. Inspect it here, then confirm inscription. Starting spells and the two spells gained with a Wizard level are learned directly into the book, not copied from this list."
         spells={(state.wizardFoundSpellIds ?? [])
@@ -435,8 +437,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {isCaster && !isKnownCaster ? (
-      <LayoutSection state={state} tab="spells" id="preparedSpells">
+      <LayoutSection store={store} tab="spells" id="preparedSpells">
       <SpellGroup
+        hideTitle
         title="Prepared spells"
         hint={
           canChangePrepared
@@ -461,8 +464,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {isKnownCaster ? (
-      <LayoutSection state={state} tab="spells" id="knownSpells">
+      <LayoutSection store={store} tab="spells" id="knownSpells">
       <SpellGroup
+        hideTitle
         title="Known spells"
         hint={
           caster?.ritual === 'known'
@@ -481,9 +485,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {isKnownCaster && hasBookOfAncientSecrets(state) ? (
-      <LayoutSection state={state} tab="spells" id="bookOfShadows">
+      <LayoutSection store={store} tab="spells" id="bookOfShadows">
       <Panel>
-        <h2 className="text-2xl">Book of Shadows — Rituals (Book of Ancient Secrets)</h2>
+        <p className="text-sm panel-muted">Rituals from Book of Ancient Secrets.</p>
         <p className="mt-1 text-sm panel-muted">
           Ritual spells recorded in your Book of Shadows do not count against your Warlock spells known. You may cast
           them only as rituals. Your two starting rituals came with the invocation.
@@ -587,8 +591,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {isKnownCaster && caster && caster.magicalSecretsLimit > 0 ? (
-      <LayoutSection state={state} tab="spells" id="magicalSecrets">
+      <LayoutSection store={store} tab="spells" id="magicalSecrets">
       <SpellGroup
+        hideTitle
         title="Magical Secrets"
         hint="Chosen from any class list. Independent of the ordinary known-spell list."
         spells={secretSpells}
@@ -603,8 +608,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {domain.length ? (
-      <LayoutSection state={state} tab="spells" id="alwaysPrepared">
+      <LayoutSection store={store} tab="spells" id="alwaysPrepared">
       <SpellGroup
+        hideTitle
         title={lightDomain ? 'Always prepared · Light Domain' : 'Always prepared'}
         hint="These cannot be removed and never use ordinary preparation slots."
         spells={domain}
@@ -617,8 +623,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {showCantrips ? (
-      <LayoutSection state={state} tab="spells" id="cantrips">
+      <LayoutSection store={store} tab="spells" id="cantrips">
           <SpellGroup
+            hideTitle
             title="Known cantrips"
             hint="Do not use spell slots or preparation slots. Granted bonus cantrips do not use the ordinary cantrip limit."
             spells={cantripsKnown}
@@ -633,7 +640,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {isCaster ? (
-      <LayoutSection state={state} tab="spells" id="catalogue">
+      <LayoutSection store={store} tab="spells" id="catalogue">
       <>
       <Panel>
         <h2 className="text-2xl">Filters</h2>
@@ -748,7 +755,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         ) : null,
       )}
 
-      {filtered.length === 0 ? <p className="text-sm text-[var(--muted)]">No spells match these filters.</p> : null}
+      {filtered.length === 0 ? <p className="text-sm panel-muted">No spells match these filters.</p> : null}
 
       {isKnownCaster && caster && caster.magicalSecretsLimit > 0 ? (
         <Panel>
@@ -801,9 +808,8 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {isCaster ? <p className="text-xs text-[var(--muted)]">{SRD_ATTRIBUTION}</p> : null}
 
       {state.spells.some((s) => s.kind === 'other') ? (
-      <LayoutSection state={state} tab="spells" id="historicalNotes">
+      <LayoutSection store={store} tab="spells" id="historicalNotes">
         <Panel>
-          <h2 className="text-2xl">Historical notes</h2>
           <p className="text-sm panel-muted">Spells used earlier. Not a current prepared list.</p>
           {state.spells
             .filter((s) => s.kind === 'other')
@@ -910,6 +916,7 @@ function SpellGroup({
   castSlot = 1,
   onCastSlot,
   onWizardCast,
+  hideTitle = false,
 }: {
   title: string
   hint: string
@@ -931,6 +938,7 @@ function SpellGroup({
   castSlot?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
   onCastSlot?: (level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9) => void
   onWizardCast?: (spell: LibrarySpell, mode: 'slot' | 'spell-mastery' | 'signature-free') => void
+  hideTitle?: boolean
 }) {
   const { state } = store
   const granted = new Set(grantedIds ?? [])
@@ -940,8 +948,8 @@ function SpellGroup({
   const signatures = new Set(signatureSpellIds(state))
   return (
     <div className="space-y-2">
-      <h2 className="text-2xl">{title}</h2>
-      {hint ? <p className="text-sm text-[var(--muted)]">{hint}</p> : null}
+      {hideTitle ? null : <h2 className="text-2xl">{title}</h2>}
+      {hint ? <p className="text-sm panel-muted">{hint}</p> : null}
       {wizardCast ? (
         <label className="block text-sm">
           Slot level for ordinary Wizard casting
@@ -958,7 +966,7 @@ function SpellGroup({
           </select>
         </label>
       ) : null}
-      {spells.length === 0 && empty ? <p className="text-sm text-[var(--muted)]">{empty}</p> : null}
+      {spells.length === 0 && empty ? <p className="text-sm panel-muted">{empty}</p> : null}
       {spells.map((spell) => {
         const prepared =
           state.preparedSpellIds.includes(spell.id) ||

@@ -49,6 +49,16 @@ select {
   font: inherit;
 }
 
+p,
+li,
+a,
+h2,
+h3,
+button,
+summary {
+  overflow-wrap: anywhere;
+}
+
 h1,
 h2,
 h3 {

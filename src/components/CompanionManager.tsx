@@ -123,7 +123,6 @@ export function CompanionManager({ store }: { store: CharacterStore }) {
 
   return (
     <Panel>
-      <h2 className="text-2xl">Companions</h2>
       <p className="text-sm panel-muted">
         Official companions follow 2014 rules. HOMEbrew companions are separate and never receive Find Familiar
         benefits unless you configure them.

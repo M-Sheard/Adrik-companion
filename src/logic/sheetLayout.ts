@@ -88,6 +88,30 @@ export const TAB_SECTION_IDS: Record<LayoutTabId, readonly string[]> = {
   character: SHEET_SECTION_IDS,
 }
 
+/** Sections that already started collapsed keep that default. Other sections start open. */
+export const TAB_SECTION_DEFAULT_OPEN: Record<LayoutTabId, Record<string, boolean>> = {
+  combat: {
+    turn: false,
+    conditions: false,
+    effects: false,
+    exhaustion: false,
+    dice: false,
+  },
+  spells: {},
+  features: {},
+  journal: {},
+  character: {
+    saves: false,
+    skills: false,
+    progression: false,
+    currency: false,
+    resources: false,
+    personality: false,
+    backstory: false,
+    notes: false,
+  },
+}
+
 export const TAB_SECTION_LABELS: Record<LayoutTabId, Record<string, string>> = {
   combat: {
     vitals: 'Hit points and combat stats',
@@ -343,4 +367,41 @@ export function tabSectionBox(state: CharacterState, tab: LayoutTabId, id: strin
     hidden: layout.hidden.includes(id),
     style: { order: layout.order.indexOf(id) },
   }
+}
+
+export function sectionDefaultOpen(tab: LayoutTabId, id: string): boolean {
+  return TAB_SECTION_DEFAULT_OPEN[tab][id] ?? true
+}
+
+export function sectionIsOpen(state: CharacterState, tab: LayoutTabId, id: string): boolean {
+  const saved = state.sectionOpen?.[tab]?.[id]
+  return typeof saved === 'boolean' ? saved : sectionDefaultOpen(tab, id)
+}
+
+export function setSectionOpen(state: CharacterState, tab: LayoutTabId, id: string, open: boolean): CharacterState {
+  if (!TAB_SECTION_IDS[tab].includes(id)) return state
+  const currentTab = { ...(state.sectionOpen?.[tab] ?? {}) }
+  currentTab[id] = open
+  return {
+    ...state,
+    sectionOpen: {
+      ...(state.sectionOpen ?? {}),
+      [tab]: currentTab,
+    },
+  }
+}
+
+export function parseSectionOpen(raw: unknown): CharacterState['sectionOpen'] {
+  if (!isRecord(raw)) return undefined
+  const parsed: NonNullable<CharacterState['sectionOpen']> = {}
+  for (const tab of LAYOUT_TAB_IDS) {
+    const value = raw[tab]
+    if (!isRecord(value)) continue
+    const sections: Record<string, boolean> = {}
+    for (const id of TAB_SECTION_IDS[tab]) {
+      if (typeof value[id] === 'boolean') sections[id] = value[id]
+    }
+    if (Object.keys(sections).length) parsed[tab] = sections
+  }
+  return Object.keys(parsed).length ? parsed : undefined
 }

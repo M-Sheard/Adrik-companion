@@ -451,6 +451,11 @@ export type CharacterState = {
   /** Per-character layouts for the five main tabs. Presentation only. */
   tabLayouts?: CharacterTabLayouts
   /**
+   * Per-character expand/collapse state for layout sections.
+   * Presentation only. Separate from hidden and order.
+   */
+  sectionOpen?: Partial<Record<LayoutTabId, Record<string, boolean>>>
+  /**
    * Source ids that currently grant each tool proficiency, parallel to
    * skillProficiencySources. Omitted on older records.
    */

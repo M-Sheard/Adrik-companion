@@ -63,7 +63,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
-      <LayoutSection state={state} tab="features" id="classControls">
+      <LayoutSection store={store} tab="features" id="classControls">
       <>
       <FontOfMagicControl store={store} />
       <WizardSchoolControls store={store} />
@@ -91,7 +91,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       </>
       </LayoutSection>
 
-      <LayoutSection state={state} tab="features" id="classResources">
+      <LayoutSection store={store} tab="features" id="classResources">
       <>
       {resources
         .filter(
@@ -111,7 +111,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       </>
       </LayoutSection>
 
-      <LayoutSection state={state} tab="features" id="channelDivinity">
+      <LayoutSection store={store} tab="features" id="channelDivinity">
       <>
       {channelOptions.map((option) => (
         <Panel key={option.id}>
@@ -134,7 +134,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       </>
       </LayoutSection>
 
-      <LayoutSection state={state} tab="features" id="scaling">
+      <LayoutSection store={store} tab="features" id="scaling">
       <>
       {scaling.map((row) => (
         <Panel key={`${row.id}:${row.title}`}>
@@ -148,7 +148,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       </LayoutSection>
 
       {combatSuperiority && superiorityDie ? (
-      <LayoutSection state={state} tab="features" id="combatSuperiority">
+      <LayoutSection store={store} tab="features" id="combatSuperiority">
         <Panel>
           <h2 className="text-2xl">{combatSuperiority.name}</h2>
           <p className="text-sm">{combatSuperiority.description}</p>
@@ -161,9 +161,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {features.length ? (
-      <LayoutSection state={state} tab="features" id="classFeatures">
+      <LayoutSection store={store} tab="features" id="classFeatures">
         <Panel>
-          <h2 className="text-2xl">Class features</h2>
           <p className="text-sm panel-muted">Unlocked features from the class engine. Descriptions are not calculated effects.</p>
           <ul className="mt-3 space-y-3">
             {features
@@ -192,9 +191,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {choices.length ? (
-      <LayoutSection state={state} tab="features" id="choices">
+      <LayoutSection store={store} tab="features" id="choices">
         <Panel>
-          <h2 className="text-2xl">Choices</h2>
           <ChoiceList
             choices={choices}
             message={choiceMessage}
@@ -215,9 +213,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
-      <LayoutSection state={state} tab="features" id="rest">
+      <LayoutSection store={store} tab="features" id="rest">
       <Panel>
-        <h2 className="text-2xl">Rest</h2>
         <p className="text-sm panel-muted">Rests do not change prepared spells, equipment, or notes.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <BigButton
@@ -314,7 +311,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {afterRecovery && state.slotRecoveryWindow === 'after-short-rest' ? (
-      <LayoutSection state={state} tab="features" id="arcaneRecovery">
+      <LayoutSection store={store} tab="features" id="arcaneRecovery">
         <Panel>
           <h2 className="text-2xl">Arcane Recovery is ready</h2>
           <p className="text-sm">
@@ -325,10 +322,10 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       </LayoutSection>
       ) : null}
 
-      <LayoutSection state={state} tab="features" id="companions">
+      <LayoutSection store={store} tab="features" id="companions">
       <CompanionManager store={store} />
       </LayoutSection>
-      <LayoutSection state={state} tab="features" id="companionTracker">
+      <LayoutSection store={store} tab="features" id="companionTracker">
       <CompanionTracker store={store} />
       </LayoutSection>
 

@@ -98,6 +98,9 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const racialSpellSaveDc = state.racialSpellcastingAbility
     ? 8 + effectiveProficiency(state) + effectiveAbilityMod(state, state.racialSpellcastingAbility)
     : null
+  const racialSpellAttack = state.racialSpellcastingAbility
+    ? effectiveProficiency(state) + effectiveAbilityMod(state, state.racialSpellcastingAbility)
+    : null
   const domainIds = useMemo(
     () => caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id),
     [caster?.alwaysPreparedIds, state, ruleset],
@@ -242,6 +245,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
               <p className="mt-1 text-sm panel-muted">
                 Spellcasting ability: {ABILITY_LABELS[state.racialSpellcastingAbility]}
                 {racialSpellSaveDc != null ? ' · Spell save DC ' + racialSpellSaveDc : ''}
+                {racialSpellAttack != null ? ' · Spell attack ' + (racialSpellAttack >= 0 ? '+' : '') + racialSpellAttack : ''}
               </p>
             ) : null}
             {racialCantripIds.length ? (
@@ -267,7 +271,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <strong>{spell?.name ?? grant.spellId.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')}</strong>
                         <span className="text-xs panel-muted">
-                          {available ? used + '/' + grant.usesPerLongRest + ' used · resets on long rest' : 'Available at level ' + grant.minimumLevel}
+                          {available ? 'Level ' + grant.spellLevel + ' · ' + used + '/' + grant.usesPerLongRest + ' used · resets on long rest' : 'Level ' + grant.spellLevel + ' · Available at character level ' + grant.minimumLevel}
                         </span>
                       </div>
                       {available && remaining > 0 ? (

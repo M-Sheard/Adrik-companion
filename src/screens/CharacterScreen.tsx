@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CompanionManager } from '../components/CompanionManager.tsx'
 import { LayoutSection } from '../components/LayoutSection.tsx'
@@ -31,7 +31,6 @@ import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
 import { allLibrarySpells, resolveSpell } from '../data/spellLibrary.ts'
 import { permittedSpellLevelFromView } from '../logic/spellChoiceEligibility.ts'
-import { characterFileName } from '../logic/characterLibrary.ts'
 import type { Ability, CustomResource, Equipment, ExtraWeapon, ResourceRecharge } from '../types.ts'
 
 export function CharacterScreen({
@@ -44,9 +43,6 @@ export function CharacterScreen({
   onOpenSpells: () => void
 }) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [importMessage, setImportMessage] = useState<string | null>(null)
-  const [confirmImport, setConfirmImport] = useState<string | null>(null)
   const [levelUp, setLevelUp] = useState(false)
   const [hpGained, setHpGained] = useState(8)
   const [asiNotes, setAsiNotes] = useState('')
@@ -95,16 +91,6 @@ export function CharacterScreen({
   )
   const nextXp = xpToNextLevel(state.identity.level)
   const attuned = attunedCount(state.equipment)
-
-  function downloadBackup() {
-    const blob = new Blob([store.exportText()], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = characterFileName(store.state)
-    a.click()
-    URL.revokeObjectURL(url)
-  }
 
   return (
     <div className="flex flex-col gap-4 pb-4">
@@ -963,56 +949,6 @@ export function CharacterScreen({
           )}
         </Modal>
       ) : null}
-
-      <Panel>
-        <h2 className="text-2xl">Backup</h2>
-        <p className="text-sm">
-          Changes save automatically on this phone. Export a JSON file if you change devices or reinstall.
-        </p>
-        <div className="mt-3 grid gap-2">
-          <BigButton onClick={downloadBackup}>Export backup</BigButton>
-          <BigButton tone="ink" onClick={() => fileRef.current?.click()}>
-            Import backup
-          </BigButton>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (!file) return
-              const text = await file.text()
-              setConfirmImport(text)
-            }}
-          />
-          {confirmImport ? (
-            <div className="rounded-lg border border-[#c44532] p-3 text-sm">
-              <p>
-                Replace {state.identity.name}’s current saved data with this backup? Other characters on this device are
-                not changed. This cannot be undone except by importing again.
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <BigButton
-                  tone="danger"
-                  onClick={() => {
-                    const result = store.importBackup(confirmImport)
-                    setConfirmImport(null)
-                    setImportMessage(result.ok ? 'Backup restored.' : result.errors.join(' '))
-                  }}
-                >
-                  Replace data
-                </BigButton>
-                <BigButton tone="ink" onClick={() => setConfirmImport(null)}>
-                  Cancel
-                </BigButton>
-              </div>
-            </div>
-          ) : null}
-          {importMessage ? <p className="text-sm">{importMessage}</p> : null}
-        </div>
-      </Panel>
     </div>
   )
 }

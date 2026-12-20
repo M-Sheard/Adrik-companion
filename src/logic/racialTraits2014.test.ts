@@ -52,6 +52,11 @@ describe('2014 racial traits', () => {
     expect(result.state.abilities.cha).toBe(11)
     expect(result.state.racialDarkvisionFeet).toBe(120)
     expect(result.state.racialGrantedCantripIds).toEqual(['dancing-lights'])
+    expect(result.state.racialSpellcastingAbility).toBe('cha')
+    expect(result.state.racialSpellGrants).toEqual([
+      { spellId: 'faerie-fire', spellLevel: 1, minimumLevel: 3, usesPerLongRest: 1 },
+      { spellId: 'darkness', spellLevel: 2, minimumLevel: 5, usesPerLongRest: 1 },
+    ])
   })
 
   it('applies Hill Dwarf ability bonuses once and recalculates from base when race changes', () => {

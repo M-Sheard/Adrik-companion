@@ -375,6 +375,8 @@ const GEAR: EquipmentCatalogEntry[] = [
   backgroundGear('Insignia of rank', 'An insignia showing a former military rank.'),
   backgroundGear('Military trophy', 'A trophy kept from a military campaign.'),
   phbBackgroundGear('False identity papers', 'Documents and details supporting a fabricated identity.'),
+  phbBackgroundGear('Tools of the con', 'A chosen set of small tools or materials used to support a confidence trick.'),
+  phbBackgroundGear('Lucky charm', 'A small personal keepsake carried by a sailor.'),
   phbBackgroundGear('Favor from an admirer', 'A small token or favour from someone who enjoyed a performance.'),
   phbBackgroundGear('Letter of introduction', 'A letter identifying the artisan and their guild standing.'),
   phbBackgroundGear('Winter blanket', 'A heavy blanket intended for cold-weather travel.'),

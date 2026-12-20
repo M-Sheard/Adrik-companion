@@ -1,0 +1,191 @@
+import { RACE_CHOICE_OPTIONS_2014, racialTraitDefinition2014, type RaceChoicePool2014 } from '../data/racialTraits2014.ts'
+import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
+import type { Ability, CharacterState, RulesetId } from '../types.ts'
+import { RULESET_2014_5E } from '../types.ts'
+import {
+  applyOriginProficiencyGrants,
+  originBenefitSourceId,
+  removeOriginProficiencyGrants,
+  sourcesForTool,
+} from './skillProficiencySources.ts'
+import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from './backgrounds2014.ts'
+
+export type RacialChoiceSelections = Record<string, string[]>
+export type RacialReplacementSelections = {
+  skills?: Record<string, string>
+  tools?: Record<string, string>
+  languages?: Record<string, string>
+}
+export type RacialApplicationInput = {
+  raceId: string
+  choices?: RacialChoiceSelections
+  replacements?: RacialReplacementSelections
+}
+export type RacialApplicationResult =
+  | { ok: true; state: CharacterState; abilityBonuses: Partial<Record<Ability, number>> }
+  | { ok: false; errors: string[] }
+
+const ABILITY_IDS: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha']
+const HALF_ELF_ABILITY_OPTIONS = ['str', 'dex', 'con', 'int', 'wis']
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)]
+}
+
+function choiceOptions(pool: RaceChoicePool2014): readonly string[] {
+  if (pool === 'languages') return LANGUAGE_OPTIONS_2014
+  if (pool === 'skills') return SKILL_IDS_2014
+  if (pool === 'dwarf-tools' || pool === 'dragon-ancestry') return RACE_CHOICE_OPTIONS_2014[pool]
+  if (pool === 'wizard-cantrips') return SRD_WIZARD_SPELLS.filter((spell) => spell.level === 0).map((spell) => spell.id)
+  return HALF_ELF_ABILITY_OPTIONS
+}
+
+/** Validate choices and duplicate-proficiency replacements before applying any racial data. */
+export function validateRacialApplication(
+  state: CharacterState,
+  ruleset: RulesetId,
+  input: RacialApplicationInput,
+): string[] {
+  if (ruleset !== RULESET_2014_5E) return ['2014 SRD racial traits cannot be applied to a different ruleset.']
+  const race = racialTraitDefinition2014(input.raceId)
+  if (!race) return [`No SRD 5.1 racial automation is available for "${input.raceId}". Use manual tracking for this race.`]
+  const previousRaceId = state.originSelections?.raceId
+  const cleanState = previousRaceId
+    ? removeOriginProficiencyGrants(state, originBenefitSourceId('race', previousRaceId))
+    : state
+  const errors: string[] = []
+
+  for (const choice of race.choices) {
+    const selected = unique((input.choices?.[choice.id] ?? []).map((id) => id.trim().toLowerCase()).filter(Boolean))
+    if (selected.length !== choice.count) {
+      errors.push(`${race.name}: ${choice.label} requires exactly ${choice.count} selection(s).`)
+      continue
+    }
+    const allowed = choiceOptions(choice.pool)
+    if (selected.some((id) => !allowed.includes(id))) {
+      errors.push(`${race.name}: ${choice.label} contains an invalid option.`)
+    }
+  }
+
+  const abilityChoices = input.choices?.['ability-increases'] ?? []
+  if (race.choices.some((choice) => choice.pool === 'half-elf-abilities')) {
+    if (new Set(abilityChoices).size !== abilityChoices.length) {
+      errors.push('Half-Elf: ability increases must be assigned to two different abilities.')
+    }
+  }
+
+  const skillReplacements = input.replacements?.skills ?? {}
+  for (const skillId of race.skillProficiencies) {
+    if (!cleanState.skillProficiency[skillId]) continue
+    const replacement = skillReplacements[skillId]?.trim().toLowerCase()
+    if (!replacement) {
+      errors.push(`${race.name}: ${skillId} is already proficient; choose a different skill.`)
+      continue
+    }
+    if (!(SKILL_IDS_2014 as readonly string[]).includes(replacement) || cleanState.skillProficiency[replacement]) {
+      errors.push(`${race.name}: the replacement for ${skillId} must be a valid skill you are not already proficient in.`)
+    }
+  }
+
+  const selectedSkills = race.choices
+    .filter((choice) => choice.pool === 'skills')
+    .flatMap((choice) => input.choices?.[choice.id] ?? [])
+  for (const skillId of selectedSkills) {
+    if (cleanState.skillProficiency[skillId]) errors.push(`${race.name}: ${skillId} is already proficient; choose a different skill.`)
+  }
+
+  const selectedTools = race.toolProficiencies.concat(
+    ...race.choices.filter((choice) => choice.pool === 'dwarf-tools')
+      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+  )
+  for (const toolId of selectedTools) {
+    if (!sourcesForTool(cleanState, toolId).length) continue
+    const replacement = input.replacements?.tools?.[toolId]?.trim().toLowerCase()
+    if (!replacement) {
+      errors.push(`${race.name}: ${toolId} is already proficient; choose a different tool proficiency.`)
+      continue
+    }
+    if (!(TOOL_PROFICIENCY_IDS_2014 as readonly string[]).includes(replacement) || sourcesForTool(cleanState, replacement).length) {
+      errors.push(`${race.name}: the replacement for ${toolId} must be a valid tool proficiency you do not already have.`)
+    }
+  }
+
+  const selectedLanguages = [...race.languages, ...race.choices
+    .filter((choice) => choice.pool === 'languages')
+    .flatMap((choice) => input.choices?.[choice.id] ?? [])]
+  const seenLanguages = new Set<string>()
+  for (const languageId of selectedLanguages) {
+    if (seenLanguages.has(languageId)) {
+      errors.push(`${race.name}: ${languageId} is selected more than once; choose another language.`)
+    }
+    seenLanguages.add(languageId)
+    if ((cleanState.languages ?? []).includes(languageId)) {
+      errors.push(`${race.name}: ${languageId} is already known from another source; adjust that source's language choice.`)
+    }
+  }
+
+  return errors
+}
+
+export function applyRacialSelection(
+  state: CharacterState,
+  ruleset: RulesetId,
+  input: RacialApplicationInput,
+): RacialApplicationResult {
+  const errors = validateRacialApplication(state, ruleset, input)
+  if (errors.length) return { ok: false, errors }
+  const race = racialTraitDefinition2014(input.raceId)!
+  const previousRaceId = state.originSelections?.raceId
+  const clean = previousRaceId
+    ? removeOriginProficiencyGrants(state, originBenefitSourceId('race', previousRaceId))
+    : state
+  const sourceId = originBenefitSourceId('race', race.id)
+
+  const skills = race.skillProficiencies.map((skillId) =>
+    clean.skillProficiency[skillId] ? input.replacements?.skills?.[skillId]?.trim().toLowerCase() || skillId : skillId,
+  )
+  const tools = [
+    ...race.toolProficiencies.map((toolId) =>
+      sourcesForTool(clean, toolId) ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId : toolId,
+    ),
+    ...race.choices.filter((choice) => choice.pool === 'dwarf-tools')
+      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+  ]
+  const languages = [
+    ...race.languages,
+    ...race.choices.filter((choice) => choice.pool === 'languages')
+      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+  ]
+  const granted = applyOriginProficiencyGrants(clean, sourceId, {
+    skills: unique(skills),
+    tools: unique(tools),
+    languages: unique(languages),
+  })
+
+  const abilityBonuses: Partial<Record<Ability, number>> = { ...race.abilityBonuses }
+  for (const ability of input.choices?.['ability-increases'] ?? []) {
+    const key = ability as Ability
+    if (ABILITY_IDS.includes(key)) abilityBonuses[key] = (abilityBonuses[key] ?? 0) + 1
+  }
+  const baseAbilityScores = state.baseAbilityScores ?? { ...state.abilities }
+  const abilities = { ...baseAbilityScores }
+  for (const ability of ABILITY_IDS) abilities[ability] += abilityBonuses[ability] ?? 0
+
+  const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }
+  const next: CharacterState = {
+    ...granted,
+    abilities,
+    baseAbilityScores,
+    racialAbilityBonuses: abilityBonuses,
+    racialFeatureIds: [...race.featureIds],
+    racialDarkvisionFeet: race.darkvisionFeet,
+    originSelections: { ...previousOrigins, raceId: race.id },
+    originChoiceSelections: {
+      ...(granted.originChoiceSelections ?? {}),
+      race: Object.fromEntries(
+        Object.entries(input.choices ?? {}).map(([key, values]) => [key, unique(values.map((value) => value.trim().toLowerCase()))]),
+      ),
+    },
+  }
+  return { ok: true, state: next, abilityBonuses }
+}

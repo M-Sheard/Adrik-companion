@@ -993,6 +993,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
           ...(typeof item.source === 'string' ? { source: item.source } : {}),
           ...(typeof item.license === 'string' ? { license: item.license } : {}),
           ...(typeof item.notes === 'string' ? { notes: item.notes } : {}),
+          ...(item.origin === 'race' || item.origin === 'asi' || item.origin === 'manual' ? { origin: item.origin } : {}),
         }]
       })
     : []

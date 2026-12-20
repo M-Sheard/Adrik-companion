@@ -12,7 +12,7 @@ export type RacialFeatureSummary2014 = {
 }
 
 export const RACIAL_FEATURE_SUMMARIES_2014: RacialFeatureSummary2014[] = [
-  { id: 'variant-human-feat', name: 'Variant Human Feat', summary: 'You gain one feat of your choice at 1st level. The selected feat and its ability increase, where applicable, are recorded on the character.', tracking: 'applied' },
+  { id: 'variant-human-feat', name: 'Variant Human Feat', summary: 'You gain one feat of your choice at 1st level. The selected feat and its ability increase, where applicable, are recorded on the character.', tracking: 'recorded' },
   { id: 'darkvision-120', name: 'Darkvision (120 ft.)', summary: 'In darkness, you see as if in dim light; in dim light, you see as if in bright light. Colours are not distinguished in darkness.', tracking: 'recorded' },
   { id: 'drow-weapon-training', name: 'Drow Weapon Training', summary: 'Proficiency with rapiers, shortswords and hand crossbows.', tracking: 'manual' },
   { id: 'sunlight-sensitivity', name: 'Sunlight Sensitivity', summary: 'Direct sunlight hinders your sight-based Perception checks and attacks that rely on sight.', tracking: 'manual' },

@@ -72,7 +72,7 @@ describe('2014 racial traits', () => {
     expect(changed.ok).toBe(true)
     if (changed.ok) {
       expect(changed.state.feats?.some((feat) => feat.featId === 'actor')).toBe(false)
-      expect(changed.state.abilities.cha).toBe(10)
+      expect(changed.state.abilities.cha).toBe(11)
     }
   })
 

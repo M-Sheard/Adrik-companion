@@ -46,8 +46,8 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
           ? Object.entries(selection.increases).filter(([, amount]) => amount > 0).map(([ability]) => ability as (typeof ABILITIES)[number])
           : []
         const mode = increaseKeys.length === 2 ? 'split' : 'single'
-        const firstAbility = increaseKeys[0] ?? 'str'
-        const secondAbility = increaseKeys[1] ?? (firstAbility === 'str' ? 'dex' : 'str')
+        const firstAbility = increaseKeys[0] ?? (mode === 'single' ? abilityOptions(2)[0] : abilityOptions(1)[0]) ?? 'str'
+        const secondAbility = increaseKeys[1] ?? abilityOptions(1, firstAbility)[0] ?? (firstAbility === 'str' ? 'dex' : 'str')
         return (
           <Panel key={level}>
             <h3 className="font-semibold">Level {level} improvement</h3>
@@ -57,7 +57,14 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                 value={selection?.kind ?? ''}
                 onChange={(event) => {
                   if (event.currentTarget.value === 'increase') {
-                    update(level, { kind: 'increase', increases: { str: 2 } })
+                    const first = abilityOptions(2)[0]
+                    const splitFirst = abilityOptions(1)[0]
+                    const splitSecond = abilityOptions(1, splitFirst)[0]
+                    update(level, first
+                      ? { kind: 'increase', increases: { [first]: 2 } }
+                      : splitFirst && splitSecond
+                        ? { kind: 'increase', increases: { [splitFirst]: 1, [splitSecond]: 1 } }
+                        : { kind: 'increase', increases: { str: 2 } })
                   } else if (event.currentTarget.value === 'feat') {
                     update(level, { kind: 'feat', featId: '' })
                   }

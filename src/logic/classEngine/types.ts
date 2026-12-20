@@ -492,6 +492,7 @@ export type EngineProgressionPreview = {
 export type EngineProgressionApply = {
   hpGained: number
   asiNotes: string
+  improvement?: import('../abilityImprovements2014.ts').AbilityImprovementSelection
   notes: string
   date: string
 }

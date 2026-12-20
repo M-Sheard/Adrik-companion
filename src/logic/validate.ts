@@ -125,6 +125,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'toolProficiencySources',
   'feats',
   'originSelections',
+  'backgroundFeatureNotes',
   'originChoiceSelections',
   'baseAbilityScores',
   'racialAbilityBonuses',

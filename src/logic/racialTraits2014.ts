@@ -114,10 +114,7 @@ export function validateRacialApplication(
 
   const selectedTools = race.toolProficiencies.concat(
     ...race.choices.filter((choice) => choice.pool === 'dwarf-tools')
-      .flatMap((choice) => input.choices?.[choice.id] ?? [])
-      .map((toolId) => sourcesForTool(clean, toolId).length
-        ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId
-        : toolId),
+      .flatMap((choice) => input.choices?.[choice.id] ?? []),
   )
   for (const toolId of selectedTools) {
     if (!sourcesForTool(cleanState, toolId).length) continue
@@ -182,7 +179,10 @@ export function applyRacialSelection(
       sourcesForTool(clean, toolId).length ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId : toolId,
     ),
     ...race.choices.filter((choice) => choice.pool === 'dwarf-tools')
-      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+      .flatMap((choice) => input.choices?.[choice.id] ?? [])
+      .map((toolId) => sourcesForTool(clean, toolId).length
+        ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId
+        : toolId),
   ]
   const languages = [
     ...race.languages,

@@ -26,9 +26,22 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
       startingImprovementSelections: { ...selections, [String(level)]: selection },
     })
   }
-  const abilityOptions = (amount: number, exclude?: string) => ABILITIES.filter((ability) =>
-    ability !== exclude && state.abilities[ability] + amount <= 20,
-  )
+  const projectedScoresForLevel = (targetLevel: number) => {
+    const scores = { ...state.abilities }
+    for (const priorLevel of levels) {
+      if (priorLevel >= targetLevel) break
+      const prior = selections[String(priorLevel)]
+      if (prior?.kind === 'increase') {
+        for (const ability of ABILITIES) scores[ability] += prior.increases[ability] ?? 0
+      } else if (prior?.kind === 'feat') {
+        const priorFeat = featDefinition2014(prior.featId)
+        if (priorFeat?.abilityIncrease && prior.abilityIncrease) scores[prior.abilityIncrease] += priorFeat.abilityIncrease.amount
+      }
+    }
+    return scores
+  }
+  const abilityOptions = (amount: number, exclude?: string, scores: Record<(typeof ABILITIES)[number], number> = state.abilities) =>
+    ABILITIES.filter((ability) => ability !== exclude && scores[ability] + amount <= 20)
 
   return (
     <div className="space-y-3">
@@ -41,6 +54,7 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
       </div>
       {levels.map((level) => {
         const selection = selections[String(level)]
+        const projectedScores = projectedScoresForLevel(level)
         const feat = selection?.kind === 'feat' ? featDefinition2014(selection.featId) : null
         const increaseKeys = selection?.kind === 'increase'
           ? Object.entries(selection.increases).filter(([, amount]) => amount > 0).map(([ability]) => ability as (typeof ABILITIES)[number])

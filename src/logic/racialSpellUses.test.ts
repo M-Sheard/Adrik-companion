@@ -16,8 +16,8 @@ function tiefling(level: number) {
   return {
     ...state,
     racialSpellGrants: [
-      { spellId: 'hellish-rebuke', minimumLevel: 3, usesPerLongRest: 1 },
-      { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
+      { spellId: 'hellish-rebuke', spellLevel: 2, minimumLevel: 3, usesPerLongRest: 1 },
+      { spellId: 'darkness', spellLevel: 2, minimumLevel: 5, usesPerLongRest: 1 },
     ],
   }
 }

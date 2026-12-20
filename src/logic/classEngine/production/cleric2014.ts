@@ -59,7 +59,7 @@ const CLERIC_FEATURES: FeatureDefinition[] = [
       'Light and medium armour, shields, and simple weapons. Saving throws: Wisdom and Charisma. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
-      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'wisdom-saving-throws', 'charisma-saving-throws'] } },
+      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', ] } },
     ],
   },
   {

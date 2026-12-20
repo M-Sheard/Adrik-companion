@@ -500,6 +500,7 @@ export type CharacterState = {
   racialAbilityBonuses?: Partial<Record<Ability, number>>
   racialFeatureIds?: string[]
   racialDarkvisionFeet?: number
+  racialSpeedFeet?: number
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]
   /** Source ids that grant each language, parallel to skill/tool proficiency sources. */

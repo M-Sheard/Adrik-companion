@@ -1,16 +1,7 @@
-import type { Ability, CharacterState } from '../types.ts'
+import type { Ability, AbilityImprovementSelection, CharacterState } from '../types.ts'
+export type { AbilityImprovementSelection } from '../types.ts'
 import { ABILITIES } from '../types.ts'
 import { featDefinition2014 } from '../data/feats2014.ts'
-
-export type AbilityImprovementSelection =
-  | { kind: 'increase'; increases: Partial<Record<Ability, number>> }
-  | {
-      kind: 'feat'
-      featId: string
-      abilityIncrease?: Ability
-      prerequisitesConfirmed?: boolean
-      notes?: string
-    }
 
 export type AbilityImprovementResult =
   | { ok: true; state: CharacterState }

@@ -12,6 +12,7 @@ import { is2014HillDwarf } from './hitPoints.ts'
 import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
 import { applyLongRest, applyShortRest } from './resources.ts'
+import { applyAbilityImprovement, validateAbilityImprovement } from './abilityImprovements2014.ts'
 import { refreshManagedCompanions } from './classEngine/companionRules.ts'
 import type { CantripResult, PrepareResult } from './spellbook.ts'
 import { toggleCantrip, togglePrepared } from './spellbook.ts'
@@ -485,6 +486,14 @@ export function applyCharacterProgression(
   apply: LevelUpApply,
   ruleset: RulesetId,
 ): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
+  const preview = previewCharacterProgression(state, ruleset)
+  if (!preview) return { ok: false, errors: ['Character progression is not available at this level.'] }
+  if (preview.asi) {
+    const improvementErrors = validateAbilityImprovement(state, apply.improvement)
+    if (improvementErrors.length) return { ok: false, errors: improvementErrors }
+  } else if (apply.improvement) {
+    return { ok: false, errors: ['This class level does not grant an Ability Score Improvement.'] }
+  }
   const automation = resolveClassAutomation(state, ruleset)
   let next: CharacterState
   if (automation.kind === 'engine') {
@@ -605,6 +614,11 @@ export function applyCharacterProgression(
 
   if (usesKnownList(resolveClassAutomation(next, ruleset))) {
     next = { ...next, knownSpellSelectionOpen: true }
+  }
+  if (preview.asi) {
+    const improved = applyAbilityImprovement(next, apply.improvement, next.identity.level)
+    if (!improved.ok) return improved
+    next = improved.state
   }
   return { ok: true, state: refreshManagedCompanions(next) }
 }

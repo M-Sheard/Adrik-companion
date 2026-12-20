@@ -73,7 +73,7 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                   if (event.currentTarget.value === 'increase') {
                     const first = abilityOptions(2, undefined, projectedScores)[0]
                     const splitFirst = abilityOptions(1, undefined, projectedScores)[0]
-                    const splitSecond = abilityOptions(1, splitFirst)[0]
+                    const splitSecond = abilityOptions(1, splitFirst, projectedScores)[0]
                     update(level, first
                       ? { kind: 'increase', increases: { [first]: 2 } }
                       : splitFirst && splitSecond
@@ -112,13 +112,13 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                       if (mode === 'single') update(level, { kind: 'increase', increases: { [nextFirst]: 2 } })
                       else {
                         const nextSecond = nextFirst === secondAbility
-                          ? abilityOptions(1, nextFirst)[0] ?? 'dex'
+                          ? abilityOptions(1, nextFirst, projectedScores)[0] ?? 'dex'
                           : secondAbility
                         update(level, { kind: 'increase', increases: { [nextFirst]: 1, [nextSecond]: 1 } })
                       }
                     }}
                   >
-                    {abilityOptions(mode === 'single' ? 2 : 1).map((ability) => (
+                    {abilityOptions(mode === 'single' ? 2 : 1, undefined, projectedScores).map((ability) => (
                       <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({projectedScores[ability]})</option>
                     ))}
                   </select>
@@ -133,7 +133,7 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                         increases: { [firstAbility]: 1, [event.currentTarget.value]: 1 },
                       })}
                     >
-                      {abilityOptions(1, firstAbility).map((ability) => (
+                      {abilityOptions(1, firstAbility, projectedScores).map((ability) => (
                         <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
                       ))}
                     </select>
@@ -162,7 +162,7 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                       onChange={(event) => update(level, { ...selection, abilityIncrease: event.currentTarget.value as (typeof ABILITIES)[number] })}
                     >
                       <option value="">Choose an ability…</option>
-                      {(feat.abilityIncrease.abilities === 'any' ? ABILITIES : feat.abilityIncrease.abilities).filter((ability) => state.abilities[ability] < 20).map((ability) => (
+                      {(feat.abilityIncrease.abilities === 'any' ? ABILITIES : feat.abilityIncrease.abilities).filter((ability) => projectedScores[ability] < 20).map((ability) => (
                         <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
                       ))}
                     </select>

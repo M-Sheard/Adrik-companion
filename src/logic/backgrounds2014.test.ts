@@ -73,7 +73,7 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
-  it('retains overlapping grants from another background source', () => {
+  it('requires a different language when a background choice duplicates an existing language', () => {
     const state = character()
     const first = applyBackgroundSelection(state, RULESET_2014_5E, {
       backgroundId: 'sage',
@@ -85,9 +85,16 @@ describe('2014 SRD backgrounds', () => {
       backgroundId: 'acolyte',
       choices: { languages: ['dwarvish', 'celestial'] },
     })
-    expect(second.ok).toBe(true)
-    if (second.ok) {
-      expect(sourcesForLanguage(second.state, 'dwarvish')).toEqual(['background:sage', 'background:acolyte'])
+    expect(second.ok).toBe(false)
+    const corrected = applyBackgroundSelection(first.state, RULESET_2014_5E, {
+      backgroundId: 'acolyte',
+      choices: { languages: ['dwarvish', 'celestial'] },
+      replacements: { languages: { dwarvish: 'infernal' } },
+    })
+    expect(corrected.ok).toBe(true)
+    if (corrected.ok) {
+      expect(sourcesForLanguage(corrected.state, 'dwarvish')).toEqual(['background:sage'])
+      expect(sourcesForLanguage(corrected.state, 'infernal')).toEqual(['background:acolyte'])
     }
   })
 

@@ -1,6 +1,7 @@
 import { isDomainSpellId } from '../data/spellLibrary.ts'
 import type { Ability, ArmorKind, CharacterState, Equipment, RulesetId, Spell, SpellSlots } from '../types.ts'
 import { ABILITY_LABELS, RULESET_2014_5E, SKILLS, SPELL_SLOT_LEVELS, emptySpellSlots } from '../types.ts'
+import { inventoryDisplayName } from './equipmentCatalog.ts'
 import { inferArmorFromName, isPreparedCasterClass } from './classRules.ts'
 import { engineDefinitionFor } from './classEngine/production/index.ts'
 import { resolveFeaturesUnchecked } from './classEngine/resolve.ts'
@@ -185,14 +186,14 @@ export function calculatedEquipmentAc(
       }
       total = resolved.base + dexPart + (armor.magicalBonus || 0)
       breakdown.length = 0
-      breakdown.push(`${armor.name} ${resolved.base}`)
+      breakdown.push(`${inventoryDisplayName(armor)} ${resolved.base}`)
       breakdown.push(`Dexterity ${formatMod(dexPart)} (${dexNote})`)
       if (armor.magicalBonus) {
-        breakdown.push(`Magical bonus ${formatMod(armor.magicalBonus)}`)
+        breakdown.push(`Enhancement ${formatMod(armor.magicalBonus)}`)
       }
     } else {
       total = 10 + dexMod + (armor.magicalBonus || 0)
-      breakdown.push(`${armor.name} (unrecognised armour) magical ${formatMod(armor.magicalBonus || 0)}`)
+      breakdown.push(`${inventoryDisplayName(armor)} (unrecognised armour) enhancement ${formatMod(armor.magicalBonus || 0)}`)
     }
   } else {
     for (const extra of unarmouredDefence) {

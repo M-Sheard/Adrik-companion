@@ -27,7 +27,7 @@ import {
   previewCharacterProgression,
   setCharacterLevel,
 } from '../logic/classAutomation.ts'
-import { customInventoryItem, inventoryOriginLabel } from '../logic/equipmentCatalog.ts'
+import { customInventoryItem, enhancementLabel, inventoryDisplayName, inventoryOriginLabel, itemSupportsEnhancement } from '../logic/equipmentCatalog.ts'
 import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
@@ -1015,7 +1015,8 @@ function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterSto
     <details className="rounded-lg border border-[#c9b17a] bg-[#f7efdc]">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3">
         <span>
-          {item.name} · ×{item.quantity} {item.equipped ? '· Equipped' : '· Unequipped'}
+          {inventoryDisplayName(item)} · ×{item.quantity} {item.equipped ? '· Equipped' : '· Unequipped'}
+          {itemSupportsEnhancement(item.category) ? ` · ${enhancementLabel(item.magicalBonus)}` : ''}
           {item.attuned ? ' · Attuned' : ''} · {inventoryOriginLabel(item)}
         </span>
       </summary>
@@ -1072,13 +1073,23 @@ function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterSto
           <input type="checkbox" checked={item.attuned} onChange={(e) => update({ attuned: e.target.checked })} />
           Currently attuned
         </label>
-        <Field label="Magical bonus">
+        <Field
+          label="Enhancement modifier"
+          hint={
+            itemSupportsEnhancement(item.category)
+              ? 'Normal is 0. This value belongs to this inventory copy and is used by the item’s own calculations.'
+              : 'This item has no enhancement calculation. Leave this at 0 unless you are recording a special case.'
+          }
+        >
           <TextInput
             type="number"
             value={item.magicalBonus}
             onChange={(v) => update({ magicalBonus: Number(v) || 0 })}
           />
         </Field>
+        {itemSupportsEnhancement(item.category) ? (
+          <p className="text-sm">Modifier: {enhancementLabel(item.magicalBonus)}</p>
+        ) : null}
         {item.category === 'weapon' ? (
           <>
             <Field label="Weapon range">

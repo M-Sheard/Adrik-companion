@@ -9,9 +9,13 @@ import {
 } from '../data/equipmentCatalog.ts'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { calculatedEquipmentAc } from './calculations.ts'
+import { characterEquipmentAc } from './classAutomation.ts'
 import {
   addCatalogItemToInventory,
+  catalogDisplayName,
   customInventoryItem,
+  inventoryDisplayName,
   inventoryFromCatalog,
   searchEquipmentCatalog,
   validateEquipmentCatalog,
@@ -179,5 +183,125 @@ describe('equipment catalogue', () => {
       level: 1,
     })
     expect(blank.equipment).toEqual([])
+    expect(parsed?.equipment.find((item) => item.id === 'dragonguard')?.magicalBonus).toBe(1)
+  })
+
+  it('filters by category together with search and keeps armour distinct from leather goods', () => {
+    const leatherGoods = searchEquipmentCatalog('leather', RULESET_2014_5E).map((entry) => entry.name)
+    expect(leatherGoods).toEqual(expect.arrayContaining(['Leather', 'Studded leather', 'Leatherworker’s tools']))
+    const armourOnly = searchEquipmentCatalog('leather', RULESET_2014_5E, EQUIPMENT_CATALOG, 'armor')
+    expect(armourOnly.map((entry) => entry.name).sort()).toEqual(['Leather', 'Studded leather'])
+    expect(armourOnly.every((entry) => entry.category === 'armor')).toBe(true)
+    expect(searchEquipmentCatalog('leather', RULESET_2014_5E, EQUIPMENT_CATALOG, 'tool').map((entry) => entry.name)).toEqual([
+      'Leatherworker’s tools',
+    ])
+    expect(searchEquipmentCatalog('', RULESET_2014_5E, EQUIPMENT_CATALOG, 'armor').every((entry) => entry.category === 'armor')).toBe(
+      true,
+    )
+    expect(searchEquipmentCatalog('', RULESET_2014_5E)).toEqual([])
+    const leather = EQUIPMENT_CATALOG.find((entry) => entry.name === 'Leather')!
+    expect(leather.name).toBe('Leather')
+    expect(catalogDisplayName(leather)).toBe('Light Armour – Leather')
+    expect(catalogDisplayName(EQUIPMENT_CATALOG.find((entry) => entry.name === 'Studded leather')!)).toBe(
+      'Light Armour – Studded leather',
+    )
+    expect(catalogDisplayName(EQUIPMENT_CATALOG.find((entry) => entry.name === 'Leatherworker’s tools')!)).toBe(
+      'Leatherworker’s tools',
+    )
+    expect(searchEquipmentCatalog('leather armour', RULESET_2014_5E, EQUIPMENT_CATALOG, 'armor').map((entry) => entry.name)).toContain(
+      'Leather',
+    )
+  })
+
+  it('adds armour as a normal copy by default and keeps modifiers on separate copies', () => {
+    const leather = EQUIPMENT_CATALOG.find((entry) => entry.name === 'Leather')!
+    const normal = addCatalogItemToInventory([], leather.id, RULESET_2014_5E, { id: 'leather-normal' })
+    expect(normal.status).toBe('added')
+    if (normal.status !== 'added') return
+    expect(normal.equipment[0]?.magicalBonus).toBe(0)
+    expect(normal.equipment[0]?.name).toBe('Leather')
+    expect(inventoryDisplayName(normal.equipment[0]!)).toBe('Light Armour – Leather')
+    expect(leather.name).toBe('Leather')
+
+    const plusOne = addCatalogItemToInventory(normal.equipment, leather.id, RULESET_2014_5E, {
+      id: 'leather-plus-one',
+      magicalBonus: 1,
+    })
+    expect(plusOne.status).toBe('added')
+    if (plusOne.status !== 'added') return
+    expect(plusOne.equipment).toHaveLength(2)
+    const edited = plusOne.equipment.map((item) => (item.id === 'leather-plus-one' ? { ...item, magicalBonus: 2 } : item))
+    expect(edited.find((item) => item.id === 'leather-normal')?.magicalBonus).toBe(0)
+    expect(edited.find((item) => item.id === 'leather-plus-one')?.magicalBonus).toBe(2)
+    expect(EQUIPMENT_CATALOG.find((entry) => entry.id === leather.id)?.name).toBe('Leather')
+    expect(customInventoryItem('Camp stool', 'custom-2').magicalBonus).toBe(0)
+    expect(customInventoryItem('Camp stool', 'custom-2').inventoryOrigin).toBe('custom')
+  })
+
+  it('applies an equipped armour modifier to AC once and removes it when the item is unequipped or replaced', () => {
+    const leather = inventoryFromCatalog(EQUIPMENT_CATALOG.find((entry) => entry.name === 'Leather')!, {
+      id: 'leather-plus',
+      magicalBonus: 1,
+    })
+    const worn = { ...leather, equipped: true }
+    const ac = calculatedEquipmentAc([worn], 2)
+    expect(ac.total).toBe(14)
+    expect(ac.breakdown.filter((line) => line.includes('Enhancement')).length).toBe(1)
+    expect(calculatedEquipmentAc([{ ...worn, equipped: false }], 2).total).toBe(12)
+    expect(calculatedEquipmentAc([], 2).total).toBe(12)
+
+    const chain = inventoryFromCatalog(EQUIPMENT_CATALOG.find((entry) => entry.name === 'Chain mail')!, { id: 'chain' })
+    expect(calculatedEquipmentAc([{ ...chain, equipped: true }], 2).total).toBe(16)
+    expect(calculatedEquipmentAc([{ ...worn, equipped: false }, { ...chain, equipped: true }], 2).total).toBe(16)
+
+    const sheet = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    sheet.abilities.dex = 14
+    sheet.equipment = [worn]
+    expect(characterEquipmentAc(sheet, RULESET_2014_5E).total).toBe(14)
+    sheet.equipment = [{ ...worn, equipped: false }]
+    expect(characterEquipmentAc(sheet, RULESET_2014_5E).total).toBe(12)
+  })
+
+  it('keeps a modifier through save, reload, and backup restore', () => {
+    clearLibraryForTests()
+    const created = createCharacter(emptyLibrary(), {
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const leather = EQUIPMENT_CATALOG.find((entry) => entry.name === 'Leather')!
+    const added = addCatalogItemToInventory([], leather.id, RULESET_2014_5E, {
+      id: 'leather-plus',
+      magicalBonus: 1,
+    })
+    expect(added.status).toBe('added')
+    if (added.status !== 'added') return
+    const state = { ...created.library.characters[0].state, equipment: added.equipment }
+    saveLibrary({
+      ...created.library,
+      characters: [{ ...created.library.characters[0], state }],
+    })
+    const loaded = loadLibraryFromStorage().library.characters[0].state.equipment
+    expect(loaded[0]?.magicalBonus).toBe(1)
+    expect(loaded[0]?.name).toBe('Leather')
+    const restored = validateBackup(toBackup(state, '2026-12-20T00:00:00.000Z', RULESET_2014_5E))
+    expect(restored.ok).toBe(true)
+    if (!restored.ok) return
+    expect(restored.character.equipment[0]?.magicalBonus).toBe(1)
+    clearLibraryForTests()
   })
 })

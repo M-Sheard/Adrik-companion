@@ -131,6 +131,28 @@ describe('equipment catalogue screen', () => {
     expect(custom?.catalogId).toBeUndefined()
   })
 
+  it('keeps the category filter when the search is cleared and shows armour names clearly', async () => {
+    await openCharacterEquipment()
+    const category = [...document.querySelectorAll('select')].find((item) =>
+      [...item.options].some((option) => option.textContent === 'All categories'),
+    )
+    expect(category).toBeInstanceOf(HTMLSelectElement)
+    await act(async () => {
+      const field = category as HTMLSelectElement
+      field.value = 'armor'
+      field.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(document.body.textContent).toContain('Light Armour – Leather')
+    expect(document.body.textContent).not.toContain('Leatherworker’s tools')
+    await typeSearch('leather')
+    expect(document.body.textContent).toContain('Light Armour – Leather')
+    expect(document.body.textContent).toContain('Light Armour – Studded leather')
+    expect(document.body.textContent).not.toContain('Leatherworker’s tools')
+    await typeSearch('')
+    expect((category as HTMLSelectElement).value).toBe('armor')
+    expect(document.body.textContent).toContain('Light Armour – Leather')
+  })
+
   it('shows the SRD attribution in Game Settings', async () => {
     await renderApp()
     const settings = document.querySelector('button[aria-label="Game Settings"]')

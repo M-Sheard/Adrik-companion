@@ -25,6 +25,7 @@ const CATEGORIES: CatalogCategory[] = [
 export function normalizeCatalogQuery(value: string): string {
   return value
     .toLowerCase()
+    .replace(/armour/g, 'armor')
     .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
@@ -42,17 +43,53 @@ export function catalogEntriesForRuleset(
   return entries.filter((entry) => entry.ruleset === ruleset)
 }
 
+export type CatalogCategoryFilter = CatalogCategory | 'all'
+
+export function catalogDisplayName(entry: EquipmentCatalogEntry): string {
+  if (entry.category !== 'armor') return entry.name
+  const kind =
+    entry.armorKind === 'light' ? 'Light' : entry.armorKind === 'medium' ? 'Medium' : entry.armorKind === 'heavy' ? 'Heavy' : ''
+  return kind ? `${kind} Armour – ${entry.name}` : `${entry.name} Armour`
+}
+
+export function inventoryDisplayName(item: Equipment): string {
+  if (item.category !== 'armor') return item.name
+  if (/\barmou?r\b/i.test(item.name)) return item.name
+  const kind =
+    item.armorKind === 'light' ? 'Light' : item.armorKind === 'medium' ? 'Medium' : item.armorKind === 'heavy' ? 'Heavy' : ''
+  return kind ? `${kind} Armour – ${item.name}` : `${item.name} Armour`
+}
+
+export function itemSupportsEnhancement(category: Equipment['category'] | CatalogCategory): boolean {
+  return category === 'armor' || category === 'shield' || category === 'weapon'
+}
+
+export function enhancementLabel(bonus: number): string {
+  const value = Math.trunc(bonus) || 0
+  if (value === 0) return 'Normal'
+  return value > 0 ? `+${value}` : String(value)
+}
+
 export function searchEquipmentCatalog(
   query: string,
   ruleset: RulesetId,
   entries: EquipmentCatalogEntry[] = EQUIPMENT_CATALOG,
+  category: CatalogCategoryFilter = 'all',
 ): EquipmentCatalogEntry[] {
+  const scoped = catalogEntriesForRuleset(ruleset, entries).filter(
+    (entry) => category === 'all' || entry.category === category,
+  )
   const folded = normalizeCatalogQuery(query)
-  if (!folded) return []
+  if (!folded) return category === 'all' ? [] : scoped
   const compact = compactCatalogQuery(query)
-  return catalogEntriesForRuleset(ruleset, entries).filter((entry) => {
-    const name = normalizeCatalogQuery(entry.name)
-    return name.includes(folded) || compactCatalogQuery(entry.name).includes(compact)
+  const tokens = folded.split(' ')
+  return scoped.filter((entry) => {
+    const labels = [entry.name, catalogDisplayName(entry)]
+    return labels.some((label) => {
+      const name = normalizeCatalogQuery(label)
+      const compactName = compactCatalogQuery(label)
+      return name.includes(folded) || compactName.includes(compact) || tokens.every((token) => name.includes(token))
+    })
   })
 }
 
@@ -136,17 +173,18 @@ export function formatCatalogWeight(entry: EquipmentCatalogEntry): string {
 
 export function inventoryFromCatalog(
   entry: EquipmentCatalogEntry,
-  options: { id: string; quantity?: number },
+  options: { id: string; quantity?: number; magicalBonus?: number },
 ): Equipment {
   const quantity = Math.max(1, Math.floor(options.quantity ?? 1))
   const charges = entry.charges ?? 0
+  const magicalBonus = itemSupportsEnhancement(entry.category) ? Math.trunc(options.magicalBonus ?? 0) || 0 : 0
   return {
     id: options.id,
     name: entry.name,
     description: catalogDescription(entry),
     notes: '',
     equipped: false,
-    magicalBonus: 0,
+    magicalBonus,
     category: entry.inventoryCategory,
     armorKind: entry.armorKind ?? null,
     armorBase: entry.armorBase ?? null,
@@ -219,6 +257,7 @@ export function addCatalogItemToInventory(
   options: {
     id: string
     quantity?: number
+    magicalBonus?: number
     duplicate?: 'increase' | 'separate'
     entries?: EquipmentCatalogEntry[]
   },
@@ -227,7 +266,8 @@ export function addCatalogItemToInventory(
   const entry = findCatalogEntry(catalogId, entries)
   if (!entry) return { status: 'missing' }
   if (entry.ruleset !== ruleset) return { status: 'wrong-ruleset' }
-  const existing = catalogRows(equipment, catalogId)[0]
+  const magicalBonus = itemSupportsEnhancement(entry.category) ? Math.trunc(options.magicalBonus ?? 0) || 0 : 0
+  const existing = catalogRows(equipment, catalogId).find((item) => (item.magicalBonus || 0) === magicalBonus)
   const quantity = Math.max(1, Math.floor(options.quantity ?? 1))
   if (existing && !options.duplicate) return { status: 'needs-choice', existing }
   if (existing && options.duplicate === 'increase') {
@@ -240,7 +280,7 @@ export function addCatalogItemToInventory(
   }
   return {
     status: 'added',
-    equipment: [...equipment, inventoryFromCatalog(entry, { id: options.id, quantity })],
+    equipment: [...equipment, inventoryFromCatalog(entry, { id: options.id, quantity, magicalBonus })],
   }
 }
 

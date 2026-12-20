@@ -180,6 +180,17 @@ function gear(
   })
 }
 
+function backgroundGear(name: string, description: string): EquipmentCatalogEntry {
+  return entry({
+    name,
+    category: 'adventuring-gear',
+    inventoryCategory: 'other',
+    costLabel: 'Background item',
+    weightLb: null,
+    description,
+  })
+}
+
 function tool(
   name: string,
   costAmount: number,
@@ -337,14 +348,14 @@ const GEAR: EquipmentCatalogEntry[] = [
   gear('Hourglass', 25, 'gp', 1),
   gear('Hunting trap', 5, 'gp', 25, 'other', 'A set trap deals 1d4 piercing damage and stops movement unless the creature succeeds on a DC 13 Dexterity save.'),
   gear('Incense (stick)', 1, 'gp', null),
-  gear('Prayer book', 0, 'gp', null, 'other', 'A personal book of prayers used as an acolyte’s devotional item.', undefined, undefined),
-  gear('Prayer wheel', 0, 'gp', null, 'other', 'A personal prayer wheel used as an acolyte’s devotional item.'),
-  gear('Vestments', 0, 'gp', null, 'other', 'Religious clothing worn as part of devotional service.'),
-  gear('Small knife', 0, 'gp', null, 'other', 'A small utility knife carried as personal equipment.'),
-  gear('Scroll of pedigree', 0, 'gp', null, 'other', 'A scroll recording a noble family lineage.'),
-  gear('Letter from a dead colleague', 0, 'gp', null, 'other', 'A personal letter containing an unanswered question.'),
-  gear('Insignia of rank', 0, 'gp', null, 'other', 'An insignia showing a former military rank.'),
-  gear('Military trophy', 0, 'gp', null, 'other', 'A trophy kept from a military campaign.'),
+  backgroundGear('Prayer book', 'A personal book of prayers used as an acolyte’s devotional item.'),
+  backgroundGear('Prayer wheel', 'A personal prayer wheel used as an acolyte’s devotional item.'),
+  backgroundGear('Vestments', 'Religious clothing worn as part of devotional service.'),
+  backgroundGear('Small knife', 'A small utility knife carried as personal equipment.'),
+  backgroundGear('Scroll of pedigree', 'A scroll recording a noble family lineage.'),
+  backgroundGear('Letter from a dead colleague', 'A personal letter containing an unanswered question.'),
+  backgroundGear('Insignia of rank', 'An insignia showing a former military rank.'),
+  backgroundGear('Military trophy', 'A trophy kept from a military campaign.'),
   gear('Ink (1 ounce bottle)', 10, 'gp', null),
   gear('Ink pen', 2, 'cp', null),
   gear('Jug or pitcher', 2, 'cp', 4),

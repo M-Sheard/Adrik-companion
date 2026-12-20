@@ -1,4 +1,5 @@
 import type { CharacterState, LevelRecord, SpellSlots } from '../types.ts'
+import type { AbilityImprovementSelection } from './abilityImprovements2014.ts'
 import {
   channelDivinityMax,
   clericCantripsKnown,
@@ -148,6 +149,7 @@ export function previewLevelUp(state: CharacterState, ruleset: RulesetId, toLeve
 export type LevelUpApply = {
   hpGained: number
   asiNotes: string
+  improvement?: AbilityImprovementSelection
   notes: string
   date: string
   /** Optional one-for-one ordinary cantrip swap when the class allows it. */

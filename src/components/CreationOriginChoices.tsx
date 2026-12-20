@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
@@ -85,6 +85,12 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
   }>({ skills: {}, tools: {}, languages: {} })
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState(false)
+  useEffect(() => {
+    setRaceChoices({})
+    setRaceReplacements({ skills: {}, tools: {}, languages: {} })
+    setApplied(false)
+    setError(null)
+  }, [raceId])
   const race = racialTraitDefinition2014(raceId)
   const background = backgroundDefinition2014(backgroundId)
   const customRace = !race

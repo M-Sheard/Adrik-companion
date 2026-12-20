@@ -102,6 +102,8 @@ export function applyAbilityImprovement(
       level,
       ...(selection.abilityIncrease ? { abilityIncrease: selection.abilityIncrease } : {}),
       ...(definition.prerequisite ? { prerequisite: definition.prerequisite } : {}),
+      ...(definition.source ? { source: definition.source } : {}),
+      ...(definition.license ? { license: definition.license } : {}),
       ...(selection.notes?.trim() ? { notes: selection.notes.trim() } : {}),
     }
     feats = [...feats, featRecord]

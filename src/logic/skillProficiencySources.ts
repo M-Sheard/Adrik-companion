@@ -162,3 +162,12 @@ export function removeOriginProficiencyGrants(state: CharacterState, sourceId: s
   }
   return next
 }
+
+/** Replace all proficiency grants owned by one origin after a race/background change. */
+export function replaceOriginProficiencyGrants(
+  state: CharacterState,
+  sourceId: string,
+  grants: OriginProficiencyGrants,
+): CharacterState {
+  return applyOriginProficiencyGrants(removeOriginProficiencyGrants(state, sourceId), sourceId, grants)
+}

@@ -388,7 +388,7 @@ export function CharactersScreen({
                 </Field>
               ))}
             </div>
-            <p className="text-sm panel-muted">Enter each ability score from 1 to 30. These are not filled in for you.</p>
+            <p className="text-sm panel-muted">Enter the six base ability scores before racial and level-up increases. Supported 2014 racial bonuses and starting ASIs are applied during creation; for unsupported or 2024 options, enter the scores you want recorded.</p>
           </div>
           {createError ? (
             <p role="alert" className="rounded-xl border border-[#c44532] bg-[#2a1614] p-3 text-sm text-[#f7efdc]">

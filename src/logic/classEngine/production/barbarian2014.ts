@@ -74,7 +74,7 @@ const BARBARIAN_FEATURES: FeatureDefinition[] = [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium'] } },
       {
         mechanicId: 'grant-proficiency',
-        params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons'] },
+        params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons', 'strength-saving-throws', 'constitution-saving-throws'] },
       },
     ],
   },

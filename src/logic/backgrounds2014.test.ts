@@ -188,6 +188,39 @@ describe('2014 SRD backgrounds', () => {
     }).ok).toBe(false)
   })
 
+  it('applies proficiency choices and fixed tools for the expanded PHB backgrounds', () => {
+    const entertainer = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'entertainer',
+      choices: { 'musical-instrument': ['lute'] },
+    })
+    expect(entertainer.ok).toBe(true)
+    if (entertainer.ok) expect(sourcesForTool(entertainer.state, 'lute')).toEqual(['background:entertainer'])
+
+    const guildArtisan = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'guild-artisan',
+      choices: { 'artisan-tools': ['smiths-tools'], language: ['celestial'] },
+    })
+    expect(guildArtisan.ok).toBe(true)
+    if (guildArtisan.ok) {
+      expect(sourcesForTool(guildArtisan.state, 'smiths-tools')).toEqual(['background:guild-artisan'])
+      expect(sourcesForLanguage(guildArtisan.state, 'celestial')).toEqual(['background:guild-artisan'])
+    }
+
+    const sailor = applyBackgroundSelection(character(), RULESET_2014_5E, { backgroundId: 'sailor' })
+    expect(sailor.ok).toBe(true)
+    if (sailor.ok) {
+      expect(sourcesForTool(sailor.state, 'navigator-tools')).toEqual(['background:sailor'])
+      expect(sourcesForTool(sailor.state, 'water-vehicles')).toEqual(['background:sailor'])
+    }
+
+    const urchin = applyBackgroundSelection(character(), RULESET_2014_5E, { backgroundId: 'urchin' })
+    expect(urchin.ok).toBe(true)
+    if (urchin.ok) {
+      expect(sourcesForTool(urchin.state, 'disguise-kit')).toEqual(['background:urchin'])
+      expect(sourcesForTool(urchin.state, 'thieves-tools')).toEqual(['background:urchin'])
+    }
+  })
+
   it('validates the Soldier gaming-set choice and applies fixed tool grants', () => {
     const result = applyBackgroundSelection(character(), RULESET_2014_5E, {
       backgroundId: 'soldier',

@@ -110,8 +110,21 @@ export function applyAbilityImprovement(
   const abilities = { ...baseAbilityScores }
   for (const ability of ABILITIES) abilities[ability] += state.racialAbilityBonuses?.[ability] ?? 0
   const history = [...state.progression.history]
-  const last = history[history.length - 1]
-  if (last?.level === level) history[history.length - 1] = { ...last, improvement }
+  const existingIndex = history.findIndex((record) => record.level === level)
+  if (existingIndex >= 0) {
+    history[existingIndex] = { ...history[existingIndex]!, improvement }
+  } else {
+    history.push({
+      level,
+      date: new Date().toISOString(),
+      hpGained: 0,
+      notes: 'Applied during character creation',
+      asi: selection.kind === 'increase' ? 'Ability Score Improvement' : 'Feat',
+      features: '',
+      improvement,
+    })
+    history.sort((a, b) => a.level - b.level)
+  }
   return {
     ok: true,
     state: {

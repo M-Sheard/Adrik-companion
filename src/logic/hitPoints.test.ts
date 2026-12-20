@@ -63,6 +63,34 @@ describe('starting hit points', () => {
     expect(later.maxHp).toBe(9 + 6 + 6)
   })
 
+  it('applies Draconic Resilience at every Sorcerer level during creation', () => {
+    const draconic = createBlankCharacter({
+      name: 'Ilyra',
+      race: 'Human',
+      className: 'Sorcerer',
+      subclass: 'Draconic Bloodline',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+      classId: 'sorcerer',
+      subclassId: 'sorcerer-draconic',
+    })
+    expect(draconic.hitDice.die).toBe(6)
+    expect(draconic.maxHp).toBe(17)
+  })
+
+  it('does not apply 2014 Draconic Resilience to a 2024 sheet', () => {
+    expect(
+      startingHitPoints({
+        level: 3,
+        hitDie: 6,
+        conMod: 0,
+        race: 'Human',
+        ruleset: RULESET_2024_5E,
+        subclassId: 'sorcerer-draconic',
+      }),
+    ).toBe(14)
+  })
+
   it('does not apply 2014 Hill Dwarf hit points to a 2024 sheet', () => {
     const sheet = createBlankCharacter({
       name: 'Mira',

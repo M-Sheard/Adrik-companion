@@ -87,6 +87,7 @@ describe('class resources and rests', () => {
     spent.spellSlots[3].used = 2
     spent.wardingFlare.used = 4
     spent.channelDivinity.used = 1
+    spent.racialSpellUses = { darkness: 1 }
     spent.exhaustion = 2
     spent.equipment[0].notes = 'keep this'
     const rested = applyLongRest(spent, true, false, RULESET_2014_5E)
@@ -94,6 +95,7 @@ describe('class resources and rests', () => {
     expect(rested.spellSlots[3].used).toBe(0)
     expect(rested.wardingFlare.used).toBe(0)
     expect(rested.channelDivinity.used).toBe(0)
+    expect(rested.racialSpellUses).toEqual({})
     expect(rested.tempHp).toBe(0)
     expect(rested.currentHp).toBe(38)
     expect(rested.exhaustion).toBe(1)

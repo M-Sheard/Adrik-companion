@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest'
+import { createBlankCharacter } from '../data/defaults.ts'
+import {
+  applyOriginProficiencyGrants,
+  originBenefitSourceId,
+  removeOriginProficiencyGrants,
+  sourcesForLanguage,
+  sourcesForSkill,
+  sourcesForTool,
+} from './skillProficiencySources.ts'
+
+function character() {
+  return createBlankCharacter({
+    name: 'Test',
+    race: 'Human',
+    className: 'Fighter',
+    subclass: '',
+    level: 1,
+  })
+}
+
+describe('shared race/background proficiency grants', () => {
+  it('uses stable, namespaced source ids', () => {
+    expect(originBenefitSourceId('background', 'soldier')).toBe('background:soldier')
+    expect(originBenefitSourceId('race', 'high-elf')).toBe('race:high-elf')
+  })
+
+  it('keeps overlapping skill, tool and language grants until every source is removed', () => {
+    const background = originBenefitSourceId('background', 'sage')
+    const race = originBenefitSourceId('race', 'custom-lineage')
+    const first = applyOriginProficiencyGrants(character(), background, {
+      skills: ['arcana'],
+      tools: ['alchemist-supplies'],
+      languages: ['draconic'],
+    })
+    const both = applyOriginProficiencyGrants(first, race, {
+      skills: ['arcana'],
+      tools: ['alchemist-supplies'],
+      languages: ['draconic'],
+    })
+
+    expect(sourcesForSkill(both, 'arcana')).toEqual([background, race])
+    expect(sourcesForTool(both, 'alchemist-supplies')).toEqual([background, race])
+    expect(sourcesForLanguage(both, 'draconic')).toEqual([background, race])
+    expect(both.skillProficiency.arcana).toBe(true)
+    expect(both.languages).toContain('draconic')
+
+    const withoutBackground = removeOriginProficiencyGrants(both, background)
+    expect(sourcesForSkill(withoutBackground, 'arcana')).toEqual([race])
+    expect(sourcesForTool(withoutBackground, 'alchemist-supplies')).toEqual([race])
+    expect(sourcesForLanguage(withoutBackground, 'draconic')).toEqual([race])
+    expect(withoutBackground.skillProficiency.arcana).toBe(true)
+    expect(withoutBackground.languages).toContain('draconic')
+
+    const withoutRace = removeOriginProficiencyGrants(withoutBackground, race)
+    expect(withoutRace.skillProficiency.arcana).toBe(false)
+    expect(withoutRace.languages).not.toContain('draconic')
+    expect(sourcesForTool(withoutRace, 'alchemist-supplies')).toEqual([])
+  })
+
+  it('preserves a manually recorded skill and language when an origin is removed', () => {
+    const source = originBenefitSourceId('background', 'custom')
+    const original = {
+      ...character(),
+      skillProficiency: { ...character().skillProficiency, history: true },
+      languages: ['elvish'],
+    }
+    const granted = applyOriginProficiencyGrants(original, source, {
+      skills: ['history'],
+      languages: ['elvish'],
+    })
+    const restored = removeOriginProficiencyGrants(granted, source)
+
+    expect(restored.skillProficiency.history).toBe(true)
+    expect(sourcesForSkill(restored, 'history')).toEqual(['independent'])
+    expect(restored.languages).toContain('elvish')
+    expect(sourcesForLanguage(restored, 'elvish')).toEqual(['independent'])
+  })
+
+  it('does not duplicate grants when the same origin is applied twice', () => {
+    const source = originBenefitSourceId('race', 'elf')
+    const once = applyOriginProficiencyGrants(character(), source, { skills: ['perception'] })
+    const twice = applyOriginProficiencyGrants(once, source, { skills: ['perception', 'perception'] })
+    expect(sourcesForSkill(twice, 'perception')).toEqual([source])
+  })
+})

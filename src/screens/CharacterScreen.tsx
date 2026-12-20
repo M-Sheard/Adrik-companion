@@ -454,6 +454,21 @@ export function CharacterScreen({
         )}
       </LayoutSection>
 
+      {state.feats?.length ? (
+        <div className="rounded-xl border border-[var(--line)] p-3">
+          <h3 className="mb-2 text-lg font-semibold">Feats</h3>
+          <ul className="space-y-2 text-sm">
+            {state.feats.map((feat) => (
+              <li key={`${feat.featId}-${feat.level}`}>
+                <strong>{feat.name}</strong> · gained at level {feat.level}
+                {feat.abilityIncrease ? ` · +1 ${ABILITY_LABELS[feat.abilityIncrease]}` : ''}
+                {feat.prerequisite ? <p className="panel-muted">Prerequisite recorded: {feat.prerequisite}</p> : null}
+                {feat.notes ? <p className="panel-muted">{feat.notes}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <LayoutSection store={store} tab="character" id="currency">
         <p className="text-sm panel-muted">Unconfirmed. Enter coin as you count it.</p>
         <div className="grid grid-cols-5 gap-2">

@@ -933,6 +933,8 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
             ? { abilityIncrease: item.abilityIncrease as Ability }
             : {}),
           ...(typeof item.prerequisite === 'string' ? { prerequisite: item.prerequisite } : {}),
+          ...(typeof item.source === 'string' ? { source: item.source } : {}),
+          ...(typeof item.license === 'string' ? { license: item.license } : {}),
           ...(typeof item.notes === 'string' ? { notes: item.notes } : {}),
         }]
       })

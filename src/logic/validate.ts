@@ -853,6 +853,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
         if (typeof grant.spellId !== 'string' || !grant.spellId.trim()) return []
         return [{
           spellId: grant.spellId.trim().toLowerCase(),
+          spellLevel: Math.max(0, Math.floor(asNumber(grant.spellLevel, 1))),
           minimumLevel: Math.max(1, Math.floor(asNumber(grant.minimumLevel, 1))),
           usesPerLongRest: Math.max(1, Math.floor(asNumber(grant.usesPerLongRest, 1))),
         }]

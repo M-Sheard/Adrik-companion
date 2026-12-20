@@ -4,74 +4,77 @@
 
 | Field | Value |
 | --- | --- |
-| Task | Scope correction — expand Customisable Sheet to all five tabs and move controls into Game Settings |
+| Task | Features tab overflow and universal section collapsing |
 | Branch | `feature/complete-2014-class-system` |
-| Start commit | `22f5620` |
-| Implementation commit | `38bf3135eeab4b9d67d0f8212d0ab1a9b6c56063` |
+| Start commit | `1235507` |
+| Implementation commit | `ebbf54c9910420acf243aed426d0226c4b4d27f4` |
 | Push destination | `origin` → `https://github.com/M-Sheard/Adrik-companion.git`, branch `feature/complete-2014-class-system` |
 | Merge, release, deploy | Not done. `main` was not modified. |
 
-## Result
+## Root cause of the horizontal movement
 
-Layout customisation now covers Combat, Spells, Features, Journal, and Character. Each tab has its own section list. Changing one tab does not change another tab.
+At a 360 px viewport, the Features page was 374 px wide. Combat, Spells, Journal, and Character stayed 360 px wide.
 
-Each tab can reorder its sections and hide or show them. Collapse and expand stay on the tab and are separate from hiding. Layouts are stored on the character. Global defaults are copied only when a new character is created. An existing character with no saved layout keeps the built-in order and does not inherit a later global default. Resetting one tab leaves the other tabs unchanged. Game Settings can also reset the defaults for one tab, or reset every global default.
+The overflowing content was the Creature Library attribution in Companions. These URLs did not wrap:
 
-The Character tab no longer has a Customise sheet button. A settings icon in the app header opens Game Settings. There is no sixth main tab. Enable layout customisation is off by default. When it is off, the five gameplay tabs show no layout editor. When it is on, the editor stays inside Game Settings. The toggle is stored with the character library and survives a restart. Turning it off does not delete saved layouts. Saved layouts still apply while the editor is hidden.
+- `https://dnd.wizards.com/resources/systems-reference-document`
+- `https://creativecommons.org/licenses/by/4.0/legalcode`
 
-An older Character-only `sheetLayout` migrates into the Character tab. Other tabs stay at their built-in order until that character saves a layout for them. Older backups without `tabLayouts`, `tabLayoutDefaults`, or `layoutCustomisationEnabled` still load. Layout changes do not change hit points, armour class, abilities, spell slots, resources, or other mechanics.
+The paragraph was wider than its panel, and that extra width expanded the page. A vertical drag could then move the screen sideways.
 
-The five tabs and their customisable sections are:
+The five-tab layout change did not add those URLs. Companions were already on the Features tab. On the Character tab, the same attribution sat inside a collapsible with `overflow: hidden`, so the Character page itself did not grow. Features showed Companions directly, so the overflow escaped. The fix wraps long text instead of clipping it. After the fix, all five tabs matched the viewport at 360, 390, and 412 px, and the attribution URLs remain fully visible.
 
-- Combat: Hit points and combat stats, Death saves, Pact Magic, Spell slots, Ability scores, Saving throws, Proficiency and passive scores, Class resources, Concentration and effects, Attacks and armour, Spell shortcuts, This turn, Conditions, Temporary effects, Exhaustion, Dice and checks.
-- Spells: Spellcasting summary, Spell slots, Spellbook, Found spells, Prepared spells, Known spells, Book of Shadows rituals, Magical Secrets, Always prepared, Known cantrips, Spell catalogue, Historical notes. Filters stay inside the catalogue. Add a spell stays outside the section list.
-- Features: Class controls, Class resources, Channel Divinity, Scaling features, Combat Superiority, Class features, Choices, Rest, Arcane Recovery, Companions, Companion tracker.
-- Journal: Story so far, Sessions. Add a session stays with Sessions.
-- Character: Identity, Companions, Ability scores, Saving throws, Skills, Progression, Currency, Custom resources, Equipment, Personality, Backstory, Notes. Backup and restore stays outside the section list.
+## Universal collapsing
 
-Conditional sections appear only when that character has them. They remain in the saved order.
+Every section listed in the Game Settings layout customiser now uses the same Collapsible control. The heading stays visible. The control reads Collapse when the section is open and Expand when it is closed. Closing a section hides its contents and leaves the heading and control in place.
+
+Sections that already collapsed, including Character sections and Combat sections such as Dice and checks, use that same control. There is no second collapse control inside those sections. Duplicate section headings were removed where the new control already shows the section name.
+
+Collapse is separate from layout customisation. Hiding, showing, or reordering a section does not change whether it is collapsed. Turning layout customisation off does not remove the Collapse and Expand controls.
+
+Sections that currently have nothing to show, such as Channel Divinity on a level 1 Fighter, stay hidden rather than showing an empty collapse header.
+
+## Collapse state
+
+Collapse state is stored on the character as `sectionOpen`. It is presentation only. It is written into character backups and restored when the character is parsed. An older backup without `sectionOpen` still loads, and each section uses its previous default: Character notes and Combat dice start collapsed, and sections that were always visible start open. Changing collapse state does not change hit points, armour class, abilities, spell slots, or resources.
 
 ## Files changed
 
-- `src/types.ts` — five-tab layout fields on the character and the library.
-- `src/logic/sheetLayout.ts` — per-tab order, hiding, migration helpers, global defaults, and the customisation toggle.
-- `src/logic/validate.ts` — reads old Character-only layouts and the new tab layouts.
-- `src/logic/characterLibrary.ts` — copies defaults only onto new characters and preserves the toggle.
-- `src/logic/backup.ts` — writes the new library fields.
-- `src/hooks/useCharacter.ts` — saves per-tab defaults and the toggle.
-- `src/components/LayoutSection.tsx` — applies one tab’s order and hidden state.
-- `src/components/SheetCustomiser.tsx` — edits one selected tab from Game Settings.
-- `src/components/GameSettings.tsx` — settings screen and the Enable layout customisation toggle.
-- `src/App.tsx` — header settings icon. The five tabs are unchanged.
-- `src/screens/CharacterScreen.tsx` — removes the inline customise button.
-- `src/screens/CombatScreen.tsx`, `SpellsScreen.tsx`, `FeaturesScreen.tsx`, `JournalScreen.tsx` — apply each tab’s layout.
-- `src/logic/sheetLayout.test.ts` — reorder, hide, independence, persistence, defaults, reset, toggle, migration, backup, and unchanged mechanics.
-- `PROJECT_STATUS.md` — records this scope.
+- `src/index.css` — long words and URLs wrap.
+- `src/components/ui.tsx` — one Collapse and Expand control; nested panels inside a section do not draw a second panel.
+- `src/components/LayoutSection.tsx` — every layout section uses that control and keeps empty sections hidden.
+- `src/types.ts`, `src/logic/sheetLayout.ts`, `src/logic/validate.ts` — store, default, and parse `sectionOpen`.
+- `src/screens/CombatScreen.tsx`, `SpellsScreen.tsx`, `FeaturesScreen.tsx`, `JournalScreen.tsx`, `CharacterScreen.tsx` — every customisable section uses the shared control.
+- `src/components/CompanionManager.tsx` — removes the duplicate Companions heading.
+- `src/logic/sectionCollapse.test.ts` — collapse defaults, independence from hide and reorder, backup restore, and older backups.
+- `PROJECT_STATUS.md` — records this work.
 - `docs/ai-communication/CURSOR-REPORT.md` — this report.
 
 ## Checks run
 
-- `npm test`: 47 files, 732 tests, all passed.
-- `src/logic/sheetLayout.test.ts`: 16 tests, all passed.
+- `npm test`: 48 files, 736 tests, all passed.
+- `src/logic/sectionCollapse.test.ts`: 4 tests, all passed.
 - `npm run lint`: passed, with the existing warning at `src/components/WizardSchoolControls.tsx:343`.
 - `npx tsc -b`: passed.
 - `npm run build`: passed. Vite warned that the main chunk is larger than 500 kB.
 - `npm run cap:sync`: passed.
 - Android debug APK: `assembleDebug` succeeded.
-- Browser check: the Character tab had no Customise sheet button. Game Settings opened from the header icon with the toggle off and no editor. After enabling it, hiding Dice and checks on Combat left Journal unchanged, and moving Story so far below Sessions changed Journal only. Identity still collapsed. Turning the toggle off hid the editor and kept the hidden Combat section and the Journal order. A reload kept the toggle off and kept both layouts.
+- Browser check at 360, 390, and 412 px: Combat, Spells, Features, Journal, and Character each had scroll width equal to the viewport. Rest, Story so far, and Hit points collapsed and expanded. Notes expanded from its previous collapsed default. Collapse controls were present with layout customisation off. Collapse state survived a reload.
 
 ## APK
 
 - Location: `/agent/repos/Adrik-companion/android/app/build/outputs/apk/debug/app-debug.apk`
 - Copy: `/opt/cursor/artifacts/adrik-companion-debug.apk`
-- Size: 5,430,803 bytes
-- Time: 20 December 2026, 13:13
-- SHA-256: `d7e866b2d72bcc1af94e40e2583b4aa949e0d561f2f756918bb79dc6158232d4`
-- The packaged script contains “Game Settings” and “Enable layout customisation”. It does not contain “Customise sheet”.
+- Size: 4,862,786 bytes
+- Time: 20 December 2026, 13:42
+- SHA-256: `75a77024fe4300386698d7dd0f513fc211cac500d106ac1101f223eb233e2b81`
+- The packaged script contains “Collapse”, `sectionOpen`, and “Hit points and combat stats”.
 
 The Android app was not installed or launched. No physical-device test was performed.
 
-## Outstanding issues
+## Remaining limitations
 
+- At 360 px the bottom Character tab label is tight and can look clipped. That label does not widen the page.
+- The Companions attribution is still repeated inside the creature picker, as before.
 - This branch is not merged.
 - Stopped for ChatGPT review and Android testing. No further milestone was started.

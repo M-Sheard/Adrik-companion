@@ -137,6 +137,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'racialGrantedCantripIds',
   'racialSpellGrants',
   'racialSpellUses',
+  'racialFeatureUses',
   'racialSpellcastingAbility',
   'languages',
   'languageProficiencySources',
@@ -866,6 +867,9 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
           : [],
       ))
     : undefined
+  const racialFeatureUses = isRecord(raw.racialFeatureUses)
+    ? Object.fromEntries(Object.entries(raw.racialFeatureUses).filter(([, used]) => used === true))
+    : undefined
   const racialSpellcastingAbility = typeof raw.racialSpellcastingAbility === 'string'
     && ABILITIES.includes(raw.racialSpellcastingAbility as Ability)
     ? raw.racialSpellcastingAbility as Ability
@@ -1034,6 +1038,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(racialGrantedCantripIds ? { racialGrantedCantripIds } : {}),
     ...(racialSpellGrants ? { racialSpellGrants } : {}),
     ...(racialSpellUses ? { racialSpellUses } : {}),
+    ...(racialFeatureUses ? { racialFeatureUses } : {}),
     ...(racialSpellcastingAbility ? { racialSpellcastingAbility } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),

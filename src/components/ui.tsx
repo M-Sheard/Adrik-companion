@@ -86,15 +86,18 @@ export function TextArea({
   value,
   onChange,
   rows = 4,
+  placeholder,
 }: {
   value: string
   onChange: (value: string) => void
   rows?: number
+  placeholder?: string
 }) {
   return (
     <textarea
       value={value}
       rows={rows}
+      placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
       className="w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] px-3 py-2 text-base text-[#24190f]"
     />

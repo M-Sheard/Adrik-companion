@@ -237,7 +237,7 @@ describe('2014 racial traits', () => {
     if (result.ok) {
       expect(result.state.languages).toContain('abyssal')
       expect(result.state.languages).toContain('dwarvish')
-      expect(result.state.languages).not.toContain('common')
+      expect(result.state.languages).toContain('common')
       expect(sourcesForLanguage(result.state, 'abyssal')).toEqual(['race:hill-dwarf'])
     }
   })

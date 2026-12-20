@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
-import { backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
+import { BACKGROUND_CHOICE_OPTIONS, BACKGROUNDS_2014_SRD, backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, revalidateAppliedBackground, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
@@ -16,15 +16,36 @@ function character() {
 }
 
 describe('2014 SRD backgrounds', () => {
-  it('exposes only the six catalogued SRD backgrounds with stable ids', () => {
+  it('exposes all thirteen 2014 PHB backgrounds and preserves SRD attribution', () => {
     expect(backgroundCatalog2014().map((background) => background.id)).toEqual([
+      'acolyte', 'charlatan', 'criminal', 'entertainer', 'folk-hero', 'guild-artisan',
+      'hermit', 'noble', 'outlander', 'sage', 'sailor', 'soldier', 'urchin',
+    ])
+    expect(BACKGROUNDS_2014_SRD.map((background) => background.id)).toEqual([
       'acolyte', 'criminal', 'folk-hero', 'noble', 'sage', 'soldier',
     ])
-    expect(backgroundCatalog2014().every((background) =>
+    expect(BACKGROUNDS_2014_SRD.every((background) =>
       background.ruleset === RULESET_2014_5E && background.source === 'SRD 5.1' && background.license === 'CC BY 4.0',
     )).toBe(true)
+    expect(backgroundCatalog2014().filter((background) => background.source === "Player's Handbook (2014)")).toHaveLength(7)
     expect(backgroundDefinition2014('SAGE')?.name).toBe('Sage')
-    expect(backgroundDefinition2014('urchin')).toBeNull()
+    expect(backgroundDefinition2014('urchin')?.name).toBe('Urchin')
+  })
+
+  it('resolves starting equipment for every 2014 PHB background', () => {
+    for (const background of backgroundCatalog2014()) {
+      const selections: Record<string, string[]> = {}
+      for (const choice of background.choices) {
+        selections[choice.id] = choice.pool === 'languages'
+          ? Array.from({ length: choice.count }, (_, index) => ['celestial', 'elvish', 'draconic'][index]!)
+          : Array.from({ length: choice.count }, (_, index) => BACKGROUND_CHOICE_OPTIONS[choice.pool][index]!)
+      }
+      for (const choice of background.equipmentChoices) {
+        if (!selections[choice.id]) selections[choice.id] = [choice.options[0]!.id]
+      }
+      const result = resolveBackgroundStartingEquipment(background.id, selections)
+      expect(result.ok, background.name + ': ' + (result.ok ? '' : result.errors.join('; '))).toBe(true)
+    }
   })
 
   it('requires exact language choices before applying Acolyte', () => {

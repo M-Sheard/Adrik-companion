@@ -491,6 +491,10 @@ export type CharacterState = {
    * skillProficiencySources. Omitted on older records.
    */
   toolProficiencySources?: Record<string, string[]>
+  /** Languages currently known by the character, including manually entered languages. */
+  languages?: string[]
+  /** Source ids that grant each language, parallel to skill/tool proficiency sources. */
+  languageProficiencySources?: Record<string, string[]>
   customLibrarySpells: LibrarySpell[]
   spellNotes: Record<string, string>
   spellSlots: SpellSlots

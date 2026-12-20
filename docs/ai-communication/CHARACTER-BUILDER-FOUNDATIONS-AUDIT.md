@@ -43,8 +43,8 @@ An interim change also duplicated the existing class saving-throw source of trut
 
 The first audit pass incorrectly treated the base class saving throws as missing from the live calculation. The class engine already stores the two proficiencies in `definition.savingThrows`, and the Character screen already uses the integrated helper. Adding the same proficiencies again as generic feature mechanics created duplicate configuration without fixing a live defect.
 
-- Removed those redundant base-class mechanic entries from all twelve 2014 class definitions.
-- Preserved Rogue Slippery Mind and Monk Diamond Soul feature grants.
+- Restored all twelve class definition files to their original base-branch contents; no class-definition saving-throw change was necessary.
+- Existing Rogue Slippery Mind and Monk Diamond Soul feature grants remain untouched.
 - Replaced the earlier test with regression tests for the actual class saving-throw bonus path across all twelve classes, the two higher-level grants, manual ticks, and the 2024 engine boundary.
 
 ### Level synchronisation regression coverage

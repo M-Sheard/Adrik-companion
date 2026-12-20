@@ -12,7 +12,8 @@ import {
   resolveSpell,
 } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
-import { preparedSpellLimit } from '../logic/calculations.ts'
+import { effectiveAbilityMod, preparedSpellLimit } from '../logic/calculations.ts'
+import { markRacialSpellUsed, racialSpellUsesRemaining } from '../logic/racialSpellUses.ts'
 import { remainingSlots } from '../logic/resources.ts'
 import {
   bookOfAncientSecretsSpellIds,
@@ -92,6 +93,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
     const seen = new Set(base.map((spell) => spell.id))
     return [...base, ...extra.filter((spell) => !seen.has(spell.id))]
   }, [state, caster?.listId, caster?.extraListSpellIds])
+  const racialCantripIds = state.racialGrantedCantripIds ?? []
+  const racialSpellGrants = state.racialSpellGrants ?? []
+  const racialSpellSaveDc = state.racialSpellcastingAbility
+    ? 8 + state.proficiencyBonus + effectiveAbilityMod(state, state.racialSpellcastingAbility)
+    : null
   const domainIds = useMemo(
     () => caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id),
     [caster?.alwaysPreparedIds, state, ruleset],
@@ -226,6 +232,64 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         <Panel>
           <p className="text-sm">{rulesetLimitation} Spell text is from the 2014 SRD until 2024 lists are loaded.</p>
         </Panel>
+      ) : null}
+
+      {(racialCantripIds.length > 0 || racialSpellGrants.length > 0) ? (
+        <LayoutSection store={store} tab="spells" id="racialMagic">
+          <Panel>
+            <h2 className="text-xl font-semibold">Racial Magic</h2>
+            {state.racialSpellcastingAbility ? (
+              <p className="mt-1 text-sm panel-muted">
+                Spellcasting ability: {ABILITY_LABELS[state.racialSpellcastingAbility]}
+                {racialSpellSaveDc != null ? ' · Spell save DC ' + racialSpellSaveDc : ''}
+              </p>
+            ) : null}
+            {racialCantripIds.length ? (
+              <div className="mt-3">
+                <h3 className="font-semibold">Racial cantrips</h3>
+                <ul className="mt-1 space-y-1 text-sm">
+                  {racialCantripIds.map((id) => (
+                    <li key={id}>{resolveSpell(state, id)?.name ?? id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {racialSpellGrants.length ? (
+              <div className="mt-3 space-y-3">
+                <h3 className="font-semibold">Level-gated racial spells</h3>
+                {racialSpellGrants.map((grant) => {
+                  const spell = resolveSpell(state, grant.spellId)
+                  const available = state.identity.level >= grant.minimumLevel
+                  const remaining = racialSpellUsesRemaining(state, grant.spellId)
+                  const used = grant.usesPerLongRest - remaining
+                  return (
+                    <div key={grant.spellId} className="border-t border-[var(--line)] pt-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong>{spell?.name ?? grant.spellId.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')}</strong>
+                        <span className="text-xs panel-muted">
+                          {available ? used + '/' + grant.usesPerLongRest + ' used · resets on long rest' : 'Available at level ' + grant.minimumLevel}
+                        </span>
+                      </div>
+                      {available && remaining > 0 ? (
+                        <BigButton
+                          tone="gold"
+                          onClick={() => store.patch((current) => {
+                            const result = markRacialSpellUsed(current, grant.spellId)
+                            return result.ok ? result.state : current
+                          })}
+                        >
+                          Mark {spell?.name ?? grant.spellId} used
+                        </BigButton>
+                      ) : null}
+                      {!spell ? <p className="mt-1 text-xs panel-muted">This spell is not in the current spell library; add its details manually if needed.</p> : null}
+                    </div>
+                  )
+                })}
+              </div>
+            ) : null}
+            <p className="mt-3 text-xs panel-muted">Racial spells are tracked separately from class preparation and spell limits. Long rests restore their uses.</p>
+          </Panel>
+        </LayoutSection>
       ) : null}
 
       <LayoutSection store={store} tab="spells" id="castingSummary">

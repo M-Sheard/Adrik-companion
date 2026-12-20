@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CreationSpellChoices } from '../components/CreationSpellChoices.tsx'
+import { CreationOriginChoices } from '../components/CreationOriginChoices.tsx'
 import { BigButton, Field, Modal, Panel, Select, TextInput } from '../components/ui.tsx'
 import { createBlankCharacter, parseAbilityScore } from '../data/defaults.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
@@ -84,6 +85,7 @@ export function CharactersScreen({
   const [creationRuleset, setCreationRuleset] = useState<RulesetId | null>(null)
   const [creationMessage, setCreationMessage] = useState<string | null>(null)
   const [creationGateError, setCreationGateError] = useState<string | null>(null)
+  const [creationOriginsApplied, setCreationOriginsApplied] = useState(false)
   const classOptions = creationClassOptions(ruleset)
   const raceOptions = creationRaceOptions(ruleset)
   const selectedClass = classOptions.find((row) => row.id === classId)
@@ -414,11 +416,12 @@ export function CharactersScreen({
               }
               const draft = { ...built.draft, abilities: scores }
               const sheet = migrateCharacter(createBlankCharacter(draft), draft.ruleset)
-              if (shouldPresentCreationChoices(sheet, built.draft.ruleset)) {
+              if (built.draft.ruleset === RULESET_2014_5E || shouldPresentCreationChoices(sheet, built.draft.ruleset)) {
                 setCreationSheet(sheet)
                 setCreationRuleset(draft.ruleset)
                 setCreationMessage(null)
                 setCreationGateError(null)
+                setCreationOriginsApplied(false)
                 setCreateError(null)
                 return
               }
@@ -506,6 +509,7 @@ export function CharactersScreen({
             setCreationRuleset(null)
             setCreationMessage(null)
             setCreationGateError(null)
+            setCreationOriginsApplied(false)
           }}
         >
           <div className="flex max-h-[70vh] flex-col gap-3 text-sm">
@@ -515,6 +519,19 @@ export function CharactersScreen({
               Creation is not complete until mandatory choices available at this level are chosen, in order.
               Optional choices can wait.
             </p>
+            {creationRuleset === RULESET_2014_5E ? (
+              <CreationOriginChoices
+                state={creationSheet}
+                raceId={raceId}
+                ruleset={creationRuleset}
+                onApply={(next) => {
+                  setCreationSheet(next)
+                  setCreationOriginsApplied(true)
+                  setCreationGateError(null)
+                }}
+                onDirty={() => setCreationOriginsApplied(false)}
+              />
+            ) : null}
             <ChoiceList
               choices={creationChoicesFor(creationSheet, creationRuleset)}
               message={creationMessage}
@@ -553,6 +570,10 @@ export function CharactersScreen({
             ) : null}
             <BigButton
               onClick={() => {
+                if (creationRuleset === RULESET_2014_5E && !creationOriginsApplied) {
+                  setCreationGateError('Apply the race and background choices before finishing character creation.')
+                  return
+                }
                 const gate = canCompleteCreation(creationSheet, creationRuleset)
                 if (!gate.ok) {
                   setCreationGateError(`Still required: ${creationGateReasons(gate).join('; ')}.`)
@@ -570,6 +591,7 @@ export function CharactersScreen({
                 setCreationRuleset(null)
                 setCreationMessage(null)
                 setCreationGateError(null)
+                setCreationOriginsApplied(false)
                 setName('')
                 setRaceId('')
                 setCustomRace('')

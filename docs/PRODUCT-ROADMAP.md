@@ -12,10 +12,10 @@ Where an older status document, implementation report, or audit roadmap disagree
 | | |
 | --- | --- |
 | Repository | https://github.com/M-Sheard/Adrik-companion |
-| Branch | `feature/complete-2014-class-system` |
+| Branch | `feature/character-builder-foundations-audit` (working branch; based on `feature/complete-2014-class-system`) |
 | Roadmap date | 20 December 2026 |
 | Application source at roadmap creation | `333247e`, with documentation commits `e81f4dc` and `a196554` after it |
-| Implementation | Not started. This file does not authorise code changes. |
+| Implementation | Workstream A audited; the Draconic Resilience creation defect is corrected and regression coverage added. Local checks and Android testing are pending. Other workstreams remain unchanged. |
 
 ## Status words
 
@@ -78,7 +78,7 @@ The identity audit also found remaining Adrik-specific behaviour. That work is o
 | Character library, backup, restore, merge, and corrupt-data recovery | Implemented but awaiting user testing | Final beta preparation must revalidate these. Older backup compatibility is part of that validation. |
 | G — Remove Adrik-specific dependencies | Outstanding, except the name | Safe generic corrections can proceed. Visible branding awaits a name. |
 | Application name and branding | Awaiting a user decision | Do not invent a name. |
-| A — Correct character foundations | Outstanding | |
+| A — Correct character foundations | Implemented but awaiting user testing | Source audit complete. Draconic Resilience starting HP corrected; class saves, creation ability entry, level handling, race speed, and saved-value preservation verified in source. Automated checks and Android testing remain pending. |
 | B — Complete essential character creation | Outstanding | |
 | C — Complete essential 2014 spell coverage | Outstanding | The permitted spell-description source is awaiting a user decision. |
 | D — Ability score improvements and feats | Outstanding | Part of the complete 2014 ambition. A full feat-effects engine is not required for ASI. |

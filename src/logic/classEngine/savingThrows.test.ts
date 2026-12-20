@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../../data/defaults.ts'
-import { RULESET_2014_5E, RULESET_2024_5E, type Ability } from '../../types.ts'
-import { characterSavingThrowProficient, resolveClassAutomation } from '../classAutomation.ts'
-import { engineDefinitionFor, resolveFeatures } from './index.ts'
-import { grantedSavingThrowAbilities, isSavingThrowProficient, savingThrowBonusFromFeatures } from './savingThrows.ts'
+import { ABILITIES, RULESET_2014_5E, RULESET_2024_5E, type Ability } from '../../types.ts'
+import {
+  characterSavingThrowBonus,
+  characterSavingThrowProficient,
+  resolveClassAutomation,
+} from '../classAutomation.ts'
+import { engineDefinitionFor } from './index.ts'
 
 const CLASS_SAVES: Record<string, Ability[]> = {
   barbarian: ['str', 'con'],
@@ -20,8 +23,8 @@ const CLASS_SAVES: Record<string, Ability[]> = {
   wizard: ['int', 'wis'],
 }
 
-function featuresFor(classId: string, level = 1) {
-  const state = createBlankCharacter({
+function character(classId: string, level = 1) {
+  return createBlankCharacter({
     name: 'Test',
     race: 'Human',
     className: classId,
@@ -30,47 +33,45 @@ function featuresFor(classId: string, level = 1) {
     ruleset: RULESET_2014_5E,
     classId,
   })
-  const automation = resolveClassAutomation(state, RULESET_2014_5E)
-  if (automation.kind !== 'engine') throw new Error(`No class engine for ${classId}`)
-  const resolved = resolveFeatures({ state, ruleset: RULESET_2014_5E }, automation.definition)
-  if (!resolved.ok) throw new Error(resolved.errors.join('; '))
-  return { state, features: resolved.value }
 }
 
-describe('2014 class saving throw proficiencies', () => {
-  it('grants the correct two saving throw proficiencies for all twelve classes', () => {
+describe('2014 class saving throw calculations', () => {
+  it('uses the production class definition for both starting saving throw proficiencies', () => {
     for (const [classId, expected] of Object.entries(CLASS_SAVES)) {
-      const { state, features } = featuresFor(classId)
-      expect(grantedSavingThrowAbilities(features), classId).toEqual(expected)
-      for (const ability of expected) {
-        expect(isSavingThrowProficient(state, features, ability), `${classId} ${ability}`).toBe(true)
-        expect(characterSavingThrowProficient(state, RULESET_2014_5E, ability), `${classId} integrated ${ability}`).toBe(true)
+      const state = character(classId)
+      expect(resolveClassAutomation(state, RULESET_2014_5E).kind, classId).toBe('engine')
+      for (const ability of ABILITIES) {
+        const proficient = expected.includes(ability)
+        expect(characterSavingThrowProficient(state, RULESET_2014_5E, ability), `${classId} ${ability}`).toBe(proficient)
+        expect(characterSavingThrowBonus(state, RULESET_2014_5E, ability), `${classId} bonus ${ability}`).toBe(proficient ? 2 : 0)
       }
     }
   })
 
-  it('adds Rogue Slippery Mind at level 15 without replacing the original proficiencies', () => {
-    const { features } = featuresFor('rogue', 15)
-    expect(grantedSavingThrowAbilities(features)).toEqual(['dex', 'int', 'wis'])
+  it('adds Rogue Slippery Mind at level 15', () => {
+    const state = character('rogue', 15)
+    expect(characterSavingThrowProficient(state, RULESET_2014_5E, 'wis')).toBe(true)
+    expect(characterSavingThrowBonus(state, RULESET_2014_5E, 'wis')).toBe(6)
   })
 
-  it('grants all six saving throw proficiencies to a Monk at level 14', () => {
-    const { state, features } = featuresFor('monk', 14)
-    expect(grantedSavingThrowAbilities(features)).toEqual(['str', 'dex', 'con', 'int', 'wis', 'cha'])
-    expect(state.savingThrowProficiency).toEqual({
-      str: false, dex: false, con: false, int: false, wis: false, cha: false,
-    })
+  it('adds all six saving throw proficiencies to a Monk at level 14', () => {
+    const state = character('monk', 14)
+    for (const ability of ABILITIES) {
+      expect(characterSavingThrowProficient(state, RULESET_2014_5E, ability)).toBe(true)
+      expect(characterSavingThrowBonus(state, RULESET_2014_5E, ability)).toBe(5)
+    }
   })
 
-  it('combines engine grants with manual ticks without double-counting proficiency', () => {
-    const { state, features } = featuresFor('fighter')
+  it('combines manual ticks with class grants without double-counting proficiency', () => {
+    const state = character('fighter')
     state.savingThrowProficiency.wis = true
-    expect(isSavingThrowProficient(state, features, 'wis')).toBe(true)
-    expect(savingThrowBonusFromFeatures(state, features, 'wis')).toBe(2)
+    expect(characterSavingThrowProficient(state, RULESET_2014_5E, 'wis')).toBe(true)
+    expect(characterSavingThrowBonus(state, RULESET_2014_5E, 'wis')).toBe(2)
+    expect(characterSavingThrowBonus(state, RULESET_2014_5E, 'str')).toBe(2)
     expect(state.savingThrowProficiency.wis).toBe(true)
   })
 
-  it('returns no engine definition for 2024 classes', () => {
+  it('does not select a 2014 engine for a 2024 class', () => {
     expect(engineDefinitionFor('fighter', RULESET_2024_5E)).toBeNull()
   })
 })

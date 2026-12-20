@@ -8,6 +8,7 @@ import { parseRulesetField } from './ruleset.ts'
 import { parseSectionOpen, parseTabLayouts, resolveSheetLayout } from './sheetLayout.ts'
 import type {
   Ability,
+  AbilityImprovementSelection,
   ArmorKind,
   BackupFile,
   CharacterState,
@@ -872,17 +873,18 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ? Object.fromEntries(Object.entries(raw.racialFeatureUses).filter(([, used]) => used === true).map(([id]) => [id.trim(), true])) as Record<string, boolean>
     : undefined
   const startingImprovementSelections = isRecord(raw.startingImprovementSelections)
-    ? Object.fromEntries(Object.entries(raw.startingImprovementSelections).flatMap(([level, value]) => {
-        if (!/^([1-9]|1[0-9]|20)$/.test(level) || !isRecord(value)) return []
+    ? Object.entries(raw.startingImprovementSelections).reduce<Record<string, AbilityImprovementSelection>>((result, [level, value]) => {
+        if (!/^([1-9]|1[0-9]|20)$/.test(level) || !isRecord(value)) return result
         if (value.kind === 'increase' && isRecord(value.increases)) {
           const increases = Object.fromEntries(Object.entries(value.increases).filter(([ability, amount]) =>
             ABILITIES.includes(ability as Ability) && typeof amount === 'number' && Number.isFinite(amount) && amount > 0,
           )) as Partial<Record<Ability, number>>
-          return [[level, { kind: 'increase' as const, increases }]]
+          result[level] = { kind: 'increase', increases }
+          return result
         }
         if (value.kind === 'feat' && typeof value.featId === 'string' && value.featId.trim()) {
-          return [[level, {
-            kind: 'feat' as const,
+          result[level] = {
+            kind: 'feat',
             featId: value.featId.trim().toLowerCase(),
             ...(typeof value.abilityIncrease === 'string' && ABILITIES.includes(value.abilityIncrease as Ability)
               ? { abilityIncrease: value.abilityIncrease as Ability }

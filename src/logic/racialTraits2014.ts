@@ -152,9 +152,13 @@ export function applyRacialSelection(
     : state
   const sourceId = originBenefitSourceId('race', race.id)
 
-  const skills = race.skillProficiencies.map((skillId) =>
-    clean.skillProficiency[skillId] ? input.replacements?.skills?.[skillId]?.trim().toLowerCase() || skillId : skillId,
-  )
+  const skills = [
+    ...race.skillProficiencies.map((skillId) =>
+      clean.skillProficiency[skillId] ? input.replacements?.skills?.[skillId]?.trim().toLowerCase() || skillId : skillId,
+    ),
+    ...race.choices.filter((choice) => choice.pool === 'skills')
+      .flatMap((choice) => input.choices?.[choice.id] ?? []),
+  ]
   const tools = [
     ...race.toolProficiencies.map((toolId) =>
       sourcesForTool(clean, toolId).length ? input.replacements?.tools?.[toolId]?.trim().toLowerCase() || toolId : toolId,

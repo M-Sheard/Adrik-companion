@@ -94,6 +94,25 @@ describe('2014 ability improvements', () => {
     )
   })
 
+  it('requires feat-specific option details to be recorded', () => {
+    const state = character()
+    expect(validateAbilityImprovement(state, { kind: 'feat', featId: 'magic-initiate' })).toContain(
+      'Magic Initiate: Record the chosen class, two cantrips and one 1st-level spell.',
+    )
+    expect(validateAbilityImprovement(state, {
+      kind: 'feat',
+      featId: 'magic-initiate',
+      notes: 'Wizard: Fire Bolt, Mage Hand; Shield.',
+    })).toEqual([])
+    const applied = applyAbilityImprovement(state, {
+      kind: 'feat',
+      featId: 'magic-initiate',
+      notes: 'Wizard: Fire Bolt, Mage Hand; Shield.',
+    }, 4)
+    expect(applied.ok).toBe(true)
+    if (applied.ok) expect(applied.state.feats?.[0]?.notes).toContain('Fire Bolt')
+  })
+
   it('requires the ability choice for feats that grant +1 and enforces the cap', () => {
     expect(validateAbilityImprovement(character(), { kind: 'feat', featId: 'athlete' })).toContain(
       "Choose an ability for Athlete's +1 increase.",

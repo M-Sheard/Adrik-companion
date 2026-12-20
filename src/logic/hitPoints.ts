@@ -15,8 +15,17 @@ export function is2014HillDwarf(race: string, ruleset: RulesetId): boolean {
   return ruleset === RULESET_2014_5E && race.trim().toLowerCase() === 'hill dwarf'
 }
 
-function hitPointsForLevel(hitDieGain: number, conMod: number, hillDwarf: boolean): number {
-  return Math.max(1, hitDieGain + conMod) + (hillDwarf ? 1 : 0)
+export function is2014DraconicBloodline(subclassId: string | null | undefined, ruleset: RulesetId): boolean {
+  return ruleset === RULESET_2014_5E && subclassId === 'sorcerer-draconic'
+}
+
+function hitPointsForLevel(
+  hitDieGain: number,
+  conMod: number,
+  hillDwarf: boolean,
+  draconicBloodline: boolean,
+): number {
+  return Math.max(1, hitDieGain + conMod) + (hillDwarf ? 1 : 0) + (draconicBloodline ? 1 : 0)
 }
 
 /** Level 1 uses the hit-die maximum. Later levels use the 2014 rounded-up average. */
@@ -26,13 +35,15 @@ export function startingHitPoints(input: {
   conMod: number
   race: string
   ruleset: RulesetId
+  subclassId?: string | null
 }): number {
   const level = Math.max(1, Math.min(20, Math.floor(input.level) || 1))
   const hill = is2014HillDwarf(input.race, input.ruleset)
-  let total = hitPointsForLevel(input.hitDie, input.conMod, hill)
+  const draconic = is2014DraconicBloodline(input.subclassId, input.ruleset)
+  let total = hitPointsForLevel(input.hitDie, input.conMod, hill, draconic)
   const average = averageHitDie(input.hitDie)
   for (let next = 2; next <= level; next += 1) {
-    total += hitPointsForLevel(average, input.conMod, hill)
+    total += hitPointsForLevel(average, input.conMod, hill, draconic)
   }
   return total
 }
@@ -42,8 +53,14 @@ export function levelUpHitPointGain(input: {
   conMod: number
   race: string
   ruleset: RulesetId
+  subclassId?: string | null
   rolled?: number
 }): number {
   const dieGain = input.rolled ?? averageHitDie(input.hitDie)
-  return hitPointsForLevel(dieGain, input.conMod, is2014HillDwarf(input.race, input.ruleset))
+  return hitPointsForLevel(
+    dieGain,
+    input.conMod,
+    is2014HillDwarf(input.race, input.ruleset),
+    is2014DraconicBloodline(input.subclassId, input.ruleset),
+  )
 }

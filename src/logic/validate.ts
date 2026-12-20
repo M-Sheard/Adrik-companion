@@ -891,10 +891,10 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
               : {}),
             ...(value.prerequisitesConfirmed === true ? { prerequisitesConfirmed: true } : {}),
             ...(typeof value.notes === 'string' && value.notes.trim() ? { notes: value.notes.trim() } : {}),
-          }]]
+          }
         }
-        return []
-      }))
+        return result
+      }, {})
     : undefined
   const racialSpellcastingAbility = typeof raw.racialSpellcastingAbility === 'string'
     && ABILITIES.includes(raw.racialSpellcastingAbility as Ability)

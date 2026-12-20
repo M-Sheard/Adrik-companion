@@ -5,6 +5,10 @@ export const APP_VERSION = '1.2.0'
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type Ability = (typeof ABILITIES)[number]
 
+export type AbilityImprovementSelection =
+  | { kind: 'increase'; increases: Partial<Record<Ability, number>> }
+  | { kind: 'feat'; featId: string; abilityIncrease?: Ability; prerequisitesConfirmed?: boolean; notes?: string }
+
 export const SPELL_SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export type SpellSlotLevel = (typeof SPELL_SLOT_LEVELS)[number]
 
@@ -528,6 +532,7 @@ export type CharacterState = {
   racialSpellGrants?: RacialSpellGrant[]
   racialSpellUses?: Record<string, number>
   racialFeatureUses?: Record<string, boolean>
+  startingImprovementSelections?: Record<string, AbilityImprovementSelection>
   racialSpellcastingAbility?: Ability
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]

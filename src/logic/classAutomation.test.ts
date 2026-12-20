@@ -3,7 +3,7 @@ import { createBlankCharacter } from '../data/defaults.ts'
 import { createDefaultAdrik, emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import { RULESET_2014_5E, RULESET_2024_5E, SPELL_SLOT_LEVELS } from '../types.ts'
 import {
-  applyCharacterProgression,
+  applyCharacterProgression as applyCharacterProgressionCore,
   applyCharacterRest,
   applyEngineSheetMigration,
   applyPreparedCantrip,
@@ -83,12 +83,100 @@ function closedLight(level: number, extraOrdinary: string[] = []) {
   return completeCantripSelection(state, RULESET_2014_5E)
 }
 
+/** Existing progression regression cases use a deterministic legal +2 STR ASI when needed. */
+function applyCharacterProgression(
+  state: ReturnType<typeof restoredAdrik>,
+  apply: Parameters<typeof applyCharacterProgressionCore>[1],
+  ruleset: typeof RULESET_2014_5E,
+) {
+  const preview = previewCharacterProgression(state, ruleset)
+  const improvement = preview?.asi && !apply.improvement
+    ? { kind: 'increase' as const, increases: { str: 2 as const } }
+    : undefined
+  return applyCharacterProgressionCore(state, {
+    ...apply,
+    ...(improvement ? { improvement } : {}),
+  }, ruleset)
+}
+
 function ordinaryCantripsOf(state: ReturnType<typeof restoredAdrik>) {
   const view = casterOf(state)
   return (state.knownCantripIds ?? []).filter((id) => !view.grantedCantripIds.includes(id))
 }
 
 describe('class automation dispatcher', () => {
+  it('requires and applies a structured ASI at a class improvement level', () => {
+    const state = syntheticLight(3, { wis: 18 })
+    const missing = applyCharacterProgressionCore(
+      state,
+      { hpGained: 5, asiNotes: '+2 Wis', notes: '', date: '2026-12-20' },
+      RULESET_2014_5E,
+    )
+    expect(missing.ok).toBe(false)
+    if (missing.ok) return
+    expect(missing.errors[0]).toContain('Choose an Ability Score Improvement')
+
+    const applied = applyCharacterProgressionCore(
+      state,
+      {
+        hpGained: 5,
+        asiNotes: '+2 Wis',
+        improvement: { kind: 'increase', increases: { wis: 2 } },
+        notes: '',
+        date: '2026-12-20',
+      },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.abilities.wis).toBe(20)
+    expect(applied.state.baseAbilityScores?.wis).toBe(20)
+    expect(applied.state.progression.history.at(-1)?.improvement).toEqual({
+      kind: 'increase',
+      increases: { wis: 2 },
+    })
+  })
+
+  it('records an SRD feat selected instead of an ASI', () => {
+    const state = syntheticLight(3, { wis: 18 })
+    const applied = applyCharacterProgressionCore(
+      state,
+      {
+        hpGained: 5,
+        asiNotes: 'Athlete',
+        improvement: { kind: 'feat', featId: 'athlete', abilityIncrease: 'dex' },
+        notes: '',
+        date: '2026-12-20',
+      },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.abilities.dex).toBe(11)
+    expect(applied.state.feats?.map((item) => item.featId)).toEqual(['athlete'])
+    expect(applied.state.progression.history.at(-1)?.improvement).toEqual({
+      kind: 'feat',
+      featId: 'athlete',
+      abilityIncrease: 'dex',
+    })
+  })
+
+  it('rejects an ASI selection on a level that does not grant one', () => {
+    const state = syntheticLight(4, { wis: 18 })
+    const result = applyCharacterProgressionCore(
+      state,
+      {
+        hpGained: 5,
+        asiNotes: '',
+        improvement: { kind: 'increase', increases: { str: 2 } },
+        notes: '',
+        date: '2026-12-20',
+      },
+      RULESET_2014_5E,
+    )
+    expect(result.ok).toBe(false)
+  })
+
   it('uses the production engine for a 2014 Cleric and never a fixture', () => {
     const adrik = restoredAdrik()
     const automation = resolveClassAutomation(adrik, RULESET_2014_5E)

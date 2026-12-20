@@ -445,6 +445,8 @@ export function CharacterScreen({
                 Level {record.level}
                 {record.date ? ` · ${record.date}` : ''} · +{record.hpGained} HP
                 {record.asi ? ` · ${record.asi}` : ''}
+                {record.improvement?.kind === 'increase' ? ` · ${Object.entries(record.improvement.increases).map(([ability, amount]) => `+${amount} ${ABILITY_LABELS[ability as Ability]}`).join(', ')}` : ''}
+                {record.improvement?.kind === 'feat' ? ` · Feat: ${featDefinition2014(record.improvement.featId)?.name ?? record.improvement.featId}` : ''}
                 {record.notes ? ` · ${record.notes}` : ''}
               </p>
             ))}
@@ -457,6 +459,7 @@ export function CharacterScreen({
       {state.feats?.length ? (
         <div className="rounded-xl border border-[var(--line)] p-3">
           <h3 className="mb-2 text-lg font-semibold">Feats</h3>
+          <p className="mb-2 text-xs panel-muted">Feat choices are recorded here; effects that require a live roll or resource change are not yet automated.</p>
           <ul className="space-y-2 text-sm">
             {state.feats.map((feat) => (
               <li key={`${feat.featId}-${feat.level}`}>
@@ -791,6 +794,9 @@ export function CharacterScreen({
                         ))}
                       </select>
                     </Field>
+                    {selectedFeatId && featDefinition2014(selectedFeatId)?.manualChoicesRequired ? (
+                      <p className="text-sm panel-muted">Required feat choices: {featDefinition2014(selectedFeatId)?.manualChoicesRequired}</p>
+                    ) : null}
                     {selectedFeatId && featDefinition2014(selectedFeatId)?.prerequisite ? (
                       <p className="text-sm panel-muted">Prerequisite: {featDefinition2014(selectedFeatId)?.prerequisite}</p>
                     ) : null}

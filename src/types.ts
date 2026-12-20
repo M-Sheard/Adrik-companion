@@ -362,7 +362,7 @@ export type LevelImprovementRecord =
   | { kind: 'increase'; increases: Partial<Record<Ability, number>> }
   | { kind: 'feat'; featId: string; abilityIncrease?: Ability }
 
-export type RacialSpellGrant = { spellId: string; minimumLevel: number; usesPerLongRest: number }
+export type RacialSpellGrant = { spellId: string; spellLevel: number; minimumLevel: number; usesPerLongRest: number }
 
 export type CharacterFeatRecord = {
   featId: string

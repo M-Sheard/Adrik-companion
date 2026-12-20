@@ -114,18 +114,24 @@ export function applyBackgroundSelection(
   const clean = removeOriginProficiencyGrants(state, sourceId)
 
   const skills = background.skillProficiencies.map((skillId) => {
-    const replacement = input.replacements?.skills?.[skillId]?.trim().toLowerCase()
+    const replacement = clean.skillProficiency[skillId]
+      ? input.replacements?.skills?.[skillId]?.trim().toLowerCase()
+      : undefined
     return replacement || skillId
   })
   const fixedTools = background.toolProficiencies.map((toolId) => {
-    const replacement = input.replacements?.tools?.[toolId]?.trim().toLowerCase()
+    const replacement = sourcesForTool(clean, toolId).length
+      ? input.replacements?.tools?.[toolId]?.trim().toLowerCase()
+      : undefined
     return replacement || toolId
   })
   const choiceTools = background.choices
     .filter((choice) => choice.kind === 'tool')
     .flatMap((choice) => input.choices?.[choice.id] ?? [])
     .map((toolId) => {
-      const replacement = input.replacements?.tools?.[toolId]?.trim().toLowerCase()
+      const replacement = sourcesForTool(clean, toolId).length
+        ? input.replacements?.tools?.[toolId]?.trim().toLowerCase()
+        : undefined
       return replacement || toolId
     })
   const languages = background.choices

@@ -190,7 +190,7 @@ describe('backup import', () => {
       ...base,
       feats: [{ featId: 'athlete', name: 'Athlete', level: 4, abilityIncrease: 'dex' as const }],
       backgroundFeatureNotes: 'My hermit discovered a hidden shrine.',
-      racialSpellGrants: [{ spellId: 'hellish-rebuke', minimumLevel: 3, usesPerLongRest: 1 }],
+      racialSpellGrants: [{ spellId: 'hellish-rebuke', spellLevel: 2, minimumLevel: 3, usesPerLongRest: 1 }],
       racialSpellUses: { 'hellish-rebuke': 1 },
       racialSpellcastingAbility: 'cha' as const,
       progression: {

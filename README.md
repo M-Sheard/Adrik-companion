@@ -8,11 +8,13 @@ The playable, frozen companion for real sessions is a **separate repository**: [
 
 Local multi-character companion used as the development workbench:
 
-- Tap the character name to switch, create, duplicate, archive, delete, or export characters. A new install starts empty. Existing Adrik saves still migrate.
-- Combat-first tracking: hit points, AC, spell slots, class resources. Core math is class-generic; Light Domain remains automated for Adrik.
+- Tap the character name to switch, create, duplicate, archive, delete, or export characters. A new install starts empty. Existing saves, including a saved Adrik sheet, still open.
+- Combat-first tracking: hit points, AC, spell slots, class resources. Core math follows the selected character’s class and ruleset. Light Domain automation applies to a 2014 Light Domain cleric.
 - Full-library JSON backup and restore (replace or merge). No account required in this slice.
 
-Adrik’s confirmed Armour Class is **18**. Medium armour plus Dexterity −1 currently adds up to **16**. The app keeps 18 until you decide what the missing bonus is.
+The application is becoming a general-purpose D&D 5e character companion. The current display name has not been replaced, because a new name has not been approved. The current plan is [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md).
+
+A saved sheet may keep a confirmed Armour Class override. Equipment AC is calculated separately and can differ from that override. One confirmed historical sheet stores AC 18 while its medium armour and Dexterity currently calculate as 16. That override belongs to the saved character. It is not a default for new characters.
 
 ## Run it on a computer
 
@@ -32,7 +34,7 @@ npm run build
 
 ### Android (Capacitor)
 
-Application id: `com.adrikcompanion.app`. The UI is the same React app; character data still uses the web storage adapter until Milestone 2.3C2.
+Application id: `com.adrikcompanion.app`. The UI is the same React app. Android character data uses native JSON files. Browser and PWA use local storage.
 
 ```bash
 npm run cap:sync
@@ -61,8 +63,9 @@ Do not copy campaign, login, or cloud features into Adrik-table.
 
 ## Architecture
 
-Milestone 2 is a reliable local multi-character library. Adrik’s original save key `adrik-companion-v1` is still written whenever Adrik is on the device, alongside the library key. Class definitions live in `src/data/classCatalog.ts`, not on the character identity. The Phase 1 plan remains in [docs/PHASE-1-ARCHITECTURE.md](docs/PHASE-1-ARCHITECTURE.md); its opening “not wired” status is outdated.
+The local multi-character library is the current storage model. Current saves use the library key and, on Android, native library files. The legacy key `adrik-companion-v1` remains readable for older single-character saves. Class definitions live in `src/data/classCatalog.ts`, not on the character identity. The Phase 1 plan remains in [docs/PHASE-1-ARCHITECTURE.md](docs/PHASE-1-ARCHITECTURE.md); its opening “not wired” status is outdated.
 
+Authoritative roadmap: [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md).  
 ChatGPT, Cursor, and GitHub working agreement: [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).  
 Current snapshot for review: [PROJECT_STATUS.md](PROJECT_STATUS.md).  
 Milestone 2 report: [docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md](docs/ADRIK-COMPANION-MILESTONE-2-REPORT.md).  

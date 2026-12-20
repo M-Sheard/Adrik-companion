@@ -36,7 +36,8 @@ Continuing work toward the multi-user campaign platform.
 - App slug: `adrik-companion`
 - Do not treat this as the game-night app
 - Do not merge table-edition freezes back in unless Marc asks
-- Read [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) before changing code
+- Read [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), and [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md) before changing code
+- The application is becoming a general-purpose D&D 5e character companion. Do not invent a new application name. Adrik Frostbeard is a regression fixture and a future import test case, not the default character.
 - Current authorised branch: `feature/complete-2014-class-system`
 - After an agreed, tested task: commit, then push that feature branch to the companion GitHub remote. In this checkout: `git push origin feature/complete-2014-class-system`. If a `github` remote is also configured, also run `git push github feature/complete-2014-class-system`.
 - Never push to or modify `main`

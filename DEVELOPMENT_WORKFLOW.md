@@ -123,11 +123,12 @@ Update `PROJECT_STATUS.md` and this file after each significant completed compan
 These are existing product decisions, not a licence to invent new ones:
 
 - Vite 8 + React 19 + TypeScript PWA. No router, no accounts, no cloud in the current slice.
-- Device-local `localStorage`. Library key `adrik-companion-library-v1`. Adrik dual-written to `adrik-companion-v1`.
-- `DATA_VERSION` 3. Ruleset `dnd-5e-2014`.
+- Local-first storage. Browser library key `adrik-companion-library-v1`. Android library files under `adrik-companion/`. Current library saves do not dual-write the legacy key `adrik-companion-v1`. Keep the legacy key readable for old saves.
+- `DATA_VERSION` 3. New characters default to ruleset `dnd-5e-2014`.
 - Character envelope: `CharacterRecord` around `CharacterState` (`src/types.ts`, `src/logic/characterLibrary.ts`).
-- Adrik Frostbeard has a stable local id `local-adrik-frostbeard` and confirmed sheet numbers in `src/data/defaults.ts`.
+- Existing Adrik records may still use id `local-adrik-frostbeard`. Confirmed sheet numbers in `src/data/defaults.ts` are a test fixture, not a fresh-install seed.
 - New characters use `createBlankCharacter` and must not inherit Adrik’s gear or Light Domain spells.
+- The authoritative product roadmap is [`docs/PRODUCT-ROADMAP.md`](docs/PRODUCT-ROADMAP.md). A new application name has not been approved.
 - Platform features (auth, Supabase, shared campaigns, shared combat) belong **here** when Marc agrees a specification. They must never be added to Adrik-table.
 - [`docs/PHASE-1-ARCHITECTURE.md`](docs/PHASE-1-ARCHITECTURE.md) is a **historical plan**. Its opening status line is outdated: Phase 2 local multi-character **is** wired. Do not implement later phases from that document without a new agreed spec.
 
@@ -135,15 +136,16 @@ These are existing product decisions, not a licence to invent new ones:
 
 See [`PROJECT_STATUS.md`](PROJECT_STATUS.md). High-level:
 
-- Companion still seeds Adrik on a fresh install.
-- 2014 maths for non-cleric classes is incomplete (armour table, spellcasting ability).
-- Persistence is `localStorage` only.
+- Outstanding work is listed in [`docs/PRODUCT-ROADMAP.md`](docs/PRODUCT-ROADMAP.md). A fresh install starts with an empty library.
+- Character-building gaps found by the audits, including starting hit points, class saving throws, Wood Elf speed, backgrounds, and spell-library holes, are roadmap work. They are not accepted features.
+- Adrik-specific Combat paths and user-facing Adrik wording remain until workstream G is implemented. The product name is awaiting approval.
 - Adrik-table has a later unmerged stability branch. That work is **not** in this repo and must not be copied here unless Marc asks.
 
 ## ChatGPT inspection
 
 After a push, ChatGPT should read:
 
+- [`docs/PRODUCT-ROADMAP.md`](docs/PRODUCT-ROADMAP.md)
 - [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 - This file
 - [`README.md`](README.md)

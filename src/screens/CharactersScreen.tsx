@@ -20,6 +20,7 @@ import { characterFileName } from '../logic/characterLibrary.ts'
 import { revalidateAppliedBackground } from '../logic/backgrounds2014.ts'
 import { applyStartingAbilityImprovements } from '../logic/abilityImprovements2014.ts'
 import { revalidateAppliedRace } from '../logic/racialTraits2014.ts'
+import { recalculateCreationHitPoints } from '../logic/hitPoints.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
 import { ABILITIES, ABILITY_LABELS, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
@@ -643,6 +644,9 @@ export function CharactersScreen({
                     return
                   }
                   creationBase = improvements.state
+                }
+                if (creationRuleset === RULESET_2014_5E) {
+                  creationBase = recalculateCreationHitPoints(creationBase, creationRuleset)
                 }
                 const finalized = finalizeCreationSheet(creationBase, creationRuleset)
                 const completed = creationRuleset === RULESET_2014_5E && creationStartingEquipment

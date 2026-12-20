@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
+import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, revalidateAppliedBackground, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
 function character() {
@@ -92,6 +92,43 @@ describe('2014 SRD backgrounds', () => {
       expect(sourcesForLanguage(corrected.state, 'dwarvish')).toEqual(['race:hill-dwarf'])
       expect(sourcesForLanguage(corrected.state, 'infernal')).toEqual(['background:acolyte'])
     }
+  })
+
+  it('revalidates background grants when later class choices add a duplicate skill', () => {
+    const first = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'sage',
+      choices: { languages: ['dwarvish', 'elvish'] },
+      replacements: { skills: { arcana: 'nature' } },
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    const laterClassChoice = {
+      ...first.state,
+      skillProficiency: { ...first.state.skillProficiency, arcana: true },
+      skillProficiencySources: { ...(first.state.skillProficiencySources ?? {}), arcana: ['class:fighter-skills'] },
+    }
+    const checked = revalidateAppliedBackground(laterClassChoice, RULESET_2014_5E)
+    expect(checked.ok).toBe(true)
+    if (checked.ok) {
+      expect(checked.state.skillProficiency.arcana).toBe(true)
+      expect(checked.state.skillProficiency.nature).toBe(true)
+      expect(sourcesForSkill(checked.state, 'nature')).toEqual(['background:sage'])
+    }
+  })
+
+  it('blocks finalisation if a later class choice duplicates a background skill without an alternative', () => {
+    const first = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'sage',
+      choices: { languages: ['dwarvish', 'elvish'] },
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    const laterClassChoice = {
+      ...first.state,
+      skillProficiency: { ...first.state.skillProficiency, arcana: true },
+    }
+    const checked = revalidateAppliedBackground(laterClassChoice, RULESET_2014_5E)
+    expect(checked.ok).toBe(false)
   })
 
   it('replaces the previous background and persists the new choice selection', () => {

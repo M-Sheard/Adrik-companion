@@ -44,6 +44,19 @@ describe('2014 racial traits', () => {
     }
   })
 
+  it('clears old innate spells and usage when the race changes', () => {
+    const tiefling = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'tiefling' })
+    expect(tiefling.ok).toBe(true)
+    if (!tiefling.ok) return
+    const used = { ...tiefling.state, racialSpellUses: { 'hellish-rebuke': 1 } }
+    const human = applyRacialSelection(used, RULESET_2014_5E, { raceId: 'human' })
+    expect(human.ok).toBe(true)
+    if (!human.ok) return
+    expect(human.state.racialSpellGrants).toEqual([])
+    expect(human.state.racialSpellUses).toEqual({})
+    expect(human.state.racialSpellcastingAbility).toBeUndefined()
+  })
+
   it('applies Drow ability bonuses, darkvision and Dancing Lights', () => {
     const result = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'dark-elf' })
     expect(result.ok).toBe(true)

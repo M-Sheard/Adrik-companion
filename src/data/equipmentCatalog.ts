@@ -193,15 +193,17 @@ function backgroundGear(name: string, description: string): EquipmentCatalogEntr
 }
 
 function phbBackgroundGear(name: string, description: string): EquipmentCatalogEntry {
+  const catalogEntry = entry({
+    name,
+    category: 'adventuring-gear',
+    inventoryCategory: 'other',
+    costLabel: 'Background item',
+    weightLb: null,
+    description,
+  })
   return {
-    ...entry({
-      name,
-      category: 'adventuring-gear',
-      inventoryCategory: 'other',
-      costLabel: 'Background item',
-      weightLb: null,
-      description,
-    }),
+    ...catalogEntry,
+    id: `phb2014-background-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     source: "Player's Handbook (2014)",
     license: 'Original short summary; no verbatim PHB text reproduced',
   }

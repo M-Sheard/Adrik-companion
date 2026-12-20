@@ -831,7 +831,7 @@ export function CharacterScreen({
                     ) : null}
                   </>
                 )}
-                <Field label="Notes / feat choices (optional)">
+                <Field label={selectedFeatId && featDefinition2014(selectedFeatId)?.manualChoicesRequired ? "Required feat choices" : "Notes / feat choices (optional)"}>
                   <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} placeholder="Record any feat options or details to track manually." />
                 </Field>
               </div>

@@ -130,6 +130,7 @@ describe('backup import', () => {
       level: 1,
     })
     character.originSelections = { raceId: 'high-elf', backgroundId: 'sage' }
+    character.originChoiceSelections = { race: { cantrip: ['minor-illusion'] }, background: { languages: ['draconic', 'elvish'] } }
     character.languages = ['common', 'elvish', 'draconic']
     character.languageProficiencySources = { draconic: ['background:sage'] }
     const result = validateBackup(toBackup(character, new Date().toISOString()))
@@ -137,6 +138,7 @@ describe('backup import', () => {
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.character.originSelections).toEqual({ raceId: 'high-elf', backgroundId: 'sage' })
+      expect(result.character.originChoiceSelections).toEqual({ race: { cantrip: ['minor-illusion'] }, background: { languages: ['draconic', 'elvish'] } })
       expect(result.character.languages).toEqual(['common', 'elvish', 'draconic'])
       expect(result.character.languageProficiencySources).toEqual({ draconic: ['background:sage'] })
     }

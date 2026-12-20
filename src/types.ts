@@ -629,7 +629,7 @@ export function emptySpellSlots(): SpellSlots {
 
 /** 2014 Player’s Handbook rules. Do not mix with 2024 unless the user picks another ruleset. */
 export const RULESET_2014_5E = 'dnd-5e-2014' as const
-/** 2024 Player’s Handbook. Default for new characters. Class content is still incomplete. */
+/** 2024 Player’s Handbook. Available when the player chooses it. Class content is still incomplete. */
 export const RULESET_2024_5E = 'dnd-5e-2024' as const
 export type RulesetId = typeof RULESET_2014_5E | typeof RULESET_2024_5E
 

@@ -97,6 +97,25 @@ h3 {
 
 .nav-btn {
   min-height: 56px;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 0.625rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+@media (min-width: 360px) {
+  .nav-btn {
+    font-size: 0.6875rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+@media (min-width: 390px) {
+  .nav-btn {
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
 }
 
 input[type="number"]::-webkit-outer-spin-button,

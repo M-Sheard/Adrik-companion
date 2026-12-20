@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
-import { DiceRoller } from '../components/DiceRoller.tsx'
+import { parseAttackBonus } from '../logic/dice.ts'
+import { useDiceSession } from '../components/useDiceSession.ts'
 import { SpellDetail } from '../components/SpellDetail.tsx'
 import { LayoutSection } from '../components/LayoutSection.tsx'
 import { BigButton, Modal, OverrideBadge, Panel, Pip, TextInput } from '../components/ui.tsx'
@@ -21,7 +22,7 @@ import {
   passivePerception,
   preparedSpellLimit,
 } from '../logic/calculations.ts'
-import { interpretDeathSave, rollD20, rollWithBonus, type RollResult } from '../logic/dice.ts'
+import { interpretDeathSave, type RollResult } from '../logic/dice.ts'
 import { remainingSlots } from '../logic/resources.ts'
 import { createdUnusedSlots } from '../logic/classEngine/sorcererFont.ts'
 import {
@@ -47,9 +48,10 @@ const ACTION_KEYS: { key: keyof ActionEconomy; label: string }[] = [
 
 export function CombatScreen({ store }: { store: CharacterStore }) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
+  const dice = useDiceSession()
   const [amount, setAmount] = useState(1)
   const [tempAmount, setTempAmount] = useState(5)
-  const [lastRoll, setLastRoll] = useState<RollResult | null>(null)
+  const lastRoll = dice.history[0] ?? null
   const [effectName, setEffectName] = useState('')
   const [openSpell, setOpenSpell] = useState<LibrarySpell | null>(null)
   const [abilityModal, setAbilityModal] = useState<Ability | null>(null)
@@ -238,7 +240,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
 
       {dying ? (
         <LayoutSection store={store} tab="combat" id="deathSaves">
-          <DeathSavesPanel store={store} onRoll={setLastRoll} />
+          <DeathSavesPanel store={store} />
         </LayoutSection>
       ) : null}
 
@@ -374,7 +376,15 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
                 key={ability}
                 tone={proficient ? 'gold' : 'ink'}
                 onClick={() =>
-                  setLastRoll(rollWithBonus(bonus, 'normal', Math.random, `${ABILITY_LABELS[ability]} save`))
+                  dice.requestRoll({
+                    requesterId: `save-${ability}`,
+                    category: 'saving-throw',
+                    count: 1,
+                    sides: 20,
+                    modifier: bonus,
+                    label: `${ABILITY_LABELS[ability]} save`,
+                    context: 'This shows the save total. It does not decide the save’s effect.',
+                  })
                 }
               >
                 {ABILITY_LABELS[ability]} {formatMod(bonus)}
@@ -444,14 +454,15 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               <BigButton
                 tone="gold"
                 onClick={() =>
-                  setLastRoll(
-                    rollWithBonus(
-                      characterSavingThrowBonus(state, ruleset, 'con'),
-                      'normal',
-                      Math.random,
-                      'Constitution (concentration)',
-                    ),
-                  )
+                  dice.requestRoll({
+                    requesterId: 'concentration-save',
+                    category: 'saving-throw',
+                    count: 1,
+                    sides: 20,
+                    modifier: characterSavingThrowBonus(state, ruleset, 'con'),
+                    label: 'Constitution (concentration)',
+                    context: 'Constitution save, DC 10 or half the damage, whichever is higher. The roller does not drop concentration.',
+                  })
                 }
               >
                 Roll concentration save
@@ -499,7 +510,15 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               <BigButton
                 tone="ember"
                 onClick={() =>
-                  setLastRoll(rollWithBonus(lightbringerAttackBonus(state), 'normal', Math.random, lightbringer.name))
+                  dice.requestRoll({
+                    requesterId: 'lightbringer-attack',
+                    category: 'attack',
+                    count: 1,
+                    sides: 20,
+                    modifier: lightbringerAttackBonus(state),
+                    label: lightbringer.name,
+                    context: 'This rolls the attack. It does not decide a hit or roll damage.',
+                  })
                 }
               >
                 Roll attack
@@ -508,7 +527,15 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
                 <BigButton
                   tone="ink"
                   onClick={() =>
-                    setLastRoll(rollWithBonus(effectiveSpellAttack(state, ruleset), 'normal', Math.random, 'Spell attack'))
+                    dice.requestRoll({
+                      requesterId: 'spell-attack',
+                      category: 'attack',
+                      count: 1,
+                      sides: 20,
+                      modifier: effectiveSpellAttack(state, ruleset),
+                      label: 'Spell attack',
+                      context: 'This rolls the spell attack. It does not decide a hit or roll damage.',
+                    })
                   }
                 >
                   Spell attack
@@ -517,14 +544,41 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
             </div>
           </>
         ) : null}
-        {state.extraWeapons.map((weapon) => (
-          <div key={weapon.id} className="mt-3">
-            <h3 className="text-xl">{weapon.name}</h3>
-            <p className="text-sm">
-              Attack {weapon.attackBonus} · {weapon.damage} {weapon.damageType}
-            </p>
-          </div>
-        ))}
+        {state.extraWeapons.map((weapon) => {
+          const bonus = parseAttackBonus(weapon.attackBonus)
+          return (
+            <div key={weapon.id} className="mt-3">
+              <h3 className="text-xl">{weapon.name}</h3>
+              <p className="text-sm">
+                Attack {weapon.attackBonus} · {weapon.damage} {weapon.damageType}
+              </p>
+              {bonus == null ? (
+                <p className="mt-1 text-sm panel-muted">
+                  The stored attack bonus is not a whole number, so this attack stays manual.
+                </p>
+              ) : (
+                <div className="mt-2">
+                  <BigButton
+                    tone="ember"
+                    onClick={() =>
+                      dice.requestRoll({
+                        requesterId: `weapon-${weapon.id}`,
+                        category: 'attack',
+                        count: 1,
+                        sides: 20,
+                        modifier: bonus,
+                        label: weapon.name,
+                        context: 'This rolls the attack. It does not decide a hit or roll damage.',
+                      })
+                    }
+                  >
+                    Roll attack
+                  </BigButton>
+                </div>
+              )}
+            </div>
+          )
+        })}
         {!lightbringer && state.extraWeapons.length === 0 ? (
           <p className="text-sm panel-muted">No weapons on this sheet yet. Add them on the Character tab.</p>
         ) : null}
@@ -685,7 +739,23 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
       </LayoutSection>
 
       <LayoutSection store={store} tab="combat" id="dice">
-        <DiceRoller store={store} last={lastRoll} onRoll={setLastRoll} />
+        <p className="text-sm panel-muted">
+          Ability checks, saving throws, skill checks, and ordinary rolls use the dice button in the top bar. A Combat
+          action opens that same roller with the roll already filled in. Nothing is applied until you roll or enter the
+          physical dice.
+        </p>
+        <div className="mt-3">
+          <BigButton tone="ink" onClick={() => dice.openRoller()}>
+            Open dice
+          </BigButton>
+        </div>
+        {dice.pending.length ? (
+          <p className="mt-2 text-sm">
+            {dice.pending.length === 1
+              ? `Waiting: ${dice.pending[0]?.label}`
+              : `${dice.pending.length} rolls are waiting.`}
+          </p>
+        ) : null}
       </LayoutSection>
 
       {openSpell ? <SpellDetail spell={openSpell} store={store} onClose={() => setOpenSpell(null)} /> : null}
@@ -700,9 +770,15 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           <div className="grid gap-2">
             <BigButton
               onClick={() => {
-                setLastRoll(
-                  rollWithBonus(effectiveAbilityMod(state, abilityModal), 'normal', Math.random, ABILITY_LABELS[abilityModal]),
-                )
+                dice.requestRoll({
+                  requesterId: `ability-${abilityModal}`,
+                  category: 'ability-check',
+                  count: 1,
+                  sides: 20,
+                  modifier: effectiveAbilityMod(state, abilityModal),
+                  label: `${ABILITY_LABELS[abilityModal]} check`,
+                  context: 'This shows the check total. It does not decide success.',
+                })
                 setAbilityModal(null)
               }}
             >
@@ -711,14 +787,15 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
             <BigButton
               tone="ink"
               onClick={() => {
-                setLastRoll(
-                  rollWithBonus(
-                    characterSavingThrowBonus(state, ruleset, abilityModal),
-                    'normal',
-                    Math.random,
-                    `${ABILITY_LABELS[abilityModal]} save`,
-                  ),
-                )
+                dice.requestRoll({
+                  requesterId: `save-${abilityModal}`,
+                  category: 'saving-throw',
+                  count: 1,
+                  sides: 20,
+                  modifier: characterSavingThrowBonus(state, ruleset, abilityModal),
+                  label: `${ABILITY_LABELS[abilityModal]} save`,
+                  context: 'This shows the save total. It does not decide the save’s effect.',
+                })
                 setAbilityModal(null)
               }}
             >
@@ -745,14 +822,9 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
   )
 }
 
-function DeathSavesPanel({
-  store,
-  onRoll,
-}: {
-  store: CharacterStore
-  onRoll: (roll: RollResult) => void
-}) {
+function DeathSavesPanel({ store }: { store: CharacterStore }) {
   const { state } = store
+  const dice = useDiceSession()
   return (
     <Panel>
       {state.deathSaves.failures >= 3 ? (
@@ -777,17 +849,25 @@ function DeathSavesPanel({
       <div className="mt-2 grid grid-cols-2 gap-2">
         <BigButton
           onClick={() => {
-            const { rolls, result } = rollD20('normal')
-            const outcome = interpretDeathSave(rolls, result)
-            store.recordDeathSave(outcome)
-            onRoll({
-              expression: 'Death save',
-              mode: 'normal',
-              dice: rolls.map((value) => ({ sides: 20, value })),
-              modifier: 0,
-              total: result,
-              detail: `${outcome.kind.replace('-', ' ')} (${result})`,
-            })
+            dice.requestRoll(
+              {
+                requesterId: 'death-save',
+                category: 'saving-throw',
+                count: 1,
+                sides: 20,
+                modifier: 0,
+                label: 'Death save',
+                context: 'A natural 1 is two failures. A natural 20 returns 1 HP. The save is recorded only after you roll.',
+              },
+              (result: RollResult) => {
+                const face = result.total - result.modifier
+                const outcome = interpretDeathSave(
+                  result.dice.map((die) => die.value),
+                  face,
+                )
+                store.recordDeathSave(outcome)
+              },
+            )
           }}
         >
           Roll death save

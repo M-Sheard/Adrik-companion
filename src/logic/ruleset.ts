@@ -2,8 +2,8 @@ import { classCatalog } from '../data/classCatalog.ts'
 import type { RulesetId } from '../types.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 
-/** New characters use 2024 unless the user picks 2014. */
-export const DEFAULT_NEW_CHARACTER_RULESET: RulesetId = RULESET_2024_5E
+/** New characters use 2014 unless the player explicitly chooses 2024. */
+export const DEFAULT_NEW_CHARACTER_RULESET: RulesetId = RULESET_2014_5E
 
 /** Legacy files and Adrik: missing ruleset means 2014. */
 export const LEGACY_RULESET: RulesetId = RULESET_2014_5E

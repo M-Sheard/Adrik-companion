@@ -70,8 +70,8 @@ describe('ruleset parsing', () => {
 })
 
 describe('character creation ruleset', () => {
-  it('defaults a new character to 2024', () => {
-    expect(DEFAULT_NEW_CHARACTER_RULESET).toBe(RULESET_2024_5E)
+  it('defaults a new character to 2014', () => {
+    expect(DEFAULT_NEW_CHARACTER_RULESET).toBe(RULESET_2014_5E)
     const created = createCharacter(emptyLibrary(), {
       name: 'Nyx',
       race: 'Human',
@@ -81,7 +81,65 @@ describe('character creation ruleset', () => {
     })
     expect(created.ok).toBe(true)
     if (!created.ok) return
+    expect(created.library.characters[0]?.ruleset).toBe(RULESET_2014_5E)
+    expect(created.library.characters[0]?.state.classes[0]?.classId).toBe('cleric')
+  })
+
+  it('can create an explicit 2024 character', () => {
+    const created = createCharacter(emptyLibrary(), {
+      name: 'Nyx',
+      race: 'Human',
+      className: 'Cleric',
+      subclass: 'Light Domain',
+      level: 1,
+      ruleset: RULESET_2024_5E,
+    })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
     expect(created.library.characters[0]?.ruleset).toBe(RULESET_2024_5E)
+  })
+
+  it('keeps a default 2014 character on 2014 through duplication, export, restore, and merge', () => {
+    const adrik = wrapCharacter(createDefaultAdrik(), { id: ADRIK_LOCAL_ID, ruleset: RULESET_2014_5E })
+    let library: LocalCharacterLibrary = {
+      format: 'adrik-companion-library',
+      formatVersion: 1,
+      activeCharacterId: ADRIK_LOCAL_ID,
+      characters: [adrik],
+    }
+    const created = createCharacter(library, {
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: 'Champion',
+      level: 3,
+    })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    library = created.library
+    const bram = library.characters.find((row) => row.state.identity.name === 'Bram')!
+    expect(bram.ruleset).toBe(RULESET_2014_5E)
+    const copy = duplicateCharacter(library, bram.id)
+    expect(copy.ok).toBe(true)
+    if (!copy.ok) return
+    expect(copy.library.characters.find((row) => row.state.identity.name === 'Bram (copy)')?.ruleset).toBe(
+      RULESET_2014_5E,
+    )
+    const backup = toBackup(bram.state, '2026-12-20T00:00:00.000Z', bram.ruleset)
+    const imported = validateBackup(backup)
+    expect(imported.ok).toBe(true)
+    if (!imported.ok) return
+    expect(imported.ruleset).toBe(RULESET_2014_5E)
+    const text = exportLibraryBackup(copy.library, '2026-12-20T00:00:00.000Z')
+    const inspected = inspectBackupText(text)
+    expect(inspected.kind).toBe('library')
+    if (inspected.kind !== 'library') return
+    const restored = parseLibrary(inspected.backup, [])
+    expect(restored?.characters.find((row) => row.state.identity.name === 'Bram')?.ruleset).toBe(RULESET_2014_5E)
+    expect(restored?.characters.find((row) => row.id === ADRIK_LOCAL_ID)?.ruleset).toBe(RULESET_2014_5E)
+    const merged = mergeLibraries(emptyAdrikLibrary(), restored!)
+    expect(merged.characters.find((row) => row.state.identity.name === 'Bram')?.ruleset).toBe(RULESET_2014_5E)
+    expect(merged.characters.find((row) => row.id === ADRIK_LOCAL_ID)?.ruleset).toBe(RULESET_2014_5E)
   })
 
   it('can create an explicit 2014 character', () => {

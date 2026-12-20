@@ -187,7 +187,7 @@ export function CharactersScreen({
       <Panel>
         <h2 className="text-2xl">New character</h2>
         <p className="text-sm panel-muted">
-          New characters use the 2024 Player’s Handbook. Choose 2014 only for older characters. This does not copy
+          New characters default to the 2014 Player’s Handbook. You can explicitly choose 2024. This does not copy
           Adrik’s spells, gear, or story.
         </p>
         <div className="mt-3 grid gap-2">

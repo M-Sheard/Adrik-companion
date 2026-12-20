@@ -213,6 +213,7 @@ describe('web localStorage adapter', () => {
       className: 'Wizard',
       subclass: '',
       level: 1,
+      ruleset: RULESET_2024_5E,
     })
     expect(created.ok).toBe(true)
     if (!created.ok) return

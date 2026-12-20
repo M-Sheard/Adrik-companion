@@ -9,6 +9,8 @@ import { CharacterScreen } from './screens/CharacterScreen.tsx'
 import { JournalScreen } from './screens/JournalScreen.tsx'
 import { CharactersScreen } from './screens/CharactersScreen.tsx'
 import { GameSettings } from './components/GameSettings.tsx'
+import { DiceOverlay } from './components/DiceRoller.tsx'
+import { useDiceSession } from './components/useDiceSession.ts'
 import { BigButton } from './components/ui.tsx'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -38,6 +40,7 @@ let applyPendingUpdate: ((reloadPage?: boolean) => Promise<void>) | null = null
 
 export default function App() {
   const store = useCharacter()
+  const dice = useDiceSession()
   const [tab, setTab] = useState<TabId>('combat')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -50,6 +53,8 @@ export default function App() {
   const tabRef = useRef(tab)
   const listOpenRef = useRef(listOpen)
   const hasActiveRef = useRef(store.hasActive)
+  const diceOpenRef = useRef(dice.open)
+  const closeDiceRef = useRef(dice.closeRoller)
 
   useEffect(() => {
     pickerOpenRef.current = pickerOpen
@@ -57,7 +62,9 @@ export default function App() {
     tabRef.current = tab
     listOpenRef.current = listOpen
     hasActiveRef.current = store.hasActive
-  }, [listOpen, pickerOpen, settingsOpen, store.hasActive, tab])
+    diceOpenRef.current = dice.open
+    closeDiceRef.current = dice.closeRoller
+  }, [dice.closeRoller, dice.open, listOpen, pickerOpen, settingsOpen, store.hasActive, tab])
 
   useEffect(() => {
     if (isNativeApp()) return
@@ -75,6 +82,10 @@ export default function App() {
 
   useEffect(() => {
     return subscribeNativeBack(() => {
+      if (diceOpenRef.current) {
+        closeDiceRef.current()
+        return true
+      }
       if (settingsOpenRef.current) {
         setSettingsOpen(false)
         return true
@@ -185,6 +196,20 @@ export default function App() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <p className="text-xs text-[var(--muted)]">{formatSaved(store)}</p>
+            <button
+              type="button"
+              aria-label="Dice"
+              title="Dice"
+              data-dice-pending={dice.highlighted ? 'true' : 'false'}
+              onClick={() => dice.openRoller()}
+              className={`flex h-11 w-11 items-center justify-center rounded-xl border text-lg ${
+                dice.highlighted
+                  ? 'border-[#e07a32] bg-[#e07a32] text-[#1a120c]'
+                  : 'border-[var(--line)] bg-[#2a231c] text-[var(--ink)]'
+              }`}
+            >
+              <span aria-hidden="true">⚄</span>
+            </button>
             <button
               type="button"
               aria-label="Game Settings"
@@ -319,7 +344,10 @@ export default function App() {
           )}
         </main>
 
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-0.5 border-t border-[var(--line)] bg-[#1a1612]/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur md:hidden">
+        <nav
+          data-bottom-nav="true"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-0 border-t border-[var(--line)] bg-[#1a1612]/95 px-0.5 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur md:hidden"
+        >
           {TABS.map((item) => (
             <NavButton
               key={item.id}
@@ -338,6 +366,7 @@ export default function App() {
           ))}
         </nav>
       </div>
+      <DiceOverlay store={store.hasActive ? store : null} />
     </div>
   )
 }
@@ -355,7 +384,7 @@ function NavButton({
     <button
       type="button"
       onClick={onClick}
-      className={`nav-btn rounded-xl px-1 text-xs font-semibold sm:text-sm ${
+      className={`nav-btn whitespace-nowrap rounded-xl px-0 text-xs font-semibold ${
         active ? 'bg-[#d4b45a] text-[#24190f]' : 'text-[var(--muted)]'
       }`}
     >

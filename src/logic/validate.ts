@@ -128,6 +128,9 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'racialFeatureIds',
   'racialDarkvisionFeet',
   'racialSpeedFeet',
+  'racialDamageResistance',
+  'racialBreathWeapon',
+  'racialGrantedCantripIds',
   'languages',
   'languageProficiencySources',
   'customLibrarySpells',
@@ -817,6 +820,26 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const racialSpeedFeet = typeof raw.racialSpeedFeet === 'number' && Number.isFinite(raw.racialSpeedFeet)
     ? Math.max(0, Math.min(120, Math.floor(raw.racialSpeedFeet)))
     : undefined
+  const racialDamageResistance = typeof raw.racialDamageResistance === 'string' && raw.racialDamageResistance.trim()
+    ? raw.racialDamageResistance.trim()
+    : undefined
+  const racialBreathWeapon = isRecord(raw.racialBreathWeapon)
+    && typeof raw.racialBreathWeapon.damageType === 'string'
+    && (raw.racialBreathWeapon.shape === 'line' || raw.racialBreathWeapon.shape === 'cone')
+    && typeof raw.racialBreathWeapon.lengthFeet === 'number'
+    && Number.isFinite(raw.racialBreathWeapon.lengthFeet)
+    ? {
+        damageType: raw.racialBreathWeapon.damageType,
+        shape: raw.racialBreathWeapon.shape,
+        lengthFeet: Math.max(0, Math.min(120, Math.floor(raw.racialBreathWeapon.lengthFeet))),
+        ...(typeof raw.racialBreathWeapon.widthFeet === 'number' && Number.isFinite(raw.racialBreathWeapon.widthFeet)
+          ? { widthFeet: Math.max(0, Math.min(120, Math.floor(raw.racialBreathWeapon.widthFeet))) }
+          : {}),
+      }
+    : undefined
+  const racialGrantedCantripIds = Array.isArray(raw.racialGrantedCantripIds)
+    ? [...new Set(raw.racialGrantedCantripIds.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim()))]
+    : undefined
   const languages = Array.isArray(raw.languages)
     ? [...new Set(raw.languages.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).map((value) => value.trim()))]
     : undefined
@@ -936,6 +959,9 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(racialFeatureIds ? { racialFeatureIds } : {}),
     ...(racialDarkvisionFeet != null ? { racialDarkvisionFeet } : {}),
     ...(racialSpeedFeet != null ? { racialSpeedFeet } : {}),
+    ...(racialDamageResistance ? { racialDamageResistance } : {}),
+    ...(racialBreathWeapon ? { racialBreathWeapon } : {}),
+    ...(racialGrantedCantripIds ? { racialGrantedCantripIds } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),
     spells,

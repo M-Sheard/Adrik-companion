@@ -121,6 +121,8 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'tabLayouts',
   'sectionOpen',
   'toolProficiencySources',
+  'languages',
+  'languageProficiencySources',
   'customLibrarySpells',
   'spellNotes',
   'spellSlots',
@@ -759,6 +761,10 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const sectionOpen = parseSectionOpen(raw.sectionOpen)
   const toolProficiencySources = parseSkillProficiencySources(raw.toolProficiencySources)
   const skillProficiencySources = parseSkillProficiencySources(raw.skillProficiencySources)
+  const languageProficiencySources = parseSkillProficiencySources(raw.languageProficiencySources)
+  const languages = Array.isArray(raw.languages)
+    ? [...new Set(raw.languages.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).map((value) => value.trim()))]
+    : undefined
   if (!Array.isArray(raw.preparedSpellIds)) {
     preparedSpellIds = spells
       .filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0)
@@ -868,6 +874,8 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     savingThrowProficiency,
     skillProficiency,
     ...(skillProficiencySources ? { skillProficiencySources } : {}),
+    ...(languages ? { languages } : {}),
+    ...(languageProficiencySources ? { languageProficiencySources } : {}),
     spells,
     preparedSpellIds,
     knownCantripIds,

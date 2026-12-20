@@ -272,7 +272,7 @@ describe('companion actions, persistence, and progression', () => {
     expect(created.state.companions![0]!.maxHp).toBe(12)
     const leveled = applyCharacterProgression(
       created.state,
-      { hpGained: 6, date: '2026-12-19', notes: '', asiNotes: '' },
+      { hpGained: 6, date: '2026-12-19', notes: '', asiNotes: '', improvement: { kind: 'increase', increases: { str: 2 } } },
       RULESET_2014_5E,
     )
     expect(leveled.ok).toBe(true)

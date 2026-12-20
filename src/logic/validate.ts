@@ -5,6 +5,7 @@ import { applyEngineSheetMigration } from './classAutomation.ts'
 import { refreshManagedCompanions } from './classEngine/companionRules.ts'
 import { classLevelsFromIdentity, hitDieForClass, isLightDomain } from './identity.ts'
 import { parseRulesetField } from './ruleset.ts'
+import { parseTabLayouts, resolveSheetLayout } from './sheetLayout.ts'
 import type {
   Ability,
   ArmorKind,
@@ -117,6 +118,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'activeFormId',
   'homebrewCompanionsPermitted',
   'sheetLayout',
+  'tabLayouts',
   'toolProficiencySources',
   'customLibrarySpells',
   'spellNotes',
@@ -725,6 +727,11 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const homebrewCompanionsPermitted =
     raw.homebrewCompanionsPermitted === true ? true : raw.homebrewCompanionsPermitted === false ? false : undefined
   const sheetLayout = parseSheetLayout(raw.sheetLayout)
+  const parsedTabLayouts = parseTabLayouts(raw.tabLayouts)
+  const tabLayouts =
+    sheetLayout && !parsedTabLayouts?.character
+      ? { ...(parsedTabLayouts ?? {}), character: resolveSheetLayout(sheetLayout) }
+      : parsedTabLayouts
   const toolProficiencySources = parseSkillProficiencySources(raw.toolProficiencySources)
   const skillProficiencySources = parseSkillProficiencySources(raw.skillProficiencySources)
   if (!Array.isArray(raw.preparedSpellIds)) {
@@ -858,7 +865,8 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(companions ? { companions } : {}),
     ...(activeFormId !== undefined ? { activeFormId } : {}),
     ...(homebrewCompanionsPermitted !== undefined ? { homebrewCompanionsPermitted } : {}),
-    ...(sheetLayout ? { sheetLayout } : {}),
+    ...(sheetLayout || tabLayouts?.character ? { sheetLayout: sheetLayout ?? resolveSheetLayout(tabLayouts?.character) } : {}),
+    ...(tabLayouts ? { tabLayouts } : {}),
     ...(toolProficiencySources ? { toolProficiencySources } : {}),
     customLibrarySpells,
     spellNotes,

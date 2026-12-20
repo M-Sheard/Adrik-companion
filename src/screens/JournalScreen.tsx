@@ -1,3 +1,4 @@
+import { LayoutSection } from '../components/LayoutSection.tsx'
 import { BigButton, Collapsible, Field, Panel, TextArea, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import type { JournalSession } from '../types.ts'
@@ -23,12 +24,13 @@ export function JournalScreen({ store }: { store: CharacterStore }) {
   const sessions = [...state.journal.sessions].sort((a, b) => b.number - a.number)
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <header>
         <h1 className="text-3xl">Adventure Journal</h1>
         <p className="text-[var(--muted)]">{state.identity.campaign}</p>
       </header>
 
+      <LayoutSection state={state} tab="journal" id="story">
       <Panel>
         <h2 className="text-2xl">Story so far</h2>
         <p className="mb-2 text-sm panel-muted">Write this by hand. Nothing here is invented.</p>
@@ -40,7 +42,10 @@ export function JournalScreen({ store }: { store: CharacterStore }) {
           rows={6}
         />
       </Panel>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="journal" id="sessions">
+      <>
       <BigButton
         onClick={() => {
           const nextNumber =
@@ -58,6 +63,8 @@ export function JournalScreen({ store }: { store: CharacterStore }) {
       {sessions.map((session) => (
         <SessionCard key={session.id} session={session} store={store} />
       ))}
+      </>
+      </LayoutSection>
     </div>
   )
 }

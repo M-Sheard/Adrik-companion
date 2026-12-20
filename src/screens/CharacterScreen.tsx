@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CompanionManager } from '../components/CompanionManager.tsx'
-import { SheetCustomiser } from '../components/SheetCustomiser.tsx'
-import { resolveSheetLayout } from '../logic/sheetLayout.ts'
+import { resolveCharacterTabLayout } from '../logic/sheetLayout.ts'
 import type { SheetSectionId } from '../types.ts'
 import { PendingChoicesBanner } from '../components/PendingChoicesBanner.tsx'
 import { BigButton, Collapsible, Field, Modal, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
@@ -61,7 +60,6 @@ export function CharacterScreen({
   const [addKnown, setAddKnown] = useState('')
   const [levelUpStep, setLevelUpStep] = useState<'preview' | 'choices'>('preview')
   const [choiceMessage, setChoiceMessage] = useState<string | null>(null)
-  const [customising, setCustomising] = useState(false)
   const preview = previewCharacterProgression(state, ruleset)
   const destinationLevel = preview?.to ?? state.classes[0]?.levels ?? state.identity.level
   const destinationState = {
@@ -106,7 +104,7 @@ export function CharacterScreen({
     URL.revokeObjectURL(url)
   }
 
-  const sheetLayout = resolveSheetLayout(state.sheetLayout)
+  const sheetLayout = resolveCharacterTabLayout(state, 'character')
   function sectionBox(id: SheetSectionId) {
     return {
       hidden: sheetLayout.hidden.includes(id),
@@ -119,13 +117,7 @@ export function CharacterScreen({
       <header>
         <h1 className="text-3xl">Character</h1>
         <p className="text-[var(--muted)]">{state.identity.concept || rulesetLabel}</p>
-        <div className="mt-2">
-          <BigButton tone="ink" onClick={() => setCustomising((open) => !open)}>
-            {customising ? 'Close sheet customisation' : 'Customise sheet'}
-          </BigButton>
-        </div>
       </header>
-      <SheetCustomiser store={store} open={customising} onClose={() => setCustomising(false)} />
 
       {rulesetLimitation ? (
         <Panel>

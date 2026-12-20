@@ -5,6 +5,7 @@ import { CompanionManager } from '../components/CompanionManager.tsx'
 import { CompanionTracker } from '../components/CompanionTracker.tsx'
 import { FontOfMagicControl } from '../components/FontOfMagicControl.tsx'
 import { FiendishResilienceControl, WizardSchoolControls } from '../components/WizardSchoolControls.tsx'
+import { LayoutSection } from '../components/LayoutSection.tsx'
 import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { effectiveAbilityMod, formatMod } from '../logic/calculations.ts'
@@ -47,7 +48,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <header>
         <h1 className="text-3xl">Features</h1>
         <p className="text-[var(--muted)]">
@@ -62,6 +63,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
+      <LayoutSection state={state} tab="features" id="classControls">
+      <>
       <FontOfMagicControl store={store} />
       <WizardSchoolControls store={store} />
       <FiendishResilienceControl store={store} />
@@ -85,7 +88,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           </BigButton>
         </Panel>
       ) : null}
+      </>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="features" id="classResources">
+      <>
       {resources
         .filter(
           (resource) =>
@@ -101,7 +108,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           <ClassResourceControl store={store} resource={resource} />
         </Panel>
       ))}
+      </>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="features" id="channelDivinity">
+      <>
       {channelOptions.map((option) => (
         <Panel key={option.id}>
           <h2 className="text-2xl">{option.name}</h2>
@@ -120,7 +131,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           ) : null}
         </Panel>
       ))}
+      </>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="features" id="scaling">
+      <>
       {scaling.map((row) => (
         <Panel key={`${row.id}:${row.title}`}>
           <h2 className="text-2xl">{row.title}</h2>
@@ -129,8 +144,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           <p className="mt-2 text-sm">{row.note}</p>
         </Panel>
       ))}
+      </>
+      </LayoutSection>
 
       {combatSuperiority && superiorityDie ? (
+      <LayoutSection state={state} tab="features" id="combatSuperiority">
         <Panel>
           <h2 className="text-2xl">{combatSuperiority.name}</h2>
           <p className="text-sm">{combatSuperiority.description}</p>
@@ -139,9 +157,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             proficiency + your Strength or Dexterity modifier (your choice).
           </p>
         </Panel>
+      </LayoutSection>
       ) : null}
 
       {features.length ? (
+      <LayoutSection state={state} tab="features" id="classFeatures">
         <Panel>
           <h2 className="text-2xl">Class features</h2>
           <p className="text-sm panel-muted">Unlocked features from the class engine. Descriptions are not calculated effects.</p>
@@ -168,9 +188,11 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             ))}
           </ul>
         </Panel>
+      </LayoutSection>
       ) : null}
 
       {choices.length ? (
+      <LayoutSection state={state} tab="features" id="choices">
         <Panel>
           <h2 className="text-2xl">Choices</h2>
           <ChoiceList
@@ -181,6 +203,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             onMessage={setChoiceMessage}
           />
         </Panel>
+      </LayoutSection>
       ) : null}
 
       {automation.kind === 'none' ? (
@@ -192,6 +215,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
+      <LayoutSection state={state} tab="features" id="rest">
       <Panel>
         <h2 className="text-2xl">Rest</h2>
         <p className="text-sm panel-muted">Rests do not change prepared spells, equipment, or notes.</p>
@@ -250,6 +274,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           </div>
         </div>
       </Panel>
+      </LayoutSection>
 
       {rest === 'short' ? (
         <Modal
@@ -289,6 +314,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
       ) : null}
 
       {afterRecovery && state.slotRecoveryWindow === 'after-short-rest' ? (
+      <LayoutSection state={state} tab="features" id="arcaneRecovery">
         <Panel>
           <h2 className="text-2xl">Arcane Recovery is ready</h2>
           <p className="text-sm">
@@ -296,10 +322,15 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             during a rest, and it is not the same moment as Natural Recovery.
           </p>
         </Panel>
+      </LayoutSection>
       ) : null}
 
+      <LayoutSection state={state} tab="features" id="companions">
       <CompanionManager store={store} />
+      </LayoutSection>
+      <LayoutSection state={state} tab="features" id="companionTracker">
       <CompanionTracker store={store} />
+      </LayoutSection>
 
       {rest === 'long' ? (
         <Modal title="Long rest" onClose={() => setRest(null)}>

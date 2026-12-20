@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { LayoutSection } from '../components/LayoutSection.tsx'
 import { SpellDetail } from '../components/SpellDetail.tsx'
 import { inscriptionHint } from '../components/WizardSchoolControls.tsx'
 import { BigButton, Field, Modal, Panel, Pip, TextArea, TextInput } from '../components/ui.tsx'
@@ -212,7 +213,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <header>
         <h1 className="text-3xl">Spellbook</h1>
         <p className="text-[var(--muted)]">
@@ -227,6 +228,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
 
+      <LayoutSection state={state} tab="spells" id="castingSummary">
       {isCaster ? (
       <Panel>
         <p className="font-[Palatino,Georgia,serif] text-2xl">
@@ -337,8 +339,10 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           {prepareMessage ? <p className="mt-2 rounded-lg border border-[#c44532] p-2 text-sm">{prepareMessage}</p> : null}
         </Panel>
       )}
+      </LayoutSection>
 
       {isCaster ? (
+      <LayoutSection state={state} tab="spells" id="spellSlots">
       <Panel>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6a563d]">Spell slots</p>
         <p className="mb-3 text-sm panel-muted">Preparing a spell does not spend a slot. Tap a pip to spend or restore.</p>
@@ -385,9 +389,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           )
         })}
       </Panel>
+      </LayoutSection>
       ) : null}
 
       {isSpellbookCaster ? (
+      <LayoutSection state={state} tab="spells" id="spellbook">
       <SpellGroup
         title="Spellbook"
         hint="Ordinary prepared spells come from this list. Finding a spell does not inscribe it. These are not known spells."
@@ -405,9 +411,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         knownList
         empty="The spellbook is empty. Add six 1st-level wizard spells at 1st level."
       />
+      </LayoutSection>
       ) : null}
 
       {isSpellbookCaster ? (
+      <LayoutSection state={state} tab="spells" id="foundSpells">
       <SpellGroup
         title="Found, not yet copied"
         hint="Mark a wizard spell as found from the catalogue. Inspect it here, then confirm inscription. Starting spells and the two spells gained with a Wizard level are learned directly into the book, not copied from this list."
@@ -423,9 +431,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         empty="No found spells waiting to be copied. Use Mark found on the catalogue."
         foundList
       />
+      </LayoutSection>
       ) : null}
 
       {isCaster && !isKnownCaster ? (
+      <LayoutSection state={state} tab="spells" id="preparedSpells">
       <SpellGroup
         title="Prepared spells"
         hint={
@@ -447,9 +457,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           setPrepareMessage(result.ok ? null : result.errors[0] ?? 'Could not cast that spell.')
         }}
       />
+      </LayoutSection>
       ) : null}
 
       {isKnownCaster ? (
+      <LayoutSection state={state} tab="spells" id="knownSpells">
       <SpellGroup
         title="Known spells"
         hint={
@@ -465,9 +477,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         knownList
         empty="No known spells yet. Choose from the class list below."
       />
+      </LayoutSection>
       ) : null}
 
       {isKnownCaster && hasBookOfAncientSecrets(state) ? (
+      <LayoutSection state={state} tab="spells" id="bookOfShadows">
       <Panel>
         <h2 className="text-2xl">Book of Shadows — Rituals (Book of Ancient Secrets)</h2>
         <p className="mt-1 text-sm panel-muted">
@@ -569,9 +583,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           </BigButton>
         </div>
       </Panel>
+      </LayoutSection>
       ) : null}
 
       {isKnownCaster && caster && caster.magicalSecretsLimit > 0 ? (
+      <LayoutSection state={state} tab="spells" id="magicalSecrets">
       <SpellGroup
         title="Magical Secrets"
         hint="Chosen from any class list. Independent of the ordinary known-spell list."
@@ -583,9 +599,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         knownList
         empty="No Magical Secrets chosen yet."
       />
+      </LayoutSection>
       ) : null}
 
       {domain.length ? (
+      <LayoutSection state={state} tab="spells" id="alwaysPrepared">
       <SpellGroup
         title={lightDomain ? 'Always prepared · Light Domain' : 'Always prepared'}
         hint="These cannot be removed and never use ordinary preparation slots."
@@ -595,9 +613,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         domain
         empty="No domain spells unlocked."
       />
+      </LayoutSection>
       ) : null}
 
       {showCantrips ? (
+      <LayoutSection state={state} tab="spells" id="cantrips">
           <SpellGroup
             title="Known cantrips"
             hint="Do not use spell slots or preparation slots. Granted bonus cantrips do not use the ordinary cantrip limit."
@@ -609,9 +629,11 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
             grantedIds={grantedCantripIds}
             empty="No cantrips chosen."
           />
+      </LayoutSection>
       ) : null}
 
       {isCaster ? (
+      <LayoutSection state={state} tab="spells" id="catalogue">
       <>
       <Panel>
         <h2 className="text-2xl">Filters</h2>
@@ -764,6 +786,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         </Panel>
       ) : null}
       </>
+      </LayoutSection>
       ) : null}
 
       <BigButton
@@ -778,6 +801,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
       {isCaster ? <p className="text-xs text-[var(--muted)]">{SRD_ATTRIBUTION}</p> : null}
 
       {state.spells.some((s) => s.kind === 'other') ? (
+      <LayoutSection state={state} tab="spells" id="historicalNotes">
         <Panel>
           <h2 className="text-2xl">Historical notes</h2>
           <p className="text-sm panel-muted">Spells used earlier. Not a current prepared list.</p>
@@ -789,6 +813,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
               </p>
             ))}
         </Panel>
+      </LayoutSection>
       ) : null}
 
       {open ? <SpellDetail spell={open} store={store} onClose={() => setOpen(null)} /> : null}

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ClassResourceControl } from '../components/ClassResourceControl.tsx'
 import { DiceRoller } from '../components/DiceRoller.tsx'
 import { SpellDetail } from '../components/SpellDetail.tsx'
+import { LayoutSection } from '../components/LayoutSection.tsx'
 import { BigButton, Collapsible, Modal, OverrideBadge, Panel, Pip, TextInput } from '../components/ui.tsx'
 import { resolveSpell } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
@@ -96,7 +97,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
     cantrips.length || domain.length || prepared.length || Boolean(caster) || isLightDomain(state, ruleset)
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <header className="px-1">
         <h1 className="text-3xl text-[var(--ink)]">{state.identity.name}</h1>
         <p className="text-[var(--muted)]">
@@ -106,6 +107,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <p className="text-sm text-[var(--gold)]">Proficiency {formatMod(prof)}</p>
       </header>
 
+      <LayoutSection state={state} tab="combat" id="vitals">
       <Panel>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -208,6 +210,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           </BigButton>
         </div>
       </Panel>
+      </LayoutSection>
       {tempChoice ? (
         <Modal title="Temporary hit points" onClose={() => setTempChoice(false)}>
           <p className="text-sm">Current temporary HP: {state.tempHp}. Incoming: {tempAmount}.</p>
@@ -233,13 +236,18 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         </Modal>
       ) : null}
 
-      {dying ? <DeathSavesPanel store={store} onRoll={setLastRoll} /> : null}
+      {dying ? (
+        <LayoutSection state={state} tab="combat" id="deathSaves">
+          <DeathSavesPanel store={store} onRoll={setLastRoll} />
+        </LayoutSection>
+      ) : null}
 
       {rulesetLimitation ? (
         <p className="rounded-xl border border-[#a07d2c] bg-[#2a231c] p-3 text-sm">{rulesetLimitation}</p>
       ) : null}
 
       {state.pactMagicUsage ? (
+      <LayoutSection state={state} tab="combat" id="pactMagic">
       <Panel>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl">Pact Magic</h2>
@@ -279,10 +287,12 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           })}
         </div>
       </Panel>
+      </LayoutSection>
       ) : null}
 
       {isSpellcaster(state, ruleset) ||
       SPELL_SLOT_LEVELS.some((level) => state.spellSlots[level].max > 0 || createdUnusedSlots(state, level) > 0) ? (
+      <LayoutSection state={state} tab="combat" id="spellSlots">
       <Panel>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl">Spell slots</h2>
@@ -329,8 +339,10 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           })}
         </div>
       </Panel>
+      </LayoutSection>
       ) : null}
 
+      <LayoutSection state={state} tab="combat" id="abilities">
       <Panel>
         <h2 className="text-xl">Ability scores</h2>
         <div className="mt-2 grid grid-cols-3 gap-2">
@@ -352,7 +364,9 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           })}
         </div>
       </Panel>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="combat" id="saves">
       <Panel>
         <h2 className="text-xl">Saving throws</h2>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -374,7 +388,9 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           })}
         </div>
       </Panel>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="combat" id="combatStats">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat label="Proficiency" value={formatMod(prof)} />
         {isSpellcaster(state, ruleset) ? (
@@ -398,11 +414,13 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
       {lastRoll ? (
         <p className="panel p-3 font-[Palatino,Georgia,serif] text-3xl">
           {lastRoll.total}
-          <span className="block text-sm font-sans font-normal panel-muted">{lastRoll.detail}</span>
+          <span className="block text-sm font-sans font-normal panel-muted">          {lastRoll.detail}</span>
         </p>
       ) : null}
+      </LayoutSection>
 
       {classResources.length ? (
+      <LayoutSection state={state} tab="combat" id="classResources">
       <Panel>
         <h2 className="text-xl">Class resources</h2>
         <div className="mt-3 grid gap-3">
@@ -418,8 +436,10 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           ))}
         </div>
       </Panel>
+      </LayoutSection>
       ) : null}
 
+      <LayoutSection state={state} tab="combat" id="concentration">
       <Panel>
         <h2 className="text-xl">Concentration and effects</h2>
         {state.concentration.active ? (
@@ -469,7 +489,9 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           <p className="mt-2 text-sm panel-muted">No conditions.</p>
         )}
       </Panel>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="combat" id="attacks">
       <Panel>
         <h2 className="text-xl">Attacks and armour</h2>
         {lightbringer ? (
@@ -524,8 +546,10 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           </p>
         ) : null}
       </Panel>
+      </LayoutSection>
 
       {showSpellShortcuts ? (
+      <LayoutSection state={state} tab="combat" id="spellShortcuts">
       <Panel>
         <h2 className="text-xl">{isKnownCaster ? 'Known spell shortcuts' : 'Prepared spell shortcuts'}</h2>
         <p className="text-sm panel-muted">
@@ -555,8 +579,10 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           </p>
         ) : null}
       </Panel>
+      </LayoutSection>
       ) : null}
 
+      <LayoutSection state={state} tab="combat" id="turn">
       <Collapsible title="This turn">
         <BigButton tone="gold" onClick={store.newTurn}>
           New turn
@@ -582,7 +608,9 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           })}
         </div>
       </Collapsible>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="combat" id="conditions">
       <Collapsible title="Conditions">
         <div className="flex flex-wrap gap-2">
           {CONDITIONS.map((name) => {
@@ -612,7 +640,9 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           />
         </label>
       </Collapsible>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="combat" id="effects">
       <Collapsible title="Temporary effects" badge={String(state.effects.length)}>
         {state.effects.map((effect) => (
           <div key={effect.id} className="rounded-lg border border-[#c9b17a] p-3">
@@ -641,7 +671,9 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           Add effect
         </BigButton>
       </Collapsible>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="combat" id="exhaustion">
       <Collapsible title="Exhaustion" badge={`${state.exhaustion}/6`}>
         {ruleset === 'dnd-5e-2014' ? (
           <p className="text-sm">{EXHAUSTION_EFFECTS[state.exhaustion]}</p>
@@ -666,10 +698,13 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
           ))}
         </div>
       </Collapsible>
+      </LayoutSection>
 
+      <LayoutSection state={state} tab="combat" id="dice">
       <Collapsible title="Dice and checks">
         <DiceRoller store={store} last={lastRoll} onRoll={setLastRoll} />
       </Collapsible>
+      </LayoutSection>
 
       {openSpell ? <SpellDetail spell={openSpell} store={store} onClose={() => setOpenSpell(null)} /> : null}
 

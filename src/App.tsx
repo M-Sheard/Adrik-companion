@@ -8,6 +8,7 @@ import { FeaturesScreen } from './screens/FeaturesScreen.tsx'
 import { CharacterScreen } from './screens/CharacterScreen.tsx'
 import { JournalScreen } from './screens/JournalScreen.tsx'
 import { CharactersScreen } from './screens/CharactersScreen.tsx'
+import { GameSettings } from './components/GameSettings.tsx'
 import { BigButton } from './components/ui.tsx'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -39,21 +40,24 @@ export default function App() {
   const store = useCharacter()
   const [tab, setTab] = useState<TabId>('combat')
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [updateReady, setUpdateReady] = useState(false)
   const listOpen = pickerOpen || !store.hasActive
   const characterName = store.hasActive ? store.state.identity.name : 'No character'
 
   const pickerOpenRef = useRef(pickerOpen)
+  const settingsOpenRef = useRef(settingsOpen)
   const tabRef = useRef(tab)
   const listOpenRef = useRef(listOpen)
   const hasActiveRef = useRef(store.hasActive)
 
   useEffect(() => {
     pickerOpenRef.current = pickerOpen
+    settingsOpenRef.current = settingsOpen
     tabRef.current = tab
     listOpenRef.current = listOpen
     hasActiveRef.current = store.hasActive
-  }, [listOpen, pickerOpen, store.hasActive, tab])
+  }, [listOpen, pickerOpen, settingsOpen, store.hasActive, tab])
 
   useEffect(() => {
     if (isNativeApp()) return
@@ -71,6 +75,10 @@ export default function App() {
 
   useEffect(() => {
     return subscribeNativeBack(() => {
+      if (settingsOpenRef.current) {
+        setSettingsOpen(false)
+        return true
+      }
       if (pickerOpenRef.current && hasActiveRef.current) {
         setPickerOpen(false)
         return true
@@ -85,7 +93,7 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [store.activeCharacterId, listOpen, tab])
+  }, [store.activeCharacterId, listOpen, settingsOpen, tab])
 
   if (!store.storageReady && !store.storageUnavailable) {
     return (
@@ -147,12 +155,13 @@ export default function App() {
         {TABS.map((item) => (
           <NavButton
             key={item.id}
-            active={!listOpen && tab === item.id}
+            active={!listOpen && !settingsOpen && tab === item.id}
             onClick={() => {
               if (!store.hasActive) {
                 setPickerOpen(true)
                 return
               }
+              setSettingsOpen(false)
               setPickerOpen(false)
               setTab(item.id)
             }}
@@ -174,7 +183,21 @@ export default function App() {
               {listOpen ? 'Close character list' : `${characterName} · Switch`}
             </button>
           </div>
-          <p className="shrink-0 text-xs text-[var(--muted)]">{formatSaved(store)}</p>
+          <div className="flex shrink-0 items-center gap-2">
+            <p className="text-xs text-[var(--muted)]">{formatSaved(store)}</p>
+            <button
+              type="button"
+              aria-label="Game Settings"
+              title="Game Settings"
+              onClick={() => {
+                setPickerOpen(false)
+                setSettingsOpen((open) => !open)
+              }}
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--line)] bg-[#2a231c] text-lg text-[var(--ink)]"
+            >
+              <span aria-hidden="true">⚙</span>
+            </button>
+          </div>
         </div>
 
         {updateReady ? (
@@ -275,7 +298,9 @@ export default function App() {
         ) : null}
 
         <main className="flex-1 px-4 pb-28 pt-4 md:px-6 md:pb-8">
-          {listOpen ? (
+          {settingsOpen ? (
+            <GameSettings store={store} onClose={() => setSettingsOpen(false)} />
+          ) : listOpen ? (
             <CharactersScreen store={store} onOpen={() => setPickerOpen(false)} />
           ) : (
             <>
@@ -298,15 +323,16 @@ export default function App() {
           {TABS.map((item) => (
             <NavButton
               key={item.id}
-              active={!listOpen && tab === item.id}
-              onClick={() => {
-                if (!store.hasActive) {
-                  setPickerOpen(true)
-                  return
-                }
-                setPickerOpen(false)
-                setTab(item.id)
-              }}
+              active={!listOpen && !settingsOpen && tab === item.id}
+            onClick={() => {
+              if (!store.hasActive) {
+                setPickerOpen(true)
+                return
+              }
+              setSettingsOpen(false)
+              setPickerOpen(false)
+              setTab(item.id)
+            }}
               label={item.label}
             />
           ))}

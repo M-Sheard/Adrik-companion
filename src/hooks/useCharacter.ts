@@ -25,7 +25,8 @@ import {
   upsertCompanion,
 } from '../logic/classEngine/companions.ts'
 import { refreshManagedCompanions, type CompanionResult } from '../logic/classEngine/companionRules.ts'
-import { withSheetLayoutDefaults } from '../logic/sheetLayout.ts'
+import { resetTabLayoutDefaults, withLayoutCustomisation, withTabLayoutDefault } from '../logic/sheetLayout.ts'
+import type { LayoutTabId, TabLayout } from '../types.ts'
 import { restorePactSlot, spendPactSlot } from '../logic/classEngine/pactMagic.ts'
 import { spendCreatedAwareSlot } from '../logic/classEngine/sorcererFont.ts'
 import {
@@ -974,7 +975,16 @@ export function useCharacter(repository: CharacterLibraryRepository = getCharact
         extraWeapons: current.extraWeapons.map((w) => (w.id === weapon.id ? weapon : w)),
       })),
     setGlobalSheetLayout: (layout: SheetLayout | undefined) => {
-      applyLibraryOp({ ok: true, library: withSheetLayoutDefaults(library, layout) })
+      applyLibraryOp({ ok: true, library: withTabLayoutDefault(library, 'character', layout) })
+    },
+    setGlobalTabLayout: (tab: LayoutTabId, layout: TabLayout | undefined) => {
+      applyLibraryOp({ ok: true, library: withTabLayoutDefault(library, tab, layout) })
+    },
+    resetGlobalTabLayouts: (tab?: LayoutTabId) => {
+      applyLibraryOp({ ok: true, library: resetTabLayoutDefaults(library, tab) })
+    },
+    setLayoutCustomisationEnabled: (enabled: boolean) => {
+      applyLibraryOp({ ok: true, library: withLayoutCustomisation(library, enabled) })
     },
     removeWeapon: (id: string) =>
       patch((current) => ({

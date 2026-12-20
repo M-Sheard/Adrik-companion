@@ -8,7 +8,7 @@ import {
 } from '../types.ts'
 import { DEFAULT_NEW_CHARACTER_RULESET, parseRulesetField } from './ruleset.ts'
 import { migrateCharacter, parseCharacter, parseSheetLayout } from './validate.ts'
-import { layoutForNewCharacter } from './sheetLayout.ts'
+import { layoutForNewCharacter, layoutsForNewCharacter, parseTabLayouts, resolveSheetLayout } from './sheetLayout.ts'
 
 export type WrapOptions = {
   id?: string
@@ -153,13 +153,23 @@ export function parseLibrary(raw: unknown, errors: string[]): LocalCharacterLibr
     return null
   }
   const sheetLayoutDefaults = parseSheetLayout(raw.sheetLayoutDefaults)
+  const parsedDefaults = parseTabLayouts(raw.tabLayoutDefaults)
+  const tabLayoutDefaults =
+    sheetLayoutDefaults && !parsedDefaults?.character
+      ? { ...(parsedDefaults ?? {}), character: resolveSheetLayout(sheetLayoutDefaults) }
+      : parsedDefaults
+  const layoutCustomisationEnabled = raw.layoutCustomisationEnabled === true
   if (raw.characters.length === 0) {
     return {
       format: LIBRARY_FORMAT,
       formatVersion: LIBRARY_FORMAT_VERSION,
       activeCharacterId: '',
       characters: [],
-      ...(sheetLayoutDefaults ? { sheetLayoutDefaults } : {}),
+      ...(sheetLayoutDefaults || tabLayoutDefaults?.character
+        ? { sheetLayoutDefaults: sheetLayoutDefaults ?? resolveSheetLayout(tabLayoutDefaults?.character) }
+        : {}),
+      ...(tabLayoutDefaults ? { tabLayoutDefaults } : {}),
+      ...(layoutCustomisationEnabled ? { layoutCustomisationEnabled } : {}),
     }
   }
   const characters: CharacterRecord[] = []
@@ -185,7 +195,11 @@ export function parseLibrary(raw: unknown, errors: string[]): LocalCharacterLibr
     formatVersion: LIBRARY_FORMAT_VERSION,
     activeCharacterId: activeId,
     characters,
-    ...(sheetLayoutDefaults ? { sheetLayoutDefaults } : {}),
+    ...(sheetLayoutDefaults || tabLayoutDefaults?.character
+      ? { sheetLayoutDefaults: sheetLayoutDefaults ?? resolveSheetLayout(tabLayoutDefaults?.character) }
+      : {}),
+    ...(tabLayoutDefaults ? { tabLayoutDefaults } : {}),
+    ...(layoutCustomisationEnabled ? { layoutCustomisationEnabled } : {}),
   })
 }
 
@@ -272,10 +286,18 @@ export function selectCharacter(library: LocalCharacterLibrary, id: string): Lib
 export function createCharacter(library: LocalCharacterLibrary, draft: NewCharacterDraft): LibraryOpResult {
   const ruleset = draft.ruleset ?? DEFAULT_NEW_CHARACTER_RULESET
   const created = migrateCharacter(createBlankCharacter({ ...draft, ruleset }), ruleset)
-  const defaults = layoutForNewCharacter(library)
-  const record = wrapCharacter(defaults ? { ...created, sheetLayout: defaults } : created, {
-    ruleset,
-  })
+  const defaults = layoutsForNewCharacter(library)
+  const characterLayout = layoutForNewCharacter(library)
+  const record = wrapCharacter(
+    defaults
+      ? {
+          ...created,
+          tabLayouts: defaults,
+          ...(characterLayout ? { sheetLayout: characterLayout } : {}),
+        }
+      : created,
+    { ruleset },
+  )
   return {
     ok: true,
     library: {
@@ -293,8 +315,19 @@ export function createCharacterFromState(
   ruleset: RulesetId,
 ): LibraryOpResult {
   const migrated = migrateCharacter(state, ruleset)
-  const defaults = migrated.sheetLayout ? undefined : layoutForNewCharacter(library)
-  const record = wrapCharacter(defaults ? { ...migrated, sheetLayout: defaults } : migrated, { ruleset })
+  const alreadyLaidOut = Boolean(migrated.sheetLayout || migrated.tabLayouts)
+  const defaults = alreadyLaidOut ? undefined : layoutsForNewCharacter(library)
+  const characterLayout = alreadyLaidOut ? undefined : layoutForNewCharacter(library)
+  const record = wrapCharacter(
+    defaults
+      ? {
+          ...migrated,
+          tabLayouts: defaults,
+          ...(characterLayout ? { sheetLayout: characterLayout } : {}),
+        }
+      : migrated,
+    { ruleset },
+  )
   return {
     ok: true,
     library: {

@@ -18,6 +18,8 @@ export type LibraryBackupFile = {
   activeCharacterId: string
   characters: CharacterRecord[]
   sheetLayoutDefaults?: LocalCharacterLibrary['sheetLayoutDefaults']
+  tabLayoutDefaults?: LocalCharacterLibrary['tabLayoutDefaults']
+  layoutCustomisationEnabled?: boolean
 }
 
 export type LibraryBackupEntry = {
@@ -65,6 +67,8 @@ export function toLibraryBackup(library: LocalCharacterLibrary, savedAt: string)
       state: structuredClone(record.state),
     })),
     ...(library.sheetLayoutDefaults ? { sheetLayoutDefaults: structuredClone(library.sheetLayoutDefaults) } : {}),
+    ...(library.tabLayoutDefaults ? { tabLayoutDefaults: structuredClone(library.tabLayoutDefaults) } : {}),
+    ...(library.layoutCustomisationEnabled ? { layoutCustomisationEnabled: true } : {}),
   }
 }
 

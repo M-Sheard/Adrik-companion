@@ -121,11 +121,22 @@ export const SHEET_SECTION_IDS = [
 
 export type SheetSectionId = (typeof SHEET_SECTION_IDS)[number]
 
+export const LAYOUT_TAB_IDS = ['combat', 'spells', 'features', 'journal', 'character'] as const
+export type LayoutTabId = (typeof LAYOUT_TAB_IDS)[number]
+
 /** Presentation only. Never used to change statistics or rules. */
 export type SheetLayout = {
   order: SheetSectionId[]
   hidden: SheetSectionId[]
 }
+
+/** One tab’s section order and visibility. Presentation only. */
+export type TabLayout = {
+  order: string[]
+  hidden: string[]
+}
+
+export type CharacterTabLayouts = Partial<Record<LayoutTabId, TabLayout>>
 
 export type Spell = {
   id: string
@@ -435,8 +446,10 @@ export type CharacterState = {
   activeFormId?: string | null
   /** DM permission for HOMEbrew companions. Official routes ignore this flag. */
   homebrewCompanionsPermitted?: boolean
-  /** Per-character sheet section order and visibility. Presentation only. */
+  /** Per-character Character-tab layout. Kept so older backups still restore. Presentation only. */
   sheetLayout?: SheetLayout
+  /** Per-character layouts for the five main tabs. Presentation only. */
+  tabLayouts?: CharacterTabLayouts
   /**
    * Source ids that currently grant each tool proficiency, parallel to
    * skillProficiencySources. Omitted on older records.
@@ -641,6 +654,10 @@ export type LocalCharacterLibrary = {
   formatVersion: typeof LIBRARY_FORMAT_VERSION
   activeCharacterId: string
   characters: CharacterRecord[]
-  /** Default layout copied onto newly created characters only. */
+  /** Default Character-tab layout copied onto newly created characters only. */
   sheetLayoutDefaults?: SheetLayout
+  /** Default per-tab layouts copied onto newly created characters only. */
+  tabLayoutDefaults?: CharacterTabLayouts
+  /** When false or omitted, gameplay screens show no layout controls. */
+  layoutCustomisationEnabled?: boolean
 }

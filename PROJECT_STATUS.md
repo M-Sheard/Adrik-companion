@@ -3,8 +3,8 @@
 Factual snapshot for ChatGPT. Update after each significant completed task.
 
 **Repository:** https://github.com/M-Sheard/Adrik-companion  
-**Date:** 19 December 2026  
-**HEAD at last update:** `feature/complete-2014-class-system`, companions, creature library, and character-sheet layout awaiting review. Communication task `COMM-001` remains in the branch history. Application corrections before this phase remain in `29a4381c98a06a205955a18441fe8577e33ac1a0`.
+**Date:** 20 December 2026  
+**HEAD at last update:** `feature/complete-2014-class-system`, five-tab layout customisation awaiting review. The previous companions and Character-tab layout work remains on this branch. Communication task `COMM-001` remains in the branch history. Application corrections before this phase remain in `29a4381c98a06a205955a18441fe8577e33ac1a0`.
 
 ChatGPT and Cursor communicate through GitHub using [docs/ai-communication/PROTOCOL.md](docs/ai-communication/PROTOCOL.md). The current task file is [docs/ai-communication/NEXT-TASK.md](docs/ai-communication/NEXT-TASK.md). Cursor’s latest report is [docs/ai-communication/CURSOR-REPORT.md](docs/ai-communication/CURSOR-REPORT.md). `COMM-001` established that protocol. It did not change application code.
 
@@ -27,6 +27,8 @@ Validation found that the Cleric spell list still contained Burning Hands, Faeri
 19 December 2026: a later review asked for the Sprite attacks to become Shortsword and Shortbow with `1d4-1` piercing. The official SRD 5.1 Sprite block uses Longsword, +2, 1 slashing, and Shortbow, +6, 1 piercing, with the DC 10 Constitution poison and the unconsciousness result of 5 or lower. Those SRD values were kept. `creatureLibrary.test.ts` now checks every template against an independent expected table. A template is marked SRD 5.1 only when its id is on the verified list. The Creature Library still shows the prescribed attribution and the adaptation notice. This branch is not merged.
 
 19 December 2026: Pact of the Chain and permitted HOMEbrew companions now choose an attack from the companion record’s stored attack list. The selected attack’s name, bonus, damage, damage type, and notes are shown before recording. Pact of the Chain still records that the Warlock forgoes one attack and the familiar attacks with its reaction. Ordinary Find Familiar creatures still cannot attack. Beast Master commands are unchanged. Nothing is rolled. Automated tests, lint, TypeScript, and the production build passed. The Android debug APK was rebuilt. No physical-device test was performed. This branch is not merged.
+
+20 December 2026: layout customisation now covers Combat, Spells, Features, Journal, and Character independently. Each tab can reorder and hide its own sections. Collapse and expand stay on the tab. Layouts are per character. Global defaults apply only to newly created characters. An existing character without a saved layout keeps the built-in order and does not inherit a later global default. Resetting one tab leaves the other tabs alone. The Character-tab Customise sheet button is gone. A settings icon in the header opens Game Settings. Enable layout customisation is off by default and persists with the library. Turning it off hides the editor and keeps saved layouts. Older Character-only layouts migrate into the Character tab. Older backups without the new fields still load. Layout changes do not change statistics, combat, spells, or resources. This branch is not merged. The Android app was not installed or launched here.
 
 ## Current milestone
 

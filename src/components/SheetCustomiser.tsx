@@ -1,48 +1,59 @@
 import { useState } from 'react'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import {
-  moveSheetSection,
-  resetCharacterSheetLayout,
-  resolveSheetLayout,
-  setSheetSectionHidden,
-  SHEET_SECTION_LABELS,
+  LAYOUT_TAB_LABELS,
+  TAB_SECTION_LABELS,
+  applyTabLayout,
+  libraryTabDefaults,
+  moveTabSection,
+  resetCharacterTabLayout,
+  resolveCharacterTabLayout,
+  resolveTabLayout,
+  setTabSectionHidden,
 } from '../logic/sheetLayout.ts'
-import type { SheetLayout } from '../types.ts'
-import { BigButton, Panel } from './ui.tsx'
+import { LAYOUT_TAB_IDS, type LayoutTabId, type TabLayout } from '../types.ts'
+import { BigButton } from './ui.tsx'
 
-export function SheetCustomiser({
-  store,
-  open,
-  onClose,
-}: {
-  store: CharacterStore
-  open: boolean
-  onClose: () => void
-}) {
-  const [confirmCharacter, setConfirmCharacter] = useState(false)
+export function SheetCustomiser({ store }: { store: CharacterStore }) {
+  const [tab, setTab] = useState<LayoutTabId>('combat')
+  const [confirmTab, setConfirmTab] = useState(false)
   const [confirmGlobal, setConfirmGlobal] = useState(false)
   const [editingGlobal, setEditingGlobal] = useState(false)
-  if (!open) return null
 
-  const characterLayout = resolveSheetLayout(store.state.sheetLayout)
-  const globalLayout = resolveSheetLayout(store.library.sheetLayoutDefaults)
+  const characterLayout = resolveCharacterTabLayout(store.state, tab)
+  const globalLayout = resolveTabLayout(tab, libraryTabDefaults(store.library)[tab])
   const layout = editingGlobal ? globalLayout : characterLayout
 
-  function save(next: SheetLayout) {
+  function save(next: TabLayout) {
     if (editingGlobal) {
-      store.setGlobalSheetLayout(next)
+      store.setGlobalTabLayout(tab, next)
       return
     }
-    store.patch((current) => ({ ...current, sheetLayout: next }), true)
+    store.patch((current) => applyTabLayout(current, tab, next), true)
   }
 
   return (
-    <Panel>
-      <h2 className="text-2xl">Customise sheet</h2>
+    <div>
+      <h3 className="text-xl">Customise tab layout</h3>
       <p className="text-sm panel-muted">
         Move sections and hide the ones you do not use. This changes the layout only. Collapse and expand stay on the
-        sheet itself.
+        tab itself. Changing one tab does not change another tab.
       </p>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {LAYOUT_TAB_IDS.map((id) => (
+          <BigButton
+            key={id}
+            tone={tab === id ? 'gold' : 'ink'}
+            onClick={() => {
+              setTab(id)
+              setConfirmTab(false)
+              setConfirmGlobal(false)
+            }}
+          >
+            {LAYOUT_TAB_LABELS[id]}
+          </BigButton>
+        ))}
+      </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <BigButton tone={editingGlobal ? 'ink' : 'gold'} onClick={() => setEditingGlobal(false)}>
           This character
@@ -53,8 +64,8 @@ export function SheetCustomiser({
       </div>
       <p className="mt-2 text-sm panel-muted">
         {editingGlobal
-          ? 'These defaults are copied only when a new character is created. Existing sheets stay as they are.'
-          : 'This arrangement belongs to the current character.'}
+          ? `These ${LAYOUT_TAB_LABELS[tab]} defaults are copied only when a new character is created. Existing sheets stay as they are.`
+          : `This ${LAYOUT_TAB_LABELS[tab]} arrangement belongs to the current character.`}
       </p>
       <ul className="mt-3 space-y-2">
         {layout.order.map((id, index) => {
@@ -62,21 +73,24 @@ export function SheetCustomiser({
           return (
             <li key={id} className="rounded-lg border border-[#c9b17a] p-2">
               <p className="font-semibold">
-                {SHEET_SECTION_LABELS[id]}
+                {TAB_SECTION_LABELS[tab][id] ?? id}
                 {hidden ? ' · hidden' : ''}
               </p>
               <div className="mt-2 grid grid-cols-3 gap-2">
-                <BigButton tone="ink" disabled={index === 0} onClick={() => save(moveSheetSection(layout, id, -1))}>
+                <BigButton tone="ink" disabled={index === 0} onClick={() => save(moveTabSection(tab, layout, id, -1))}>
                   Up
                 </BigButton>
                 <BigButton
                   tone="ink"
                   disabled={index === layout.order.length - 1}
-                  onClick={() => save(moveSheetSection(layout, id, 1))}
+                  onClick={() => save(moveTabSection(tab, layout, id, 1))}
                 >
                   Down
                 </BigButton>
-                <BigButton tone={hidden ? 'ok' : 'ember'} onClick={() => save(setSheetSectionHidden(layout, id, !hidden))}>
+                <BigButton
+                  tone={hidden ? 'ok' : 'ember'}
+                  onClick={() => save(setTabSectionHidden(tab, layout, id, !hidden))}
+                >
                   {hidden ? 'Show' : 'Hide'}
                 </BigButton>
               </div>
@@ -88,50 +102,59 @@ export function SheetCustomiser({
         {editingGlobal ? (
           confirmGlobal ? (
             <>
-              <p className="text-sm">Reset new-character defaults to the original section order?</p>
+              <p className="text-sm">Reset the {LAYOUT_TAB_LABELS[tab]} defaults to the original section order?</p>
               <BigButton
                 tone="danger"
                 onClick={() => {
-                  store.setGlobalSheetLayout(undefined)
+                  store.resetGlobalTabLayouts(tab)
                   setConfirmGlobal(false)
                 }}
               >
-                Confirm reset defaults
+                Confirm reset {LAYOUT_TAB_LABELS[tab]} defaults
               </BigButton>
               <BigButton tone="ink" onClick={() => setConfirmGlobal(false)}>
                 Keep defaults
               </BigButton>
             </>
           ) : (
-            <BigButton tone="ember" onClick={() => setConfirmGlobal(true)}>
-              Reset global defaults
-            </BigButton>
+            <>
+              <BigButton tone="ember" onClick={() => setConfirmGlobal(true)}>
+                Reset this tab’s defaults
+              </BigButton>
+              <BigButton
+                tone="ink"
+                onClick={() => {
+                  store.resetGlobalTabLayouts()
+                }}
+              >
+                Reset global defaults
+              </BigButton>
+            </>
           )
-        ) : confirmCharacter ? (
+        ) : confirmTab ? (
           <>
-            <p className="text-sm">Reset this character’s sheet layout? The current arrangement will be discarded.</p>
+            <p className="text-sm">
+              Reset this character’s {LAYOUT_TAB_LABELS[tab]} layout? The other tabs stay as they are.
+            </p>
             <BigButton
               tone="danger"
               onClick={() => {
-                store.patch((current) => resetCharacterSheetLayout(current), true)
-                setConfirmCharacter(false)
+                store.patch((current) => resetCharacterTabLayout(current, tab), true)
+                setConfirmTab(false)
               }}
             >
-              Confirm reset this sheet
+              Confirm reset this tab
             </BigButton>
-            <BigButton tone="ink" onClick={() => setConfirmCharacter(false)}>
+            <BigButton tone="ink" onClick={() => setConfirmTab(false)}>
               Keep this layout
             </BigButton>
           </>
         ) : (
-          <BigButton tone="ember" onClick={() => setConfirmCharacter(true)}>
-            Reset this character’s layout
+          <BigButton tone="ember" onClick={() => setConfirmTab(true)}>
+            Reset this character’s {LAYOUT_TAB_LABELS[tab]} layout
           </BigButton>
         )}
-        <BigButton tone="ink" onClick={onClose}>
-          Done
-        </BigButton>
       </div>
-    </Panel>
+    </div>
   )
 }

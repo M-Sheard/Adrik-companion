@@ -68,7 +68,7 @@ const MONK_FEATURES: FeatureDefinition[] = [
     description:
       'Simple weapons and shortswords. Saving throws: Strength and Dexterity. Skills are chosen below. You also have proficiency with one type of artisan’s tools or one musical instrument of your choice.',
     mechanics: [
-      { mechanicId: 'grant-proficiency', params: { proficiencies: ['simple-weapons', 'shortswords', 'strength-saving-throws', 'dexterity-saving-throws'] } },
+      { mechanicId: 'grant-proficiency', params: { proficiencies: ['simple-weapons', 'shortswords', ] } },
     ],
   },
   classSkillFeature('monk-class-skills', 2, MONK_CLASS_SKILL_IDS, 'Choose two Monk skills'),

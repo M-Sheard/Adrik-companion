@@ -9,6 +9,7 @@ export type AbilityImprovementSelection =
       featId: string
       abilityIncrease?: Ability
       prerequisitesConfirmed?: boolean
+      notes?: string
     }
 
 export type AbilityImprovementResult =
@@ -98,6 +99,7 @@ export function applyAbilityImprovement(
       level,
       ...(selection.abilityIncrease ? { abilityIncrease: selection.abilityIncrease } : {}),
       ...(definition.prerequisite ? { prerequisite: definition.prerequisite } : {}),
+      ...(selection.notes?.trim() ? { notes: selection.notes.trim() } : {}),
     }
     feats = [...feats, featRecord]
     improvement = {

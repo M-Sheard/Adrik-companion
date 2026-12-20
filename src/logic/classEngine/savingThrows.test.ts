@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../../data/defaults.ts'
 import { RULESET_2014_5E, RULESET_2024_5E, type Ability } from '../../types.ts'
-import { resolveClassAutomation } from '../classAutomation.ts'
+import { characterSavingThrowProficient, resolveClassAutomation } from '../classAutomation.ts'
 import { engineDefinitionFor, resolveFeatures } from './index.ts'
 import { grantedSavingThrowAbilities, isSavingThrowProficient, savingThrowBonusFromFeatures } from './savingThrows.ts'
 
@@ -44,6 +44,7 @@ describe('2014 class saving throw proficiencies', () => {
       expect(grantedSavingThrowAbilities(features), classId).toEqual(expected)
       for (const ability of expected) {
         expect(isSavingThrowProficient(state, features, ability), `${classId} ${ability}`).toBe(true)
+        expect(characterSavingThrowProficient(state, RULESET_2014_5E, ability), `${classId} integrated ${ability}`).toBe(true)
       }
     }
   })

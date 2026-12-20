@@ -15,7 +15,7 @@ Where an older status document, implementation report, or audit roadmap disagree
 | Branch | `feature/character-builder-foundations-audit` (working branch; based on `feature/complete-2014-class-system`) |
 | Roadmap date | 20 December 2026 |
 | Application source at roadmap creation | `333247e`, with documentation commits `e81f4dc` and `a196554` after it |
-| Implementation | Character-builder implementation remains in progress on this branch. Recent origin, ASI, racial-feature, racial-speed, and HP corrections have not yet passed a full current-head CI run. Android device testing is deliberately deferred until implementation is complete. B and E are not yet accepted. |
+| Implementation | Character-builder implementation remains in progress on this branch. Recent origin, ASI, racial-feature, racial-speed, and HP corrections remain subject to a full current-head CI run. Variant Human support has been added but is not yet accepted. Android device testing is deliberately deferred until implementation is complete. B and E are not yet accepted. |
 
 ## Status words
 
@@ -82,7 +82,7 @@ The identity audit also found remaining Adrik-specific behaviour. That work is o
 | B — Complete essential character creation | Implementation in progress | All thirteen 2014 backgrounds, all twelve class equipment packages, origin choices, proficiency attribution, and creation gates are integrated. Remaining work includes sheet presentation, custom/homebrew editors, full audit, and final device acceptance. |
 | C — Complete essential 2014 spell coverage | Outstanding | The permitted spell-description source is awaiting a user decision. |
 | D — Ability score improvements and feats | Implementation in progress | Starting-level ASI/feat selection and application are integrated, including Fighter/Rogue bonus levels and history records. Projected scores and final HP recalculation are addressed; rules and edge-case audit remains. Full feat effects are not required for ASI. |
-| E — Racial features | Implementation in progress | Structured racial choices, ability bonuses, languages, proficiency grants, speed/darkvision, resistance, racial spells, Dragonborn breath weapon, and Half-Orc Relentless Endurance are present. Remaining racial automation and fuller sheet presentation are still required. |
+| E — Racial features | Implementation in progress | Structured racial choices, ability bonuses, languages, proficiency grants, speed/darkvision, resistance, racial spells, Dragonborn breath weapon, Half-Orc Relentless Endurance, and Variant Human's 1st-level feat selection are present. Remaining racial automation and fuller sheet presentation are still required. |
 | F — Paper character-sheet scanning and import | Outstanding | Depends on A, and on B and C being sufficiently complete. Not a gate for the first usable beta. |
 | Final beta preparation | Outstanding | Starts only after the agreed beta requirements are satisfied. |
 | iOS implementation and physical testing | Outstanding | Required before the first shared Android/iOS beta. No iOS project is in the repository. |
@@ -131,7 +131,7 @@ Status: implementation in progress. The 2014 creation draft requires origin and 
 
 - Structured background grants and duplicate-proficiency alternatives are implemented for all thirteen 2014 backgrounds, with SRD and non-SRD sources labelled separately.
 - Starting equipment choices are implemented for all twelve 2014 SRD base classes, including the separate class starting-wealth alternative.
-- Race choices include supported 2014 SRD entries and a separately labelled Drow option. Unsupported races remain manual.
+- Race choices include supported 2014 SRD entries and separately labelled Drow and Variant Human options. Variant Human's feat and ability increase are recorded; unsupported races remain manual and clear prior structured racial benefits.
 - The creation draft requires origin and equipment choices and revalidates duplicate grants before saving.
 - Remaining: full character-sheet presentation of origin features, richer custom background/race editing, and Android device testing.
 

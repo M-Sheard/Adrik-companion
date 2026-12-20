@@ -83,6 +83,20 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         <LayoutSection store={store} tab="features" id="originBenefits">
           <Panel>
             <h2 className="text-2xl">Race and background</h2>
+            {(state.feats ?? []).length ? (
+              <div className="mt-3 border-t border-[var(--line)] pt-3">
+                <strong>Feats</strong>
+                <ul className="mt-1 space-y-2">
+                  {(state.feats ?? []).map((feat, index) => (
+                    <li key={feat.featId + ':' + feat.level + ':' + index} className="text-sm">
+                      <span className="font-medium">{feat.name}</span> · Level {feat.level}
+                      {feat.abilityIncrease ? ' · +1 ' + feat.abilityIncrease.toUpperCase() : ''}
+                      {feat.notes ? <p className="panel-muted whitespace-pre-wrap">{feat.notes}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {racialDefinition ? (
               <div className="mt-3 space-y-2">
                 <h3 className="font-semibold">{racialDefinition.name}</h3>
@@ -103,20 +117,6 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                     <p className="text-sm">{feature.summary}</p>
                   </div>
                 ))}
-                {(state.feats ?? []).length ? (
-                  <div className="border-t border-[var(--line)] pt-2">
-                    <strong>Feats</strong>
-                    <ul className="mt-1 space-y-2">
-                      {(state.feats ?? []).map((feat, index) => (
-                        <li key={feat.featId + ':' + feat.level + ':' + index} className="text-sm">
-                          <span className="font-medium">{feat.name}</span> · Level {feat.level}
-                          {feat.abilityIncrease ? ' · +1 ' + feat.abilityIncrease.toUpperCase() : ''}
-                          {feat.notes ? <p className="panel-muted whitespace-pre-wrap">{feat.notes}</p> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
                 {state.racialDamageResistance ? (
                   <p className="text-sm">Recorded resistance: {state.racialDamageResistance} damage.</p>
                 ) : null}

@@ -14,6 +14,7 @@ type Props = {
   raceId: string
   ruleset: RulesetId
   onApply: (next: CharacterState) => void
+  onDirty: () => void
 }
 
 function labelForId(value: string): string {
@@ -65,7 +66,7 @@ function ChoiceField({
   )
 }
 
-export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props) {
+export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty }: Props) {
   const [backgroundId, setBackgroundId] = useState('')
   const [customBackground, setCustomBackground] = useState('')
   const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>({})
@@ -102,10 +103,12 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props
   function updateRaceChoice(id: string, values: string[]) {
     setRaceChoices((current) => ({ ...current, [id]: values }))
     setApplied(false)
+    onDirty()
   }
   function updateBackgroundChoice(id: string, values: string[]) {
     setBackgroundChoices((current) => ({ ...current, [id]: values }))
     setApplied(false)
+    onDirty()
   }
 
   function apply() {
@@ -190,7 +193,9 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props
             onChange={(event) => {
               setBackgroundId(event.currentTarget.value)
               setBackgroundChoices({})
+              setBackgroundReplacements({ skills: {}, tools: {}, languages: {} })
               setApplied(false)
+              onDirty()
             }}
             className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
           >
@@ -283,7 +288,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props
         ) : null}
         {backgroundId === 'custom' ? (
           <Field label="Custom background name">
-            <TextInput value={customBackground} onChange={(value) => { setCustomBackground(value); setApplied(false) }} placeholder="Background name" />
+            <TextInput value={customBackground} onChange={(value) => { setCustomBackground(value); setApplied(false); onDirty() }} placeholder="Background name" />
           </Field>
         ) : null}
         {error ? <p role="alert" className="rounded-lg border border-[#c44532] p-2 text-sm">{error}</p> : null}

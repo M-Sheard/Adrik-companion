@@ -359,7 +359,7 @@ const WARLOCK_FEATURES: FeatureDefinition[] = [
     description: 'Light armour, simple weapons. Saving throws: Wisdom and Charisma.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light'] } },
-      { mechanicId: 'grant-proficiency', params: { proficiencies: ['simple-weapons', 'wisdom-saving-throws', 'charisma-saving-throws'] } },
+      { mechanicId: 'grant-proficiency', params: { proficiencies: ['simple-weapons', ] } },
     ],
   },
   {

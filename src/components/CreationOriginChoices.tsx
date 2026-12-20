@@ -228,9 +228,13 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
               <Field key={skill} label={`Alternative for duplicate ${labelForId(skill)} proficiency`}>
                 <select
                   value={backgroundReplacements.skills[skill] ?? ''}
-                  onChange={(event) => setBackgroundReplacements((current) => ({
-                    ...current, skills: { ...current.skills, [skill]: event.currentTarget.value },
-                  })); setApplied(false); onDirty() }
+                  onChange={(event) => {
+                    setBackgroundReplacements((current) => ({
+                      ...current, skills: { ...current.skills, [skill]: event.currentTarget.value },
+                    }))
+                    setApplied(false)
+                    onDirty()
+                  }}
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different skill…</option>
@@ -244,9 +248,13 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
               <Field key={tool} label={`Alternative for duplicate ${labelForId(tool)} tool proficiency`}>
                 <select
                   value={backgroundReplacements.tools[tool] ?? ''}
-                  onChange={(event) => setBackgroundReplacements((current) => ({
-                    ...current, tools: { ...current.tools, [tool]: event.currentTarget.value },
-                  })); setApplied(false); onDirty() }
+                  onChange={(event) => {
+                    setBackgroundReplacements((current) => ({
+                      ...current, tools: { ...current.tools, [tool]: event.currentTarget.value },
+                    }))
+                    setApplied(false)
+                    onDirty()
+                  }}
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different tool…</option>
@@ -260,9 +268,13 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
               <Field key={language} label={`Alternative for duplicate ${labelForId(language)} language`}>
                 <select
                   value={backgroundReplacements.languages[language] ?? ''}
-                  onChange={(event) => setBackgroundReplacements((current) => ({
-                    ...current, languages: { ...current.languages, [language]: event.currentTarget.value },
-                  })); setApplied(false); onDirty() }
+                  onChange={(event) => {
+                    setBackgroundReplacements((current) => ({
+                      ...current, languages: { ...current.languages, [language]: event.currentTarget.value },
+                    }))
+                    setApplied(false)
+                    onDirty()
+                  }}
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different language…</option>
@@ -275,7 +287,6 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
             {background.equipmentChoices.filter((choice) => !background.choices.some((existing) => existing.id === choice.id)).map((choice) => (
               <ChoiceField
                 key={choice.id}
-                id={choice.id}
                 label={choice.label}
                 count={1}
                 options={choice.options.map((option) => option.id)}

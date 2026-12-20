@@ -45,6 +45,11 @@ describe('2014 SRD backgrounds', () => {
       }
       const result = resolveBackgroundStartingEquipment(background.id, selections)
       expect(result.ok, background.name + ': ' + (result.ok ? '' : result.errors.join('; '))).toBe(true)
+      if (result.ok) {
+        expect(result.items.length, background.id).toBeGreaterThan(0)
+        expect(result.items.every((item) => item.entry.ruleset === RULESET_2014_5E), background.id).toBe(true)
+        expect(result.startingGold, background.id).toBe(background.startingGold)
+      }
     }
   })
 
@@ -195,25 +200,6 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
-  it('resolves all six background equipment packages to real catalogue items', () => {
-    const selections: Record<string, Record<string, string[]>> = {
-      acolyte: { 'holy-symbol': ['holy-symbol-amulet'], 'prayer-text': ['prayer-book'] },
-      criminal: {},
-      'folk-hero': { 'artisan-tools': ['smiths-tools'] },
-      noble: {},
-      sage: {},
-      soldier: { 'gaming-set': ['dice-set'] },
-    }
-    for (const background of backgroundCatalog2014()) {
-      const result = resolveBackgroundStartingEquipment(background.id, selections[background.id] ?? {})
-      expect(result.ok, background.id).toBe(true)
-      if (result.ok) {
-        expect(result.items.length, background.id).toBeGreaterThan(0)
-        expect(result.items.every((item) => item.entry.ruleset === RULESET_2014_5E), background.id).toBe(true)
-        expect(result.startingGold, background.id).toBe(background.startingGold)
-      }
-    }
-  })
 
   it('materializes background catalogue items as character inventory with starting currency', () => {
     const result = materializeBackgroundStartingEquipment('soldier', { 'gaming-set': ['dice-set'] }, 'new-soldier')

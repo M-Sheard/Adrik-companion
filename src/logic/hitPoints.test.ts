@@ -4,7 +4,7 @@ import { createDefaultAdrik } from '../data/adrikFixture.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { previewCharacterProgression, applyCharacterProgression } from './classAutomation.ts'
 import { baseSpeedForRace, calculatedSpeed, effectiveSpeed } from './calculations.ts'
-import { startingHitPoints } from './hitPoints.ts'
+import { recalculateCreationHitPoints, startingHitPoints } from './hitPoints.ts'
 import { parseCharacter } from './validate.ts'
 
 describe('starting hit points', () => {
@@ -61,6 +61,28 @@ describe('starting hit points', () => {
       subclassId: 'cleric-light',
     })
     expect(later.maxHp).toBe(9 + 6 + 6)
+  })
+
+  it('recalculates new-character HP after racial and starting ASI Constitution increases', () => {
+    const fighter = createBlankCharacter({
+      name: 'Bram',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 4,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+      abilities: { str: 10, dex: 10, con: 15, int: 10, wis: 10, cha: 10 },
+    })
+    expect(fighter.maxHp).toBe(36)
+    const improved = {
+      ...fighter,
+      abilities: { ...fighter.abilities, con: 18 },
+    }
+    const recalculated = recalculateCreationHitPoints(improved, RULESET_2014_5E)
+    expect(recalculated.maxHp).toBe(40)
+    expect(recalculated.currentHp).toBe(40)
+    expect(recalculateCreationHitPoints(improved, RULESET_2024_5E)).toBe(improved)
   })
 
   it('applies Draconic Resilience at every Sorcerer level during creation', () => {

@@ -127,7 +127,7 @@ describe('class automation dispatcher', () => {
       },
       RULESET_2014_5E,
     )
-    expect(applied.ok).toBe(true)
+    expect(applied.ok, applied.ok ? '' : applied.errors.join('; ')).toBe(true)
     if (!applied.ok) return
     expect(applied.state.abilities.wis).toBe(20)
     expect(applied.state.baseAbilityScores?.wis).toBe(20)
@@ -150,7 +150,7 @@ describe('class automation dispatcher', () => {
       },
       RULESET_2014_5E,
     )
-    expect(applied.ok).toBe(true)
+    expect(applied.ok, applied.ok ? '' : applied.errors.join('; ')).toBe(true)
     if (!applied.ok) return
     expect(applied.state.abilities.dex).toBe(11)
     expect(applied.state.feats?.map((item) => item.featId)).toEqual(['athlete'])

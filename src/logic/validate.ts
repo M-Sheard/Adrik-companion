@@ -868,7 +868,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       ))
     : undefined
   const racialFeatureUses = isRecord(raw.racialFeatureUses)
-    ? Object.fromEntries(Object.entries(raw.racialFeatureUses).filter(([, used]) => used === true))
+    ? Object.fromEntries(Object.entries(raw.racialFeatureUses).filter(([, used]) => used === true).map(([id]) => [id.trim(), true])) as Record<string, boolean>
     : undefined
   const racialSpellcastingAbility = typeof raw.racialSpellcastingAbility === 'string'
     && ABILITIES.includes(raw.racialSpellcastingAbility as Ability)

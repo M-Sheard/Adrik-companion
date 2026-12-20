@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
+import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
 import { originBenefitSourceId, removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
@@ -19,13 +20,14 @@ type Props = {
 }
 
 function labelForId(value: string): string {
-  return value.split('-').map((part) => part ? part[0]!.toUpperCase() + part.slice(1) : part).join(' ')
+  return featDefinition2014(value)?.name ?? value.split('-').map((part) => part ? part[0]!.toUpperCase() + part.slice(1) : part).join(' ')
 }
 
 function optionsForRacePool(pool: string): string[] {
   if (pool === 'languages') return [...LANGUAGE_OPTIONS_2014]
   if (pool === 'skills') return [...SKILL_IDS_2014]
   if (pool === 'wizard-cantrips') return SRD_WIZARD_SPELLS.filter((spell) => spell.level === 0).map((spell) => spell.id)
+  if (pool === 'feats') return FEATS_2014_ALL.map((feat) => feat.id)
   if (pool === 'half-elf-abilities') return ['str', 'dex', 'con', 'int', 'wis']
   return [...(RACE_CHOICE_OPTIONS_2014[pool as keyof typeof RACE_CHOICE_OPTIONS_2014] ?? [])]
 }
@@ -93,6 +95,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
   }, [raceId])
   const race = racialTraitDefinition2014(raceId)
   const background = backgroundDefinition2014(backgroundId)
+  const variantHumanFeat = race?.id === 'variant-human' ? featDefinition2014(raceChoices['bonus-feat']?.[0] ?? '') : null
   const customRace = !race
   const backgrounds = backgroundCatalog2014()
   const otherSkillSource = (skill: string) => {
@@ -296,6 +299,37 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   onChange={(values) => updateRaceChoice(choice.id, values)}
                 />
               ))}
+              {variantHumanFeat?.abilityIncrease ? (
+                <ChoiceField
+                  label={`${variantHumanFeat.name}: choose the ability to increase by +1`}
+                  count={1}
+                  options={variantHumanFeat.abilityIncrease.abilities === 'any'
+                    ? ['str', 'dex', 'con', 'int', 'wis', 'cha'].filter((ability) => state.abilities[ability as keyof typeof state.abilities] < 20)
+                    : variantHumanFeat.abilityIncrease.abilities.filter((ability) => state.abilities[ability] < 20)}
+                  values={raceChoices['bonus-feat-ability'] ?? []}
+                  onChange={(values) => updateRaceChoice('bonus-feat-ability', values)}
+                />
+              ) : null}
+              {variantHumanFeat?.manualPrerequisiteConfirmation ? (
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={raceChoices['bonus-feat-prerequisite-confirmed']?.[0] === 'true'}
+                    onChange={(event) => updateRaceChoice('bonus-feat-prerequisite-confirmed', event.currentTarget.checked ? ['true'] : [])}
+                  />
+                  I confirm that this character meets the feat prerequisite.
+                </label>
+              ) : null}
+              {variantHumanFeat?.manualChoicesRequired ? (
+                <Field label={`${variantHumanFeat.name}: record its required choices`}>
+                  <TextArea
+                    rows={3}
+                    value={raceChoices['bonus-feat-notes']?.[0] ?? ''}
+                    onChange={(value) => updateRaceChoice('bonus-feat-notes', value.trim() ? [value] : [])}
+                    placeholder={variantHumanFeat.manualChoicesRequired}
+                  />
+                </Field>
+              ) : null}
             </>
           ) : (
             <p className="text-sm panel-muted">

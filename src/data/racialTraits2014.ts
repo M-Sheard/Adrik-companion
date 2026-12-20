@@ -15,6 +15,7 @@ export type RaceChoicePool2014 =
   | 'wizard-cantrips'
   | 'dragon-ancestry'
   | 'half-elf-abilities'
+  | 'feats'
 
 export type RaceChoice2014 = {
   id: string
@@ -123,6 +124,17 @@ export const RACE_TRAITS_2014: RaceTraitDefinition2014[] = [
     choices: [{ id: 'extra-language', label: 'Choose one additional language', count: 1, pool: 'languages' }],
     languages: languages(['common']), skillProficiencies: [], toolProficiencies: [],
     featureIds: [], speed: 30, darkvisionFeet: 0,
+  },
+  {
+    id: 'variant-human', name: 'Variant Human', ruleset: RULESET_2014_5E, source: phbSource, license: phbLicense,
+    abilityBonuses: {},
+    choices: [
+      { id: 'ability-increases', label: 'Choose two different abilities to increase by 1', count: 2, pool: 'half-elf-abilities' },
+      { id: 'skill-proficiency', label: 'Choose one skill proficiency', count: 1, pool: 'skills' },
+      { id: 'bonus-feat', label: 'Choose one feat', count: 1, pool: 'feats' },
+    ],
+    languages: languages(['common']), skillProficiencies: [], toolProficiencies: [],
+    featureIds: ['variant-human-feat'], speed: 30, darkvisionFeet: 0,
   },
   {
     id: 'dragonborn', name: 'Dragonborn', ruleset: RULESET_2014_5E, source, license,

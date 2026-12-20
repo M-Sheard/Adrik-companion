@@ -24,6 +24,56 @@ describe('2014 racial traits', () => {
     expect(racialTraitDefinition2014('dark-elf')?.darkvisionFeet).toBe(120)
   })
 
+  it('supports Variant Human ability choices, skill proficiency and a recorded bonus feat', () => {
+    const result = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'variant-human',
+      choices: {
+        'ability-increases': ['str', 'dex'],
+        'skill-proficiency': ['perception'],
+        'bonus-feat': ['actor'],
+        'bonus-feat-ability': ['cha'],
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.state.abilities.str).toBe(11)
+    expect(result.state.abilities.dex).toBe(11)
+    expect(result.state.abilities.cha).toBe(11)
+    expect(sourcesForSkill(result.state, 'perception')).toEqual(['race:variant-human'])
+    expect(result.state.feats).toContainEqual(expect.objectContaining({
+      featId: 'actor', name: 'Actor', level: 1, abilityIncrease: 'cha',
+    }))
+    expect(result.state.racialFeatureIds).toContain('variant-human-feat')
+    expect(result.state.racialDarkvisionFeet).toBe(0)
+    expect(result.state.racialSpeedFeet).toBe(30)
+  })
+
+  it('validates Variant Human feat prerequisites and required feat choices', () => {
+    const missingFeatAbility = validateRacialApplication(character(), RULESET_2014_5E, {
+      raceId: 'variant-human',
+      choices: { 'ability-increases': ['str', 'dex'], 'skill-proficiency': ['perception'], 'bonus-feat': ['actor'] },
+    })
+    expect(missingFeatAbility.join(' ')).toContain("choose an eligible ability for Actor's +1 increase")
+
+    const prerequisite = validateRacialApplication(character(), RULESET_2014_5E, {
+      raceId: 'variant-human',
+      choices: {
+        'ability-increases': ['str', 'dex'], 'skill-proficiency': ['perception'],
+        'bonus-feat': ['defensive-duelist'], 'bonus-feat-ability': ['dex'],
+      },
+    })
+    expect(prerequisite.join(' ')).toContain('requires DEX 13')
+
+    const manualChoices = validateRacialApplication(character(), RULESET_2014_5E, {
+      raceId: 'variant-human',
+      choices: {
+        'ability-increases': ['str', 'dex'], 'skill-proficiency': ['perception'],
+        'bonus-feat': ['magic-initiate'],
+      },
+    })
+    expect(manualChoices.join(' ')).toContain('requires additional choices to be recorded')
+  })
+
   it('persists selected racial walking speed for sheet calculations', () => {
     const woodElf = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'wood-elf' })
     expect(woodElf.ok).toBe(true)

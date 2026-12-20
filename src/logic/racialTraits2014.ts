@@ -1,4 +1,5 @@
 import { RACE_CHOICE_OPTIONS_2014, racialTraitDefinition2014, type RaceChoicePool2014 } from '../data/racialTraits2014.ts'
+import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import type { Ability, CharacterState, RulesetId } from '../types.ts'
 import { ABILITY_LABELS, RULESET_2014_5E } from '../types.ts'
@@ -55,6 +56,7 @@ function choiceOptions(pool: RaceChoicePool2014): readonly string[] {
   if (pool === 'skills') return SKILL_IDS_2014
   if (pool === 'dwarf-tools' || pool === 'dragon-ancestry') return RACE_CHOICE_OPTIONS_2014[pool]
   if (pool === 'wizard-cantrips') return SRD_WIZARD_SPELLS.filter((spell) => spell.level === 0).map((spell) => spell.id)
+  if (pool === 'feats') return FEATS_2014_ALL.map((feat) => feat.id)
   return HALF_ELF_ABILITY_OPTIONS
 }
 
@@ -86,6 +88,45 @@ export function validateRacialApplication(
   }
 
   const abilityChoices = input.choices?.['ability-increases'] ?? []
+  if (race.id === 'variant-human') {
+    const featId = input.choices?.['bonus-feat']?.[0]
+    const feat = featId ? featDefinition2014(featId) : null
+    if (featId && !feat) errors.push('Variant Human: choose a valid supported 2014 feat.')
+    if (feat) {
+      if ((state.feats ?? []).some((record) => record.featId === feat.id)) {
+        errors.push(`Variant Human: ${feat.name} is already recorded; choose a different feat.`)
+      }
+      const abilityId = input.choices?.['bonus-feat-ability']?.[0] as Ability | undefined
+      if (feat.abilityIncrease) {
+        if (!abilityId || (feat.abilityIncrease.abilities !== 'any' && !feat.abilityIncrease.abilities.includes(abilityId))) {
+          errors.push(`Variant Human: choose an eligible ability for ${feat.name}'s +1 increase.`)
+        }
+      } else if (abilityId) {
+        errors.push(`Variant Human: ${feat.name} does not grant an ability score increase.`)
+      }
+      const base = state.baseAbilityScores ?? Object.fromEntries(ABILITY_IDS.map((ability) => [
+        ability, state.abilities[ability] - (state.racialAbilityBonuses?.[ability] ?? 0),
+      ])) as Record<Ability, number>
+      const projected = { ...base }
+      for (const ability of abilityChoices) if (ABILITY_IDS.includes(ability as Ability)) projected[ability as Ability] += 1
+      if (abilityId && ABILITY_IDS.includes(abilityId)) projected[abilityId] += 1
+      for (const [ability, minimum] of Object.entries(feat.abilityMinimum ?? {}) as [Ability, number][]) {
+        if (projected[ability] < minimum) errors.push(`Variant Human: ${feat.name} requires ${ability.toUpperCase()} ${minimum}.`)
+      }
+      if (feat.abilityAnyMinimum && !feat.abilityAnyMinimum.abilities.some((ability) => projected[ability] >= feat.abilityAnyMinimum!.minimum)) {
+        errors.push(`Variant Human: ${feat.name} requires ${feat.abilityAnyMinimum.abilities.map((ability) => ability.toUpperCase()).join(' or ')} ${feat.abilityAnyMinimum.minimum}.`)
+      }
+      if (feat.manualPrerequisiteConfirmation && input.choices?.['bonus-feat-prerequisite-confirmed']?.[0] !== 'true') {
+        errors.push(`Variant Human: confirm that the prerequisite for ${feat.name} is met.`)
+      }
+      if (feat.manualChoicesRequired && !input.choices?.['bonus-feat-notes']?.[0]?.trim()) {
+        errors.push(`Variant Human: ${feat.name} requires additional choices to be recorded: ${feat.manualChoicesRequired}`)
+      }
+      if (feat.abilityIncrease && abilityId && projected[abilityId] > 20) {
+        errors.push(`Variant Human: ${abilityId.toUpperCase()} would exceed the ability-score maximum of 20.`)
+      }
+    }
+  }
   if (race.choices.some((choice) => choice.pool === 'half-elf-abilities')) {
     if (new Set(abilityChoices).size !== abilityChoices.length) {
       errors.push('Half-Elf: ability increases must be assigned to two different abilities.')
@@ -212,6 +253,11 @@ export function applyRacialSelection(
     const key = ability as Ability
     if (ABILITY_IDS.includes(key)) abilityBonuses[key] = (abilityBonuses[key] ?? 0) + 1
   }
+  const variantFeat = race.id === 'variant-human' ? featDefinition2014(input.choices?.['bonus-feat']?.[0] ?? '') : null
+  const variantFeatAbility = input.choices?.['bonus-feat-ability']?.[0] as Ability | undefined
+  if (variantFeat?.abilityIncrease && variantFeatAbility && ABILITY_IDS.includes(variantFeatAbility)) {
+    abilityBonuses[variantFeatAbility] = (abilityBonuses[variantFeatAbility] ?? 0) + 1
+  }
   const baseAbilityScores = state.baseAbilityScores
     ? { ...state.baseAbilityScores }
     : Object.fromEntries(ABILITY_IDS.map((ability) => [
@@ -264,10 +310,21 @@ export function applyRacialSelection(
       : ['forest-gnome', 'high-elf'].includes(race.id) ? 'int'
         : undefined
   const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }
+  const variantFeatRecord = variantFeat ? {
+    featId: variantFeat.id,
+    name: variantFeat.name,
+    level: 1,
+    ...(variantFeatAbility ? { abilityIncrease: variantFeatAbility } : {}),
+    ...(variantFeat.prerequisite ? { prerequisite: variantFeat.prerequisite } : {}),
+    ...(variantFeat.source ? { source: variantFeat.source } : {}),
+    ...(variantFeat.license ? { license: variantFeat.license } : {}),
+    ...(input.choices?.['bonus-feat-notes']?.[0]?.trim() ? { notes: input.choices['bonus-feat-notes'][0]!.trim() } : {}),
+  } : null
   const next: CharacterState = {
     ...granted,
     abilities,
     baseAbilityScores,
+    feats: variantFeatRecord ? [...(state.feats ?? []), variantFeatRecord] : state.feats,
     racialAbilityBonuses: abilityBonuses,
     racialFeatureIds: [...race.featureIds],
     racialDarkvisionFeet: race.darkvisionFeet,

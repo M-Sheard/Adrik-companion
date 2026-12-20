@@ -205,7 +205,7 @@ const FIGHTER_FEATURES: FeatureDefinition[] = [
       'All armour, shields, simple weapons, and martial weapons. Saving throws: Strength and Constitution. Skills are chosen below.',
     mechanics: [
       { mechanicId: 'grant-armor-training', params: { kinds: ['light', 'medium', 'heavy'] } },
-      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons'] } },
+      { mechanicId: 'grant-proficiency', params: { proficiencies: ['shields', 'simple-weapons', 'martial-weapons', 'strength-saving-throws', 'constitution-saving-throws'] } },
     ],
   },
   {

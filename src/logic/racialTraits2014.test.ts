@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { RACE_TRAITS_2014_SRD, racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { applyRacialSelection, validateRacialApplication } from './racialTraits2014.ts'
+import { applyRacialSelection, revalidateAppliedRace, validateRacialApplication } from './racialTraits2014.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
 function character() {
@@ -110,6 +110,43 @@ describe('2014 SRD racial traits', () => {
       expect(result.state.racialGrantedCantripIds).toContain('mage-hand')
     }
     expect(applyRacialSelection(character(), RULESET_2024_5E, { raceId: 'human' }).ok).toBe(false)
+  })
+
+  it('revalidates fixed racial skill grants against later class choices', () => {
+    const first = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'high-elf',
+      choices: { 'extra-language': ['gnomish'], 'wizard-cantrip': ['mage-hand'] },
+      replacements: { skills: { perception: 'investigation' } },
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    const laterClassChoice = {
+      ...first.state,
+      skillProficiency: { ...first.state.skillProficiency, perception: true },
+      skillProficiencySources: { ...(first.state.skillProficiencySources ?? {}), perception: ['class:fighter-skills'] },
+    }
+    const checked = revalidateAppliedRace(laterClassChoice, RULESET_2014_5E)
+    expect(checked.ok).toBe(true)
+    if (checked.ok) {
+      expect(checked.state.skillProficiency.perception).toBe(true)
+      expect(checked.state.skillProficiency.investigation).toBe(true)
+      expect(sourcesForSkill(checked.state, 'investigation')).toEqual(['race:high-elf'])
+    }
+  })
+
+  it('blocks finalisation when a later class choice duplicates a racial skill without an alternative', () => {
+    const first = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'high-elf',
+      choices: { 'extra-language': ['gnomish'], 'wizard-cantrip': ['mage-hand'] },
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    const laterClassChoice = {
+      ...first.state,
+      skillProficiency: { ...first.state.skillProficiency, perception: true },
+      skillProficiencySources: { ...(first.state.skillProficiencySources ?? {}), perception: ['class:fighter-skills'] },
+    }
+    expect(revalidateAppliedRace(laterClassChoice, RULESET_2014_5E).ok).toBe(false)
   })
 
   it('requires a replacement for a fixed racial skill that is already proficient', () => {

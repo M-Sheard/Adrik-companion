@@ -204,7 +204,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
     <Panel>
       <h3 className="text-lg font-semibold">Race and background</h3>
       <p className="mb-3 text-sm panel-muted">
-        These selections are applied to the unsaved character draft. Only 2014 SRD traits are automated; unsupported
+        These selections are applied to the unsaved character draft. Supported 2014 PHB benefits are recorded; some table-side effects remain manual. Unsupported
         races and custom backgrounds remain manual.
       </p>
       <div className="space-y-3">
@@ -212,7 +212,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
           <p className="mb-1 text-sm font-medium">Race benefits</p>
           {race ? (
             <>
-              <p className="mb-2 text-xs panel-muted">Automated SRD traits: {race.featureIds.map(labelForId).join(', ')}.</p>
+              <p className="mb-2 text-xs panel-muted">Recorded racial traits: {race.featureIds.map(labelForId).join(', ')}.</p>
               {duplicateRaceSkills.map((skill) => (
                 <Field key={skill} label={`Alternative for duplicate racial ${labelForId(skill)} proficiency`}>
                   <select
@@ -291,7 +291,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
             </>
           ) : (
             <p className="text-sm panel-muted">
-              {customRace ? 'This race is not in the automated SRD 5.1 racial catalogue. No ability bonuses or traits will be invented.' : ''}
+              {customRace ? 'This race is not in the supported 2014 racial catalogue. No ability bonuses or traits will be invented.' : ''}
             </p>
           )}
         </div>

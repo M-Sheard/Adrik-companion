@@ -527,6 +527,7 @@ export type CharacterState = {
   racialGrantedCantripIds?: string[]
   racialSpellGrants?: RacialSpellGrant[]
   racialSpellUses?: Record<string, number>
+  racialFeatureUses?: Record<string, boolean>
   racialSpellcastingAbility?: Ability
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]

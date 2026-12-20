@@ -181,6 +181,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     conMod: abilityModifier(abilities.con),
     race: draft.race.trim(),
     ruleset,
+    subclassId: classes[0]?.subclassId,
   })
   return {
     version: DATA_VERSION,

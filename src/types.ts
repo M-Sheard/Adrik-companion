@@ -509,6 +509,7 @@ export type CharacterState = {
   toolProficiencySources?: Record<string, string[]>
   /** Stable catalogue selections for the character's race and background, when selected. */
   originSelections?: { raceId: string | null; backgroundId: string | null }
+  backgroundFeatureNotes?: string
   /** Persisted selectable benefits for the currently selected race and background. */
   originChoiceSelections?: { race?: Record<string, string[]>; background?: Record<string, string[]> }
   /** Feats selected through an Ability Score Improvement or recorded manually. */

@@ -214,6 +214,25 @@ describe('2014 racial traits', () => {
     expect(revalidateAppliedRace(laterClassChoice, RULESET_2014_5E).ok).toBe(false)
   })
 
+  it('requires and applies a replacement for a fixed racial language already known', () => {
+    const base = character()
+    base.languages = ['common']
+    const input = { raceId: 'hill-dwarf', choices: { 'dwarf-tool': ['smiths-tools'] } }
+    expect(validateRacialApplication(base, RULESET_2014_5E, input))
+      .toContain('Hill Dwarf: common is already known; choose a different language.')
+    const result = applyRacialSelection(base, RULESET_2014_5E, {
+      ...input,
+      replacements: { languages: { common: 'abyssal' } },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.languages).toContain('abyssal')
+      expect(result.state.languages).toContain('dwarvish')
+      expect(result.state.languages).not.toContain('common')
+      expect(sourcesForLanguage(result.state, 'abyssal')).toEqual(['race:hill-dwarf'])
+    }
+  })
+
   it('requires a replacement for a fixed racial skill that is already proficient', () => {
     const base = character()
     base.skillProficiency.perception = true

@@ -156,6 +156,22 @@ describe('racial speed', () => {
     expect(effectiveSpeed(elf, RULESET_2014_5E)).toBe(40)
   })
 
+  it('uses the selected racial speed from the applied 2014 origin record', () => {
+    const elf = createBlankCharacter({
+      name: 'Leth',
+      race: 'Wood Elf',
+      className: 'Ranger',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'ranger',
+    })
+    elf.racialSpeedFeet = 35
+    expect(calculatedSpeed(elf, RULESET_2014_5E)).toBe(35)
+    elf.racialSpeedFeet = 25
+    expect(calculatedSpeed(elf, RULESET_2014_5E)).toBe(25)
+  })
+
   it('does not apply the 2014 Wood Elf speed to a 2024 character of that name', () => {
     expect(baseSpeedForRace('Wood Elf', RULESET_2024_5E)).toBe(30)
     expect(baseSpeedForRace('Hill Dwarf', RULESET_2024_5E)).toBe(30)

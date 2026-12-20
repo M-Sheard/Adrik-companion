@@ -13,6 +13,7 @@ import {
   preparedSpellLimit,
   wardingFlareMax,
 } from './calculations.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import type { RulesetId } from '../types.ts'
 import { is2014HillDwarf } from './hitPoints.ts'
 import { hitDieForClass, isCleric, isLightDomain } from './identity.ts'
@@ -109,7 +110,7 @@ export function previewLevelUp(state: CharacterState, ruleset: RulesetId, toLeve
       preparedLimit: 0,
       cantrips: 0,
       destroyUndead: '—',
-      asi: hasAsiAtLevel(to),
+      asi: ruleset === RULESET_2014_5E && hasAsiAtLevel(to),
       features: [
         'This class is not automated. Enter HP gained and any features yourself.',
         ...(hasAsiAtLevel(to) ? ['Ability Score Improvement (record what you took)'] : []),

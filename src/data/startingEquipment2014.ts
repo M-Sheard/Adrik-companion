@@ -109,7 +109,7 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
       option('any-instrument', 'Choose one musical instrument', [], [choose('instrument', 'Musical instrument', 'musical-instruments')]),
     ]),
   ], 5, 4, 10),
-  cls('cleric', 'Cleric', [item('Shield'), item('Holy symbol, emblem')], [
+  cls('cleric', 'Cleric', [item('Shield')], [
     group('weapon', 'Choose a weapon', [
       fixed('Mace'),
       option('warhammer', 'Warhammer (requires proficiency)', [item('Warhammer')], [], 'warhammer-proficiency'),
@@ -123,8 +123,10 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
       option('simple-weapon', 'Choose one simple weapon', [], [choose('ranged-weapon', 'Simple weapon', 'simple-weapons')]),
     ]),
     group('pack', 'Choose a pack', [fixed('Priest’s pack'), fixed('Explorer’s pack')]),
+    group('holy-symbol', 'Choose a holy symbol', [option('holy-symbol', 'Choose a holy symbol', [], [choose('holy-symbol', 'Holy symbol', 'holy-symbols')])]),
+    group('holy-symbol', 'Choose a holy symbol', [option('holy-symbol', 'Choose a holy symbol', [], [choose('holy-symbol', 'Holy symbol', 'holy-symbols')])]),
   ], 5, 4, 10),
-  cls('druid', 'Druid', [item('Leather'), item('Explorer’s pack'), item('Druidic focus, sprig of mistletoe')], [
+  cls('druid', 'Druid', [item('Leather'), item('Explorer’s pack')], [
     group('weapon-one', 'Choose a shield or weapon', [
       fixed('Shield'),
       option('simple-weapon', 'Choose one simple weapon', [], [choose('weapon-one', 'Simple weapon', 'simple-weapons')]),
@@ -133,6 +135,7 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
       fixed('Scimitar'),
       option('simple-melee', 'Choose one simple melee weapon', [], [choose('weapon-two', 'Simple melee weapon', 'simple-melee-weapons')]),
     ]),
+    group('druidic-focus', 'Choose a druidic focus', [option('druidic-focus', 'Choose a druidic focus', [], [choose('focus', 'Druidic focus', 'druidic-foci')])]),
   ], 2, 4, 10),
   cls('fighter', 'Fighter', [], [
     group('armor', 'Choose armour and ranged equipment', [
@@ -156,7 +159,7 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
     ]),
     group('pack', 'Choose a pack', [fixed('Dungeoneer’s pack'), fixed('Explorer’s pack')]),
   ], 5, 4, 1),
-  cls('paladin', 'Paladin', [item('Chain mail'), item('Holy symbol, emblem')], [
+  cls('paladin', 'Paladin', [item('Chain mail')], [
     group('weapon-package', 'Choose your weapon package', [
       option('weapon-shield', 'One martial weapon and a shield', [item('Shield')], [choose('martial-weapon', 'Martial weapon', 'martial-weapons')]),
       option('two-weapons', 'Choose two martial weapons', [], [choose('martial-weapons', 'Martial weapons', 'martial-weapons', 2)]),

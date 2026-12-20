@@ -1,6 +1,7 @@
 /**
- * 2014 feats available in SRD 5.1.
- * Names and prerequisite summaries only; no non-SRD Player's Handbook text is reproduced.
+ * Complete 2014 PHB feat names, prerequisites and ability increases.
+ * SRD entries retain CC BY 4.0 metadata; Actor is represented by an original short summary.
+ * Feat rules text and live effects are not reproduced or automated here.
  */
 import type { Ability } from '../types.ts'
 

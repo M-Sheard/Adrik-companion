@@ -84,7 +84,6 @@ describe('shared race/background proficiency grants', () => {
     const twice = applyOriginProficiencyGrants(once, source, { skills: ['perception', 'perception'] })
     expect(sourcesForSkill(twice, 'perception')).toEqual([source])
   })
-})
 
   it('replaces stale grants when the same origin selection changes', () => {
     const source = originBenefitSourceId('background', 'custom')
@@ -103,3 +102,4 @@ describe('shared race/background proficiency grants', () => {
     expect(changed.languages).toContain('elvish')
     expect(sourcesForSkill(changed, 'history')).toEqual([source])
   })
+})

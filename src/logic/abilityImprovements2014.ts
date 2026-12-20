@@ -60,6 +60,9 @@ export function validateAbilityImprovement(
   if (definition.abilityAnyMinimum && !definition.abilityAnyMinimum.abilities.some((ability) => state.abilities[ability] >= definition.abilityAnyMinimum!.minimum)) {
     errors.push(`${definition.name} requires ${definition.abilityAnyMinimum.abilities.map((ability) => ability.toUpperCase()).join(' or ')} ${definition.abilityAnyMinimum.minimum}.`)
   }
+  if (definition.manualChoicesRequired && !selection.notes?.trim()) {
+    errors.push(`${definition.name}: ${definition.manualChoicesRequired}`)
+  }
   if (definition.manualPrerequisiteConfirmation && selection.prerequisitesConfirmed !== true) {
     errors.push(`Confirm that you meet this feat's prerequisite: ${definition.prerequisite}.`)
   }

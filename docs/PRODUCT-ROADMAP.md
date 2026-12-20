@@ -15,7 +15,7 @@ Where an older status document, implementation report, or audit roadmap disagree
 | Branch | `feature/character-builder-foundations-audit` (working branch; based on `feature/complete-2014-class-system`) |
 | Roadmap date | 20 December 2026 |
 | Application source at roadmap creation | `333247e`, with documentation commits `e81f4dc` and `a196554` after it |
-| Implementation | Workstream A code audit/fix complete. Workstream B's 2014 SRD background, starting-equipment, and origin-choice foundation is integrated into the creation draft. Automated CI passed on 20 December 2026; Android device testing remains pending. B and E are not yet accepted. |
+| Implementation | Character-builder implementation remains in progress on this branch. Recent origin, ASI, racial-feature, racial-speed, and HP corrections have not yet passed a full current-head CI run. Android device testing is deliberately deferred until implementation is complete. B and E are not yet accepted. |
 
 ## Status words
 
@@ -78,11 +78,11 @@ The identity audit also found remaining Adrik-specific behaviour. That work is o
 | Character library, backup, restore, merge, and corrupt-data recovery | Implemented but awaiting user testing | Final beta preparation must revalidate these. Older backup compatibility is part of that validation. |
 | G — Remove Adrik-specific dependencies | Outstanding, except the name | Safe generic corrections can proceed. Visible branding awaits a name. |
 | Application name and branding | Awaiting a user decision | Do not invent a name. |
-| A — Correct character foundations | Implemented but awaiting user testing | Source audit complete. Draconic Resilience starting HP corrected; class saves, creation ability entry, level handling, race speed, and saved-value preservation verified. Automated CI passed; Android device testing remains pending. |
-| B — Complete essential character creation | Implemented but awaiting user testing | 2014 SRD backgrounds, all twelve class starting-equipment packages, background gear, race choices, source-attributed proficiency grants, and mandatory creation gates are integrated. Scope and remaining gaps are documented in ORIGIN-AND-STARTING-EQUIPMENT-2014.md. |
+| A — Correct character foundations | Core implementation complete; current corrections awaiting CI and final acceptance | Starting HP, Hill Dwarf Toughness, and race speed are covered. Creation HP now recalculates after racial and starting ASI Constitution increases. Do not retest on-device until implementation is complete. |
+| B — Complete essential character creation | Implementation in progress | All thirteen 2014 backgrounds, all twelve class equipment packages, origin choices, proficiency attribution, and creation gates are integrated. Remaining work includes sheet presentation, custom/homebrew editors, full audit, and final device acceptance. |
 | C — Complete essential 2014 spell coverage | Outstanding | The permitted spell-description source is awaiting a user decision. |
-| D — Ability score improvements and feats | Outstanding | Part of the complete 2014 ambition. A full feat-effects engine is not required for ASI. |
-| E — Racial features | Implemented but awaiting user testing | 2014 SRD racial choices, ability bonuses, languages, tool/skill grants, darkvision/speed metadata, Dragonborn ancestry, and racial cantrip metadata are structured. Full live trait automation and sheet presentation remain outstanding. |
+| D — Ability score improvements and feats | Implementation in progress | Starting-level ASI/feat selection and application are integrated, including Fighter/Rogue bonus levels and history records. Projected scores and final HP recalculation are addressed; rules and edge-case audit remains. Full feat effects are not required for ASI. |
+| E — Racial features | Implementation in progress | Structured racial choices, ability bonuses, languages, proficiency grants, speed/darkvision, resistance, racial spells, Dragonborn breath weapon, and Half-Orc Relentless Endurance are present. Remaining racial automation and fuller sheet presentation are still required. |
 | F — Paper character-sheet scanning and import | Outstanding | Depends on A, and on B and C being sufficiently complete. Not a gate for the first usable beta. |
 | Final beta preparation | Outstanding | Starts only after the agreed beta requirements are satisfied. |
 | iOS implementation and physical testing | Outstanding | Required before the first shared Android/iOS beta. No iOS project is in the repository. |
@@ -113,7 +113,7 @@ A fresh installation must remain empty. Existing libraries that already contain 
 
 ## A — Correct character foundations
 
-Status: implemented but awaiting user testing. G’s safe generic equipment corrections can run alongside this workstream.
+Status: core corrections implemented; current changes await CI and final acceptance. G’s safe generic equipment corrections can run alongside this workstream.
 
 - Correct starting hit points from class, level, and Constitution.
 - Apply Hill Dwarf Toughness at creation and keep the existing level-up +1.
@@ -127,11 +127,11 @@ Point buy and standard array are not required for A if manual ability entry exis
 
 ## B — Complete essential character creation
 
-Status: implemented but awaiting user testing. The 2014 creation draft now requires origin and starting-equipment selections before finalisation. The current catalogue is deliberately limited to SRD 5.1 content; custom background names remain manually tracked.
+Status: implementation in progress. The 2014 creation draft requires origin and starting-equipment selections before finalisation. All thirteen 2014 backgrounds are represented with SRD and non-SRD provenance distinguished; custom background names remain manually tracked.
 
-- Structured background grants and duplicate-proficiency alternatives are implemented for the six 2014 SRD backgrounds.
+- Structured background grants and duplicate-proficiency alternatives are implemented for all thirteen 2014 backgrounds, with SRD and non-SRD sources labelled separately.
 - Starting equipment choices are implemented for all twelve 2014 SRD base classes, including the separate class starting-wealth alternative.
-- Race choices include Half-Elf, Dragonborn, High Elf, Human, and other supported 2014 SRD entries. Unsupported races remain manual.
+- Race choices include supported 2014 SRD entries and a separately labelled Drow option. Unsupported races remain manual.
 - The creation draft requires origin and equipment choices and revalidates duplicate grants before saving.
 - Remaining: full character-sheet presentation of origin features, richer custom background/race editing, and Android device testing.
 
@@ -150,25 +150,25 @@ Custom spells remain a manual fallback. They are not a substitute for library id
 
 ## D — Ability score improvements and feats
 
-Status: outstanding. Part of the complete 2014 ambition.
+Status: implementation in progress. Starting-level ASI and feat selection are integrated; remaining work is a full rules and edge-case audit.
 
-- Apply ASI choices correctly.
-- Support +2 or +1/+1, with the ability-score maximum of 20.
-- Add a feat catalogue, prerequisites, and recording.
+- Audit the implemented ASI/feat creation flow against all 2014 class ASI levels, including Fighter and Rogue bonus levels.
+- Verify sequential score projection, the ability-score maximum of 20, feat prerequisites, feat ability increases, and level-history records.
+- Keep feat effects descriptive/manual where no reliable automation exists; do not block correct ASI application on a full feat-effects engine.
 - Do not make a full feat-effects engine a prerequisite for correct ASI application.
 
 The first usable beta may leave feat effects descriptive if the feat can be recorded and ability scores remain editable. Correct ASI application should not be blocked on feat automation. Existing level-up history must stay readable.
 
 ## E — Racial features
 
-Status: implemented but awaiting user testing. The first 2014 SRD racial catalogue and origin-choice layer is integrated.
+Status: implementation in progress. The 2014 racial catalogue and origin-choice layer are integrated; remaining live trait automation and sheet presentation are being completed.
 
 - Ability bonuses are applied from a saved pre-racial base, so changing race does not stack bonuses.
 - Languages, skill/tool grants, speed/darkvision metadata, racial cantrips, Dragonborn ancestry, breath-weapon shape/range, and resistance metadata are stored structurally.
 - Proficiency duplicates are source-attributed and revalidated before creation finalises.
 - Remaining: full sheet presentation and live automation for every racial trait, plus structured editing for custom/homebrew races.
 
-Wood Elf speed and Hill Dwarf starting hit points remain covered by A. Unsupported and custom race names continue to work as manual entries.
+Selected racial speed now feeds calculations. Hill Dwarf Toughness is included in starting and level-up HP. Creation HP is recalculated after Constitution increases. Unsupported and custom race names continue to work as manual entries.
 
 ## F — Paper character-sheet scanning and import
 
@@ -234,7 +234,7 @@ This order minimises rework. Several items inside a workstream can be implemente
 
 1. **G safe corrections and A, together.** Fixture separation, generic weapons and equipment, dice requests from the selected character’s equipment, and removal of Adrik-specific wording that does not need a new name. In parallel or immediately beside that, correct hit points, Hill Dwarf Toughness, Wood Elf speed, class saves, creation ability entry, and level drift. Preserve stored character values.
 2. **B and C.** B's SRD origin and starting-equipment foundation is now integrated but awaits device testing and fuller sheet presentation. Close the spell-library holes; C waits on the approved spell-text source. B and C should be far enough along before any importer is built.
-3. **D and remaining E.** Apply ASI correctly, then complete feat recording and the remaining racial sheet presentation/live automation. Advanced feat effects and table-side racial automation may follow the first usable beta. A's racial numbers should already be correct.
+3. **D and remaining E.** Audit the implemented ASI/feat workflow, complete remaining racial sheet presentation and reliable live automation, and preserve clear manual handling for table-dependent effects.
 4. **F, after A, B, and C.** Build scanning and import only when a hand-built character is reliable. Use Adrik’s saved sheet as a test case.
 5. **Branding, after the name is approved.** This can happen as soon as the name exists. It does not have to wait for F. It must happen before the shared beta is presented as the general companion.
 6. **Final beta preparation, last.** Onboarding, backup and recovery validation, usability review, Android regression, then iOS implementation and physical testing before a shared Android/iOS beta.
@@ -257,7 +257,7 @@ Do not start final beta preparation early. Do not rebuild the accepted class eng
 
 - The application name and any new branding.
 - The permitted source for 2014 spell descriptions that are not already covered by the current SRD 5.1 attribution.
-- Whether the first usable beta must include ASI application and feat recording, or whether those may follow while scores remain manually editable. This roadmap treats ASI application as part of the complete 2014 ambition, and allows feat effects to stay descriptive.
+- No further decision is required to implement 2014 ASI selection and feat recording; this remains part of the agreed complete 2014 ruleset work.
 - Whether the GitHub repository name should change. That is separate from the application display name, and it is not required for the first branding pass.
 
 ## Contradictions recorded, not rewritten

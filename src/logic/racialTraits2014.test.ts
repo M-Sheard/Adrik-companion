@@ -57,6 +57,21 @@ describe('2014 racial traits', () => {
     expect(human.state.racialSpellcastingAbility).toBeUndefined()
   })
 
+  it('blocks racial ability increases that exceed the 2014 score maximum', () => {
+    const base = character()
+    const highStrength = {
+      ...base,
+      abilities: { ...base.abilities, str: 19 },
+      baseAbilityScores: { ...(base.baseAbilityScores ?? base.abilities), str: 19 },
+    }
+    const result = applyRacialSelection(highStrength, RULESET_2014_5E, {
+      raceId: 'dragonborn',
+      choices: { 'draconic-ancestry': ['black'] },
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors.join(' ')).toContain('Strength')
+  })
+
   it('applies Drow ability bonuses, darkvision and Dancing Lights', () => {
     const result = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'dark-elf' })
     expect(result.ok).toBe(true)

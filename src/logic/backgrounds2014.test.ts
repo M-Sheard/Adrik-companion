@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, validateBackgroundApplication } from './backgrounds2014.ts'
+import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
 function character() {
@@ -107,6 +107,35 @@ describe('2014 SRD backgrounds', () => {
     if (result.ok) {
       expect(result.grantedTools).toEqual(['land-vehicles', 'dice-set'])
       expect(sourcesForTool(result.state, 'land-vehicles')).toEqual(['background:soldier'])
+    }
+  })
+
+  it('resolves all six background equipment packages to real catalogue items', () => {
+    const selections: Record<string, Record<string, string[]>> = {
+      acolyte: { 'holy-symbol': ['holy-symbol-amulet'], 'prayer-text': ['prayer-book'] },
+      criminal: { 'gaming-set': ['dice-set'] },
+      'folk-hero': { 'artisan-tools': ['smiths-tools'] },
+      noble: { 'gaming-set': ['playing-card-set'] },
+      sage: {},
+      soldier: { 'gaming-set': ['dice-set'] },
+    }
+    for (const background of backgroundCatalog2014()) {
+      const result = resolveBackgroundStartingEquipment(background.id, selections[background.id] ?? {})
+      expect(result.ok, background.id).toBe(true)
+      if (result.ok) {
+        expect(result.items.length, background.id).toBeGreaterThan(0)
+        expect(result.items.every((item) => item.entry.ruleset === RULESET_2014_5E), background.id).toBe(true)
+        expect(result.startingGold, background.id).toBe(background.startingGold)
+      }
+    }
+  })
+
+  it('does not guess missing equipment choices', () => {
+    const result = resolveBackgroundStartingEquipment('acolyte', {})
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.errors).toContain('Acolyte: Choose a holy symbol requires exactly one selection.')
+      expect(result.errors).toContain('Acolyte: Choose a prayer book or prayer wheel requires exactly one selection.')
     }
   })
 

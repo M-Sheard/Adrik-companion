@@ -212,7 +212,7 @@ export function applyRacialSelection(
     }
     return []
   })
-  if (abilityScoreErrors.length) return { ok: false, state, errors: abilityScoreErrors, abilityBonuses }
+  if (abilityScoreErrors.length) return { ok: false, errors: abilityScoreErrors }
 
   const dragonAncestryId = input.choices?.['draconic-ancestry']?.[0]
   const dragonAncestry = race.id === 'dragonborn' && dragonAncestryId

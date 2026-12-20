@@ -61,7 +61,7 @@ export const RACE_CHOICE_OPTIONS_2014: Record<Exclude<RaceChoicePool2014, 'wizar
 const COMMON_CHOICES: RaceChoice2014[] = []
 const elfLanguages = ['common', 'elvish']
 
-export const RACE_TRAITS_2014_SRD: RaceTraitDefinition2014[] = [
+export const RACE_TRAITS_2014: RaceTraitDefinition2014[] = [
   {
     id: 'hill-dwarf', name: 'Hill Dwarf', ruleset: RULESET_2014_5E, source, license,
     abilityBonuses: { con: 2, wis: 1 }, choices: [{ id: 'dwarf-tool', label: 'Choose one artisan tool proficiency', count: 1, pool: 'dwarf-tools' }],
@@ -93,6 +93,13 @@ export const RACE_TRAITS_2014_SRD: RaceTraitDefinition2014[] = [
     languages: languages(elfLanguages), skillProficiencies: ['perception'], toolProficiencies: [],
     featureIds: ['darkvision-60', 'keen-senses', 'fey-ancestry', 'trance', 'elf-weapon-training', 'fleet-of-foot', 'mask-of-the-wild'],
     speed: 35, darkvisionFeet: 60,
+  },
+  {
+    id: 'dark-elf', name: 'Dark Elf (Drow)', ruleset: RULESET_2014_5E, source: phbSource, license: phbLicense,
+    abilityBonuses: { dex: 2, cha: 1 }, choices: COMMON_CHOICES,
+    languages: languages(elfLanguages), skillProficiencies: ['perception'], toolProficiencies: [],
+    featureIds: ['darkvision-120', 'keen-senses', 'fey-ancestry', 'trance', 'drow-weapon-training', 'sunlight-sensitivity', 'drow-magic'],
+    speed: 30, darkvisionFeet: 120,
   },
   {
     id: 'lightfoot-halfling', name: 'Lightfoot Halfling', ruleset: RULESET_2014_5E, source, license,
@@ -165,7 +172,9 @@ export const RACE_TRAITS_2014_SRD: RaceTraitDefinition2014[] = [
   },
 ]
 
+export const RACE_TRAITS_2014_SRD = RACE_TRAITS_2014.filter((race) => race.license === 'CC BY 4.0')
+
 export function racialTraitDefinition2014(id: string): RaceTraitDefinition2014 | null {
   const key = id.trim().toLowerCase()
-  return RACE_TRAITS_2014_SRD.find((race) => race.id === key) ?? null
+  return RACE_TRAITS_2014.find((race) => race.id === key) ?? null
 }

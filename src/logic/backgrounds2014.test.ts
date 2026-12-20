@@ -52,7 +52,7 @@ describe('2014 SRD backgrounds', () => {
       choices: { languages: ['draconic', 'draconic'] },
     })
     expect(result.ok).toBe(false)
-    expect(state.languages).toBeUndefined()
+    expect(state.languages).toEqual([])
   })
 
   it('requires a replacement when a background skill duplicates an existing proficiency', () => {
@@ -75,25 +75,21 @@ describe('2014 SRD backgrounds', () => {
 
   it('requires a different language when a background choice duplicates an existing language', () => {
     const state = character()
-    const first = applyBackgroundSelection(state, RULESET_2014_5E, {
-      backgroundId: 'sage',
-      choices: { languages: ['dwarvish', 'elvish'] },
-    })
-    expect(first.ok).toBe(true)
-    if (!first.ok) return
-    const second = applyBackgroundSelection(first.state, RULESET_2014_5E, {
+    state.languages = ['dwarvish']
+    state.languageProficiencySources = { dwarvish: ['race:hill-dwarf'] }
+    const second = applyBackgroundSelection(state, RULESET_2014_5E, {
       backgroundId: 'acolyte',
       choices: { languages: ['dwarvish', 'celestial'] },
     })
     expect(second.ok).toBe(false)
-    const corrected = applyBackgroundSelection(first.state, RULESET_2014_5E, {
+    const corrected = applyBackgroundSelection(state, RULESET_2014_5E, {
       backgroundId: 'acolyte',
       choices: { languages: ['dwarvish', 'celestial'] },
       replacements: { languages: { dwarvish: 'infernal' } },
     })
     expect(corrected.ok).toBe(true)
     if (corrected.ok) {
-      expect(sourcesForLanguage(corrected.state, 'dwarvish')).toEqual(['background:sage'])
+      expect(sourcesForLanguage(corrected.state, 'dwarvish')).toEqual(['race:hill-dwarf'])
       expect(sourcesForLanguage(corrected.state, 'infernal')).toEqual(['background:acolyte'])
     }
   })

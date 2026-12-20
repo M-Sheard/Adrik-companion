@@ -3,6 +3,7 @@ import { RULESET_2014_5E, type CharacterState } from '../types.ts'
 import {
   originBenefitSourceId,
   replaceOriginProficiencyGrants,
+  removeOriginProficiencyGrants,
   sourcesForSkill,
   sourcesForTool,
 } from './skillProficiencySources.ts'
@@ -52,7 +53,6 @@ export function validateBackgroundApplication(
   const sourceId = originBenefitSourceId('background', background.id)
   const current = { ...state }
   // Exclude the same background's old grants when checking a replacement selection.
-  const { removeOriginProficiencyGrants } = requireOriginHelpers()
   const cleanState = removeOriginProficiencyGrants(current, sourceId)
 
   for (const choice of background.choices) {
@@ -101,12 +101,6 @@ export function validateBackgroundApplication(
   return errors
 }
 
-// Kept as a local indirection to avoid exposing mutation helpers as part of this module's public API.
-function requireOriginHelpers() {
-  return { removeOriginProficiencyGrants: removeOriginProficiencyGrantsImported }
-}
-import { removeOriginProficiencyGrants as removeOriginProficiencyGrantsImported } from './skillProficiencySources.ts'
-
 export function applyBackgroundSelection(
   state: CharacterState,
   ruleset: string,
@@ -117,7 +111,7 @@ export function applyBackgroundSelection(
   if (errors.length) return { ok: false, errors }
   const background = backgroundDefinition2014(input.backgroundId)!
   const sourceId = originBenefitSourceId('background', background.id)
-  const clean = removeOriginProficiencyGrantsImported(state, sourceId)
+  const clean = removeOriginProficiencyGrants(state, sourceId)
 
   const skills = background.skillProficiencies.map((skillId) => {
     const replacement = input.replacements?.skills?.[skillId]?.trim().toLowerCase()

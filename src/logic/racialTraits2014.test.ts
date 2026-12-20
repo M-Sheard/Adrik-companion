@@ -49,8 +49,8 @@ describe('2014 racial traits', () => {
     expect(tiefling.ok).toBe(true)
     if (!tiefling.ok) return
     const used = { ...tiefling.state, racialSpellUses: { 'hellish-rebuke': 1 } }
-    const human = applyRacialSelection(used, RULESET_2014_5E, { raceId: 'human' })
-    expect(human.ok).toBe(true)
+    const human = applyRacialSelection(used, RULESET_2014_5E, { raceId: 'human', choices: { 'extra-language': ['elvish'] } })
+    expect(human.ok, human.ok ? '' : human.errors.join('; ')).toBe(true)
     if (!human.ok) return
     expect(human.state.racialSpellGrants).toEqual([])
     expect(human.state.racialSpellUses).toEqual({})

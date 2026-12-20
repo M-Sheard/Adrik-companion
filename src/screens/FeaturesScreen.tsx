@@ -9,6 +9,9 @@ import { LayoutSection } from '../components/LayoutSection.tsx'
 import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { effectiveAbilityMod, formatMod } from '../logic/calculations.ts'
+import { backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
+import { racialFeatureSummary2014 } from '../data/racialFeatureSummaries2014.ts'
+import { racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
 import {
   engineChoices,
   engineFeatures,
@@ -39,6 +42,16 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const combatSuperiority = features.find((feature) => feature.id === 'fighter-bm-combat-superiority')
   const superiorityDie = combatSuperiority ? superiorityDieAt(state.identity.level) : null
   const channel = resources.find((row) => row.name === 'Channel Divinity')
+  const racialDefinition = racialTraitDefinition2014(state.originSelections?.raceId ?? '')
+  const backgroundDefinition = backgroundDefinition2014(state.originSelections?.backgroundId ?? '')
+  const racialFeatures = (state.racialFeatureIds ?? []).map((id) => racialFeatureSummary2014(id) ?? {
+    id,
+    name: id.split('-').map((part) => part ? part[0]!.toUpperCase() + part.slice(1) : part).join(' '),
+    summary: 'This feature is recorded as a manual tabletop rule.',
+    tracking: 'manual' as const,
+  })
+  const skillProficiencies = Object.entries(state.skillProficiency).filter(([, proficient]) => proficient).map(([id]) => id)
+  const toolProficiencies = Object.entries(state.toolProficiencySources ?? {}).filter(([, sources]) => sources.length > 0).map(([id]) => id)
   const timedPreparation = spellPreparationAvailability(state, ruleset) !== 'unrestricted'
   const duringRecovery = resources.find(
     (row) => row.slotRecoveryWindow === 'during-short-rest' && row.remaining > 0,
@@ -61,6 +74,71 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
         <Panel>
           <p className="text-sm">{rulesetLimitation}</p>
         </Panel>
+      ) : null}
+
+      {(racialDefinition || backgroundDefinition || state.identity.background || state.identity.race || racialFeatures.length) ? (
+        <LayoutSection store={store} tab="features" id="originBenefits">
+          <Panel>
+            <h2 className="text-2xl">Race and background</h2>
+            {racialDefinition ? (
+              <div className="mt-3 space-y-2">
+                <h3 className="font-semibold">{racialDefinition.name}</h3>
+                <p className="text-sm panel-muted">
+                  Walking speed {state.racialSpeedFeet ?? racialDefinition.speed} ft.
+                  {', '}Darkvision {state.racialDarkvisionFeet ?? racialDefinition.darkvisionFeet} ft.
+                </p>
+                {racialFeatures.map((feature) => (
+                  <div key={feature.id} className="border-t border-[var(--line)] pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong>{feature.name}</strong>
+                      <span className="text-xs panel-muted">
+                        {feature.tracking === 'applied' ? 'Applied to sheet' : feature.tracking === 'recorded' ? 'Recorded' : 'Manual rule'}
+                      </span>
+                    </div>
+                    <p className="text-sm">{feature.summary}</p>
+                  </div>
+                ))}
+                {state.racialDamageResistance ? (
+                  <p className="text-sm">Recorded resistance: {state.racialDamageResistance} damage.</p>
+                ) : null}
+                {state.racialBreathWeapon ? (
+                  <p className="text-sm">
+                    Breath weapon: {state.racialBreathWeapon.damageType} damage, {state.racialBreathWeapon.shape},
+                    {' '}{state.racialBreathWeapon.lengthFeet} ft.
+                    {state.racialBreathWeapon.widthFeet ? ` × ${state.racialBreathWeapon.widthFeet} ft.` : ''}.
+                  </p>
+                ) : null}
+                {state.racialGrantedCantripIds?.length ? (
+                  <p className="text-sm">Racial cantrip(s): {state.racialGrantedCantripIds.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p>
+                ) : null}
+              </div>
+            ) : state.identity.race ? (
+              <p className="mt-2 text-sm">Race: {state.identity.race}. This race is not in the automated 2014 catalogue; record its benefits manually.</p>
+            ) : null}
+            {backgroundDefinition ? (
+              <div className="mt-4 border-t border-[var(--line)] pt-3">
+                <h3 className="font-semibold">{backgroundDefinition.name} — {backgroundDefinition.featureName}</h3>
+                <p className="mt-1 text-sm">{backgroundDefinition.featureSummary}</p>
+              </div>
+            ) : state.identity.background ? (
+              <div className="mt-4 border-t border-[var(--line)] pt-3">
+                <h3 className="font-semibold">{state.identity.background}</h3>
+                <p className="text-sm panel-muted">Custom or unsupported background. Its feature and benefits are manually tracked.</p>
+              </div>
+            ) : null}
+            {(skillProficiencies.length || toolProficiencies.length || state.languages?.length) ? (
+              <div className="mt-4 border-t border-[var(--line)] pt-3">
+                <h3 className="font-semibold">Proficiencies and languages</h3>
+                {skillProficiencies.length ? <p className="mt-1 text-sm">Skills: {skillProficiencies.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p> : null}
+                {toolProficiencies.length ? <p className="mt-1 text-sm">Tools: {toolProficiencies.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p> : null}
+                {state.languages?.length ? <p className="mt-1 text-sm">Languages: {state.languages.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p> : null}
+              </div>
+            ) : null}
+            {racialFeatures.some((feature) => feature.tracking !== 'applied') ? (
+              <p className="mt-3 text-xs panel-muted">Recorded and manual traits are reminders; their effects are not automatically applied to every roll or combat calculation.</p>
+            ) : null}
+          </Panel>
+        </LayoutSection>
       ) : null}
 
       <LayoutSection store={store} tab="features" id="classControls">

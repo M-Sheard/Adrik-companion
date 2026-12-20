@@ -128,19 +128,6 @@ function optionEligible(
   )
 }
 
-function optionEligibleForChoice(
-  option: ChoiceOption,
-  state: CharacterState,
-  definition: ClassEngineDefinition,
-  grantedIds: Set<string>,
-  grantedSkills: Set<string>,
-  featureId: string,
-): boolean {
-  const alreadySelectedHere = selectedIds(state, featureId).includes(option.id)
-  if (optionGrantsSkill(option) && state.skillProficiency[option.id] && !alreadySelectedHere) return false
-  return optionEligible(option, state, definition, grantedIds, grantedSkills)
-}
-
 export function remainingChoicePicks(choice: ChoiceStatus): number {
   return Math.max(0, choice.pick - choice.selected.length)
 }
@@ -369,7 +356,7 @@ export function resolveFeaturesUnchecked(
       const picked = selectedIds(state, feature.id)
       for (const option of feature.choice.options) {
         if (!picked.includes(option.id)) continue
-        if (!optionEligibleForChoice(option, state, definition, grantedIds, grantedSkills, feature.id)) continue
+        if (!optionEligible(option, state, definition, grantedIds, grantedSkills)) continue
         for (const extraId of option.grantsFeatureIds ?? []) {
           const extra = featureById(definition, extraId)
           if (extra) add(extra)
@@ -744,7 +731,7 @@ export function choiceSelectionErrors(
   const allOptionIds = options.map((option) => option.id)
   const eligibleOptionIds = options
     .filter((option) => !excluded.has(option.id))
-    .filter((option) => optionEligibleForChoice(option, state, definition, grantedIds, grantedSkills, featureId))
+    .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const pick = choicePick(feature.choice, level)
   const errors: string[] = []

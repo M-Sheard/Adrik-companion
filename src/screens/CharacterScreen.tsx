@@ -825,8 +825,8 @@ export function CharacterScreen({
                     ) : null}
                   </>
                 )}
-                <Field label="Notes (optional)">
-                  <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} />
+                <Field label="Notes / feat choices (optional)">
+                  <TextArea value={asiNotes} onChange={setAsiNotes} rows={2} placeholder="Record any feat options or details to track manually." />
                 </Field>
               </div>
             ) : null}
@@ -1066,6 +1066,7 @@ export function CharacterScreen({
                       featId: selectedFeatId,
                       ...(featAbility ? { abilityIncrease: featAbility } : {}),
                       ...(featPrerequisitesConfirmed ? { prerequisitesConfirmed: true } : {}),
+                      ...(asiNotes.trim() ? { notes: asiNotes.trim() } : {}),
                     }
                   }
                 }

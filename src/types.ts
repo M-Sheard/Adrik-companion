@@ -491,6 +491,8 @@ export type CharacterState = {
    * skillProficiencySources. Omitted on older records.
    */
   toolProficiencySources?: Record<string, string[]>
+  /** Stable catalogue selections for the character's race and background, when selected. */
+  originSelections?: { raceId: string | null; backgroundId: string | null }
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]
   /** Source ids that grant each language, parallel to skill/tool proficiency sources. */

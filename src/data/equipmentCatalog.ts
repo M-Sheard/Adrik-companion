@@ -5,7 +5,8 @@
  * (Creative Commons edition, https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf).
  * Names, costs, weights, and mechanical properties come from those tables.
  * Short descriptions are condensed mechanical notes from the SRD 5.1 text.
- * Player's Handbook material that is not in SRD 5.1 is not included.
+ * A small, separately labelled set of 2014 PHB background-only personal items is also
+ * represented by names and original short summaries; no PHB rules text is reproduced.
  *
  * Source and licence are declared once here and copied onto every entry.
  * See docs/EQUIPMENT-CATALOGUE.md.
@@ -191,6 +192,21 @@ function backgroundGear(name: string, description: string): EquipmentCatalogEntr
   })
 }
 
+function phbBackgroundGear(name: string, description: string): EquipmentCatalogEntry {
+  return {
+    ...entry({
+      name,
+      category: 'adventuring-gear',
+      inventoryCategory: 'other',
+      costLabel: 'Background item',
+      weightLb: null,
+      description,
+    }),
+    source: "Player's Handbook (2014)",
+    license: 'Original short summary; no verbatim PHB text reproduced',
+  }
+}
+
 function tool(
   name: string,
   costAmount: number,
@@ -356,6 +372,14 @@ const GEAR: EquipmentCatalogEntry[] = [
   backgroundGear('Letter from a dead colleague', 'A personal letter containing an unanswered question.'),
   backgroundGear('Insignia of rank', 'An insignia showing a former military rank.'),
   backgroundGear('Military trophy', 'A trophy kept from a military campaign.'),
+  phbBackgroundGear('False identity papers', 'Documents and details supporting a fabricated identity.'),
+  phbBackgroundGear('Favor from an admirer', 'A small token or favour from someone who enjoyed a performance.'),
+  phbBackgroundGear('Letter of introduction', 'A letter identifying the artisan and their guild standing.'),
+  phbBackgroundGear('Winter blanket', 'A heavy blanket intended for cold-weather travel.'),
+  phbBackgroundGear('Trophy', 'A keepsake taken from a notable wilderness encounter.'),
+  phbBackgroundGear('Map of the city', 'A simple map of the city where the character grew up.'),
+  phbBackgroundGear('Pet mouse', 'A small pet mouse.'),
+  phbBackgroundGear('Token to remember parents', 'A small keepsake associated with the character’s parents.'),
   gear('Ink (1 ounce bottle)', 10, 'gp', null),
   gear('Ink pen', 2, 'cp', null),
   gear('Jug or pitcher', 2, 'cp', 4),

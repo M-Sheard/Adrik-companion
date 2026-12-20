@@ -8,7 +8,7 @@ Investigation only. No application code was changed.
 | Branch | `feature/complete-2014-class-system` |
 | Source inspected | `333247e` — Require secure dice randomness and keep the narrow header on one line. |
 | Date | 20 December 2026 |
-| Scope | Remaining 2014 character-building and progression coverage, plus paper character-sheet scanning and import |
+| Scope | Remaining 2014 character-building and progression coverage, plus paper character-sheet scanning and import. Product-identity findings are in [ADRIK-COMPANION-PRODUCT-IDENTITY-AUDIT.md](ADRIK-COMPANION-PRODUCT-IDENTITY-AUDIT.md). |
 | Out of scope | Rebuilding the 12 classes or 40 subclasses; dice, layout, navigation, and collapsing work already accepted; Adrik-table; `main`; merge, release, or deploy |
 
 Class and subclass definitions were treated as established. This audit checks the character-building systems around them: races, backgrounds, feats, ability scores, proficiencies, equipment, creation, level-up, spells, persistence, and ruleset separation.
@@ -446,6 +446,7 @@ Essential:
 5. Decide the spell-list source for a PHB beta. SRD lists plus custom spells do not let a Warlock choose Hex or a Paladin choose the missing smites.
 6. Record background, or explicitly keep background as typed text and require the player to tick the granted skills before creation finishes. A silent blank background is not enough for a complete builder.
 7. Keep the existing class engine, choice gate, and persistence path. Do not rebuild class definitions.
+8. Remove Adrik-specific branding and the combat paths that only recognise his item ids. A fresh install must stay empty. Keep existing storage keys and backups readable. The product name itself waits for approval. Details are in the product identity audit.
 
 Can follow the first beta, or stay manual if the sheet remains editable:
 
@@ -463,6 +464,18 @@ Can follow the first beta, or stay manual if the sheet remains editable:
 ## Prioritised roadmap
 
 Each milestone reuses the current class engine, choice records, spell ids, and library storage.
+
+### Milestone G — Product identity, without breaking existing saves
+
+Do the safe parts before or beside Milestone A. Do not invent a product name.
+
+- Separate Adrik’s confirmed sheet from production defaults and keep it as a test fixture.
+- Replace combat and dice paths that only recognise equipment ids `lightbringer`, `dragonguard`, and `shield`.
+- After a name is approved, change user-facing titles, manifest text, Android display name, README, and empty-state copy.
+- Keep localStorage keys, native file paths, backup format strings, the Android application id, and `local-adrik-frostbeard` readable so existing characters and backups still open.
+- A fresh install stays empty. Adrik’s sheet is a later paper-import test case, not the default character.
+
+Regression risk: renaming storage identifiers or the application id without a migration hides existing libraries. Display-name changes do not need that migration.
 
 ### Milestone A — Correct the numbers a new sheet already calculates
 
@@ -525,7 +538,8 @@ Regression risk: camera permission, image size, and backup size. Do not store sh
 - Milestones A and B depend on the current creation modal and class choice functions.
 - Milestone C depends on a permitted spell-text source and on `resolveSpell`.
 - Milestone D depends on level-up already knowing the correct ASI levels, which the class tables do.
-- Milestone F depends on A, B, and C, and on a storage decision for review images.
+- Milestone F depends on A, B, and C, and on a storage decision for review images. It may use Adrik’s confirmed sheet as an import test case.
+- Milestone G depends on an approved product name for visible branding. Fixture separation and the generic combat paths do not.
 - None of these milestones should change Adrik-table, `main`, or the accepted dice and layout work.
 
 ## What this pass did not do

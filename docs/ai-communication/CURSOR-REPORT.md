@@ -4,41 +4,51 @@
 
 | Field | Value |
 | --- | --- |
-| Task | 2014 Character-Building Coverage Audit, including paper character-sheet scanning and import |
+| Task | Product identity audit — remove Adrik-specific identity, added to the current investigation |
 | Branch | `feature/complete-2014-class-system` |
-| Source inspected | `333247e` |
+| Source inspected | `e81f4dc` |
 | Push destination | `origin` → `https://github.com/M-Sheard/Adrik-companion.git`, branch `feature/complete-2014-class-system` |
 | Application code | Not modified |
+| Branding, package identifiers, data, tests | Not modified |
 | Merge, release, deploy | Not done. `main` was not modified. Adrik-table was not touched. |
 
 ## Result
 
-The audit is in [docs/ADRIK-COMPANION-2014-CHARACTER-BUILDING-COVERAGE-AUDIT.md](../ADRIK-COMPANION-2014-CHARACTER-BUILDING-COVERAGE-AUDIT.md).
+The identity findings are in [docs/ADRIK-COMPANION-PRODUCT-IDENTITY-AUDIT.md](../ADRIK-COMPANION-PRODUCT-IDENTITY-AUDIT.md). The character-building roadmap now includes this work as Milestone G.
 
-The 12 classes and 40 subclasses remain the established class engine. Creation can name a 2014 character, choose a catalog race and class, and require class skills and spells. The created sheet is not yet a complete 2014 character.
+Fresh installations already start with an empty library. The app does not create Adrik for a new user. Creation and character switching already use the selected character record. A newly created sheet named Adrik Frostbeard does not receive his gear or spells.
 
-Confirmed on current source, including live creation probes:
+Must change before beta, after a name is approved where the change is visible branding:
 
-- New characters start with every ability at 10. There is no standard array, point buy, or racial ability increase.
-- A level 5 Fighter was created with 10 hit points and 5 hit dice. A level 5 Wizard was created with 6 hit points. Hit points equal one hit die.
-- A new level 5 Fighter was not proficient in Strength saves, and the Strength save bonus was +0.
-- A new Wood Elf calculated speed 30. Hill Dwarf speed 25 still works. Hill Dwarf starting hit points omit the +1 from Dwarven Toughness; the +1 appears on level-up preview.
-- Background is free text. There is no background catalogue and no feat catalogue. ASI levels are recognised, including Fighter 6, and the improvement is stored as notes.
-- Class skill choices do tick skills. Monk tool choices are stored and not shown on the sheet. There is no language list.
-- Creation does not grant equipment. Manual equipment and armour class calculation work.
-- Editing the Character Level field changes proficiency without changing class level. A level 5 Fighter whose identity level was set to 8 then showed proficiency +3, while level-up still started from class level 5.
-- Spell selection works for spells in the library. Ordinary lists omit many 2014 PHB spells, including Hex. Five granted ids have no library text and disappear from the Spells tab: Thorn Whip, Ensnaring Strike, Crusader’s Mantle, Destructive Wave, and Grasping Vine.
-- Duplicate and library backup kept background, ability scores, class skill choices, skill ticks, and the 2014 ruleset.
-- 2014 and 2024 catalogues stay separate. `useCharacter` still falls back to 2024 when no character is open. Speed still uses the race name on every ruleset.
-- Paper-sheet scanning is not implemented. The data model can hold most confirmed sheet fields, but not languages or feats as structured data. Import belongs after creation numbers are correct, and it is not essential for the first 2014 beta.
+- User-facing name `Adrik Companion` in `index.html`, `src/App.tsx`, the PWA manifest, Android display strings, Capacitor `appName`, and the README.
+- Empty-state and creation copy that still mentions Adrik.
+- Backup error text that still says “Adrik Companion”.
+- Combat and dice paths that only recognise equipment ids `lightbringer`, `dragonguard`, and `shield`.
+- Current workflow text that still says a fresh install seeds Adrik. Current source does not.
+
+Keep for compatibility:
+
+- Storage keys, native file paths, backup format strings, Android application id `com.adrikcompanion.app`, and legacy record id `local-adrik-frostbeard`.
+- Adrik’s confirmed sheet as a test fixture, separated from production defaults, and later as a paper-import test case.
+
+Already generic:
+
+- Empty first launch.
+- Class engine, Light Domain helpers, and per-character library records.
+- PWA icons, which are a gold circle with no character name.
+- Android launcher and splash art, which are the default Capacitor mark and contain no character name.
+
+No new product name was proposed.
 
 ## Checks run
 
-- Read current branch source, creation, calculation, spell, persistence, and ruleset paths.
-- Live probes through `tsx` for creation hit points, saves, speed, spell slots, pending choices, skill and tool grants, unresolved granted spells, duplicate, and library backup restore.
-- Compared local spell ids with the commonly omitted 2014 PHB spells.
-- Did not re-run `npm test`, lint, typecheck, or the Android build. No application code changed. The last recorded suite remains 51 files and 762 tests.
+- Repository search for Adrik, Frostbeard, Lightbringer, Dragonguard, and `adrik-companion` across source, tests, docs, Android, and build configuration.
+- Read first-launch storage, legacy migration, creation copy, combat and dice weapon paths, and the default Adrik fixture.
+- Confirmed `createDefaultAdrik` is imported by production code only through the test helper `emptyAdrikLibrary`, and that an empty store loads zero characters.
+- Confirmed current library saves write the library keys and do not dual-write `adrik-companion-v1`.
+- Inspected PWA icons and Android launcher and splash art.
+- Did not re-run the full test suite. No application code changed.
 
 ## Stopped
 
-Waiting for review before any implementation. No class definitions were rebuilt. No scanning feature was started.
+Waiting for review. No implementation was started. No product name was chosen.

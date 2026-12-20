@@ -176,9 +176,9 @@ describe('2014 SRD backgrounds', () => {
   it('resolves all six background equipment packages to real catalogue items', () => {
     const selections: Record<string, Record<string, string[]>> = {
       acolyte: { 'holy-symbol': ['holy-symbol-amulet'], 'prayer-text': ['prayer-book'] },
-      criminal: { 'gaming-set': ['dice-set'] },
+      criminal: {},
       'folk-hero': { 'artisan-tools': ['smiths-tools'] },
-      noble: { 'gaming-set': ['playing-card-set'] },
+      noble: {},
       sage: {},
       soldier: { 'gaming-set': ['dice-set'] },
     }

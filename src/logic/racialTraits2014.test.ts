@@ -15,7 +15,7 @@ function character() {
   })
 }
 
-describe('2014 SRD racial traits', () => {
+describe('2014 racial traits', () => {
   it('keeps SRD attribution separate while supporting the 2014 Drow entry', () => {
     expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).toContain('dragonborn')
     expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).toContain('half-elf')

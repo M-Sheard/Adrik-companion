@@ -629,7 +629,7 @@ function choiceStatusFor(
   const allOptionIds = options.map((option) => option.id)
   const eligibleOptionIds = options
     .filter((option) => !excluded.has(option.id))
-    .filter((option) => optionEligibleForChoice(option, state, definition, grantedIds, grantedSkills, feature.id))
+    .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const reasons: string[] = []
   const unknown = selected.filter((id) => !allOptionIds.includes(id))

@@ -14,6 +14,16 @@ export const SKILL_IDS_2014 = [
   'performance', 'persuasion', 'religion', 'sleight-of-hand', 'stealth', 'survival',
 ] as const
 
+export const TOOL_PROFICIENCY_IDS_2014 = [
+  'alchemists-supplies', 'brewers-supplies', 'calligraphers-supplies', 'carpenters-tools',
+  'cartographers-tools', 'cobblers-tools', 'cooks-utensils', 'glassblowers-tools',
+  'jewelers-tools', 'leatherworkers-tools', 'masons-tools', 'painters-supplies',
+  'potters-tools', 'smiths-tools', 'tinkers-tools', 'weavers-tools', 'woodcarvers-tools',
+  'dice-set', 'playing-card-set', 'land-vehicles', 'water-vehicles', 'disguise-kit',
+  'forgery-kit', 'herbalism-kit', 'poisoners-kit', 'thieves-tools',
+  'bagpipes', 'drum', 'dulcimer', 'flute', 'lute', 'lyre', 'horn', 'pan-flute', 'shawm', 'viol',
+] as const
+
 export const LANGUAGE_OPTIONS_2014 = [
   'abyssal', 'celestial', 'common', 'deep-speech', 'draconic', 'dwarvish', 'elvish',
   'giant', 'gnomish', 'goblin', 'halfling', 'infernal', 'orc', 'primordial',
@@ -93,7 +103,7 @@ export function validateBackgroundApplication(
       errors.push(`${background.name}: ${toolId} is already proficient; choose a different tool proficiency.`)
       continue
     }
-    const validTool = Object.values(BACKGROUND_CHOICE_OPTIONS).some((options) => options.includes(replacement))
+    const validTool = (TOOL_PROFICIENCY_IDS_2014 as readonly string[]).includes(replacement)
     if (!validTool || sourcesForTool(cleanState, replacement).length) {
       errors.push(`${background.name}: the replacement for ${toolId} must be a valid tool proficiency you do not already have.`)
     }

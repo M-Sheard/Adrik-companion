@@ -12,6 +12,7 @@ export type Feat2014 = {
   abilityIncrease?: { amount: 1; abilities: Ability[] | 'any' }
   abilityAnyMinimum?: { abilities: Ability[]; minimum: number }
   manualPrerequisiteConfirmation?: boolean
+  manualChoicesRequired?: string
 }
 
 const spellcasting = 'Ability to cast at least one spell'
@@ -31,7 +32,7 @@ export const FEATS_2014_SRD: Feat2014[] = [
   feat('dual-wielder', 'Dual Wielder'),
   feat('dungeon-delver', 'Dungeon Delver'),
   feat('durable', 'Durable', null, { abilityIncrease: { amount: 1, abilities: ['con'] } }),
-  feat('elemental-adept', 'Elemental Adept', spellcasting, { manualPrerequisiteConfirmation: true }),
+  feat('elemental-adept', 'Elemental Adept', spellcasting, { manualPrerequisiteConfirmation: true, manualChoicesRequired: 'Record the chosen damage type.' }),
   feat('grappler', 'Grappler', 'Strength 13 or higher', { abilityMinimum: { str: 13 } }),
   feat('great-weapon-master', 'Great Weapon Master'),
   feat('healer', 'Healer'),
@@ -40,11 +41,11 @@ export const FEATS_2014_SRD: Feat2014[] = [
   feat('inspiring-leader', 'Inspiring Leader', 'Charisma 13 or higher', { abilityMinimum: { cha: 13 } }),
   feat('keen-mind', 'Keen Mind', null, { abilityIncrease: { amount: 1, abilities: ['int'] } }),
   feat('lightly-armored', 'Lightly Armored', null, { abilityIncrease: { amount: 1, abilities: ['str', 'dex'] } }),
-  feat('linguist', 'Linguist', null, { abilityIncrease: { amount: 1, abilities: ['int'] } }),
+  feat('linguist', 'Linguist', null, { abilityIncrease: { amount: 1, abilities: ['int'] }, manualChoicesRequired: 'Record the three additional languages you learn.' }),
   feat('lucky', 'Lucky'),
   feat('mage-slayer', 'Mage Slayer'),
-  feat('magic-initiate', 'Magic Initiate'),
-  feat('martial-adept', 'Martial Adept'),
+  feat('magic-initiate', 'Magic Initiate', null, { manualChoicesRequired: 'Record the chosen class, two cantrips and one 1st-level spell.' }),
+  feat('martial-adept', 'Martial Adept', null, { manualChoicesRequired: 'Record the two manoeuvres selected.' }),
   feat('medium-armor-master', 'Medium Armor Master', 'Medium armour proficiency', { manualPrerequisiteConfirmation: true }),
   feat('mobile', 'Mobile'),
   feat('moderately-armored', 'Moderately Armored', 'Light armour proficiency', { manualPrerequisiteConfirmation: true, abilityIncrease: { amount: 1, abilities: ['str', 'dex'] } }),
@@ -52,18 +53,18 @@ export const FEATS_2014_SRD: Feat2014[] = [
   feat('observant', 'Observant', null, { abilityIncrease: { amount: 1, abilities: ['int', 'wis'] } }),
   feat('polearm-master', 'Polearm Master'),
   feat('resilient', 'Resilient', null, { abilityIncrease: { amount: 1, abilities: 'any' } }),
-  feat('ritual-caster', 'Ritual Caster', 'Intelligence or Wisdom 13 or higher', { abilityAnyMinimum: { abilities: ['int', 'wis'], minimum: 13 } }),
+  feat('ritual-caster', 'Ritual Caster', 'Intelligence or Wisdom 13 or higher', { abilityAnyMinimum: { abilities: ['int', 'wis'], minimum: 13 }, manualChoicesRequired: 'Record the chosen class and two 1st-level ritual spells.' }),
   feat('savage-attacker', 'Savage Attacker'),
   feat('sentinel', 'Sentinel'),
   feat('sharpshooter', 'Sharpshooter'),
   feat('shield-master', 'Shield Master'),
-  feat('skilled', 'Skilled'),
+  feat('skilled', 'Skilled', null, { manualChoicesRequired: 'Record the three skill or tool proficiencies selected.' }),
   feat('skulker', 'Skulker'),
-  feat('spell-sniper', 'Spell Sniper', spellcasting, { manualPrerequisiteConfirmation: true }),
+  feat('spell-sniper', 'Spell Sniper', spellcasting, { manualPrerequisiteConfirmation: true, manualChoicesRequired: 'Record the cantrip selected.' }),
   feat('tavern-brawler', 'Tavern Brawler', null, { abilityIncrease: { amount: 1, abilities: ['str', 'con'] } }),
   feat('tough', 'Tough'),
   feat('war-caster', 'War Caster', spellcasting, { manualPrerequisiteConfirmation: true }),
-  feat('weapon-master', 'Weapon Master', null, { abilityIncrease: { amount: 1, abilities: ['str', 'dex'] } }),
+  feat('weapon-master', 'Weapon Master', null, { abilityIncrease: { amount: 1, abilities: ['str', 'dex'] }, manualChoicesRequired: 'Record the four weapon proficiencies selected.' }),
 ]
 
 export function featDefinition2014(id: string): Feat2014 | null {

@@ -148,7 +148,7 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                       onChange={(event) => update(level, { ...selection, abilityIncrease: event.currentTarget.value as (typeof ABILITIES)[number] })}
                     >
                       <option value="">Choose an ability…</option>
-                      {feat.abilityIncrease.abilities.filter((ability) => state.abilities[ability] < 20).map((ability) => (
+                      {(feat.abilityIncrease.abilities === 'any' ? ABILITIES : feat.abilityIncrease.abilities).filter((ability) => state.abilities[ability] < 20).map((ability) => (
                         <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
                       ))}
                     </select>

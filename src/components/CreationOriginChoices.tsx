@@ -1,0 +1,231 @@
+import { useState } from 'react'
+import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
+import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
+import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
+import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
+import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014 } from '../logic/backgrounds2014.ts'
+import { applyRacialSelection } from '../logic/racialTraits2014.ts'
+import type { CharacterState, RulesetId } from '../types.ts'
+import { RULESET_2014_5E } from '../types.ts'
+import { BigButton, Field, Panel, TextInput } from './ui.tsx'
+
+type Props = {
+  state: CharacterState
+  raceId: string
+  ruleset: RulesetId
+  onApply: (next: CharacterState) => void
+}
+
+function labelForId(value: string): string {
+  return value.split('-').map((part) => part ? part[0]!.toUpperCase() + part.slice(1) : part).join(' ')
+}
+
+function optionsForRacePool(pool: string): string[] {
+  if (pool === 'languages') return [...LANGUAGE_OPTIONS_2014]
+  if (pool === 'skills') return [...SKILL_IDS_2014]
+  if (pool === 'wizard-cantrips') return SRD_WIZARD_SPELLS.filter((spell) => spell.level === 0).map((spell) => spell.id)
+  if (pool === 'half-elf-abilities') return ['str', 'dex', 'con', 'int', 'wis']
+  return [...(RACE_CHOICE_OPTIONS_2014[pool as keyof typeof RACE_CHOICE_OPTIONS_2014] ?? [])]
+}
+
+function optionsForBackgroundPool(pool: string): string[] {
+  if (pool === 'languages') return [...LANGUAGE_OPTIONS_2014]
+  return [...(BACKGROUND_CHOICE_OPTIONS[pool as keyof typeof BACKGROUND_CHOICE_OPTIONS] ?? [])]
+}
+
+function ChoiceField({
+  id,
+  label,
+  count,
+  options,
+  values,
+  onChange,
+}: {
+  id: string
+  label: string
+  count: number
+  options: string[]
+  values: string[]
+  onChange: (next: string[]) => void
+}) {
+  return (
+    <Field label={label} hint={`Choose exactly ${count}.`}>
+      <select
+        multiple={count > 1}
+        size={count > 1 ? Math.min(5, Math.max(3, options.length > 8 ? 5 : options.length)) : 1}
+        value={values}
+        onChange={(event) => {
+          const selected = Array.from(event.currentTarget.selectedOptions).map((option) => option.value)
+          onChange(count === 1 ? selected.slice(0, 1) : selected)
+        }}
+        className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+      >
+        {count === 1 ? <option value="">Choose…</option> : null}
+        {options.map((option) => <option key={option} value={option}>{labelForId(option)}</option>)}
+      </select>
+    </Field>
+  )
+}
+
+export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props) {
+  const [backgroundId, setBackgroundId] = useState('')
+  const [customBackground, setCustomBackground] = useState('')
+  const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>({})
+  const [backgroundChoices, setBackgroundChoices] = useState<Record<string, string[]>>({})
+  const [error, setError] = useState<string | null>(null)
+  const [applied, setApplied] = useState(false)
+  const race = racialTraitDefinition2014(raceId)
+  const background = backgroundDefinition2014(backgroundId)
+  const customRace = !race
+  const backgrounds = backgroundCatalog2014()
+
+  if (ruleset !== RULESET_2014_5E) return null
+
+  function updateRaceChoice(id: string, values: string[]) {
+    setRaceChoices((current) => ({ ...current, [id]: values }))
+    setApplied(false)
+  }
+  function updateBackgroundChoice(id: string, values: string[]) {
+    setBackgroundChoices((current) => ({ ...current, [id]: values }))
+    setApplied(false)
+  }
+
+  function apply() {
+    let next = state
+    if (race) {
+      const result = applyRacialSelection(next, ruleset, { raceId: race.id, choices: raceChoices })
+      if (!result.ok) {
+        setError(result.errors.join(' '))
+        return
+      }
+      next = result.state
+    } else {
+      next = {
+        ...next,
+        originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), raceId: null },
+      }
+    }
+
+    if (background) {
+      const result = applyBackgroundSelection(next, ruleset, { backgroundId: background.id, choices: backgroundChoices })
+      if (!result.ok) {
+        setError(result.errors.join(' '))
+        return
+      }
+      next = {
+        ...result.state,
+        identity: { ...result.state.identity, background: background.name },
+      }
+    } else if (backgroundId === 'custom') {
+      if (!customBackground.trim()) {
+        setError('Enter the custom background name.')
+        return
+      }
+      next = {
+        ...next,
+        identity: { ...next.identity, background: customBackground.trim() },
+        originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
+      }
+    } else {
+      setError('Choose a background or select Custom / Homebrew.')
+      return
+    }
+
+    setError(null)
+    setApplied(true)
+    onApply(next)
+  }
+
+  return (
+    <Panel>
+      <h3 className="text-lg font-semibold">Race and background</h3>
+      <p className="mb-3 text-sm panel-muted">
+        These selections are applied to the unsaved character draft. Only 2014 SRD traits are automated; unsupported
+        races and custom backgrounds remain manual.
+      </p>
+      <div className="space-y-3">
+        <div>
+          <p className="mb-1 text-sm font-medium">Race benefits</p>
+          {race ? (
+            <>
+              <p className="mb-2 text-xs panel-muted">Automated SRD traits: {race.featureIds.map(labelForId).join(', ')}.</p>
+              {race.choices.map((choice) => (
+                <ChoiceField
+                  key={choice.id}
+                  id={choice.id}
+                  label={choice.label}
+                  count={choice.count}
+                  options={optionsForRacePool(choice.pool)}
+                  values={raceChoices[choice.id] ?? []}
+                  onChange={(values) => updateRaceChoice(choice.id, values)}
+                />
+              ))}
+            </>
+          ) : (
+            <p className="text-sm panel-muted">
+              {customRace ? 'This race is not in the automated SRD 5.1 racial catalogue. No ability bonuses or traits will be invented.' : ''}
+            </p>
+          )}
+        </div>
+        <Field label="Background">
+          <select
+            value={backgroundId}
+            onChange={(event) => {
+              setBackgroundId(event.currentTarget.value)
+              setBackgroundChoices({})
+              setApplied(false)
+            }}
+            className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+          >
+            <option value="">Choose…</option>
+            {backgrounds.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            <option value="custom">Custom / Homebrew</option>
+          </select>
+        </Field>
+        {background ? (
+          <>
+            <div className="rounded-lg border border-[var(--line)] p-3 text-sm">
+              <p className="font-semibold">{background.featureName}</p>
+              <p className="panel-muted">{background.featureSummary}</p>
+              <p className="mt-1 text-xs panel-muted">
+                Skills: {background.skillProficiencies.map(labelForId).join(', ') || 'None'}.
+                {background.toolProficiencies.length ? ` Tools: ${background.toolProficiencies.map(labelForId).join(', ')}.` : ''}
+                ` Starting currency: ${background.startingGold} gp.`
+              </p>
+            </div>
+            {background.choices.map((choice) => (
+              <ChoiceField
+                key={choice.id}
+                id={choice.id}
+                label={choice.label}
+                count={choice.count}
+                options={optionsForBackgroundPool(choice.pool)}
+                values={backgroundChoices[choice.id] ?? []}
+                onChange={(values) => updateBackgroundChoice(choice.id, values)}
+              />
+            ))}
+            {background.equipmentChoices.filter((choice) => !background.choices.some((existing) => existing.id === choice.id)).map((choice) => (
+              <ChoiceField
+                key={choice.id}
+                id={choice.id}
+                label={choice.label}
+                count={1}
+                options={choice.options.map((option) => option.id)}
+                values={backgroundChoices[choice.id] ?? []}
+                onChange={(values) => updateBackgroundChoice(choice.id, values)}
+              />
+            ))}
+          </>
+        ) : null}
+        {backgroundId === 'custom' ? (
+          <Field label="Custom background name">
+            <TextInput value={customBackground} onChange={(value) => { setCustomBackground(value); setApplied(false) }} placeholder="Background name" />
+          </Field>
+        ) : null}
+        {error ? <p role="alert" className="rounded-lg border border-[#c44532] p-2 text-sm">{error}</p> : null}
+        {applied ? <p className="text-sm text-[#6caa78]">Race and background benefits applied to this draft.</p> : null}
+        <BigButton onClick={apply}>Apply race and background</BigButton>
+      </div>
+    </Panel>
+  )
+}

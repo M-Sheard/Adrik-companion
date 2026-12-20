@@ -122,7 +122,16 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
   }
 
   function apply() {
-    let next = state
+    const previousBackgroundId = state.originSelections?.backgroundId
+    let next = previousBackgroundId
+      ? removeOriginProficiencyGrants(state, originBenefitSourceId('background', previousBackgroundId))
+      : state
+    if (previousBackgroundId) {
+      next = {
+        ...next,
+        originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
+      }
+    }
     if (race) {
       const result = applyRacialSelection(next, ruleset, { raceId: race.id, choices: raceChoices })
       if (!result.ok) {
@@ -152,15 +161,11 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
         setError('Enter the custom background name.')
         return
       }
-      const previousBackgroundId = next.originSelections?.backgroundId
-      const cleaned = previousBackgroundId
-        ? removeOriginProficiencyGrants(next, originBenefitSourceId('background', previousBackgroundId))
-        : next
-      const { background: _oldBackgroundChoices, ...otherOriginChoices } = cleaned.originChoiceSelections ?? {}
+      const { background: _oldBackgroundChoices, ...otherOriginChoices } = next.originChoiceSelections ?? {}
       next = {
-        ...cleaned,
-        identity: { ...cleaned.identity, background: customBackground.trim() },
-        originSelections: { ...(cleaned.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
+        ...next,
+        identity: { ...next.identity, background: customBackground.trim() },
+        originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
         originChoiceSelections: Object.keys(otherOriginChoices).length ? otherOriginChoices : undefined,
       }
     } else {

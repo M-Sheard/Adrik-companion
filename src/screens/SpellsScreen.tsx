@@ -12,7 +12,7 @@ import {
   resolveSpell,
 } from '../data/spellLibrary.ts'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
-import { effectiveAbilityMod, preparedSpellLimit } from '../logic/calculations.ts'
+import { effectiveAbilityMod, effectiveProficiency, preparedSpellLimit } from '../logic/calculations.ts'
 import { markRacialSpellUsed, racialSpellUsesRemaining } from '../logic/racialSpellUses.ts'
 import { remainingSlots } from '../logic/resources.ts'
 import {
@@ -96,7 +96,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
   const racialCantripIds = state.racialGrantedCantripIds ?? []
   const racialSpellGrants = state.racialSpellGrants ?? []
   const racialSpellSaveDc = state.racialSpellcastingAbility
-    ? 8 + state.proficiencyBonus + effectiveAbilityMod(state, state.racialSpellcastingAbility)
+    ? 8 + effectiveProficiency(state) + effectiveAbilityMod(state, state.racialSpellcastingAbility)
     : null
   const domainIds = useMemo(
     () => caster?.alwaysPreparedIds ?? domainSpells(state, ruleset).map((spell) => spell.id),

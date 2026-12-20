@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { characterFileName } from '../logic/characterLibrary.ts'
+import { EQUIPMENT_CATALOG_ATTRIBUTION } from '../data/equipmentCatalog.ts'
 import { layoutCustomisationEnabled, layoutEditorVisible } from '../logic/sheetLayout.ts'
 import { SheetCustomiser } from './SheetCustomiser.tsx'
 import { BigButton, Panel } from './ui.tsx'
@@ -104,6 +105,14 @@ export function GameSettings({ store, onClose }: { store: CharacterStore; onClos
           ) : null}
           {importMessage ? <p className="text-sm">{importMessage}</p> : null}
         </div>
+      </Panel>
+      <Panel>
+        <h2 className="text-2xl">Legal</h2>
+        <p className="text-sm">{EQUIPMENT_CATALOG_ATTRIBUTION}</p>
+        <p className="mt-2 text-sm panel-muted">
+          Equipment catalogue entries are taken from SRD 5.1 and used under CC BY 4.0. Descriptions are condensed from
+          that source. Material that is not in SRD 5.1 is not included.
+        </p>
       </Panel>
       <BigButton tone="ink" onClick={onClose}>
         Close Game Settings

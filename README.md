@@ -11,6 +11,7 @@ Local multi-character companion used as the development workbench:
 - Tap the character name to switch, create, duplicate, archive, delete, or export characters. A new install starts empty. Existing saves, including a saved Adrik sheet, still open.
 - Combat-first tracking: hit points, AC, spell slots, class resources. Core math follows the selected character’s class and ruleset. Light Domain automation applies to a 2014 Light Domain cleric.
 - Full-library JSON backup and restore (replace or merge). No account required in this slice.
+- The Character equipment section can search the 2014 SRD 5.1 catalogue and add a copy to the open character. Custom items can still be entered by hand. Catalogue licensing is documented in [docs/EQUIPMENT-CATALOGUE.md](docs/EQUIPMENT-CATALOGUE.md).
 
 The application is becoming a general-purpose D&D 5e character companion. The current display name has not been replaced, because a new name has not been approved. The current plan is [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md).
 

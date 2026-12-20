@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CompanionManager } from '../components/CompanionManager.tsx'
+import { EquipmentCatalogPanel } from '../components/EquipmentCatalogPanel.tsx'
 import { LayoutSection } from '../components/LayoutSection.tsx'
 import { PendingChoicesBanner } from '../components/PendingChoicesBanner.tsx'
 import { BigButton, Field, Modal, OverrideBadge, Panel, TextArea, TextInput, Unconfirmed } from '../components/ui.tsx'
@@ -26,6 +27,7 @@ import {
   previewCharacterProgression,
   setCharacterLevel,
 } from '../logic/classAutomation.ts'
+import { customInventoryItem, inventoryOriginLabel } from '../logic/equipmentCatalog.ts'
 import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
@@ -540,34 +542,12 @@ export function CharacterScreen({
             }))
           }
         />
+        <EquipmentCatalogPanel store={store} />
         {state.equipment.map((item) => (
           <EquipmentEditor key={item.id} item={item} store={store} />
         ))}
-        <BigButton
-          tone="ink"
-          onClick={() =>
-            store.addEquipment({
-              id: crypto.randomUUID(),
-              name: 'New item',
-              description: '',
-              notes: '',
-              equipped: false,
-              magicalBonus: 0,
-              category: 'other',
-              damage: '',
-              damageType: '',
-              attackBonusNote: '',
-              quantity: 1,
-              charges: 0,
-              maxCharges: 0,
-              attunementRequired: false,
-              attuned: false,
-              armorKind: null,
-              armorBase: null,
-            })
-          }
-        >
-          Add equipment
+        <BigButton tone="ink" onClick={() => store.addEquipment(customInventoryItem('New item', crypto.randomUUID()))}>
+          Add custom equipment
         </BigButton>
         <h3 className="pt-2 text-lg">Extra weapons</h3>
         {state.extraWeapons.map((weapon) => (
@@ -1036,10 +1016,17 @@ function EquipmentEditor({ item, store }: { item: Equipment; store: CharacterSto
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3">
         <span>
           {item.name} · ×{item.quantity} {item.equipped ? '· Equipped' : '· Unequipped'}
-          {item.attuned ? ' · Attuned' : ''}
+          {item.attuned ? ' · Attuned' : ''} · {inventoryOriginLabel(item)}
         </span>
       </summary>
       <div className="space-y-2 border-t border-[#c9b17a] p-3">
+        <p className="text-sm panel-muted">{inventoryOriginLabel(item)}. Editing this row does not change the catalogue.</p>
+        {item.costLabel || item.weightLabel ? (
+          <p className="text-sm">
+            {item.costLabel ? `Cost ${item.costLabel}. ` : ''}
+            {item.weightLabel ? `Weight ${item.weightLabel}.` : ''}
+          </p>
+        ) : null}
         <Field label="Name">
           <TextInput value={item.name} onChange={(name) => update({ name })} />
         </Field>

@@ -463,6 +463,22 @@ function parseClassLevels(
   return classLevelsFromIdentity(className, subclass, level, ruleset)
 }
 
+function optionalInventoryCatalogFields(item: Record<string, unknown>): Partial<Equipment> {
+  const extra: Partial<Equipment> = {}
+  if (typeof item.catalogId === 'string' && item.catalogId.trim()) extra.catalogId = item.catalogId.trim()
+  if (typeof item.catalogSource === 'string' && item.catalogSource.trim()) extra.catalogSource = item.catalogSource.trim()
+  if (typeof item.catalogLicense === 'string' && item.catalogLicense.trim()) extra.catalogLicense = item.catalogLicense.trim()
+  if (typeof item.weightLb === 'number' && Number.isFinite(item.weightLb)) extra.weightLb = item.weightLb
+  if (typeof item.weightLabel === 'string' && item.weightLabel.trim()) extra.weightLabel = item.weightLabel.trim()
+  if (typeof item.costAmount === 'number' && Number.isFinite(item.costAmount)) extra.costAmount = item.costAmount
+  if (item.costCurrency === 'cp' || item.costCurrency === 'sp' || item.costCurrency === 'ep' || item.costCurrency === 'gp' || item.costCurrency === 'pp') {
+    extra.costCurrency = item.costCurrency
+  }
+  if (typeof item.costLabel === 'string' && item.costLabel.trim()) extra.costLabel = item.costLabel.trim()
+  if (item.inventoryOrigin === 'catalog' || item.inventoryOrigin === 'custom') extra.inventoryOrigin = item.inventoryOrigin
+  return extra
+}
+
 function parseArmorKind(value: unknown, itemName: string): ArmorKind | null {
   if (typeof value === 'string' && ARMOR_KINDS.includes(value as ArmorKind)) return value as ArmorKind
   return inferArmorFromName(itemName)?.kind ?? null
@@ -587,6 +603,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
             maxCharges: Math.max(0, Math.floor(asNumber(item.maxCharges, 0))),
             attunementRequired: asBool(item.attunementRequired, false),
             attuned: asBool(item.attuned, false),
+            ...optionalInventoryCatalogFields(item),
           }
         })
     : fallback.equipment

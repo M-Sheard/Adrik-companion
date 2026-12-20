@@ -224,6 +224,22 @@ export type Equipment = {
   weaponTraining?: WeaponTraining | null
   /** Specific proficiency id such as `shortswords`, when the class grants one weapon. */
   weaponProficiencyId?: string | null
+  /**
+   * Catalogue identity copied onto this inventory row.
+   * Missing means the row was not added from the catalogue.
+   * Editing the row does not change the catalogue.
+   */
+  catalogId?: string | null
+  catalogSource?: string | null
+  catalogLicense?: string | null
+  /** Copied catalogue weight in pounds, when the source lists one. */
+  weightLb?: number | null
+  weightLabel?: string | null
+  costAmount?: number | null
+  costCurrency?: 'cp' | 'sp' | 'ep' | 'gp' | 'pp' | null
+  costLabel?: string | null
+  /** `custom` marks a manually entered item. Older rows omit this field. */
+  inventoryOrigin?: 'catalog' | 'custom' | null
 }
 
 export type ExtraWeapon = {

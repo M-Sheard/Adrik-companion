@@ -45,11 +45,11 @@ describe('2014 ability improvements', () => {
       abilities: { ...character().abilities, str: 16 },
       racialAbilityBonuses: { str: 1 },
     }
-    const result = applyAbilityImprovement(legacy, { kind: 'increase', increases: { str: 1 } }, 4)
+    const result = applyAbilityImprovement(legacy, { kind: 'increase', increases: { str: 2 } }, 4)
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.state.baseAbilityScores?.str).toBe(16)
-    expect(result.state.abilities.str).toBe(17)
+    expect(result.state.baseAbilityScores?.str).toBe(17)
+    expect(result.state.abilities.str).toBe(18)
   })
 
   it('applies +1 to two different abilities', () => {

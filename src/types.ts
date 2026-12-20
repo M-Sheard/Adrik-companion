@@ -368,6 +368,8 @@ export type CharacterFeatRecord = {
   level: number
   abilityIncrease?: Ability
   prerequisite?: string
+  source?: string
+  license?: string
   notes?: string
 }
 

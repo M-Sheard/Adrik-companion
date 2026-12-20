@@ -99,7 +99,6 @@ export const BACKGROUNDS_2014_SRD: BackgroundDefinition2014[] = [
       { itemName: 'Clothes, common', quantity: 1 },
       { itemName: 'Pouch', quantity: 1 },
     ],
-    equipmentChoices: [],
     equipmentNotes: 'The common clothes are dark and include a hood.',
     equipmentChoices: [{ id: 'gaming-set', label: 'Choose one gaming set', options: [{ id: 'dice-set', itemName: 'Dice set' }, { id: 'playing-card-set', itemName: 'Playing card set' }] }],
     startingGold: 15,

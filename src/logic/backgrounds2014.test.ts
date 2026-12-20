@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
+import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
 function character() {
@@ -157,6 +157,17 @@ describe('2014 SRD backgrounds', () => {
         expect(result.items.every((item) => item.entry.ruleset === RULESET_2014_5E), background.id).toBe(true)
         expect(result.startingGold, background.id).toBe(background.startingGold)
       }
+    }
+  })
+
+  it('materializes background catalogue items as character inventory with starting currency', () => {
+    const result = materializeBackgroundStartingEquipment('soldier', { 'gaming-set': ['dice-set'] }, 'new-soldier')
+    expect('errors' in result).toBe(false)
+    if (!('errors' in result)) {
+      expect(result.startingGold).toBe(10)
+      expect(result.equipment.every((item) => item.inventoryOrigin === 'catalog' && item.catalogId)).toBe(true)
+      expect(result.equipment[0]?.id).toBe('new-soldier-1')
+      expect(result.equipment.some((item) => item.name === 'Military trophy')).toBe(true)
     }
   })
 

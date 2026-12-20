@@ -120,4 +120,40 @@ describe('backup import', () => {
       expect(domain.every((s) => s.locked)).toBe(true)
     }
   })
+
+  it('round-trips structured origin selections and language grant sources', () => {
+    const character = createBlankCharacter({
+      name: 'Kael',
+      race: 'High Elf',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+    })
+    character.originSelections = { raceId: 'high-elf', backgroundId: 'sage' }
+    character.languages = ['common', 'elvish', 'draconic']
+    character.languageProficiencySources = { draconic: ['background:sage'] }
+    const result = validateBackup(toBackup(character, new Date().toISOString()))
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.character.originSelections).toEqual({ raceId: 'high-elf', backgroundId: 'sage' })
+      expect(result.character.languages).toEqual(['common', 'elvish', 'draconic'])
+      expect(result.character.languageProficiencySources).toEqual({ draconic: ['background:sage'] })
+    }
+  })
+
+  it('does not invent origin selections or languages for legacy records', () => {
+    const result = validateBackup({
+      version: 1,
+      savedAt: '2026-01-01T00:00:00.000Z',
+      app: 'adrik-companion',
+      character: { identity: { name: 'Legacy', level: 1 }, maxHp: 8, currentHp: 8, ac: 10 },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.character.originSelections).toBeUndefined()
+      expect(result.character.languages).toBeUndefined()
+    }
+  })
+
 })

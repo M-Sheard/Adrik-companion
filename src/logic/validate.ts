@@ -797,6 +797,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     }
     return Object.keys(result).length ? result : undefined
   }
+  const backgroundFeatureNotes = asString(raw.backgroundFeatureNotes)
   const originChoiceSelections = isRecord(raw.originChoiceSelections)
     ? {
         ...(parseOriginChoices(raw.originChoiceSelections.race) ? { race: parseOriginChoices(raw.originChoiceSelections.race) } : {}),
@@ -996,6 +997,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     skillProficiency,
     ...(skillProficiencySources ? { skillProficiencySources } : {}),
     ...(originSelections ? { originSelections } : {}),
+    ...(backgroundFeatureNotes ? { backgroundFeatureNotes } : {}),
     ...(originChoiceSelections ? { originChoiceSelections } : {}),
     ...(baseAbilityScores ? { baseAbilityScores } : {}),
     ...(racialAbilityBonuses ? { racialAbilityBonuses } : {}),

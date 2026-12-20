@@ -21,7 +21,7 @@ export const TOOL_PROFICIENCY_IDS_2014 = [
   'cartographers-tools', 'cobblers-tools', 'cooks-utensils', 'glassblowers-tools',
   'jewelers-tools', 'leatherworkers-tools', 'masons-tools', 'painters-supplies',
   'potters-tools', 'smiths-tools', 'tinkers-tools', 'weavers-tools', 'woodcarvers-tools',
-  'dice-set', 'playing-card-set', 'land-vehicles', 'water-vehicles', 'disguise-kit',
+  'dice-set', 'playing-card-set', 'land-vehicles', 'water-vehicles', 'navigator-tools', 'disguise-kit',
   'forgery-kit', 'herbalism-kit', 'poisoners-kit', 'thieves-tools',
   'bagpipes', 'drum', 'dulcimer', 'flute', 'lute', 'lyre', 'horn', 'pan-flute', 'shawm', 'viol',
 ] as const
@@ -61,7 +61,7 @@ export function validateBackgroundApplication(
   input: BackgroundApplicationInput,
 ): string[] {
   const background = backgroundDefinition2014(input.backgroundId)
-  if (!background) return [`Unknown 2014 SRD background: ${input.backgroundId}`]
+  if (!background) return [`Unknown 2014 background: ${input.backgroundId}`]
   const errors: string[] = []
   // Remove the previous background's grants before resolving duplicates.
   const previousBackgroundId = state.originSelections?.backgroundId

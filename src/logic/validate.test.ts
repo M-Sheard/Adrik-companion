@@ -194,6 +194,7 @@ describe('backup import', () => {
       racialSpellUses: { 'hellish-rebuke': 1 },
       racialSpellcastingAbility: 'cha' as const,
       racialFeatureUses: { 'breath-weapon': true },
+      startingImprovementSelections: { '4': { kind: 'increase' as const, increases: { str: 2 } } },
       progression: {
         ...base.progression,
         history: [{
@@ -216,6 +217,7 @@ describe('backup import', () => {
       expect(result.character.racialSpellUses).toEqual(character.racialSpellUses)
       expect(result.character.racialSpellcastingAbility).toBe('cha')
       expect(result.character.racialFeatureUses).toEqual(character.racialFeatureUses)
+      expect(result.character.startingImprovementSelections).toEqual(character.startingImprovementSelections)
       expect(result.character.progression.history[0]?.improvement).toEqual(character.progression.history[0]?.improvement)
     }
   })

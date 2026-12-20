@@ -1,0 +1,116 @@
+import type { Ability, CharacterState } from '../types.ts'
+import { ABILITIES } from '../types.ts'
+import { featDefinition2014 } from '../data/feats2014.ts'
+
+export type AbilityImprovementSelection =
+  | { kind: 'increase'; increases: Partial<Record<Ability, number>> }
+  | {
+      kind: 'feat'
+      featId: string
+      abilityIncrease?: Ability
+      prerequisitesConfirmed?: boolean
+    }
+
+export type AbilityImprovementResult =
+  | { ok: true; state: CharacterState }
+  | { ok: false; errors: string[] }
+
+export function validateAbilityImprovement(
+  state: CharacterState,
+  selection: AbilityImprovementSelection | undefined,
+): string[] {
+  if (!selection) return ['Choose an Ability Score Improvement or a feat before confirming this level.']
+  const base = state.baseAbilityScores ?? state.abilities
+  const racial = state.racialAbilityBonuses ?? {}
+  const errors: string[] = []
+
+  if (selection.kind === 'increase') {
+    const entries = Object.entries(selection.increases) as [Ability, number][]
+    const total = entries.reduce((sum, [, amount]) => sum + amount, 0)
+    if (!entries.length || entries.some(([ability, amount]) => !ABILITIES.includes(ability) || ![1, 2].includes(amount)) || total !== 2) {
+      return ['An ability improvement must be +2 to one ability or +1 to each of two abilities.']
+    }
+    for (const [ability, amount] of entries) {
+      if (base[ability] + (racial[ability] ?? 0) + amount > 20) {
+        errors.push(`${ability.toUpperCase()} would exceed the maximum ability score of 20.`)
+      }
+    }
+    return errors
+  }
+
+  const definition = featDefinition2014(selection.featId)
+  if (!definition) return ['Choose a valid feat from the supported 2014 SRD catalogue.']
+  if ((state.feats ?? []).some((item) => item.featId === definition.id)) {
+    errors.push(`${definition.name} is already recorded; this feat cannot be selected again here.`)
+  }
+  for (const [ability, minimum] of Object.entries(definition.abilityMinimum ?? {}) as [Ability, number][]) {
+    if (state.abilities[ability] < minimum) {
+      errors.push(`${definition.name} requires ${ability.toUpperCase()} ${minimum}.`)
+    }
+  }
+  if (definition.manualPrerequisiteConfirmation && selection.prerequisitesConfirmed !== true) {
+    errors.push(`Confirm that you meet this feat's prerequisite: ${definition.prerequisite}.`)
+  }
+  if (definition.abilityIncrease) {
+    const ability = selection.abilityIncrease
+    if (!ability || (definition.abilityIncrease.abilities !== 'any' && !definition.abilityIncrease.abilities.includes(ability))) {
+      errors.push(`Choose an ability for ${definition.name}'s +1 increase.`)
+    } else if (base[ability] + (racial[ability] ?? 0) + 1 > 20) {
+      errors.push(`${ability.toUpperCase()} would exceed the maximum ability score of 20.`)
+    }
+  } else if (selection.abilityIncrease) {
+    errors.push(`${definition.name} does not grant an ability score increase.`)
+  }
+  return errors
+}
+
+export function applyAbilityImprovement(
+  state: CharacterState,
+  selection: AbilityImprovementSelection | undefined,
+  level: number,
+): AbilityImprovementResult {
+  const errors = validateAbilityImprovement(state, selection)
+  if (errors.length || !selection) return { ok: false, errors }
+  const increases: Partial<Record<Ability, number>> = {}
+  let feats = state.feats ?? []
+  let improvement: NonNullable<CharacterState['progression']['history'][number]['improvement']>
+
+  if (selection.kind === 'increase') {
+    Object.assign(increases, selection.increases)
+    improvement = { kind: 'increase', increases: { ...selection.increases } }
+  } else {
+    const definition = featDefinition2014(selection.featId)!
+    if (selection.abilityIncrease) increases[selection.abilityIncrease] = 1
+    const featRecord = {
+      featId: definition.id,
+      name: definition.name,
+      level,
+      ...(selection.abilityIncrease ? { abilityIncrease: selection.abilityIncrease } : {}),
+      ...(definition.prerequisite ? { prerequisite: definition.prerequisite } : {}),
+    }
+    feats = [...feats, featRecord]
+    improvement = {
+      kind: 'feat',
+      featId: definition.id,
+      ...(selection.abilityIncrease ? { abilityIncrease: selection.abilityIncrease } : {}),
+    }
+  }
+
+  const baseAbilityScores = { ...(state.baseAbilityScores ?? state.abilities) }
+  for (const ability of ABILITIES) baseAbilityScores[ability] += increases[ability] ?? 0
+  const abilities = { ...baseAbilityScores }
+  for (const ability of ABILITIES) abilities[ability] += state.racialAbilityBonuses?.[ability] ?? 0
+  const history = [...state.progression.history]
+  const last = history[history.length - 1]
+  if (last?.level === level) history[history.length - 1] = { ...last, improvement }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      abilities,
+      baseAbilityScores,
+      feats,
+      progression: { ...state.progression, history },
+    },
+  }
+}

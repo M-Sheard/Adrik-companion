@@ -8,7 +8,7 @@ import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from
 import { applyRacialSelection } from '../logic/racialTraits2014.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
 import { RULESET_2014_5E } from '../types.ts'
-import { BigButton, Field, Panel, TextInput } from './ui.tsx'
+import { BigButton, Field, Panel, TextArea, TextInput } from './ui.tsx'
 
 type Props = {
   state: CharacterState
@@ -70,6 +70,7 @@ function ChoiceField({
 export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty }: Props) {
   const [backgroundId, setBackgroundId] = useState('')
   const [customBackground, setCustomBackground] = useState('')
+  const [backgroundFeatureNotes, setBackgroundFeatureNotes] = useState(state.backgroundFeatureNotes ?? '')
   const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>({})
   const [backgroundChoices, setBackgroundChoices] = useState<Record<string, string[]>>({})
   const [raceReplacements, setRaceReplacements] = useState<{
@@ -176,6 +177,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
       next = {
         ...result.state,
         identity: { ...result.state.identity, background: background.name },
+        backgroundFeatureNotes: backgroundFeatureNotes.trim(),
       }
     } else if (backgroundId === 'custom') {
       if (!customBackground.trim()) {
@@ -187,6 +189,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
       next = {
         ...next,
         identity: { ...next.identity, background: customBackground.trim() },
+        backgroundFeatureNotes: backgroundFeatureNotes.trim(),
         originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
         originChoiceSelections: Object.keys(otherOriginChoices).length ? otherOriginChoices : undefined,
       }
@@ -402,12 +405,25 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 onChange={(values) => updateBackgroundChoice(choice.id, values)}
               />
             ))}
+            <Field label={background.featureName + ' — notes or character-specific details'}>
+              <TextArea
+                value={backgroundFeatureNotes}
+                onChange={(value) => { setBackgroundFeatureNotes(value); setApplied(false); onDirty() }}
+                rows={3}
+                placeholder={background.featureSummary}
+              />
+            </Field>
           </>
         ) : null}
         {backgroundId === 'custom' ? (
-          <Field label="Custom background name">
-            <TextInput value={customBackground} onChange={(value) => { setCustomBackground(value); setApplied(false); onDirty() }} placeholder="Background name" />
-          </Field>
+          <>
+            <Field label="Custom background name">
+              <TextInput value={customBackground} onChange={(value) => { setCustomBackground(value); setApplied(false); onDirty() }} placeholder="Background name" />
+            </Field>
+            <Field label="Custom background feature and benefits">
+              <TextArea value={backgroundFeatureNotes} onChange={(value) => { setBackgroundFeatureNotes(value); setApplied(false); onDirty() }} rows={4} placeholder="Record the feature, proficiencies, languages and equipment granted by this custom background." />
+            </Field>
+          </>
         ) : null}
         {error ? <p role="alert" className="rounded-lg border border-[#c44532] p-2 text-sm">{error}</p> : null}
         {applied ? <p className="text-sm text-[#6caa78]">Race and background benefits applied to this draft.</p> : null}

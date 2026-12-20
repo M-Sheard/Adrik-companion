@@ -231,6 +231,12 @@ describe('2014 racial traits', () => {
     }
   })
 
+  it('grants Rock Gnomes Tinkers tools proficiency', () => {
+    const result = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'rock-gnome' })
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(sourcesForTool(result.state, 'tinkers-tools')).toEqual(['race:rock-gnome'])
+  })
+
   it('applies poison damage resistance to Dwarves and Stout Halflings', () => {
     const dwarf = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'hill-dwarf', choices: { 'dwarf-tool': ['smiths-tools'] } })
     const halfling = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'stout-halfling' })

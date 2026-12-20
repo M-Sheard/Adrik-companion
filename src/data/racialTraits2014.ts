@@ -155,7 +155,7 @@ export const RACE_TRAITS_2014: RaceTraitDefinition2014[] = [
   {
     id: 'rock-gnome', name: 'Rock Gnome', ruleset: RULESET_2014_5E, source, license,
     abilityBonuses: { int: 2, con: 1 }, choices: COMMON_CHOICES,
-    languages: languages(['common', 'gnomish']), skillProficiencies: [], toolProficiencies: [],
+    languages: languages(['common', 'gnomish']), skillProficiencies: [], toolProficiencies: ['tinkers-tools'],
     featureIds: ['darkvision-60', 'gnome-cunning', 'artificers-lore', 'tinker'],
     speed: 25, darkvisionFeet: 60,
   },

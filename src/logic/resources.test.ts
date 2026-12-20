@@ -70,10 +70,12 @@ describe('class resources and rests', () => {
     const spent = createDefaultAdrik()
     spent.channelDivinity.used = 1
     spent.wardingFlare.used = 2
+    spent.racialFeatureUses = { 'breath-weapon': true, 'relentless-endurance': true }
     spent.spellSlots[1].used = 2
     const rested = applyShortRest(spent)
     expect(rested.channelDivinity.used).toBe(0)
     expect(rested.wardingFlare.used).toBe(2)
+    expect(rested.racialFeatureUses).toEqual({ 'relentless-endurance': true })
     expect(rested.spellSlots[1].used).toBe(2)
     expect(rested.identity.name).toBe('Adrik Frostbeard')
     expect(rested.spells).toEqual(spent.spells)
@@ -88,6 +90,7 @@ describe('class resources and rests', () => {
     spent.wardingFlare.used = 4
     spent.channelDivinity.used = 1
     spent.racialSpellUses = { darkness: 1 }
+    spent.racialFeatureUses = { 'breath-weapon': true, 'relentless-endurance': true }
     spent.exhaustion = 2
     spent.equipment[0].notes = 'keep this'
     const rested = applyLongRest(spent, true, false, RULESET_2014_5E)
@@ -96,6 +99,7 @@ describe('class resources and rests', () => {
     expect(rested.wardingFlare.used).toBe(0)
     expect(rested.channelDivinity.used).toBe(0)
     expect(rested.racialSpellUses).toEqual({})
+    expect(rested.racialFeatureUses).toEqual({})
     expect(rested.tempHp).toBe(0)
     expect(rested.currentHp).toBe(38)
     expect(rested.exhaustion).toBe(1)

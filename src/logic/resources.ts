@@ -166,6 +166,7 @@ export function applyLongRest(
     deathSaves: EMPTY_DEATH_SAVES,
     actionEconomy: { ...EMPTY_ACTION_ECONOMY },
     customResources: restoreCustomResources(state.customResources, 'long'),
+    racialSpellUses: {},
     concentration: endConcentration ? { ...EMPTY_CONCENTRATION } : state.concentration,
   }
 }

@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
+import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, validateBackgroundApplication } from './backgrounds2014.ts'
+import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
+
+function character() {
+  return createBlankCharacter({
+    name: 'Kael',
+    race: 'Human',
+    className: 'Fighter',
+    subclass: '',
+    level: 1,
+  })
+}
+
+describe('2014 SRD backgrounds', () => {
+  it('exposes only the six catalogued SRD backgrounds with stable ids', () => {
+    expect(backgroundCatalog2014().map((background) => background.id)).toEqual([
+      'acolyte', 'criminal', 'folk-hero', 'noble', 'sage', 'soldier',
+    ])
+    expect(backgroundCatalog2014().every((background) =>
+      background.ruleset === RULESET_2014_5E && background.source === 'SRD 5.1' && background.license === 'CC BY 4.0',
+    )).toBe(true)
+    expect(backgroundDefinition2014('SAGE')?.name).toBe('Sage')
+    expect(backgroundDefinition2014('urchin')).toBeNull()
+  })
+
+  it('requires exact language choices before applying Acolyte', () => {
+    const state = character()
+    expect(validateBackgroundApplication(state, { backgroundId: 'acolyte' })).toContain(
+      'Acolyte: Choose two languages requires exactly 2 selection(s).',
+    )
+    const result = applyBackgroundSelection(state, RULESET_2014_5E, {
+      backgroundId: 'acolyte',
+      choices: { languages: ['celestial', 'elvish'] },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.grantedSkills).toEqual(['insight', 'religion'])
+      expect(result.grantedLanguages).toEqual(['celestial', 'elvish'])
+      expect(sourcesForSkill(result.state, 'insight')).toEqual(['background:acolyte'])
+      expect(sourcesForLanguage(result.state, 'elvish')).toEqual(['background:acolyte'])
+    }
+  })
+
+  it('rejects duplicate or invalid language choices without changing the character', () => {
+    const state = character()
+    const result = applyBackgroundSelection(state, RULESET_2014_5E, {
+      backgroundId: 'sage',
+      choices: { languages: ['draconic', 'draconic'] },
+    })
+    expect(result.ok).toBe(false)
+    expect(state.languages).toBeUndefined()
+  })
+
+  it('requires a replacement when a background skill duplicates an existing proficiency', () => {
+    const state = character()
+    state.skillProficiency.arcana = true
+    expect(validateBackgroundApplication(state, { backgroundId: 'sage', choices: { languages: ['dwarvish', 'elvish'] } }))
+      .toContain('Sage: arcana is already proficient; choose a different skill.')
+    const result = applyBackgroundSelection(state, RULESET_2014_5E, {
+      backgroundId: 'sage',
+      choices: { languages: ['dwarvish', 'elvish'] },
+      replacements: { skills: { arcana: 'nature' } },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.skillProficiency.arcana).toBe(true)
+      expect(result.state.skillProficiency.nature).toBe(true)
+      expect(sourcesForSkill(result.state, 'nature')).toEqual(['background:sage'])
+    }
+  })
+
+  it('retains overlapping grants from another background source', () => {
+    const state = character()
+    const first = applyBackgroundSelection(state, RULESET_2014_5E, {
+      backgroundId: 'sage',
+      choices: { languages: ['dwarvish', 'elvish'] },
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    const second = applyBackgroundSelection(first.state, RULESET_2014_5E, {
+      backgroundId: 'acolyte',
+      choices: { languages: ['dwarvish', 'celestial'] },
+      replacements: { skills: { insight: 'medicine' } },
+    })
+    expect(second.ok).toBe(true)
+    if (second.ok) {
+      expect(sourcesForLanguage(second.state, 'dwarvish')).toEqual(['background:sage', 'background:acolyte'])
+    }
+  })
+
+  it('does not apply a 2014 background to a 2024 character', () => {
+    expect(applyBackgroundSelection(character(), RULESET_2024_5E, {
+      backgroundId: 'soldier',
+      choices: { 'gaming-set': ['dice-set'] },
+    }).ok).toBe(false)
+  })
+
+  it('validates the Soldier gaming-set choice and applies fixed tool grants', () => {
+    const result = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'soldier',
+      choices: { 'gaming-set': ['dice-set'] },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.grantedTools).toEqual(['land-vehicles', 'dice-set'])
+      expect(sourcesForTool(result.state, 'land-vehicles')).toEqual(['background:soldier'])
+    }
+  })
+
+  it('exports the complete 2014 language option list for origin selectors', () => {
+    expect(LANGUAGE_OPTIONS_2014).toContain('undercommon')
+    expect(LANGUAGE_OPTIONS_2014).toContain('common')
+  })
+})

@@ -189,7 +189,7 @@ describe('backup import', () => {
     const character = {
       ...base,
       feats: [{ featId: 'athlete', name: 'Athlete', level: 4, abilityIncrease: 'dex' as const }],
-      backgroundFeatureNotes: 'My hermit discovered a hidden shrine.'
+      backgroundFeatureNotes: 'My hermit discovered a hidden shrine.',
       progression: {
         ...base.progression,
         history: [{

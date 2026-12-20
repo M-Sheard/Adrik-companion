@@ -3,7 +3,7 @@ import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
-import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014 } from '../logic/backgrounds2014.ts'
+import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from '../logic/backgrounds2014.ts'
 import { applyRacialSelection } from '../logic/racialTraits2014.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
 import { RULESET_2014_5E } from '../types.ts'
@@ -34,14 +34,12 @@ function optionsForBackgroundPool(pool: string): string[] {
 }
 
 function ChoiceField({
-  id,
   label,
   count,
   options,
   values,
   onChange,
 }: {
-  id: string
   label: string
   count: number
   options: string[]
@@ -53,7 +51,7 @@ function ChoiceField({
       <select
         multiple={count > 1}
         size={count > 1 ? Math.min(5, Math.max(3, options.length > 8 ? 5 : options.length)) : 1}
-        value={values}
+        value={count === 1 ? values[0] ?? '' : values}
         onChange={(event) => {
           const selected = Array.from(event.currentTarget.selectedOptions).map((option) => option.value)
           onChange(count === 1 ? selected.slice(0, 1) : selected)
@@ -72,12 +70,32 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props
   const [customBackground, setCustomBackground] = useState('')
   const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>({})
   const [backgroundChoices, setBackgroundChoices] = useState<Record<string, string[]>>({})
+  const [backgroundReplacements, setBackgroundReplacements] = useState<{
+    skills: Record<string, string>
+    tools: Record<string, string>
+    languages: Record<string, string>
+  }>({ skills: {}, tools: {}, languages: {} })
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState(false)
   const race = racialTraitDefinition2014(raceId)
   const background = backgroundDefinition2014(backgroundId)
   const customRace = !race
   const backgrounds = backgroundCatalog2014()
+  const racialSkills = [...(race?.skillProficiencies ?? []), ...(raceChoices['skill-versatility'] ?? [])]
+  const racialTools = [...(race?.toolProficiencies ?? []), ...(raceChoices['dwarf-tool'] ?? [])]
+  const racialLanguages = [...(race?.languages ?? []), ...(race?.choices
+    .filter((choice) => choice.pool === 'languages')
+    .flatMap((choice) => raceChoices[choice.id] ?? []) ?? [])]
+  const duplicateBackgroundSkills = (background?.skillProficiencies ?? []).filter((skill) =>
+    state.skillProficiency[skill] || racialSkills.includes(skill),
+  )
+  const duplicateBackgroundTools = [
+    ...(background?.toolProficiencies ?? []),
+    ...(background?.choices.filter((choice) => choice.kind === 'tool').flatMap((choice) => backgroundChoices[choice.id] ?? []) ?? []),
+  ].filter((tool) => racialTools.includes(tool))
+  const duplicateBackgroundLanguages = (background?.choices.filter((choice) => choice.kind === 'language')
+    .flatMap((choice) => backgroundChoices[choice.id] ?? []) ?? [])
+    .filter((language) => racialLanguages.includes(language) || (state.languages ?? []).includes(language))
 
   if (ruleset !== RULESET_2014_5E) return null
 
@@ -107,7 +125,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props
     }
 
     if (background) {
-      const result = applyBackgroundSelection(next, ruleset, { backgroundId: background.id, choices: backgroundChoices })
+      const result = applyBackgroundSelection(next, ruleset, { backgroundId: background.id, choices: backgroundChoices, replacements: backgroundReplacements })
       if (!result.ok) {
         setError(result.errors.join(' '))
         return
@@ -152,7 +170,6 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props
               {race.choices.map((choice) => (
                 <ChoiceField
                   key={choice.id}
-                  id={choice.id}
                   label={choice.label}
                   count={choice.count}
                   options={optionsForRacePool(choice.pool)}
@@ -196,13 +213,60 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply }: Props
             {background.choices.map((choice) => (
               <ChoiceField
                 key={choice.id}
-                id={choice.id}
                 label={choice.label}
                 count={choice.count}
                 options={optionsForBackgroundPool(choice.pool)}
                 values={backgroundChoices[choice.id] ?? []}
                 onChange={(values) => updateBackgroundChoice(choice.id, values)}
               />
+            ))}
+            {duplicateBackgroundSkills.map((skill) => (
+              <Field key={skill} label={`Alternative for duplicate ${labelForId(skill)} proficiency`}>
+                <select
+                  value={backgroundReplacements.skills[skill] ?? ''}
+                  onChange={(event) => setBackgroundReplacements((current) => ({
+                    ...current, skills: { ...current.skills, [skill]: event.currentTarget.value },
+                  }))}
+                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                >
+                  <option value="">Choose a different skill…</option>
+                  {SKILL_IDS_2014.filter((candidate) => !state.skillProficiency[candidate] && !racialSkills.includes(candidate)).map((candidate) => (
+                    <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
+                  ))}
+                </select>
+              </Field>
+            ))}
+            {duplicateBackgroundTools.map((tool) => (
+              <Field key={tool} label={`Alternative for duplicate ${labelForId(tool)} tool proficiency`}>
+                <select
+                  value={backgroundReplacements.tools[tool] ?? ''}
+                  onChange={(event) => setBackgroundReplacements((current) => ({
+                    ...current, tools: { ...current.tools, [tool]: event.currentTarget.value },
+                  }))}
+                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                >
+                  <option value="">Choose a different tool…</option>
+                  {TOOL_PROFICIENCY_IDS_2014.filter((candidate) => !racialTools.includes(candidate)).map((candidate) => (
+                    <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
+                  ))}
+                </select>
+              </Field>
+            ))}
+            {duplicateBackgroundLanguages.map((language) => (
+              <Field key={language} label={`Alternative for duplicate ${labelForId(language)} language`}>
+                <select
+                  value={backgroundReplacements.languages[language] ?? ''}
+                  onChange={(event) => setBackgroundReplacements((current) => ({
+                    ...current, languages: { ...current.languages, [language]: event.currentTarget.value },
+                  }))}
+                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                >
+                  <option value="">Choose a different language…</option>
+                  {LANGUAGE_OPTIONS_2014.filter((candidate) => !racialLanguages.includes(candidate) && !(state.languages ?? []).includes(candidate)).map((candidate) => (
+                    <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
+                  ))}
+                </select>
+              </Field>
             ))}
             {background.equipmentChoices.filter((choice) => !background.choices.some((existing) => existing.id === choice.id)).map((choice) => (
               <ChoiceField

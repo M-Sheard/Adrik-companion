@@ -78,6 +78,8 @@ export function originBenefitSourceId(kind: 'race' | 'background', id: string): 
   return `${kind}:${id.trim()}`
 }
 
+export const INDEPENDENT_LANGUAGE_SOURCE = 'independent' as const
+
 export type OriginProficiencyGrants = {
   skills?: string[]
   tools?: string[]
@@ -136,7 +138,10 @@ export function applyOriginProficiencyGrants(
     next = withToolProficiencySources(next, toolId, sources.includes(sourceId) ? sources : [...sources, sourceId])
   }
   for (const languageId of uniqueValues(grants.languages)) {
-    const sources = sourcesForLanguage(next, languageId)
+    let sources = sourcesForLanguage(next, languageId)
+    if ((next.languages ?? []).includes(languageId) && sources.length === 0) {
+      sources = [INDEPENDENT_LANGUAGE_SOURCE]
+    }
     next = withLanguageSources(next, languageId, sources.includes(sourceId) ? sources : [...sources, sourceId])
   }
   return next

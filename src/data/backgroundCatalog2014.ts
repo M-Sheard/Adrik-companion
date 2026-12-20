@@ -207,11 +207,19 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     equipment: [
       { itemName: 'Disguise kit', quantity: 1 },
       { itemName: 'Clothes, fine', quantity: 1 },
-      { itemName: 'Tools of the con', quantity: 1 },
       { itemName: 'Pouch', quantity: 1 },
     ],
-    equipmentNotes: 'False identity papers and supporting details are part of the background feature; record the chosen con tools in the inventory notes.',
-    equipmentChoices: [],
+    equipmentNotes: 'False identity papers are represented by the False Identity background feature.',
+    equipmentChoices: [{
+      id: 'con-tools',
+      label: 'Choose one set of con tools',
+      options: [
+        { id: 'coloured-bottles', itemName: 'Stoppered bottles of coloured liquid' },
+        { id: 'weighted-dice', itemName: 'Weighted dice' },
+        { id: 'marked-cards', itemName: 'Marked cards' },
+        { id: 'imitation-signet-ring', itemName: 'Imitation signet ring' },
+      ],
+    }],
     startingGold: 15,
   },
   {

@@ -108,8 +108,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
     .flatMap((choice) => raceChoices[choice.id] ?? []) ?? [])]
   const duplicateRaceSkills = (race?.skillProficiencies ?? []).filter(otherSkillSource)
   const duplicateRaceTools = racialTools.filter(otherToolSource)
-  const duplicateRaceLanguages = (race?.choices.filter((choice) => choice.pool === 'languages')
-    .flatMap((choice) => raceChoices[choice.id] ?? []) ?? []).filter(otherLanguageSource)
+  const duplicateRaceLanguages = racialLanguages.filter(otherLanguageSource)
   const duplicateBackgroundSkills = (background?.skillProficiencies ?? []).filter((skill) => {
     const otherSources = sourcesForSkill(state, skill).filter((source) => !source.startsWith('background:'))
     const manuallyRecorded = state.skillProficiency[skill] && sourcesForSkill(state, skill).length === 0

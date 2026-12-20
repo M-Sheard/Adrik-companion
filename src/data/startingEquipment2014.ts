@@ -55,7 +55,7 @@ const source = EQUIPMENT_CATALOG_SOURCE
 const license = EQUIPMENT_CATALOG_LICENSE
 const item = (itemName: string, quantity = 1) => ({ itemName, quantity })
 const fixed = (itemName: string, quantity = 1): StartingEquipmentOption2014 => ({
-  id: itemName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  id: itemName.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-'),
   label: itemName,
   fixedItems: [item(itemName, quantity)],
 })

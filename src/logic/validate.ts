@@ -135,6 +135,9 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'racialDamageResistance',
   'racialBreathWeapon',
   'racialGrantedCantripIds',
+  'racialSpellGrants',
+  'racialSpellUses',
+  'racialSpellcastingAbility',
   'languages',
   'languageProficiencySources',
   'customLibrarySpells',
@@ -845,6 +848,27 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const racialGrantedCantripIds = Array.isArray(raw.racialGrantedCantripIds)
     ? [...new Set(raw.racialGrantedCantripIds.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim()))]
     : undefined
+  const racialSpellGrants = Array.isArray(raw.racialSpellGrants)
+    ? raw.racialSpellGrants.filter(isRecord).flatMap((grant) => {
+        if (typeof grant.spellId !== 'string' || !grant.spellId.trim()) return []
+        return [{
+          spellId: grant.spellId.trim().toLowerCase(),
+          minimumLevel: Math.max(1, Math.floor(asNumber(grant.minimumLevel, 1))),
+          usesPerLongRest: Math.max(1, Math.floor(asNumber(grant.usesPerLongRest, 1))),
+        }]
+      })
+    : undefined
+  const racialSpellUses = isRecord(raw.racialSpellUses)
+    ? Object.fromEntries(Object.entries(raw.racialSpellUses).flatMap(([id, used]) =>
+        typeof used === 'number' && Number.isFinite(used) && used > 0
+          ? [[id.trim().toLowerCase(), Math.floor(used)]]
+          : [],
+      ))
+    : undefined
+  const racialSpellcastingAbility = typeof raw.racialSpellcastingAbility === 'string'
+    && ABILITIES.includes(raw.racialSpellcastingAbility as Ability)
+    ? raw.racialSpellcastingAbility as Ability
+    : undefined
   const languages = Array.isArray(raw.languages)
     ? [...new Set(raw.languages.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).map((value) => value.trim()))]
     : undefined
@@ -1007,6 +1031,9 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(racialDamageResistance ? { racialDamageResistance } : {}),
     ...(racialBreathWeapon ? { racialBreathWeapon } : {}),
     ...(racialGrantedCantripIds ? { racialGrantedCantripIds } : {}),
+    ...(racialSpellGrants ? { racialSpellGrants } : {}),
+    ...(racialSpellUses ? { racialSpellUses } : {}),
+    ...(racialSpellcastingAbility ? { racialSpellcastingAbility } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),
     spells,

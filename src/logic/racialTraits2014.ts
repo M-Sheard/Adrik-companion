@@ -28,6 +28,24 @@ export type RacialApplicationResult =
 const ABILITY_IDS: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha']
 const HALF_ELF_ABILITY_OPTIONS = ['str', 'dex', 'con', 'int', 'wis']
 
+export const DRAGON_ANCESTRY_2014: Record<string, {
+  damageType: string
+  shape: 'line' | 'cone'
+  lengthFeet: number
+  widthFeet?: number
+}> = {
+  black: { damageType: 'acid', shape: 'line', lengthFeet: 30, widthFeet: 5 },
+  blue: { damageType: 'lightning', shape: 'line', lengthFeet: 30, widthFeet: 5 },
+  brass: { damageType: 'fire', shape: 'line', lengthFeet: 30, widthFeet: 5 },
+  bronze: { damageType: 'lightning', shape: 'line', lengthFeet: 30, widthFeet: 5 },
+  copper: { damageType: 'acid', shape: 'line', lengthFeet: 30, widthFeet: 5 },
+  gold: { damageType: 'fire', shape: 'cone', lengthFeet: 15 },
+  green: { damageType: 'poison', shape: 'cone', lengthFeet: 15 },
+  red: { damageType: 'fire', shape: 'cone', lengthFeet: 15 },
+  silver: { damageType: 'cold', shape: 'cone', lengthFeet: 15 },
+  white: { damageType: 'cold', shape: 'cone', lengthFeet: 15 },
+}
+
 function unique(values: string[]): string[] {
   return [...new Set(values)]
 }
@@ -187,6 +205,25 @@ export function applyRacialSelection(
   const abilities = { ...baseAbilityScores }
   for (const ability of ABILITY_IDS) abilities[ability] += abilityBonuses[ability] ?? 0
 
+  const dragonAncestryId = input.choices?.['draconic-ancestry']?.[0]
+  const dragonAncestry = race.id === 'dragonborn' && dragonAncestryId
+    ? DRAGON_ANCESTRY_2014[dragonAncestryId]
+    : undefined
+  const racialDamageResistance = dragonAncestry?.damageType
+    ?? (race.id === 'tiefling' ? 'fire' : ['hill-dwarf', 'mountain-dwarf', 'stout-halfling'].includes(race.id) ? 'poison' : undefined)
+  const racialBreathWeapon = dragonAncestry
+    ? {
+        damageType: dragonAncestry.damageType,
+        shape: dragonAncestry.shape,
+        lengthFeet: dragonAncestry.lengthFeet,
+        ...(dragonAncestry.widthFeet ? { widthFeet: dragonAncestry.widthFeet } : {}),
+      }
+    : undefined
+  const racialGrantedCantripIds = unique([
+    ...(race.id === 'forest-gnome' ? ['minor-illusion'] : []),
+    ...(race.id === 'tiefling' ? ['thaumaturgy'] : []),
+    ...(input.choices?.['wizard-cantrip'] ?? []),
+  ])
   const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }
   const next: CharacterState = {
     ...granted,
@@ -196,6 +233,9 @@ export function applyRacialSelection(
     racialFeatureIds: [...race.featureIds],
     racialDarkvisionFeet: race.darkvisionFeet,
     racialSpeedFeet: race.speed,
+    ...(racialDamageResistance ? { racialDamageResistance } : {}),
+    ...(racialBreathWeapon ? { racialBreathWeapon } : {}),
+    racialGrantedCantripIds,
     originSelections: { ...previousOrigins, raceId: race.id },
     originChoiceSelections: {
       ...(granted.originChoiceSelections ?? {}),

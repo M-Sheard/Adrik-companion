@@ -42,6 +42,7 @@ describe('2014 SRD racial traits', () => {
       expect(changed.state.abilities.dex).toBe(12)
       expect(changed.state.abilities.wis).toBe(11)
       expect(changed.state.racialFeatureIds).toContain('mask-of-the-wild')
+      expect(changed.state.racialDamageResistance).toBeUndefined()
       expect(sourcesForTool(changed.state, 'smiths-tools')).toEqual([])
     }
   })
@@ -59,6 +60,8 @@ describe('2014 SRD racial traits', () => {
       expect(result.state.abilities.cha).toBe(11)
       expect(result.state.originChoiceSelections?.race?.['draconic-ancestry']).toEqual(['bronze'])
       expect(result.state.racialFeatureIds).toContain('breath-weapon')
+      expect(result.state.racialDamageResistance).toBe('lightning')
+      expect(result.state.racialBreathWeapon).toEqual({ damageType: 'lightning', shape: 'line', lengthFeet: 30, widthFeet: 5 })
     }
   })
 
@@ -104,6 +107,7 @@ describe('2014 SRD racial traits', () => {
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.state.originChoiceSelections?.race?.['wizard-cantrip']).toEqual(['mage-hand'])
+      expect(result.state.racialGrantedCantripIds).toContain('mage-hand')
     }
     expect(applyRacialSelection(character(), RULESET_2024_5E, { raceId: 'human' }).ok).toBe(false)
   })

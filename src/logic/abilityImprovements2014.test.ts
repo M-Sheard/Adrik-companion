@@ -94,6 +94,18 @@ describe('2014 ability improvements', () => {
     )
   })
 
+  it('applies and records the Actor feat from the 2014 PHB', () => {
+    const result = applyAbilityImprovement(character(), { kind: 'feat', featId: 'actor', abilityIncrease: 'cha' }, 4)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.state.abilities.cha).toBe(11)
+    expect(result.state.feats?.[0]).toMatchObject({
+      featId: 'actor',
+      source: "Player's Handbook (2014)",
+      abilityIncrease: 'cha',
+    })
+  })
+
   it('requires feat-specific option details to be recorded', () => {
     const state = character()
     expect(validateAbilityImprovement(state, { kind: 'feat', featId: 'magic-initiate' })).toContain(

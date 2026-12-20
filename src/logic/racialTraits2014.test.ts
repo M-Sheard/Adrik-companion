@@ -23,6 +23,27 @@ describe('2014 racial traits', () => {
     expect(racialTraitDefinition2014('dark-elf')?.darkvisionFeet).toBe(120)
   })
 
+  it('records Tiefling and Forest Gnome innate magic with the correct ability', () => {
+    const tiefling = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'tiefling' })
+    expect(tiefling.ok).toBe(true)
+    if (tiefling.ok) {
+      expect(tiefling.state.racialGrantedCantripIds).toEqual(['thaumaturgy'])
+      expect(tiefling.state.racialSpellcastingAbility).toBe('cha')
+      expect(tiefling.state.racialSpellGrants).toEqual([
+        { spellId: 'hellish-rebuke', minimumLevel: 3, usesPerLongRest: 1 },
+        { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
+      ])
+    }
+
+    const gnome = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'forest-gnome' })
+    expect(gnome.ok).toBe(true)
+    if (gnome.ok) {
+      expect(gnome.state.racialGrantedCantripIds).toEqual(['minor-illusion'])
+      expect(gnome.state.racialSpellcastingAbility).toBe('int')
+      expect(gnome.state.racialSpellGrants).toEqual([])
+    }
+  })
+
   it('applies Drow ability bonuses, darkvision and Dancing Lights', () => {
     const result = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'dark-elf' })
     expect(result.ok).toBe(true)

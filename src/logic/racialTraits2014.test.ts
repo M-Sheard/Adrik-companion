@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest'
+import { createBlankCharacter } from '../data/defaults.ts'
+import { RACE_TRAITS_2014_SRD, racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
+import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
+import { applyRacialSelection, validateRacialApplication } from './racialTraits2014.ts'
+import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
+
+function character() {
+  return createBlankCharacter({
+    name: 'Kael',
+    race: 'Human',
+    className: 'Fighter',
+    subclass: '',
+    level: 1,
+  })
+}
+
+describe('2014 SRD racial traits', () => {
+  it('catalogues supported SRD races but does not automate Drow', () => {
+    expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).toContain('dragonborn')
+    expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).toContain('half-elf')
+    expect(racialTraitDefinition2014('dark-elf')).toBeNull()
+  })
+
+  it('applies Hill Dwarf ability bonuses once and recalculates from base when race changes', () => {
+    const base = character()
+    const first = applyRacialSelection(base, RULESET_2014_5E, {
+      raceId: 'hill-dwarf',
+      choices: { 'dwarf-tool': ['smiths-tools'] },
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    expect(first.state.abilities.con).toBe(12)
+    expect(first.state.abilities.wis).toBe(11)
+    expect(first.state.racialSpeedFeet).toBe(25)
+    expect(sourcesForTool(first.state, 'smiths-tools')).toEqual(['race:hill-dwarf'])
+
+    const changed = applyRacialSelection(first.state, RULESET_2014_5E, { raceId: 'wood-elf' })
+    expect(changed.ok).toBe(true)
+    if (changed.ok) {
+      expect(changed.state.abilities.con).toBe(10)
+      expect(changed.state.abilities.dex).toBe(12)
+      expect(changed.state.abilities.wis).toBe(11)
+      expect(changed.state.racialFeatureIds).toContain('mask-of-the-wild')
+      expect(sourcesForTool(changed.state, 'smiths-tools')).toEqual([])
+    }
+  })
+
+  it('requires the Dragonborn ancestry choice and stores the selection', () => {
+    expect(validateRacialApplication(character(), RULESET_2014_5E, { raceId: 'dragonborn' }))
+      .toContain('Dragonborn: Choose your draconic ancestry requires exactly 1 selection(s).')
+    const result = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'dragonborn',
+      choices: { 'draconic-ancestry': ['bronze'] },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.abilities.str).toBe(12)
+      expect(result.state.abilities.cha).toBe(11)
+      expect(result.state.originChoiceSelections?.race?.['draconic-ancestry']).toEqual(['bronze'])
+      expect(result.state.racialFeatureIds).toContain('breath-weapon')
+    }
+  })
+
+  it('applies Half-Elf flexible ability increases and two selected skills', () => {
+    const result = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'half-elf',
+      choices: {
+        'ability-increases': ['dex', 'wis'],
+        'skill-versatility': ['arcana', 'stealth'],
+        'extra-language': ['undercommon'],
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.abilities.cha).toBe(12)
+      expect(result.state.abilities.dex).toBe(11)
+      expect(result.state.abilities.wis).toBe(11)
+      expect(sourcesForSkill(result.state, 'arcana')).toEqual(['race:half-elf'])
+      expect(sourcesForSkill(result.state, 'stealth')).toEqual(['race:half-elf'])
+      expect(sourcesForLanguage(result.state, 'undercommon')).toEqual(['race:half-elf'])
+    }
+  })
+
+  it('rejects repeated Half-Elf ability increases and already-known language choices', () => {
+    const base = character()
+    base.languages = ['common', 'elvish', 'dwarvish']
+    const result = applyRacialSelection(base, RULESET_2014_5E, {
+      raceId: 'half-elf',
+      choices: {
+        'ability-increases': ['dex', 'dex'],
+        'skill-versatility': ['arcana', 'stealth'],
+        'extra-language': ['dwarvish'],
+      },
+    })
+    expect(result.ok).toBe(false)
+  })
+
+  it('offers a Wizard cantrip for High Elf and keeps 2024 rules separate', () => {
+    const result = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'high-elf',
+      choices: { 'extra-language': ['gnomish'], 'wizard-cantrip': ['mage-hand'] },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.originChoiceSelections?.race?.['wizard-cantrip']).toEqual(['mage-hand'])
+    }
+    expect(applyRacialSelection(character(), RULESET_2024_5E, { raceId: 'human' }).ok).toBe(false)
+  })
+
+  it('requires a replacement for a fixed racial skill that is already proficient', () => {
+    const base = character()
+    base.skillProficiency.perception = true
+    expect(validateRacialApplication(base, RULESET_2014_5E, { raceId: 'high-elf', choices: {
+      'extra-language': ['gnomish'], 'wizard-cantrip': ['mage-hand'],
+    } })).toContain('High Elf: perception is already proficient; choose a different skill.')
+    const result = applyRacialSelection(base, RULESET_2014_5E, {
+      raceId: 'high-elf',
+      choices: { 'extra-language': ['gnomish'], 'wizard-cantrip': ['mage-hand'] },
+      replacements: { skills: { perception: 'investigation' } },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(sourcesForSkill(result.state, 'investigation')).toEqual(['race:high-elf'])
+      expect(result.state.skillProficiency.perception).toBe(true)
+    }
+  })
+})

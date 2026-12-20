@@ -235,7 +235,7 @@ export function applyRacialSelection(
     : race.id === 'dark-elf'
       ? [
           { spellId: 'faerie-fire', spellLevel: 1, minimumLevel: 3, usesPerLongRest: 1 },
-          { spellId: 'darkness', minimumLevel: 5, usesPerLongRest: 1 },
+          { spellId: 'darkness', spellLevel: 2, minimumLevel: 5, usesPerLongRest: 1 },
         ]
       : []
   const racialSpellcastingAbility: Ability | undefined =

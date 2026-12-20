@@ -161,7 +161,8 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
         setError('Enter the custom background name.')
         return
       }
-      const { background: _oldBackgroundChoices, ...otherOriginChoices } = next.originChoiceSelections ?? {}
+      const otherOriginChoices = { ...(next.originChoiceSelections ?? {}) }
+      delete otherOriginChoices.background
       next = {
         ...next,
         identity: { ...next.identity, background: customBackground.trim() },

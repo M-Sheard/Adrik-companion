@@ -1119,10 +1119,22 @@ function AbilityEditor({ ability, store }: { ability: Ability; store: CharacterS
         type="number"
         value={state.abilities[ability]}
         onChange={(v) =>
-          store.patch((c) => ({
-            ...c,
-            abilities: { ...c.abilities, [ability]: Number(v) || 0 },
-          }))
+          store.patch((c) => {
+            const nextScore = Number(v) || 0
+            const racialBonus = c.racialAbilityBonuses?.[ability] ?? 0
+            const baseAbilityScores = c.baseAbilityScores
+              ? { ...c.baseAbilityScores }
+              : Object.fromEntries(ABILITIES.map((id) => [
+                  id,
+                  c.abilities[id] - (c.racialAbilityBonuses?.[id] ?? 0),
+                ])) as Record<Ability, number>
+            baseAbilityScores[ability] = nextScore - racialBonus
+            return {
+              ...c,
+              abilities: { ...c.abilities, [ability]: nextScore },
+              baseAbilityScores,
+            }
+          })
         }
       />
       <p className="mt-1 text-lg font-semibold">{formatMod(shown ?? 0)}</p>

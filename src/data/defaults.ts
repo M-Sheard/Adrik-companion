@@ -248,6 +248,7 @@ export function createBlankCharacter(draft: NewCharacterDraft): CharacterState {
     currency: { ...EMPTY_CURRENCY },
     customResources: [],
     journal: { storySoFar: '', sessions: [] },
+    feats: [],
     progression: { mode: 'xp', xp: 0, milestoneNotes: '', history: [] },
     classes,
     ...(ruleset === RULESET_2014_5E && classes[0]?.classId === 'cleric'

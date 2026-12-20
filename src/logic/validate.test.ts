@@ -131,6 +131,11 @@ describe('backup import', () => {
     })
     character.originSelections = { raceId: 'high-elf', backgroundId: 'sage' }
     character.originChoiceSelections = { race: { cantrip: ['minor-illusion'] }, background: { languages: ['draconic', 'elvish'] } }
+    character.baseAbilityScores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }
+    character.racialAbilityBonuses = { dex: 2, wis: 1 }
+    character.racialFeatureIds = ['keen-senses', 'fey-ancestry']
+    character.racialDarkvisionFeet = 60
+    character.racialSpeedFeet = 30
     character.languages = ['common', 'elvish', 'draconic']
     character.languageProficiencySources = { draconic: ['background:sage'] }
     const result = validateBackup(toBackup(character, new Date().toISOString()))
@@ -139,6 +144,11 @@ describe('backup import', () => {
     if (result.ok) {
       expect(result.character.originSelections).toEqual({ raceId: 'high-elf', backgroundId: 'sage' })
       expect(result.character.originChoiceSelections).toEqual({ race: { cantrip: ['minor-illusion'] }, background: { languages: ['draconic', 'elvish'] } })
+      expect(result.character.baseAbilityScores).toEqual({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 })
+      expect(result.character.racialAbilityBonuses).toEqual({ dex: 2, wis: 1 })
+      expect(result.character.racialFeatureIds).toEqual(['keen-senses', 'fey-ancestry'])
+      expect(result.character.racialDarkvisionFeet).toBe(60)
+      expect(result.character.racialSpeedFeet).toBe(30)
       expect(result.character.languages).toEqual(['common', 'elvish', 'draconic'])
       expect(result.character.languageProficiencySources).toEqual({ draconic: ['background:sage'] })
     }

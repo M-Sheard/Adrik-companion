@@ -495,6 +495,11 @@ export type CharacterState = {
   originSelections?: { raceId: string | null; backgroundId: string | null }
   /** Persisted selectable benefits for the currently selected race and background. */
   originChoiceSelections?: { race?: Record<string, string[]>; background?: Record<string, string[]> }
+  /** Ability scores entered before applying 2014 racial increases. */
+  baseAbilityScores?: Record<Ability, number>
+  racialAbilityBonuses?: Partial<Record<Ability, number>>
+  racialFeatureIds?: string[]
+  racialDarkvisionFeet?: number
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]
   /** Source ids that grant each language, parallel to skill/tool proficiency sources. */

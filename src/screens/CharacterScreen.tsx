@@ -30,7 +30,7 @@ import {
 import { customInventoryItem, enhancementLabel, inventoryDisplayName, inventoryOriginLabel, itemSupportsEnhancement } from '../logic/equipmentCatalog.ts'
 import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
-import { FEATS_2014_SRD, featDefinition2014 } from '../data/feats2014.ts'
+import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
 import type { AbilityImprovementSelection } from '../logic/abilityImprovements2014.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'
 import { allLibrarySpells, resolveSpell } from '../data/spellLibrary.ts'
@@ -466,6 +466,7 @@ export function CharacterScreen({
                 <strong>{feat.name}</strong> · gained at level {feat.level}
                 {feat.abilityIncrease ? ` · +1 ${ABILITY_LABELS[feat.abilityIncrease]}` : ''}
                 {feat.prerequisite ? <p className="panel-muted">Prerequisite recorded: {feat.prerequisite}</p> : null}
+                {feat.source ? <p className="panel-muted">Source: {feat.source}</p> : null}
                 {feat.notes ? <p className="panel-muted">{feat.notes}</p> : null}
               </li>
             ))}
@@ -789,7 +790,7 @@ export function CharacterScreen({
                         }}
                       >
                         <option value="">Choose a feat</option>
-                        {FEATS_2014_SRD.filter((feat) => !(state.feats ?? []).some((saved) => saved.featId === feat.id)).map((feat) => (
+                        {FEATS_2014_ALL.filter((feat) => !(state.feats ?? []).some((saved) => saved.featId === feat.id)).map((feat) => (
                           <option key={feat.id} value={feat.id}>{feat.name}</option>
                         ))}
                       </select>

@@ -351,6 +351,40 @@ export function applyRacialSelection(
   return { ok: true, state: next, abilityBonuses }
 }
 
+/** Remove structured benefits from a previously applied race before switching to a manual/custom race. */
+export function clearAppliedRaceBenefits(state: CharacterState): CharacterState {
+  const previousRaceId = state.originSelections?.raceId
+  if (!previousRaceId) return state
+  const clean = removeOriginProficiencyGrants(state, originBenefitSourceId('race', previousRaceId))
+  const baseAbilityScores = state.baseAbilityScores
+    ? { ...state.baseAbilityScores }
+    : Object.fromEntries(ABILITY_IDS.map((ability) => [
+        ability,
+        state.abilities[ability] - (state.racialAbilityBonuses?.[ability] ?? 0),
+      ])) as Record<Ability, number>
+  const originChoiceSelections = { ...(clean.originChoiceSelections ?? {}) }
+  delete originChoiceSelections.race
+  return {
+    ...clean,
+    abilities: { ...baseAbilityScores },
+    baseAbilityScores,
+    racialAbilityBonuses: {},
+    racialFeatureIds: [],
+    racialDarkvisionFeet: undefined,
+    racialSpeedFeet: undefined,
+    racialDamageResistance: undefined,
+    racialBreathWeapon: undefined,
+    racialGrantedCantripIds: [],
+    racialSpellGrants: [],
+    racialSpellUses: {},
+    racialFeatureUses: {},
+    racialSpellcastingAbility: undefined,
+    feats: (clean.feats ?? []).filter((feat) => feat.origin !== 'race'),
+    originSelections: { ...(clean.originSelections ?? { raceId: null, backgroundId: null }), raceId: null },
+    originChoiceSelections: Object.keys(originChoiceSelections).length ? originChoiceSelections : undefined,
+  }
+}
+
 /** Re-check race benefits after class choices may have introduced duplicate proficiencies. */
 export function revalidateAppliedRace(
   state: CharacterState,

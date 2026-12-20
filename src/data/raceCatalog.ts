@@ -27,6 +27,7 @@ const PHB_2014: RaceDefinition[] = [
   { id: 'lightfoot-halfling', name: 'Lightfoot Halfling', ruleset: RULESET_2014_5E },
   { id: 'stout-halfling', name: 'Stout Halfling', ruleset: RULESET_2014_5E },
   { id: 'human', name: 'Human', ruleset: RULESET_2014_5E },
+  { id: 'variant-human', name: 'Variant Human', ruleset: RULESET_2014_5E },
   { id: 'dragonborn', name: 'Dragonborn', ruleset: RULESET_2014_5E },
   { id: 'forest-gnome', name: 'Forest Gnome', ruleset: RULESET_2014_5E },
   { id: 'rock-gnome', name: 'Rock Gnome', ruleset: RULESET_2014_5E },

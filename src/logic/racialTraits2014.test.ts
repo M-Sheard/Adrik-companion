@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { RACE_TRAITS_2014_SRD, racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { applyRacialSelection, revalidateAppliedRace, validateRacialApplication } from './racialTraits2014.ts'
+import { applyRacialSelection, clearAppliedRaceBenefits, revalidateAppliedRace, validateRacialApplication } from './racialTraits2014.ts'
 import { calculatedSpeed } from './calculations.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
@@ -74,6 +74,28 @@ describe('2014 racial traits', () => {
       expect(changed.state.feats?.some((feat) => feat.featId === 'actor')).toBe(false)
       expect(changed.state.abilities.cha).toBe(11)
     }
+  })
+
+  it('clears structured racial benefits when switching to a custom or unsupported race', () => {
+    const variant = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'variant-human',
+      choices: {
+        'ability-increases': ['str', 'dex'],
+        'skill-proficiency': ['perception'],
+        'bonus-feat': ['actor'],
+        'bonus-feat-ability': ['cha'],
+      },
+    })
+    expect(variant.ok).toBe(true)
+    if (!variant.ok) return
+    const cleared = clearAppliedRaceBenefits(variant.state)
+    expect(cleared.abilities).toEqual(cleared.baseAbilityScores)
+    expect(cleared.racialAbilityBonuses).toEqual({})
+    expect(cleared.racialFeatureIds).toEqual([])
+    expect(cleared.racialSpeedFeet).toBeUndefined()
+    expect(cleared.feats?.some((feat) => feat.featId === 'actor')).toBe(false)
+    expect(sourcesForSkill(cleared, 'perception')).toEqual([])
+    expect(cleared.originSelections?.raceId).toBeNull()
   })
 
   it('validates Variant Human feat prerequisites and required feat choices', () => {

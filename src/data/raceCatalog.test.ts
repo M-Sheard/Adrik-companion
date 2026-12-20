@@ -7,6 +7,7 @@ describe('race catalog', () => {
     const names = raceCatalog(RULESET_2014_5E).map((row) => row.name)
     expect(names).toContain('Hill Dwarf')
     expect(names).toContain('Human')
+    expect(names).toContain('Variant Human')
     expect(names).toContain('High Elf')
     expect(names).not.toContain('Aasimar')
     expect(names).not.toContain('Goliath')

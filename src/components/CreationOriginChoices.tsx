@@ -6,7 +6,7 @@ import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
 import { originBenefitSourceId, removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
 import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from '../logic/backgrounds2014.ts'
-import { applyRacialSelection } from '../logic/racialTraits2014.ts'
+import { applyRacialSelection, clearAppliedRaceBenefits } from '../logic/racialTraits2014.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
 import { RULESET_2014_5E } from '../types.ts'
 import { BigButton, Field, Panel, TextArea, TextInput } from './ui.tsx'
@@ -170,10 +170,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
       }
       next = result.state
     } else {
-      next = {
-        ...next,
-        originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), raceId: null },
-      }
+      next = clearAppliedRaceBenefits(next)
     }
 
     if (background) {

@@ -501,6 +501,9 @@ export type CharacterState = {
   racialFeatureIds?: string[]
   racialDarkvisionFeet?: number
   racialSpeedFeet?: number
+  racialDamageResistance?: string
+  racialBreathWeapon?: { damageType: string; shape: 'line' | 'cone'; lengthFeet: number; widthFeet?: number }
+  racialGrantedCantripIds?: string[]
   /** Languages currently known by the character, including manually entered languages. */
   languages?: string[]
   /** Source ids that grant each language, parallel to skill/tool proficiency sources. */

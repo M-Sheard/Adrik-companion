@@ -3,6 +3,7 @@ import { createBlankCharacter } from '../data/defaults.ts'
 import { RACE_TRAITS_2014_SRD, racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { applyRacialSelection, revalidateAppliedRace, validateRacialApplication } from './racialTraits2014.ts'
+import { calculatedSpeed } from './calculations.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
 function character() {
@@ -21,6 +22,24 @@ describe('2014 racial traits', () => {
     expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).toContain('half-elf')
     expect(RACE_TRAITS_2014_SRD.map((race) => race.id)).not.toContain('dark-elf')
     expect(racialTraitDefinition2014('dark-elf')?.darkvisionFeet).toBe(120)
+  })
+
+  it('persists selected racial walking speed for sheet calculations', () => {
+    const woodElf = applyRacialSelection(character(), RULESET_2014_5E, { raceId: 'wood-elf' })
+    expect(woodElf.ok).toBe(true)
+    if (woodElf.ok) {
+      expect(woodElf.state.racialSpeedFeet).toBe(35)
+      expect(calculatedSpeed(woodElf.state, RULESET_2014_5E)).toBe(35)
+    }
+    const hillDwarf = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'hill-dwarf',
+      choices: { 'dwarf-tool': ['smiths-tools'] },
+    })
+    expect(hillDwarf.ok).toBe(true)
+    if (hillDwarf.ok) {
+      expect(hillDwarf.state.racialSpeedFeet).toBe(25)
+      expect(calculatedSpeed(hillDwarf.state, RULESET_2014_5E)).toBe(25)
+    }
   })
 
   it('records Tiefling and Forest Gnome innate magic with the correct ability', () => {

@@ -98,6 +98,29 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
+  it('replaces the previous background and persists the new choice selection', () => {
+    const first = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'sage',
+      choices: { languages: ['dwarvish', 'elvish'] },
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    const second = applyBackgroundSelection(first.state, RULESET_2014_5E, {
+      backgroundId: 'acolyte',
+      choices: { languages: ['celestial', 'infernal'] },
+    })
+    expect(second.ok).toBe(true)
+    if (second.ok) {
+      expect(second.state.skillProficiency.arcana).toBe(false)
+      expect(second.state.skillProficiency.history).toBe(false)
+      expect(second.state.skillProficiency.insight).toBe(true)
+      expect(second.state.languages).not.toContain('dwarvish')
+      expect(second.state.languages).not.toContain('elvish')
+      expect(second.state.originSelections?.backgroundId).toBe('acolyte')
+      expect(second.state.originChoiceSelections?.background?.languages).toEqual(['celestial', 'infernal'])
+    }
+  })
+
   it('does not apply a 2014 background to a 2024 character', () => {
     expect(applyBackgroundSelection(character(), RULESET_2024_5E, {
       backgroundId: 'soldier',

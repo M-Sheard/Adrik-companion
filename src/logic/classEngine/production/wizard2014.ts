@@ -97,7 +97,7 @@ const WIZARD_FEATURES: FeatureDefinition[] = [
     mechanics: [
       {
         mechanicId: 'grant-proficiency',
-        params: { proficiencies: ['daggers', 'darts', 'slings', 'quarterstaffs', 'light-crossbows', ] },
+        params: { proficiencies: ['daggers', 'darts', 'slings', 'quarterstaffs', 'light-crossbows'] },
       },
     ],
   },

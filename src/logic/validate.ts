@@ -127,6 +127,7 @@ const KNOWN_CHARACTER_KEYS = new Set([
   'racialAbilityBonuses',
   'racialFeatureIds',
   'racialDarkvisionFeet',
+  'racialSpeedFeet',
   'languages',
   'languageProficiencySources',
   'customLibrarySpells',
@@ -813,6 +814,9 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   const racialDarkvisionFeet = typeof raw.racialDarkvisionFeet === 'number' && Number.isFinite(raw.racialDarkvisionFeet)
     ? Math.max(0, Math.min(120, Math.floor(raw.racialDarkvisionFeet)))
     : undefined
+  const racialSpeedFeet = typeof raw.racialSpeedFeet === 'number' && Number.isFinite(raw.racialSpeedFeet)
+    ? Math.max(0, Math.min(120, Math.floor(raw.racialSpeedFeet)))
+    : undefined
   const languages = Array.isArray(raw.languages)
     ? [...new Set(raw.languages.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).map((value) => value.trim()))]
     : undefined
@@ -931,6 +935,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ...(racialAbilityBonuses ? { racialAbilityBonuses } : {}),
     ...(racialFeatureIds ? { racialFeatureIds } : {}),
     ...(racialDarkvisionFeet != null ? { racialDarkvisionFeet } : {}),
+    ...(racialSpeedFeet != null ? { racialSpeedFeet } : {}),
     ...(languages ? { languages } : {}),
     ...(languageProficiencySources ? { languageProficiencySources } : {}),
     spells,

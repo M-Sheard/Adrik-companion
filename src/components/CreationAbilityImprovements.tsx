@@ -134,7 +134,7 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                       })}
                     >
                       {abilityOptions(1, firstAbility, projectedScores).map((ability) => (
-                        <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
+                        <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({projectedScores[ability]})</option>
                       ))}
                     </select>
                   </Field>

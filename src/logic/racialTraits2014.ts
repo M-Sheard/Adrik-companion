@@ -198,7 +198,12 @@ export function applyRacialSelection(
     const key = ability as Ability
     if (ABILITY_IDS.includes(key)) abilityBonuses[key] = (abilityBonuses[key] ?? 0) + 1
   }
-  const baseAbilityScores = state.baseAbilityScores ?? { ...state.abilities }
+  const baseAbilityScores = state.baseAbilityScores
+    ? { ...state.baseAbilityScores }
+    : Object.fromEntries(ABILITY_IDS.map((ability) => [
+        ability,
+        state.abilities[ability] - (state.racialAbilityBonuses?.[ability] ?? 0),
+      ])) as Record<Ability, number>
   const abilities = { ...baseAbilityScores }
   for (const ability of ABILITY_IDS) abilities[ability] += abilityBonuses[ability] ?? 0
 

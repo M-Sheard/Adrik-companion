@@ -93,7 +93,7 @@ export function validateRacialApplication(
     const feat = featId ? featDefinition2014(featId) : null
     if (featId && !feat) errors.push('Variant Human: choose a valid supported 2014 feat.')
     if (feat) {
-      if ((state.feats ?? []).some((record) => record.featId === feat.id)) {
+      if ((state.feats ?? []).some((record) => record.featId === feat.id && record.origin !== 'race')) {
         errors.push(`Variant Human: ${feat.name} is already recorded; choose a different feat.`)
       }
       const abilityId = input.choices?.['bonus-feat-ability']?.[0] as Ability | undefined
@@ -314,6 +314,7 @@ export function applyRacialSelection(
     featId: variantFeat.id,
     name: variantFeat.name,
     level: 1,
+    origin: 'race' as const,
     ...(variantFeatAbility ? { abilityIncrease: variantFeatAbility } : {}),
     ...(variantFeat.prerequisite ? { prerequisite: variantFeat.prerequisite } : {}),
     ...(variantFeat.source ? { source: variantFeat.source } : {}),
@@ -324,7 +325,7 @@ export function applyRacialSelection(
     ...granted,
     abilities,
     baseAbilityScores,
-    feats: variantFeatRecord ? [...(state.feats ?? []), variantFeatRecord] : state.feats,
+    feats: [ ...(state.feats ?? []).filter((record) => record.origin !== 'race'), ...(variantFeatRecord ? [variantFeatRecord] : []) ],
     racialAbilityBonuses: abilityBonuses,
     racialFeatureIds: [...race.featureIds],
     racialDarkvisionFeet: race.darkvisionFeet,

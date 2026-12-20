@@ -377,6 +377,7 @@ export type CharacterFeatRecord = {
   source?: string
   license?: string
   notes?: string
+  origin?: 'race' | 'asi' | 'manual'
 }
 
 export type LevelRecord = {

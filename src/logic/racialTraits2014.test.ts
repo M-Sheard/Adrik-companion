@@ -49,6 +49,33 @@ describe('2014 racial traits', () => {
     expect(result.state.racialSpeedFeet).toBe(30)
   })
 
+  it('revalidates and removes the Variant Human bonus feat cleanly when the race changes', () => {
+    const variant = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'variant-human',
+      choices: {
+        'ability-increases': ['str', 'dex'],
+        'skill-proficiency': ['perception'],
+        'bonus-feat': ['actor'],
+        'bonus-feat-ability': ['cha'],
+      },
+    })
+    expect(variant.ok).toBe(true)
+    if (!variant.ok) return
+    const revalidated = revalidateAppliedRace(variant.state, RULESET_2014_5E)
+    expect(revalidated.ok).toBe(true)
+    if (!revalidated.ok) return
+    expect(revalidated.state.feats?.filter((feat) => feat.origin === 'race')).toHaveLength(1)
+    const changed = applyRacialSelection(revalidated.state, RULESET_2014_5E, {
+      raceId: 'human',
+      choices: { 'extra-language': ['elvish'] },
+    })
+    expect(changed.ok).toBe(true)
+    if (changed.ok) {
+      expect(changed.state.feats?.some((feat) => feat.featId === 'actor')).toBe(false)
+      expect(changed.state.abilities.cha).toBe(10)
+    }
+  })
+
   it('validates Variant Human feat prerequisites and required feat choices', () => {
     const missingFeatAbility = validateRacialApplication(character(), RULESET_2014_5E, {
       raceId: 'variant-human',

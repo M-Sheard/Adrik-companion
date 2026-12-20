@@ -91,6 +91,7 @@ export function applyAbilityImprovement(
       featId: definition.id,
       name: definition.name,
       level,
+      origin: 'asi',
       ...(selection.abilityIncrease ? { abilityIncrease: selection.abilityIncrease } : {}),
       ...(definition.prerequisite ? { prerequisite: definition.prerequisite } : {}),
       ...(definition.source ? { source: definition.source } : {}),

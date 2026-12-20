@@ -207,9 +207,10 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     equipment: [
       { itemName: 'Disguise kit', quantity: 1 },
       { itemName: 'Clothes, fine', quantity: 1 },
-      { itemName: 'False identity papers', quantity: 1 },
+      { itemName: 'Tools of the con', quantity: 1 },
       { itemName: 'Pouch', quantity: 1 },
     ],
+    equipmentNotes: 'False identity papers and supporting details are part of the background feature; record the chosen con tools in the inventory notes.',
     equipmentChoices: [],
     startingGold: 15,
   },
@@ -327,6 +328,7 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     equipment: [
       { itemName: 'Club', quantity: 1 },
       { itemName: 'Rope, silk (50 feet)', quantity: 1 },
+      { itemName: 'Lucky charm', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
       { itemName: 'Pouch', quantity: 1 },
     ],

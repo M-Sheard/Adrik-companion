@@ -138,6 +138,49 @@ describe('class automation dispatcher', () => {
     })
   })
 
+  it('applies a Constitution ASI retroactively to maximum and current HP', () => {
+    const state = syntheticLight(3, { con: 14 })
+    const beforeMax = state.maxHp
+    const beforeCurrent = state.currentHp
+    const applied = applyCharacterProgressionCore(
+      state,
+      {
+        hpGained: 5,
+        asiNotes: '+2 Constitution',
+        improvement: { kind: 'increase', increases: { con: 2 } },
+        cantripLearn: unusedOrdinaryCantrip(state),
+        notes: '',
+        date: '2026-12-21',
+      },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok, applied.ok ? '' : applied.errors.join('; ')).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.identity.level).toBe(4)
+    expect(applied.state.abilities.con).toBe(16)
+    expect(applied.state.maxHp).toBe(beforeMax + 5 + 4)
+    expect(applied.state.currentHp).toBe(beforeCurrent + 5 + 4)
+  })
+
+  it('does not add retroactive HP when a Constitution increase leaves its modifier unchanged', () => {
+    const state = syntheticLight(3, { con: 14 })
+    const beforeMax = state.maxHp
+    const applied = applyCharacterProgressionCore(
+      state,
+      {
+        hpGained: 5,
+        asiNotes: '+1 Constitution, +1 Strength',
+        improvement: { kind: 'increase', increases: { con: 1, str: 1 } },
+        cantripLearn: unusedOrdinaryCantrip(state),
+        notes: '',
+        date: '2026-12-21',
+      },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok, applied.ok ? '' : applied.errors.join('; ')).toBe(true)
+    if (applied.ok) expect(applied.state.maxHp).toBe(beforeMax + 5)
+  })
+
   it('records an SRD feat selected instead of an ASI', () => {
     const state = syntheticLight(3, { wis: 18 })
     const applied = applyCharacterProgressionCore(

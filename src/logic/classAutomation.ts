@@ -616,9 +616,21 @@ export function applyCharacterProgression(
     next = { ...next, knownSpellSelectionOpen: true }
   }
   if (preview.asi) {
+    const oldConModifier = Math.floor((next.abilities.con - 10) / 2)
     const improved = applyAbilityImprovement(next, apply.improvement, next.identity.level)
     if (!improved.ok) return improved
-    next = improved.state
+    const newConModifier = Math.floor((improved.state.abilities.con - 10) / 2)
+    const retroactiveHp = (newConModifier - oldConModifier) * improved.state.identity.level
+    if (retroactiveHp !== 0) {
+      const maxHp = Math.max(1, improved.state.maxHp + retroactiveHp)
+      next = {
+        ...improved.state,
+        maxHp,
+        currentHp: Math.max(0, Math.min(maxHp, improved.state.currentHp + retroactiveHp)),
+      }
+    } else {
+      next = improved.state
+    }
   }
   return { ok: true, state: refreshManagedCompanions(next) }
 }

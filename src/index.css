@@ -118,6 +118,22 @@ h3 {
   }
 }
 
+/* Controls placed on parchment panels need dark text even inside the dark app shell. */
+select {
+  color: var(--panel-ink);
+  color-scheme: light;
+}
+
+select option {
+  color: var(--panel-ink);
+  background: var(--panel);
+}
+
+input[type="number"] {
+  color: var(--panel-ink);
+  color-scheme: light;
+}
+
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   margin: 0;

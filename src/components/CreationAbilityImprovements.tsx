@@ -10,7 +10,7 @@ type Props = {
   onChange: (next: CharacterState) => void
 }
 
-const selectClass = 'w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]'
+const selectClass = 'w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--panel-ink)]'
 
 export function CreationAbilityImprovements({ state, ruleset, onChange }: Props) {
   const classId = state.classes[0]?.classId ?? ''

@@ -116,6 +116,21 @@ function requirementMet(
   return picked.includes(requirement.optionId)
 }
 
+function optionAlreadyGrantedElsewhere(
+  option: ChoiceOption,
+  state: CharacterState,
+  currentFeatureId: string,
+): boolean {
+  const currentSelection = selectedIds(state, currentFeatureId)
+  if (option.grantsSkillProficiency && state.skillProficiency[option.id] && !currentSelection.includes(option.id)) {
+    return true
+  }
+  if (option.grantsToolProficiency && sourcesForTool(state, option.id).length && !currentSelection.includes(option.id)) {
+    return true
+  }
+  return false
+}
+
 function optionEligible(
   option: ChoiceOption,
   state: CharacterState,
@@ -629,6 +644,7 @@ function choiceStatusFor(
   const allOptionIds = options.map((option) => option.id)
   const eligibleOptionIds = options
     .filter((option) => !excluded.has(option.id))
+    .filter((option) => !optionAlreadyGrantedElsewhere(option, state, feature.id))
     .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const reasons: string[] = []
@@ -731,6 +747,7 @@ export function choiceSelectionErrors(
   const allOptionIds = options.map((option) => option.id)
   const eligibleOptionIds = options
     .filter((option) => !excluded.has(option.id))
+    .filter((option) => !optionAlreadyGrantedElsewhere(option, state, featureId))
     .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const pick = choicePick(feature.choice, level)

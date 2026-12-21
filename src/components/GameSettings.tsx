@@ -5,6 +5,7 @@ import { EQUIPMENT_CATALOG_ATTRIBUTION } from '../data/equipmentCatalog.ts'
 import { layoutCustomisationEnabled, layoutEditorVisible } from '../logic/sheetLayout.ts'
 import { SheetCustomiser } from './SheetCustomiser.tsx'
 import { BigButton, Panel } from './ui.tsx'
+import { FeedbackForm } from './FeedbackForm.tsx'
 
 export function GameSettings({ store, onClose }: { store: CharacterStore; onClose: () => void }) {
   const enabled = layoutCustomisationEnabled(store.library)
@@ -44,6 +45,7 @@ export function GameSettings({ store, onClose }: { store: CharacterStore; onClos
           Off by default. Turning this off hides the layout controls and keeps every saved layout.
         </p>
       </Panel>
+      <FeedbackForm />
       {layoutEditorVisible(enabled) && store.hasActive ? (
         <Panel>
           <SheetCustomiser store={store} />

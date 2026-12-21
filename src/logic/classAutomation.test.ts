@@ -181,6 +181,40 @@ describe('class automation dispatcher', () => {
     if (applied.ok) expect(applied.state.maxHp).toBe(beforeMax + 5)
   })
 
+  it('adds Tough hit points retroactively when selected at an ASI level', () => {
+    const state = syntheticLight(3, { con: 14 })
+    const beforeMax = state.maxHp
+    const beforeCurrent = state.currentHp
+    const applied = applyCharacterProgressionCore(
+      state,
+      {
+        hpGained: 7,
+        asiNotes: 'Tough',
+        improvement: { kind: 'feat', featId: 'tough' },
+        cantripLearn: unusedOrdinaryCantrip(state),
+        notes: '',
+        date: '2026-12-21',
+      },
+      RULESET_2014_5E,
+    )
+    expect(applied.ok, applied.ok ? '' : applied.errors.join('; ')).toBe(true)
+    if (!applied.ok) return
+    expect(applied.state.maxHp).toBe(beforeMax + 7 + 8)
+    expect(applied.state.currentHp).toBe(beforeCurrent + 7 + 8)
+    expect(applied.state.feats?.some((feat) => feat.featId === 'tough')).toBe(true)
+  })
+
+  it('includes an existing Tough feat in the next-level HP formula', () => {
+    const state = syntheticLight(3, { con: 14 })
+    const toughState = {
+      ...state,
+      feats: [{ featId: 'tough', name: 'Tough', level: 1, origin: 'asi' as const }],
+    }
+    const preview = previewCharacterProgression(toughState, RULESET_2014_5E)
+    expect(preview?.hpAverage).toBe(9)
+    expect(preview?.hpFormula).toContain('+ 2 (Tough)')
+  })
+
   it('records an SRD feat selected instead of an ASI', () => {
     const state = syntheticLight(3, { wis: 18 })
     const applied = applyCharacterProgressionCore(

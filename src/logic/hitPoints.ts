@@ -59,15 +59,16 @@ export function adjustHitPointsForConstitutionChange(
 /** Recalculate HP and level-by-level history for a newly created character. */
 export function recalculateCreationHitPoints(state: CharacterState, ruleset: RulesetId): CharacterState {
   if (ruleset !== RULESET_2014_5E) return state
+  const level = Math.max(1, Math.min(20, Math.floor(state.identity.level) || 1))
+  const hasTough = (state.feats ?? []).some((feat) => feat.featId === 'tough')
   const maxHp = startingHitPoints({
-    level: state.identity.level,
+    level,
     hitDie: state.hitDice.die,
     conMod: abilityModifierForHitPoints(state.abilities.con),
     race: state.identity.race,
     ruleset,
     subclassId: state.classes[0]?.subclassId,
-  })
-  const level = Math.max(1, Math.min(20, Math.floor(state.identity.level) || 1))
+  }) + (hasTough ? level * 2 : 0)
   const historyByLevel = new Map(state.progression.history.map((record) => [record.level, record]))
   const history = Array.from({ length: level }, (_, index) => {
     const currentLevel = index + 1
@@ -77,7 +78,7 @@ export function recalculateCreationHitPoints(state: CharacterState, ruleset: Rul
       abilityModifierForHitPoints(state.abilities.con),
       is2014HillDwarf(state.identity.race, ruleset),
       is2014DraconicBloodline(state.classes[0]?.subclassId, ruleset),
-    )
+    ) + (hasTough ? 2 : 0)
     return existing
       ? { ...existing, hpGained }
       : {

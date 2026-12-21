@@ -392,6 +392,10 @@ function withHpBonuses(
     avg += 1
     formula = `${formula} + 1 (Draconic Resilience)`
   }
+  if ((state.feats ?? []).some((feat) => feat.featId === 'tough')) {
+    avg += 2
+    formula = `${formula} + 2 (Tough)`
+  }
   return { hpAverage: avg, hpFormula: formula }
 }
 
@@ -454,13 +458,14 @@ export function previewCharacterProgression(
 
   const live = previewLevelUp(state, ruleset)
   if (!live) return null
+  const hpPreview = withHpBonuses(state, ruleset, live.hpAverage, live.hpFormula)
   return {
     from: live.from,
     to: live.to,
     hitDie: live.hitDie,
     hitDiceMax: live.hitDiceMax,
-    hpAverage: live.hpAverage,
-    hpFormula: live.hpFormula,
+    hpAverage: hpPreview.hpAverage,
+    hpFormula: hpPreview.hpFormula,
     asi: live.asi,
     features: live.features,
     preparedLimit: live.automatedClass === 'cleric' ? live.preparedLimit : null,

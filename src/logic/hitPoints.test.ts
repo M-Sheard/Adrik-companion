@@ -8,6 +8,27 @@ import { adjustHitPointsForConstitutionChange, recalculateCreationHitPoints, sta
 import { parseCharacter } from './validate.ts'
 
 describe('starting hit points', () => {
+  it('applies the Tough feat to every level of a newly created character', () => {
+    const state = createBlankCharacter({
+      name: 'Tough Test',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    const prepared = {
+      ...state,
+      abilities: { ...state.abilities, con: 14 },
+      feats: [{ featId: 'tough', name: 'Tough', level: 1, origin: 'race' as const }],
+    }
+    const result = recalculateCreationHitPoints(prepared, RULESET_2014_5E)
+    expect(result.maxHp).toBe(startingHitPoints({
+      level: 5, hitDie: 10, conMod: 2, race: 'Human', ruleset: RULESET_2014_5E,
+    }) + 10)
+    expect(result.progression.history.map((record) => record.hpGained)).toEqual([14, 10, 10, 10, 10])
+  })
+
   it('creates a complete level-by-level HP history for a higher-level starting character', () => {
     const state = createBlankCharacter({
       name: 'History Test',

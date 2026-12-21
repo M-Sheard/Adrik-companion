@@ -126,16 +126,30 @@ export function applyAbilityImprovement(
     })
     history.sort((a, b) => a.level - b.level)
   }
-  return {
-    ok: true,
-    state: {
-      ...state,
-      abilities,
-      baseAbilityScores,
-      feats,
-      progression: { ...state.progression, history },
-    },
+  let nextState: CharacterState = {
+    ...state,
+    abilities,
+    baseAbilityScores,
+    feats,
+    progression: { ...state.progression, history },
   }
+  if (selection.kind === 'feat' && selection.featId === 'tough') {
+    const hpBonus = nextState.identity.level * 2
+    const maxHp = nextState.maxHp + hpBonus
+    nextState = {
+      ...nextState,
+      maxHp,
+      currentHp: Math.min(maxHp, nextState.currentHp + hpBonus),
+      progression: {
+        ...nextState.progression,
+        history: nextState.progression.history.map((record) => ({
+          ...record,
+          hpGained: record.hpGained + 2,
+        })),
+      },
+    }
+  }
+  return { ok: true, state: nextState }
 }
 
 

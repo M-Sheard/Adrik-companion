@@ -1161,7 +1161,7 @@ function AbilityEditor({ ability, store }: { ability: Ability; store: CharacterS
   const overridden = Boolean(state.overrides.abilityMods[ability])
   const shown = overridden && state.abilityModOverrides[ability] != null ? state.abilityModOverrides[ability] : calculated
   return (
-    <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-center">
+    <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-center text-[#24190f]">
       <p className="text-xs font-semibold uppercase">{ABILITY_LABELS[ability]}</p>
       <TextInput
         type="number"

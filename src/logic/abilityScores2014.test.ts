@@ -13,9 +13,9 @@ describe('2014 ability score generation', () => {
   })
 
   it('calculates the 27-point buy budget and enforces its score range', () => {
-    expect(pointBuyTotal2014(scores([15, 15, 8, 8, 8, 8]))).toBe(27)
-    expect(validateAbilityScores2014(scores([15, 15, 8, 8, 8, 8]), 'point-buy')).toEqual([])
-    expect(validateAbilityScores2014(scores([15, 15, 15, 8, 8, 8]), 'point-buy')).toHaveLength(1)
+    expect(pointBuyTotal2014(scores([15, 15, 15, 8, 8, 8]))).toBe(27)
+    expect(validateAbilityScores2014(scores([15, 15, 15, 8, 8, 8]), 'point-buy')).toEqual([])
+    expect(validateAbilityScores2014(scores([15, 15, 15, 9, 8, 8]), 'point-buy')).toHaveLength(1)
     expect(validateAbilityScores2014(scores([7, 15, 8, 8, 8, 8]), 'point-buy')).toHaveLength(1)
   })
 

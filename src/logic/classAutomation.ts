@@ -1099,7 +1099,11 @@ export function characterSavingThrowProficient(
   ruleset: RulesetId,
   ability: Ability,
 ): boolean {
+  const resilient = (state.feats ?? []).some(
+    (feat) => feat.featId === 'resilient' && feat.abilityIncrease === ability,
+  )
   return (
+    resilient ||
     classSavingThrowProficient(state, ruleset, ability) ||
     isSavingThrowProficient(state, engineFeatures(state, ruleset), ability)
   )

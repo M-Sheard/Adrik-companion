@@ -4,6 +4,7 @@ import { createDefaultAdrik, emptyAdrikLibrary } from '../data/adrikFixture.ts'
 import { RULESET_2014_5E, RULESET_2024_5E, SPELL_SLOT_LEVELS } from '../types.ts'
 import {
   applyCharacterProgression as applyCharacterProgressionCore,
+  characterSavingThrowProficient,
   applyCharacterRest,
   applyEngineSheetMigration,
   applyPreparedCantrip,
@@ -254,6 +255,16 @@ describe('class automation dispatcher', () => {
       RULESET_2014_5E,
     )
     expect(result.ok).toBe(false)
+  })
+
+  it('applies the Resilient feat saving-throw proficiency to its chosen ability', () => {
+    const state = syntheticLight(3)
+    const resilient = {
+      ...state,
+      feats: [{ featId: 'resilient', name: 'Resilient', level: 1, origin: 'asi' as const, abilityIncrease: 'dex' as const }],
+    }
+    expect(characterSavingThrowProficient(resilient, RULESET_2014_5E, 'dex')).toBe(true)
+    expect(characterSavingThrowProficient(resilient, RULESET_2014_5E, 'str')).toBe(false)
   })
 
   it('uses the production engine for a 2014 Cleric and never a fixture', () => {

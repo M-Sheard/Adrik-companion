@@ -114,6 +114,12 @@ describe('Wizard spellbook, found-then-inscribe, and preparation', () => {
     expect(isSpellOnList('wizard', 'find-familiar')).toBe(true)
   })
 
+  it('offers non-SRD 2014 PHB Wizard spells in Wizard spell-choice features', () => {
+    const mastery = WIZARD_2014.features.find((feature) => feature.id === 'wizard-spell-mastery-1st')
+    expect(mastery?.choice?.options?.some((option) => option.id === 'ray-of-sickness')).toBe(true)
+    expect(isSpellOnList('wizard', 'ray-of-sickness')).toBe(true)
+  })
+
   it('finds a spell, then inscribes it; finding alone does not add it to the book', () => {
     const sheet = evoker(1)
     const found = findWizardSpell(asSubject(sheet, WIZARD_2014), WIZARD_2014, 'magic-missile')

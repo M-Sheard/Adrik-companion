@@ -6,7 +6,7 @@
  * Combat resolution (damage, saves, concentration) remains player-facing.
  */
 
-import { SRD_WIZARD_SPELLS } from '../../../data/spellLibrary.ts'
+import { spellsOnList } from '../../../data/spellLibrary.ts'
 import { RULESET_2014_5E } from '../../../types.ts'
 import { completeProgression } from '../definition.ts'
 import { wizardSpellbookTargetAt as bookTargetAt } from '../prepare.ts'
@@ -65,7 +65,7 @@ export function wizardCantripsKnownAt(classLevel: number): number {
 }
 
 function wizardSpellsOfLevel(level: number): ChoiceOption[] {
-  return SRD_WIZARD_SPELLS.filter((spell) => spell.level === level)
+  return spellsOnList('wizard').filter((spell) => spell.level === level)
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((spell) => ({

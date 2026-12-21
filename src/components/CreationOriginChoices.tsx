@@ -156,14 +156,26 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
     return sources.some((source) => !source.startsWith('race:') && !source.startsWith('background:'))
       || ((state.languages ?? []).includes(language) && sources.length === 0)
   }
+  const skillGrantedOutsideOrigin = (skill: string, origin: 'race' | 'background') => {
+    const sources = sourcesForSkill(state, skill)
+    return sources.some((source) => !source.startsWith(`${origin}:`))
+      || (state.skillProficiency[skill] && sources.length === 0)
+  }
+  const toolGrantedOutsideOrigin = (tool: string, origin: 'race' | 'background') =>
+    sourcesForTool(state, tool).some((source) => !source.startsWith(`${origin}:`))
+  const languageGrantedOutsideOrigin = (language: string, origin: 'race' | 'background') => {
+    const sources = sourcesForLanguage(state, language)
+    return sources.some((source) => !source.startsWith(`${origin}:`))
+      || ((state.languages ?? []).includes(language) && sources.length === 0)
+  }
   const racialSkills = [...(race?.skillProficiencies ?? []), ...(raceChoices['skill-versatility'] ?? [])]
   const racialTools = [...(race?.toolProficiencies ?? []), ...(raceChoices['dwarf-tool'] ?? [])]
   const racialLanguages = [...(race?.languages ?? []), ...(race?.choices
     .filter((choice) => choice.pool === 'languages')
     .flatMap((choice) => raceChoices[choice.id] ?? []) ?? [])]
-  const duplicateRaceSkills = (race?.skillProficiencies ?? []).filter(otherSkillSource)
-  const duplicateRaceTools = racialTools.filter(otherToolSource)
-  const duplicateRaceLanguages = racialLanguages.filter(otherLanguageSource)
+  const duplicateRaceSkills = (race?.skillProficiencies ?? []).filter((skill) => skillGrantedOutsideOrigin(skill, 'race'))
+  const duplicateRaceTools = racialTools.filter((tool) => toolGrantedOutsideOrigin(tool, 'race'))
+  const duplicateRaceLanguages = racialLanguages.filter((language) => languageGrantedOutsideOrigin(language, 'race'))
   const duplicateBackgroundSkills = (background?.skillProficiencies ?? []).filter((skill) => {
     const otherSources = sourcesForSkill(state, skill).filter((source) => !source.startsWith('background:'))
     const manuallyRecorded = state.skillProficiency[skill] && sourcesForSkill(state, skill).length === 0
@@ -342,13 +354,13 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   count={choice.count}
                   options={optionsForRacePool(choice.pool).filter((candidate) =>
                     choice.pool === 'skills'
-                      ? !otherSkillSource(candidate) && !(race?.skillProficiencies.includes(candidate))
+                      ? !skillGrantedOutsideOrigin(candidate, 'race') && !(race?.skillProficiencies.includes(candidate))
                       : choice.pool === 'languages'
-                        ? !otherLanguageSource(candidate)
+                        ? !languageGrantedOutsideOrigin(candidate, 'race')
                           && !(race?.languages.includes(candidate))
                           && !raceChoices['extra-language']?.includes(candidate)
                         : choice.pool === 'dwarf-tools'
-                          ? !otherToolSource(candidate)
+                          ? !toolGrantedOutsideOrigin(candidate, 'race')
                             && !raceChoices[choice.id]?.includes(candidate)
                           : true,
                   )}
@@ -458,7 +470,21 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 key={choice.id}
                 label={choice.label}
                 count={choice.count}
-                options={optionsForBackgroundPool(choice.pool)}
+                options={optionsForBackgroundPool(choice.pool).filter((candidate) => {
+                  if ((backgroundChoices[choice.id] ?? []).includes(candidate)) return true
+                  if (choice.kind === 'skill') {
+                    return !skillGrantedOutsideOrigin(candidate, 'background')
+                      && !(background?.skillProficiencies.includes(candidate))
+                  }
+                  if (choice.kind === 'tool') {
+                    return !toolGrantedOutsideOrigin(candidate, 'background')
+                      && !(background?.toolProficiencies.includes(candidate))
+                  }
+                  if (choice.kind === 'language') {
+                    return !languageGrantedOutsideOrigin(candidate, 'background')
+                  }
+                  return true
+                })}
                 values={backgroundChoices[choice.id] ?? []}
                 onChange={(values) => updateBackgroundChoice(choice.id, values)}
               />

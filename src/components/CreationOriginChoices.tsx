@@ -466,10 +466,6 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 count={choice.count}
                 options={optionsForBackgroundPool(choice.pool).filter((candidate) => {
                   if ((backgroundChoices[choice.id] ?? []).includes(candidate)) return true
-                  if (choice.kind === 'skill') {
-                    return !skillGrantedOutsideOrigin(candidate, 'background')
-                      && !(background?.skillProficiencies.includes(candidate))
-                  }
                   if (choice.kind === 'tool') {
                     return !toolGrantedOutsideOrigin(candidate, 'background')
                       && !(background?.toolProficiencies.includes(candidate))

@@ -7,7 +7,7 @@
 import { RULESET_2014_5E } from '../types.ts'
 import { EQUIPMENT_CATALOG_LICENSE, EQUIPMENT_CATALOG_SOURCE } from './equipmentCatalog.ts'
 
-export type BackgroundChoicePool = 'languages' | 'artisan-tools' | 'gaming-sets' | 'musical-instruments' | 'entertainer-tools'
+export type BackgroundChoicePool = 'languages' | 'artisan-tools' | 'gaming-sets' | 'musical-instruments'
 export type BackgroundChoice = {
   id: string
   label: string
@@ -223,7 +223,7 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     license: phbLicense,
     skillProficiencies: ['acrobatics', 'performance'],
     toolProficiencies: [],
-    choices: [{ id: 'musical-instrument', label: 'Choose a disguise kit or one musical instrument', kind: 'tool', count: 1, pool: 'entertainer-tools' }],
+    choices: [{ id: 'musical-instrument', label: 'Choose one musical instrument', kind: 'tool', count: 1, pool: 'musical-instruments' }],
     featureName: 'By Popular Demand',
     featureSummary: 'You can usually find a place to perform and receive modest support from an audience that appreciates your act.',
     equipment: [
@@ -232,11 +232,8 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     ],
     equipmentChoices: [{
       id: 'musical-instrument',
-      label: 'Choose a disguise kit or one musical instrument',
-      options: [
-        { id: 'disguise-kit', itemName: 'Disguise kit' },
-        ...['bagpipes', 'drum', 'dulcimer', 'flute', 'lute', 'lyre', 'horn', 'pan-flute', 'shawm', 'viol'].map((id) => ({ id, itemName: id })),
-      ],
+      label: 'Choose one musical instrument',
+      options: ['bagpipes', 'drum', 'dulcimer', 'flute', 'lute', 'lyre', 'horn', 'pan-flute', 'shawm', 'viol'].map((id) => ({ id, itemName: id })),
     }],
     startingGold: 15,
   },
@@ -364,7 +361,6 @@ export const BACKGROUND_CHOICE_OPTIONS: Record<BackgroundChoicePool, string[]> =
   'artisan-tools': [...ARTISAN_TOOL_IDS],
   'gaming-sets': ['dice-set', 'playing-card-set'],
   'musical-instruments': ['bagpipes', 'drum', 'dulcimer', 'flute', 'lute', 'lyre', 'horn', 'pan-flute', 'shawm', 'viol'],
-  'entertainer-tools': ['disguise-kit', 'bagpipes', 'drum', 'dulcimer', 'flute', 'lute', 'lyre', 'horn', 'pan-flute', 'shawm', 'viol'],
 }
 
 export function backgroundCatalog2014(): BackgroundDefinition2014[] {

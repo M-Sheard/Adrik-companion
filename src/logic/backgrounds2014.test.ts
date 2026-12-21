@@ -85,6 +85,15 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
+  it('limits Entertainer proficiency and equipment to a musical instrument', () => {
+    const entertainer = backgroundDefinition2014('entertainer')
+    expect(entertainer?.choices).toEqual([
+      expect.objectContaining({ id: 'musical-instrument', kind: 'tool', count: 1, pool: 'musical-instruments' }),
+    ])
+    expect(entertainer?.equipmentChoices[0]?.options.map((option) => option.itemName)).not.toContain('Disguise kit')
+    expect(BACKGROUND_CHOICE_OPTIONS['musical-instruments']).toContain('lute')
+  })
+
   it('offers the 2014 Outlander additional language and musical-instrument choices', () => {
     const outlander = backgroundDefinition2014('outlander')
     expect(outlander).not.toBeNull()

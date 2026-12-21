@@ -33,6 +33,7 @@ describe('2014 racial traits', () => {
         'skill-proficiency': ['perception'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
+        'extra-language': ['elvish'],
       },
     })
     expect(result.ok).toBe(true)
@@ -47,14 +48,27 @@ describe('2014 racial traits', () => {
     expect(result.state.racialFeatureIds).toContain('variant-human-feat')
     expect(result.state.racialDarkvisionFeet).toBe(0)
     expect(result.state.racialSpeedFeet).toBe(30)
+    expect(sourcesForLanguage(result.state, 'elvish')).toEqual(['race:variant-human'])
   })
 
-  it('does not grant a bonus language to a Variant Human', () => {
+  it('retains the standard Human additional-language trait for Variant Human', () => {
     const variantHuman = racialTraitDefinition2014('variant-human')
     expect(variantHuman?.languages).toEqual(['common'])
     expect(variantHuman?.choices.map((choice) => choice.id)).toEqual([
-      'ability-increases', 'skill-proficiency', 'bonus-feat',
+      'ability-increases', 'skill-proficiency', 'bonus-feat', 'extra-language',
     ])
+    const result = applyRacialSelection(character(), RULESET_2014_5E, {
+      raceId: 'variant-human',
+      choices: {
+        'ability-increases': ['str', 'dex'],
+        'skill-proficiency': ['perception'],
+        'bonus-feat': ['actor'],
+        'bonus-feat-ability': ['cha'],
+        'extra-language': ['elvish'],
+      },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(sourcesForLanguage(result.state, 'elvish')).toEqual(['race:variant-human'])
   })
 
   it('revalidates and removes the Variant Human bonus feat cleanly when the race changes', () => {
@@ -65,6 +79,7 @@ describe('2014 racial traits', () => {
         'skill-proficiency': ['perception'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
+        'extra-language': ['elvish'],
       },
     })
     expect(variant.ok).toBe(true)

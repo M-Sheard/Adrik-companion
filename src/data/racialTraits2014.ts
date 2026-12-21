@@ -133,6 +133,7 @@ export const RACE_TRAITS_2014: RaceTraitDefinition2014[] = [
       { id: 'ability-increases', label: 'Choose two different abilities to increase by 1', count: 2, pool: 'variant-human-abilities' },
       { id: 'skill-proficiency', label: 'Choose one skill proficiency', count: 1, pool: 'skills' },
       { id: 'bonus-feat', label: 'Choose one feat', count: 1, pool: 'feats' },
+      { id: 'extra-language', label: 'Choose one additional language', count: 1, pool: 'languages' },
     ],
     languages: languages(['common']), skillProficiencies: [], toolProficiencies: [],
     featureIds: ['variant-human-feat'], speed: 30, darkvisionFeet: 0,

@@ -103,6 +103,19 @@ export function CharacterScreen({
   )
   const nextXp = xpToNextLevel(state.identity.level)
   const attuned = attunedCount(state.equipment)
+  const hasBackgroundSource = (sourceMap: Record<string, string[]> | undefined) =>
+    Object.values(sourceMap ?? {}).some((sources) => sources.some((source) => source.startsWith('background:')))
+  const structuredRace = Boolean(state.originSelections?.raceId && state.originSelections.raceId !== 'custom') ||
+    (state.racialFeatureIds?.length ?? 0) > 0 ||
+    Object.values(state.racialAbilityBonuses ?? {}).some((bonus) => bonus !== 0)
+  const structuredBackground = Boolean(state.originSelections?.backgroundId && state.originSelections.backgroundId !== 'custom') ||
+    (state.originSelections?.backgroundId !== 'custom' && (
+      hasBackgroundSource(state.skillProficiencySources) ||
+      hasBackgroundSource(state.toolProficiencySources) ||
+      hasBackgroundSource(state.languageProficiencySources)
+    ))
+  const structuredClass = Boolean(state.classes[0]?.classId && state.classes[0].classId !== 'custom')
+  const confirmedSkillCount = SKILLS.filter((skill) => Boolean(state.skillProficiency[skill.id])).length
 
   return (
     <div className="flex flex-col gap-4 pb-4">
@@ -138,21 +151,24 @@ export function CharacterScreen({
           />
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Race">
+          <Field label="Race" hint={structuredRace ? 'Locked because structured racial benefits are applied. Create a new character to choose a different race.' : 'Manual or custom race'}>
             <TextInput
               value={state.identity.race}
+              disabled={structuredRace}
               onChange={(race) => store.patch((c) => ({ ...c, identity: { ...c.identity, race } }))}
             />
           </Field>
-          <Field label="Class">
+          <Field label="Class" hint={structuredClass ? 'Locked to keep class progression and features consistent.' : 'Manual or custom class'}>
             <TextInput
               value={state.identity.className}
+              disabled={structuredClass}
               onChange={(className) => store.patch((c) => ({ ...c, identity: { ...c.identity, className } }))}
             />
           </Field>
-          <Field label="Subclass">
+          <Field label="Subclass" hint={structuredClass ? 'Subclass choices are controlled by class progression.' : 'Manual or custom subclass'}>
             <TextInput
               value={state.identity.subclass}
+              disabled={structuredClass}
               onChange={(subclass) => store.patch((c) => ({ ...c, identity: { ...c.identity, subclass } }))}
             />
           </Field>
@@ -192,9 +208,10 @@ export function CharacterScreen({
             />
           </Field>
         </div>
-        <Field label="Background" hint="Not yet specified">
+        <Field label="Background" hint={structuredBackground ? 'Locked because background proficiencies and features are applied.' : 'Manual or custom background'}>
           <TextInput
             value={state.identity.background}
+            disabled={structuredBackground}
             onChange={(background) => store.patch((c) => ({ ...c, identity: { ...c.identity, background } }))}
             placeholder="Unconfirmed"
           />
@@ -339,8 +356,12 @@ export function CharacterScreen({
         ))}
       </LayoutSection>
 
-      <LayoutSection store={store} tab="character" id="skills" badge="Proficiencies unconfirmed">
-        <p className="text-sm panel-muted">No skill proficiencies are confirmed. Tick any that apply.</p>
+      <LayoutSection store={store} tab="character" id="skills">
+        <p className="text-sm panel-muted">
+          {confirmedSkillCount === 0
+            ? 'No skill proficiencies are recorded. Tick any that apply.'
+            : `${confirmedSkillCount} skill proficiencies are recorded. Add or remove independent manual grants here; race, background and class grants are preserved separately.`}
+        </p>
         {SKILLS.map((skill) => (
           <label key={skill.id} className="flex min-h-12 items-center justify-between gap-2">
             <span>

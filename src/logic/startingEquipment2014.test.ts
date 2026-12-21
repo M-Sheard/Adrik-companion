@@ -98,6 +98,9 @@ describe('2014 SRD class starting equipment', () => {
     expect(classStartingEquipmentRequirements2014('cleric', 'Life Domain', ['dwarven-combat-training'])).toEqual([
       'heavy-armor-proficiency', 'warhammer-proficiency',
     ])
+    expect(classStartingEquipmentRequirements2014('cleric', 'Light Domain', [], ['heavily-armored'])).toEqual([
+      'heavy-armor-proficiency',
+    ])
     expect(classStartingEquipmentRequirements2014('fighter', 'Battle Master')).toEqual([])
   })
 

@@ -42,12 +42,14 @@ export function TextInput({
   placeholder,
   type = 'text',
   onBlur,
+  disabled = false,
 }: {
   value: string | number
   onChange: (value: string) => void
   placeholder?: string
   type?: string
   onBlur?: () => void
+  disabled?: boolean
 }) {
   return (
     <input
@@ -57,6 +59,7 @@ export function TextInput({
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
       onBlur={onBlur}
+      disabled={disabled}
       className="min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] px-3 text-base text-[#24190f]"
     />
   )

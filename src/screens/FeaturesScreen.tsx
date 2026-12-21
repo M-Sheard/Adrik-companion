@@ -259,7 +259,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a tool proficiency</option>
-                  {MANUAL_TOOL_OPTIONS_2014.filter((id) => sourcesForTool(state, id).length === 0).map((id) => (
+                  {MANUAL_TOOL_OPTIONS_2014.filter((id) => !sourcesForTool(state, id).includes('independent')).map((id) => (
                     <option key={id} value={id}>{id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')}</option>
                   ))}
                 </select>
@@ -282,7 +282,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a language</option>
-                  {LANGUAGE_OPTIONS_2014.filter((id) => sourcesForLanguage(state, id).length === 0).map((id) => (
+                  {LANGUAGE_OPTIONS_2014.filter((id) => !sourcesForLanguage(state, id).includes('independent')).map((id) => (
                     <option key={id} value={id}>{id[0]!.toUpperCase() + id.slice(1)}</option>
                   ))}
                 </select>

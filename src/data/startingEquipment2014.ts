@@ -230,11 +230,15 @@ export function classStartingEquipmentRequirements2014(
   classId: string,
   subclass: string,
   racialFeatureIds: string[] = [],
+  featIds: string[] = [],
 ): string[] {
   if (classId.trim().toLowerCase() !== 'cleric') return []
   const domain = subclass.trim().toLowerCase()
   const requirements: string[] = []
-  if (['life', 'nature', 'tempest', 'war'].some((name) => domain.includes(name))) requirements.push('heavy-armor-proficiency')
+  if (
+    ['life', 'nature', 'tempest', 'war'].some((name) => domain.includes(name)) ||
+    featIds.includes('heavily-armored')
+  ) requirements.push('heavy-armor-proficiency')
   if (['tempest', 'war'].some((name) => domain.includes(name)) || racialFeatureIds.includes('dwarven-combat-training')) {
     requirements.push('warhammer-proficiency')
   }

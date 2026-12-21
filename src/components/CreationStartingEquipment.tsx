@@ -98,7 +98,7 @@ export function CreationStartingEquipment({ state, onApply, onDirty }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState(false)
 
-  const eligibleRequirements = classStartingEquipmentRequirements2014(classId, state.identity.subclass, state.racialFeatureIds ?? [])
+  const eligibleRequirements = classStartingEquipmentRequirements2014(classId, state.identity.subclass, state.racialFeatureIds ?? [], state.feats?.map((feat) => feat.featId) ?? [])
 
   function dirty() {
     setApplied(false)

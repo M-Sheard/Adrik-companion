@@ -19,6 +19,13 @@ export const SRD_SORCERER_SPELLS = srdSorcerer as LibrarySpell[]
 export const SRD_WARLOCK_SPELLS = srdWarlock as LibrarySpell[]
 export const SRD_GRANT_SPELLS = srdGrant as LibrarySpell[]
 
+/** All bundled SRD datasets, including subclass/grant lookup records. */
+export const SRD_ALL_SPELLS: LibrarySpell[] = [
+  ...SRD_BARD_SPELLS, ...SRD_CLERIC_SPELLS, ...SRD_DRUID_SPELLS,
+  ...SRD_GRANT_SPELLS, ...SRD_PALADIN_SPELLS, ...SRD_RANGER_SPELLS,
+  ...SRD_SORCERER_SPELLS, ...SRD_WARLOCK_SPELLS, ...SRD_WIZARD_SPELLS,
+]
+
 export const LIGHT_DOMAIN_UNLOCKS: { id: string; minLevel: number }[] = [
   { id: 'burning-hands', minLevel: 1 },
   { id: 'faerie-fire', minLevel: 1 },
@@ -131,6 +138,7 @@ export function matchLibraryIdByName(name: string): string | undefined {
 export function emptyLibrarySpell(partial: Partial<LibrarySpell> & Pick<LibrarySpell, 'id' | 'name'>): LibrarySpell {
   return {
     level: 1,
+    isSrd: false,
     school: '',
     castingTime: '',
     range: '',

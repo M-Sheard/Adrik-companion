@@ -159,6 +159,8 @@ export type Spell = {
 }
 
 export type LibrarySpell = {
+  /** Backend-only provenance flag: true for SRD-licensed catalogue entries. */
+  isSrd: boolean
   id: string
   name: string
   level: number

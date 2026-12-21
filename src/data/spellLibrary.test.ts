@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from './defaults.ts'
 import {
   allLibrarySpells,
+  emptyLibrarySpell,
+  SRD_ALL_SPELLS,
   isSpellOnList,
   resolveSpell,
   SRD_CLERIC_SPELLS,
@@ -11,6 +13,12 @@ import {
 import { RULESET_2014_5E } from '../types.ts'
 
 describe('class spell lists', () => {
+  it('marks every bundled SRD record in backend metadata only', () => {
+    expect(SRD_ALL_SPELLS.length).toBeGreaterThan(0)
+    expect(SRD_ALL_SPELLS.every((spell) => spell.isSrd === true)).toBe(true)
+    expect(emptyLibrarySpell({ id: 'custom-test', name: 'Custom Test' }).isSrd).toBe(false)
+  })
+
   it('keeps Cleric, Paladin, and Druid lists distinct', () => {
     expect(isSpellOnList('cleric', 'sacred-flame')).toBe(true)
     expect(isSpellOnList('paladin', 'sacred-flame')).toBe(false)
@@ -86,6 +94,7 @@ describe('class spell lists', () => {
       {
         id: 'homebrew-spark',
         name: 'Homebrew Spark',
+        isSrd: false,
         level: 1,
         school: 'Evocation',
         castingTime: '1 action',

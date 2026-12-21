@@ -21,6 +21,9 @@ describe('class spell lists', () => {
   })
 
   it('includes the five missing 2014 granted spells as non-SRD records', () => {
+    expect(PHB_2014_NON_SRD_SPELLS).toHaveLength(57)
+    expect(new Set(PHB_2014_NON_SRD_SPELLS.map((spell) => spell.name)).size).toBe(57)
+    expect(PHB_2014_NON_SRD_SPELLS.every((spell) => spell.classLists && spell.classLists.length > 0)).toBe(true)
     expect(PHB_2014_NON_SRD_SPELLS.map((spell) => spell.id)).toEqual(expect.arrayContaining(['thorn-whip', 'ensnaring-strike', 'crusaders-mantle', 'destructive-wave', 'grasping-vine']))
     expect(PHB_2014_NON_SRD_SPELLS.every((spell) => spell.isSrd === false)).toBe(true)
     expect(isSpellOnList('druid', 'thorn-whip')).toBe(true)

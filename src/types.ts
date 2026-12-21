@@ -161,6 +161,8 @@ export type Spell = {
 export type LibrarySpell = {
   /** Backend-only provenance flag: true for SRD-licensed catalogue entries. */
   isSrd: boolean
+  /** 2014 PHB class eligibility; backend catalogue metadata, not player-facing text. */
+  classLists?: string[]
   id: string
   name: string
   level: number

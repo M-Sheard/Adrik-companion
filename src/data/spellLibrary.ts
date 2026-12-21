@@ -42,14 +42,14 @@ export const LIGHT_DOMAIN_UNLOCKS: { id: string; minLevel: number }[] = [
 ]
 
 const LISTS: Record<string, LibrarySpell[]> = {
-  cleric: SRD_CLERIC_SPELLS,
-  paladin: [...SRD_PALADIN_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => ['crusaders-mantle', 'destructive-wave'].includes(s.id))],
-  druid: [...SRD_DRUID_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => ['thorn-whip', 'grasping-vine'].includes(s.id))],
-  ranger: [...SRD_RANGER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.id === 'ensnaring-strike')],
-  bard: SRD_BARD_SPELLS,
-  wizard: SRD_WIZARD_SPELLS,
-  sorcerer: SRD_SORCERER_SPELLS,
-  warlock: SRD_WARLOCK_SPELLS,
+  cleric: [...SRD_CLERIC_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('cleric'))],
+  paladin: [...SRD_PALADIN_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('paladin'))],
+  druid: [...SRD_DRUID_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('druid'))],
+  ranger: [...SRD_RANGER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('ranger'))],
+  bard: [...SRD_BARD_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('bard'))],
+  wizard: [...SRD_WIZARD_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('wizard'))],
+  sorcerer: [...SRD_SORCERER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('sorcerer'))],
+  warlock: [...SRD_WARLOCK_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('warlock'))],
 }
 
 const byId = new Map<string, LibrarySpell>()

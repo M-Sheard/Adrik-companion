@@ -606,7 +606,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           <div className="min-w-[200px] flex-1">
             <Field label="Record a transcribed ritual">
               <select
-                className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-sm text-[#24190f]"
                 value={bookRitualPick}
                 onChange={(e) => setBookRitualPick(e.target.value)}
               >
@@ -717,7 +717,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           <label>
             Spell level
             <select
-              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] text-[#24190f]"
               value={String(levelFilter)}
               onChange={(e) => setLevelFilter(e.target.value === 'all' ? 'all' : (Number(e.target.value) as LevelFilter))}
             >
@@ -733,7 +733,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           <label>
             Prepared
             <select
-              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] text-[#24190f]"
               value={preparedFilter}
               onChange={(e) => setPreparedFilter(e.target.value as FlagFilter)}
             >
@@ -745,7 +745,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           <label>
             Concentration
             <select
-              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] text-[#24190f]"
               value={concentrationFilter}
               onChange={(e) => setConcentrationFilter(e.target.value as FlagFilter)}
             >
@@ -757,7 +757,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
           <label>
             Ritual
             <select
-              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+              className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] text-[#24190f]"
               value={ritualFilter}
               onChange={(e) => setRitualFilter(e.target.value as FlagFilter)}
             >
@@ -770,7 +770,7 @@ export function SpellsScreen({ store }: { store: CharacterStore }) {
         <label className="mt-2 block text-sm">
           Casting time
           <select
-            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] text-[#24190f]"
             value={castingFilter}
             onChange={(e) => setCastingFilter(e.target.value)}
           >
@@ -1022,7 +1022,7 @@ function SpellGroup({
         <label className="block text-sm">
           Slot level for ordinary Wizard casting
           <select
-            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc]"
+            className="mt-1 min-h-12 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] text-[#24190f]"
             value={castSlot}
             onChange={(e) => onCastSlot?.(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)}
           >

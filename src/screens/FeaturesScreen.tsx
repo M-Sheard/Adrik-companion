@@ -6,12 +6,13 @@ import { CompanionTracker } from '../components/CompanionTracker.tsx'
 import { FontOfMagicControl } from '../components/FontOfMagicControl.tsx'
 import { FiendishResilienceControl, WizardSchoolControls } from '../components/WizardSchoolControls.tsx'
 import { LayoutSection } from '../components/LayoutSection.tsx'
-import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
+import { BigButton, Field, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
 import { RULESET_2014_5E } from '../types.ts'
 import { effectiveAbilityMod, effectiveProficiency, formatMod } from '../logic/calculations.ts'
 import { activateRelentlessEndurance, dragonbornBreathWeaponDamage, markRacialFeatureUsed, racialFeatureUsed } from '../logic/racialFeatureUses.ts'
 import { backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
+import { CUSTOM_BACKGROUND_TOOL_OPTIONS_2014, LANGUAGE_OPTIONS_2014 } from '../logic/backgrounds2014.ts'
 import { racialFeatureSummary2014 } from '../data/racialFeatureSummaries2014.ts'
 import { racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
 import {
@@ -24,7 +25,9 @@ import {
 import { scalingReadoutsFromFeatures, superiorityDieAt } from '../logic/classEngine/index.ts'
 import { DiceError, rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
-import { sourcesForLanguage, sourcesForSkill } from '../logic/skillProficiencySources.ts'
+import { applyIndependentLanguageTick, applyIndependentToolTick, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
+
+const MANUAL_TOOL_OPTIONS_2014 = [...new Set([...CUSTOM_BACKGROUND_TOOL_OPTIONS_2014, 'poisoners-kit'])]
 
 function originSourceLabel(source: string): string {
   if (source === 'independent') return 'Manual / existing'
@@ -45,6 +48,8 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
   const [rest, setRest] = useState<null | 'short' | 'long'>(null)
   const [endConcentration, setEndConcentration] = useState(false)
+  const [manualLanguage, setManualLanguage] = useState('')
+  const [manualTool, setManualTool] = useState('')
   const [hitDieRoll, setHitDieRoll] = useState(5)
   const [lastHitDie, setLastHitDie] = useState<string | null>(null)
   const [choiceMessage, setChoiceMessage] = useState<string | null>(null)
@@ -240,6 +245,61 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
           </Panel>
         </LayoutSection>
       ) : null}
+
+      <LayoutSection store={store} tab="features" id="manualProficiencies">
+        <Panel>
+          <h2 className="text-2xl">Additional proficiencies</h2>
+          <p className="mt-1 text-sm panel-muted">Record choices from feats, custom backgrounds or other sources. Adding or removing a manual grant does not erase race, background or class grants.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Field label="Add a tool proficiency">
+                <select
+                  value={manualTool}
+                  onChange={(event) => setManualTool(event.currentTarget.value)}
+                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                >
+                  <option value="">Choose a tool proficiency</option>
+                  {MANUAL_TOOL_OPTIONS_2014.filter((id) => sourcesForTool(state, id).length === 0).map((id) => (
+                    <option key={id} value={id}>{id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')}</option>
+                  ))}
+                </select>
+              </Field>
+              <BigButton disabled={!manualTool} onClick={() => {
+                store.patch((current) => applyIndependentToolTick(current, manualTool, true))
+                setManualTool('')
+              }}>Add tool proficiency</BigButton>
+              {toolProficiencies.filter(({ sources }) => sources.includes('independent')).map(({ id }) => (
+                <button key={id} type="button" className="block min-h-10 text-sm underline" onClick={() => store.patch((current) => applyIndependentToolTick(current, id, false))}>
+                  Remove manual {id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <Field label="Add a language">
+                <select
+                  value={manualLanguage}
+                  onChange={(event) => setManualLanguage(event.currentTarget.value)}
+                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                >
+                  <option value="">Choose a language</option>
+                  {LANGUAGE_OPTIONS_2014.filter((id) => sourcesForLanguage(state, id).length === 0).map((id) => (
+                    <option key={id} value={id}>{id[0]!.toUpperCase() + id.slice(1)}</option>
+                  ))}
+                </select>
+              </Field>
+              <BigButton disabled={!manualLanguage} onClick={() => {
+                store.patch((current) => applyIndependentLanguageTick(current, manualLanguage, true))
+                setManualLanguage('')
+              }}>Add language</BigButton>
+              {languageProficiencies.filter(({ sources }) => sources.includes('independent')).map(({ id }) => (
+                <button key={id} type="button" className="block min-h-10 text-sm underline" onClick={() => store.patch((current) => applyIndependentLanguageTick(current, id, false))}>
+                  Remove manual {id[0]!.toUpperCase() + id.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Panel>
+      </LayoutSection>
 
       <LayoutSection store={store} tab="features" id="classControls">
       <>

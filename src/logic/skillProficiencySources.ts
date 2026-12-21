@@ -94,6 +94,33 @@ export function sourcesForLanguage(state: CharacterState, languageId: string): s
   return uniqueSourceIds(state.languageProficiencySources?.[languageId] ?? [])
 }
 
+/** Add or remove a manually recorded language without disturbing origin grants. */
+export function applyIndependentLanguageTick(
+  state: CharacterState,
+  languageId: string,
+  proficient: boolean,
+): CharacterState {
+  const current = sourcesForLanguage(state, languageId)
+  const next = proficient
+    ? current.includes(INDEPENDENT_LANGUAGE_SOURCE) ? current : [...current, INDEPENDENT_LANGUAGE_SOURCE]
+    : current.filter((id) => id !== INDEPENDENT_LANGUAGE_SOURCE)
+  return withLanguageSources(state, languageId, next)
+}
+
+/** Add or remove a manually recorded tool proficiency without disturbing origin grants. */
+export function applyIndependentToolTick(
+  state: CharacterState,
+  toolId: string,
+  proficient: boolean,
+): CharacterState {
+  const current = sourcesForTool(state, toolId)
+  const next = proficient
+    ? current.includes(INDEPENDENT_SKILL_SOURCE) ? current : [...current, INDEPENDENT_SKILL_SOURCE]
+    : current.filter((id) => id !== INDEPENDENT_SKILL_SOURCE)
+  return withToolProficiencySources(state, toolId, next)
+}
+
+
 function withLanguageSources(state: CharacterState, languageId: string, nextSources: string[]): CharacterState {
   const sources = { ...(state.languageProficiencySources ?? {}) }
   const cleaned = uniqueSourceIds(nextSources)

@@ -2,6 +2,7 @@ import type { CharacterState } from '../../types.ts'
 import { resolveSpell } from '../../data/spellLibrary.ts'
 import {
   INDEPENDENT_SKILL_SOURCE,
+  hasProficiencyOutsideSource,
   sourcesForSkill,
   sourcesForTool,
   withSkillProficiencySources,
@@ -122,10 +123,12 @@ function optionAlreadyGrantedElsewhere(
   currentFeatureId: string,
 ): boolean {
   const currentSelection = selectedIds(state, currentFeatureId)
-  if (option.grantsSkillProficiency && state.skillProficiency[option.id] && !currentSelection.includes(option.id)) {
+  if (option.grantsSkillProficiency && !currentSelection.includes(option.id)
+    && hasProficiencyOutsideSource(state, 'skill', option.id)) {
     return true
   }
-  if (option.grantsToolProficiency && sourcesForTool(state, option.id).length && !currentSelection.includes(option.id)) {
+  if (option.grantsToolProficiency && !currentSelection.includes(option.id)
+    && hasProficiencyOutsideSource(state, 'tool', option.id)) {
     return true
   }
   return false

@@ -8,6 +8,7 @@ import srdSorcerer from './srdSorcererSpells.json'
 import srdWarlock from './srdWarlockSpells.json'
 import srdWizard from './srdWizardSpells.json'
 import phb2014NonSrd from './phb2014NonSrdSpells.json'
+import phb2014SpellNames from './phb2014SpellNames.json'
 import type { CharacterState, LibrarySpell } from '../types.ts'
 
 export const SRD_CLERIC_SPELLS = srdCleric as LibrarySpell[]
@@ -20,6 +21,7 @@ export const SRD_SORCERER_SPELLS = srdSorcerer as LibrarySpell[]
 export const SRD_WARLOCK_SPELLS = srdWarlock as LibrarySpell[]
 export const SRD_GRANT_SPELLS = srdGrant as LibrarySpell[]
 export const PHB_2014_NON_SRD_SPELLS = phb2014NonSrd as LibrarySpell[]
+export const PHB_2014_SPELL_NAMES = phb2014SpellNames as string[]
 
 /** All bundled SRD datasets, including subclass/grant lookup records. */
 export const SRD_ALL_SPELLS: LibrarySpell[] = [
@@ -46,9 +48,9 @@ const LISTS: Record<string, LibrarySpell[]> = {
   paladin: [...SRD_PALADIN_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('paladin'))],
   druid: [...SRD_DRUID_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('druid'))],
   ranger: [...SRD_RANGER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('ranger'))],
-  bard: [...SRD_BARD_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('bard'))],
-  wizard: [...SRD_WIZARD_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('wizard'))],
-  sorcerer: [...SRD_SORCERER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('sorcerer'))],
+  bard: [...SRD_BARD_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'dissonant-whispers' || s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('bard'))],
+  wizard: [...SRD_WIZARD_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('wizard'))],
+  sorcerer: [...SRD_SORCERER_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('sorcerer'))],
   warlock: [...SRD_WARLOCK_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('warlock'))],
 }
 

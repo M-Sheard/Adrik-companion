@@ -8,6 +8,8 @@ import {
   resolveSpell,
   SRD_CLERIC_SPELLS,
   PHB_2014_NON_SRD_SPELLS,
+  PHB_2014_SPELL_NAMES,
+  allClassListSpells,
   SRD_DRUID_SPELLS,
   SRD_PALADIN_SPELLS,
 } from './spellLibrary.ts'
@@ -31,6 +33,12 @@ describe('class spell lists', () => {
     expect(isSpellOnList('ranger', 'ensnaring-strike')).toBe(true)
     expect(isSpellOnList('paladin', 'crusaders-mantle')).toBe(true)
     expect(isSpellOnList('paladin', 'destructive-wave')).toBe(true)
+    expect(isSpellOnList('bard', 'dissonant-whispers')).toBe(true)
+    expect(isSpellOnList('bard', 'phantasmal-force')).toBe(true)
+    expect(isSpellOnList('sorcerer', 'phantasmal-force')).toBe(true)
+    expect(isSpellOnList('wizard', 'phantasmal-force')).toBe(true)
+    const classSpellNames = new Set(allClassListSpells().map((spell) => spell.name.toLowerCase()))
+    expect(PHB_2014_SPELL_NAMES.every((name) => classSpellNames.has(name.toLowerCase()))).toBe(true)
   })
 
   it('keeps Cleric, Paladin, and Druid lists distinct', () => {

@@ -30,6 +30,7 @@ import {
 import { customInventoryItem, enhancementLabel, inventoryDisplayName, inventoryOriginLabel, itemSupportsEnhancement } from '../logic/equipmentCatalog.ts'
 import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
+import { adjustHitPointsForConstitutionChange } from '../logic/hitPoints.ts'
 import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
 import type { AbilityImprovementSelection } from '../logic/abilityImprovements2014.ts'
 import { ABILITIES, ABILITY_LABELS, SKILLS } from '../types.ts'

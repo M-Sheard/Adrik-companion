@@ -942,7 +942,7 @@ export function CharacterScreen({
                       onChange={(e) => {
                         const selectedSpell = e.currentTarget.value
                         setLearnKnown((current) => current.map((item, i) => (i === index ? selectedSpell : item)))
-                      }
+                      }}
                     >
                       <option value="">Choose a spell</option>
                       {replacementKnown
@@ -975,7 +975,7 @@ export function CharacterScreen({
                       onChange={(event) => {
                         const selectedSpell = event.currentTarget.value
                         setLearnBook((current) => current.map((item, i) => (i === index ? selectedSpell : item)))
-                      }
+                      }}
                     >
                       <option value="">Choose a spell</option>
                       {allLibrarySpells(state, caster?.listId)

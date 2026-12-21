@@ -209,21 +209,33 @@ export function CharacterScreen({
           </Field>
         </div>
         {state.customRaceProfile ? (
-          <div className="rounded-lg border border-[var(--line)] p-3">
+          <div className="rounded-lg border border-[var(--line)] p-3 space-y-2">
             <h3 className="font-semibold">Custom / homebrew race profile</h3>
-            <p className="mt-1 text-sm panel-muted">Descriptive record only. These notes do not automatically grant rules effects.</p>
-            {state.customRaceProfile.description ? <p className="mt-2 text-sm">{state.customRaceProfile.description}</p> : null}
-            {([
-              ['Ability bonuses', state.customRaceProfile.abilityBonuses],
-              ['Movement', state.customRaceProfile.movement],
-              ['Senses', state.customRaceProfile.senses],
-              ['Resistances and immunities', state.customRaceProfile.resistances],
-              ['Proficiencies', state.customRaceProfile.proficiencies],
-              ['Languages', state.customRaceProfile.languages],
-              ['Racial traits', state.customRaceProfile.traits],
-            ] as const).filter(([, value]) => Boolean(value.trim())).map(([label, value]) => (
-              <p key={label} className="mt-2 text-sm"><strong>{label}:</strong> {value}</p>
-            ))}
+            <p className="text-xs panel-muted">Descriptive record only. These notes do not automatically grant rules effects.</p>
+            <Field label="Description">
+              <TextArea rows={2} value={state.customRaceProfile.description} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, description: value } }))} />
+            </Field>
+            <Field label="Ability bonuses (notes only)">
+              <TextInput value={state.customRaceProfile.abilityBonuses} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, abilityBonuses: value } }))} />
+            </Field>
+            <Field label="Movement">
+              <TextInput value={state.customRaceProfile.movement} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, movement: value } }))} />
+            </Field>
+            <Field label="Senses">
+              <TextInput value={state.customRaceProfile.senses} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, senses: value } }))} />
+            </Field>
+            <Field label="Resistances and immunities">
+              <TextInput value={state.customRaceProfile.resistances} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, resistances: value } }))} />
+            </Field>
+            <Field label="Proficiencies">
+              <TextArea rows={2} value={state.customRaceProfile.proficiencies} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, proficiencies: value } }))} />
+            </Field>
+            <Field label="Languages">
+              <TextInput value={state.customRaceProfile.languages} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, languages: value } }))} />
+            </Field>
+            <Field label="Racial traits and features">
+              <TextArea rows={4} value={state.customRaceProfile.traits} onChange={(value) => store.patch((c) => ({ ...c, customRaceProfile: { ...c.customRaceProfile!, traits: value } }))} />
+            </Field>
           </div>
         ) : null}
         <Field label="Background" hint={structuredBackground ? 'Locked because background proficiencies and features are applied.' : 'Manual or custom background'}>

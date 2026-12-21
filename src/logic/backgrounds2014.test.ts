@@ -440,10 +440,12 @@ describe('2014 SRD backgrounds', () => {
     })
     expect(reused.join(' ')).toContain('replacement skill can only be used once')
 
-    const colliding = validateBackgroundApplication(state, {
+    const oneOverlap = character()
+    oneOverlap.skillProficiency.athletics = true
+    const colliding = validateBackgroundApplication(oneOverlap, {
       backgroundId: 'soldier',
       choices: { 'gaming-set': ['dice-set'] },
-      replacements: { skills: { athletics: 'intimidation', intimidation: 'survival' } },
+      replacements: { skills: { athletics: 'intimidation' } },
     })
     expect(colliding.join(' ')).toContain('already granted by this background')
   })

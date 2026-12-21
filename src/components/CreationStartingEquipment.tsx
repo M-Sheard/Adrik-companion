@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { classStartingEquipment2014, classStartingEquipmentRequirements2014, type StartingEquipmentGroup2014 } from '../data/startingEquipment2014.ts'
 import { materializeBackgroundStartingEquipment } from '../logic/backgrounds2014.ts'
@@ -20,6 +20,7 @@ type Props = {
   state: import('../types.ts').CharacterState
   onApply: (draft: StartingEquipmentDraft) => void
   onDirty: () => void
+  reviewRequired: boolean
 }
 
 function ChoiceGroup({
@@ -86,7 +87,7 @@ function ChoiceGroup({
   )
 }
 
-export function CreationStartingEquipment({ state, onApply, onDirty }: Props) {
+export function CreationStartingEquipment({ state, onApply, onDirty, reviewRequired }: Props) {
   const classId = state.identity.className.trim().toLowerCase()
   const definition = classStartingEquipment2014(classId)
   const backgroundId = state.originSelections?.backgroundId ?? ''
@@ -97,6 +98,10 @@ export function CreationStartingEquipment({ state, onApply, onDirty }: Props) {
   const [wealthRoll, setWealthRoll] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState(false)
+
+  useEffect(() => {
+    if (reviewRequired) setApplied(false)
+  }, [reviewRequired])
 
   const eligibleRequirements = classStartingEquipmentRequirements2014(classId, state.identity.subclass, state.racialFeatureIds ?? [], state.feats?.map((feat) => feat.featId) ?? [])
 

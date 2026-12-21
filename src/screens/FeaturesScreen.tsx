@@ -428,7 +428,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                 try {
                   const roll = rollFormula(1, state.hitDice.die, 0)
                   store.spendHitDieAndHeal(roll.total)
-                  setLastHitDie(`Rolled ${roll.detail}. Healed ${hitDieHealing(roll.total, conMod)} HP.`)
+                  setLastHitDie(`Rolled ${roll.detail}. Healed ${hitDieHealing(roll.total, conMod, ruleset === RULESET_2014_5E && (state.feats ?? []).some((feat) => feat.featId === 'durable'))} HP.`)
                 } catch (caught) {
                   setLastHitDie(caught instanceof DiceError ? caught.message : 'Could not roll the hit die.')
                 }
@@ -441,7 +441,7 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
               disabled={diceLeft <= 0}
               onClick={() => {
                 store.spendHitDieAndHeal(hitDieRoll)
-                setLastHitDie(`Entered ${hitDieRoll}. Healed ${hitDieHealing(hitDieRoll, conMod)} HP.`)
+                setLastHitDie(`Entered ${hitDieRoll}. Healed ${hitDieHealing(hitDieRoll, conMod, ruleset === RULESET_2014_5E && (state.feats ?? []).some((feat) => feat.featId === 'durable'))} HP.`)
               }}
             >
               Spend die with this result

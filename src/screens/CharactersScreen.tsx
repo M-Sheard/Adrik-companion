@@ -672,6 +672,7 @@ export function CharactersScreen({
                 state={creationSheet}
                 raceId={raceId}
                 ruleset={creationRuleset}
+                reviewRequired={!creationOriginsApplied}
                 onApply={(next) => {
                   setCreationSheet(next)
                   setCreationOriginsApplied(true)

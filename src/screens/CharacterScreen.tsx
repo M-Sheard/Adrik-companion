@@ -939,8 +939,9 @@ export function CharacterScreen({
                     <select
                       className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
                       value={value}
-                      onChange={(e) =>
-                        setLearnKnown((current) => current.map((item, i) => (i === index ? e.target.value : item)))
+                      onChange={(e) => {
+                        const selectedSpell = e.currentTarget.value
+                        setLearnKnown((current) => current.map((item, i) => (i === index ? selectedSpell : item)))
                       }
                     >
                       <option value="">Choose a spell</option>
@@ -971,8 +972,9 @@ export function CharacterScreen({
                     <select
                       className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
                       value={value}
-                      onChange={(e) =>
-                        setLearnBook((current) => current.map((item, i) => (i === index ? e.target.value : item)))
+                      onChange={(event) => {
+                        const selectedSpell = event.currentTarget.value
+                        setLearnBook((current) => current.map((item, i) => (i === index ? selectedSpell : item)))
                       }
                     >
                       <option value="">Choose a spell</option>

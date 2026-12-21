@@ -226,8 +226,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
     <Panel>
       <h3 className="text-lg font-semibold">Race and background</h3>
       <p className="mb-3 text-sm panel-muted">
-        These selections are applied to the unsaved character draft. Supported 2014 PHB benefits are recorded; some table-side effects remain manual. Unsupported
-        races and custom backgrounds remain manual.
+        These selections are applied to the unsaved character draft. Supported 2014 racial and background proficiencies are applied; some table-side effects remain manual. Custom background skills and tool/language choices are applied, while its feature and equipment are recorded in notes.
       </p>
       <div className="space-y-3">
         <div>

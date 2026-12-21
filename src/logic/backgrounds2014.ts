@@ -5,6 +5,7 @@ import type { Equipment } from '../types.ts'
 import { RULESET_2014_5E, type CharacterState } from '../types.ts'
 import {
   originBenefitSourceId,
+  applyOriginProficiencyGrants,
   replaceOriginProficiencyGrants,
   removeOriginProficiencyGrants,
   sourcesForTool,

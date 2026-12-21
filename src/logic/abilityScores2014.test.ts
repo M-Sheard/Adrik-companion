@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STANDARD_ARRAY_2014, pointBuyTotal2014, validateAbilityScores2014 } from './abilityScores2014.ts'
+import { STANDARD_ARRAY_2014, pointBuyTotal2014, reassignStandardArrayScore2014, validateAbilityScores2014 } from './abilityScores2014.ts'
 
 const scores = (values: number[]) => Object.fromEntries(
   ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((ability, index) => [ability, values[index]!]),
@@ -10,6 +10,13 @@ describe('2014 ability score generation', () => {
     expect(STANDARD_ARRAY_2014).toEqual([15, 14, 13, 12, 10, 8])
     expect(validateAbilityScores2014(scores([15, 14, 13, 12, 10, 8]), 'standard-array')).toEqual([])
     expect(validateAbilityScores2014(scores([15, 15, 13, 12, 10, 8]), 'standard-array')).toHaveLength(1)
+  })
+
+  it('swaps an already-assigned standard-array score into the displaced ability', () => {
+    const initial = { str: '15', dex: '14', con: '13', int: '12', wis: '10', cha: '8' }
+    const reassigned = reassignStandardArrayScore2014(initial, 'dex', '13')
+    expect(reassigned).toEqual({ str: '15', dex: '13', con: '14', int: '12', wis: '10', cha: '8' })
+    expect(validateAbilityScores2014(scores(Object.values(reassigned).map(Number)), 'standard-array')).toEqual([])
   })
 
   it('calculates the 27-point buy budget and enforces its score range', () => {

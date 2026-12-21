@@ -157,13 +157,13 @@ The first usable beta may leave feat effects descriptive if the feat can be reco
 
 ## E — Racial features
 
-Status: supported 2014 racial catalogue, creation choices, and sheet presentation implemented; final catalogue-to-trait-to-summary audit in progress. Table-dependent effects remain manual where reliable roll/combat integration is unavailable.
+Status: supported 2014 racial catalogue, creation choices, sheet presentation, and final catalogue-to-trait-to-summary regression audit implemented. A structured custom/homebrew race profile editor is now available during creation and on the saved character sheet. It stores description, ability-bonus notes, movement, senses, resistances, proficiencies, languages, and traits; these remain descriptive and do not grant unverified mechanics. Table-dependent effects remain manual where reliable roll/combat integration is unavailable.
 
 - Ability bonuses are applied from a saved pre-racial base, so changing race does not stack bonuses.
 - Languages, skill/tool grants, speed/darkvision metadata, racial cantrips, Dragonborn ancestry, breath-weapon shape/range, and resistance metadata are stored structurally.
 - Proficiency duplicates are source-attributed and revalidated before creation finalises.
-- Final trait audit must confirm every selectable 2014 race has structured trait data and every trait has a visible summary.
-- Structured custom/homebrew race editing remains outstanding; until then, custom races must be clearly manual and must not receive guessed automated bonuses. Table-dependent effects remain clearly manual where the app has no reliable roll or combat integration.
+- Regression tests confirm every selectable 2014 race has structured trait data and every trait has a visible summary.
+- Custom/homebrew race profiles are editable and persist through character saves/backups. Their benefits remain descriptive/manual; the app does not guess or automatically grant custom mechanics. Table-dependent effects remain clearly manual where the app has no reliable roll or combat integration.
 
 Selected racial speed now feeds calculations. Hill Dwarf Toughness is included in starting and level-up HP. Creation HP is recalculated after Constitution increases. Unsupported and custom race names continue to work as manual entries.
 

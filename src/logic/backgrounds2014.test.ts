@@ -85,13 +85,22 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
-  it('does not grant an additional language to the 2014 Outlander background', () => {
+  it('offers the 2014 Outlander additional language and musical-instrument choices', () => {
     const outlander = backgroundDefinition2014('outlander')
     expect(outlander).not.toBeNull()
-    expect(outlander?.choices.some((choice) => choice.kind === 'language')).toBe(false)
     expect(outlander?.choices).toEqual([
-      expect.objectContaining({ id: 'musical-instrument', kind: 'tool', pool: 'musical-instruments' }),
+      expect.objectContaining({ id: 'musical-instrument', kind: 'tool', count: 1, pool: 'musical-instruments' }),
+      expect.objectContaining({ id: 'language', kind: 'language', count: 1, pool: 'languages' }),
     ])
+    const result = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'outlander',
+      choices: { 'musical-instrument': ['flute'], language: ['elvish'] },
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(sourcesForTool(result.state, 'flute')).toEqual(['background:outlander'])
+      expect(sourcesForLanguage(result.state, 'elvish')).toEqual(['background:outlander'])
+    }
   })
 
   it('does not add an unlisted pouch to any 2014 background package', () => {

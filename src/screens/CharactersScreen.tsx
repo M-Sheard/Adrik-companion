@@ -22,6 +22,7 @@ import { applyStartingAbilityImprovements } from '../logic/abilityImprovements20
 import { revalidateAppliedRace } from '../logic/racialTraits2014.ts'
 import { recalculateCreationHitPoints } from '../logic/hitPoints.ts'
 import { STANDARD_ARRAY_2014, pointBuyTotal2014, validateAbilityScores2014, type AbilityScoreMethod2014 } from '../logic/abilityScores2014.ts'
+import { abilityModifier2014, recommendedAbilities2014, rollAbilityScores2014 } from '../logic/abilityScoreGuidance2014.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
 import { ABILITIES, ABILITY_LABELS, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
@@ -87,6 +88,9 @@ export function CharactersScreen({
     cha: '',
   })
   const [abilityScoreMethod, setAbilityScoreMethod] = useState<AbilityScoreMethod2014>('manual')
+  const [abilityScoreExperience, setAbilityScoreExperience] = useState<'guided' | 'rules-first'>('guided')
+  const [rolledScorePool, setRolledScorePool] = useState<number[]>([])
+  const [rolledAssignments, setRolledAssignments] = useState([0, 1, 2, 3, 4, 5])
   const [abilityScoreError, setAbilityScoreError] = useState<string | null>(null)
   const [ruleset, setRuleset] = useState<RulesetId>(DEFAULT_NEW_CHARACTER_RULESET)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -100,6 +104,7 @@ export function CharactersScreen({
   const classOptions = creationClassOptions(ruleset)
   const raceOptions = creationRaceOptions(ruleset)
   const selectedClass = classOptions.find((row) => row.id === classId)
+  const abilityGuidance = recommendedAbilities2014(selectedClass?.name ?? '')
   const parsedLevel = Math.max(1, Math.min(20, Math.floor(Number(level) || 1)))
   const subclassNeeded = subclassRequiredFor(classId, parsedLevel, ruleset)
   const catalogClasses = classOptions.filter((row) => row.id !== CUSTOM_CLASS_ID)
@@ -384,6 +389,25 @@ export function CharactersScreen({
                 }}
               />
             </Field>
+            <Field label="Ability score experience" hint="Choose how much help you want. Both modes use the same rules and character data.">
+              <div className="grid grid-cols-2 gap-2">
+                <BigButton tone={abilityScoreExperience === 'guided' ? 'gold' : 'ink'} onClick={() => setAbilityScoreExperience('guided')}>Guided</BigButton>
+                <BigButton tone={abilityScoreExperience === 'rules-first' ? 'gold' : 'ink'} onClick={() => setAbilityScoreExperience('rules-first')}>Rules-first</BigButton>
+              </div>
+            </Field>
+            {abilityScoreExperience === 'guided' ? (
+              <div className="rounded-xl border border-[var(--line)] p-3 text-sm">
+                <p className="font-semibold">Class guidance</p>
+                {abilityGuidance ? (
+                  <>
+                    <p className="mt-1 panel-muted">For a {selectedClass?.name}, consider prioritising {abilityGuidance.primary.map((ability) => ABILITY_LABELS[ability]).join(' → ')}.</p>
+                    <p className="mt-1 panel-muted">{abilityGuidance.explanation}</p>
+                  </>
+                ) : (
+                  <p className="mt-1 panel-muted">Choose a class to see suggested ability priorities. These are optional suggestions, not rules or automatic assignments.</p>
+                )}
+              </div>
+            ) : null}
             <Field label="Ability score method">
               <select
                 value={abilityScoreMethod}
@@ -391,6 +415,8 @@ export function CharactersScreen({
                   const method = event.currentTarget.value as AbilityScoreMethod2014
                   setAbilityScoreMethod(method)
                   setAbilityScoreError(null)
+                  setRolledScorePool([])
+                  setRolledAssignments([0, 1, 2, 3, 4, 5])
                   if (method === 'standard-array') {
                     setAbilities(Object.fromEntries(ABILITIES.map((ability, index) => [ability, String(STANDARD_ARRAY_2014[index])])) as Record<Ability, string>)
                   } else if (method === 'point-buy') {
@@ -408,10 +434,23 @@ export function CharactersScreen({
               </select>
             </Field>
             {abilityScoreMethod === 'point-buy' ? (
-              <p className="text-sm panel-muted">Point buy spent: {pointBuyTotal2014(Object.fromEntries(ABILITIES.map((ability) => [ability, Number(abilities[ability])])) as Record<Ability, number>)} / 27 points. Scores range from 8 to 15.</p>
+              <p className="text-sm panel-muted">Point buy spent: {pointBuyTotal2014(Object.fromEntries(ABILITIES.map((ability) => [ability, Number(abilities[ability])])) as Record<Ability, number>)} / 27 points. You have {27 - pointBuyTotal2014(Object.fromEntries(ABILITIES.map((ability) => [ability, Number(abilities[ability])])) as Record<Ability, number>)} points remaining. Scores range from 8 to 15.</p>
+            ) : null}
+            {abilityScoreMethod === 'rolled' ? (
+              <div className="rounded-xl border border-[var(--line)] p-3">
+                <p className="text-sm panel-muted">Roll six scores using 4d6, dropping the lowest die each time. You can roll here or enter results from physical dice.</p>
+                <BigButton className="mt-2" tone="ink" onClick={() => {
+                  const results = rollAbilityScores2014()
+                  setRolledScorePool(results)
+                  setRolledAssignments([0, 1, 2, 3, 4, 5])
+                  setAbilities(Object.fromEntries(ABILITIES.map((ability, index) => [ability, String(results[index])])) as Record<Ability, string>)
+                  setAbilityScoreError(null)
+                }}>Roll six scores</BigButton>
+                {rolledScorePool.length === 6 ? <p className="mt-2 text-sm panel-muted">Your results: {rolledScorePool.join(', ')}. Choose which rolled result belongs to each ability below; choosing an already assigned result swaps the two abilities.</p> : null}
+              </div>
             ) : null}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {ABILITIES.map((ability) => (
+              {ABILITIES.map((ability, abilityIndex) => (
                 <Field key={ability} label={ABILITY_LABELS[ability]}>
                   {abilityScoreMethod === 'standard-array' ? (
                     <select
@@ -420,7 +459,7 @@ export function CharactersScreen({
                       className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                     >
                       <option value="">Choose score</option>
-                      {STANDARD_ARRAY_2014.filter((score) => !ABILITIES.some((other) => other !== ability && Number(abilities[other]) === score)).map((score) => (
+                      {STANDARD_ARRAY_2014.map((score) => (
                         <option key={score} value={score}>{score}</option>
                       ))}
                     </select>
@@ -440,6 +479,24 @@ export function CharactersScreen({
                     >
                       {Array.from({ length: 8 }, (_, index) => index + 8).map((score) => <option key={score} value={score}>{score}</option>)}
                     </select>
+                  ) : abilityScoreMethod === 'rolled' && rolledScorePool.length === 6 ? (
+                    <select
+                      value={String(rolledAssignments[abilityIndex])}
+                      onChange={(event) => {
+                        const selectedIndex = Number(event.currentTarget.value)
+                        const previousIndex = rolledAssignments[abilityIndex]!
+                        const otherAbilityIndex = rolledAssignments.indexOf(selectedIndex)
+                        const nextAssignments = [...rolledAssignments]
+                        nextAssignments[abilityIndex] = selectedIndex
+                        if (otherAbilityIndex >= 0 && otherAbilityIndex !== abilityIndex) nextAssignments[otherAbilityIndex] = previousIndex
+                        setRolledAssignments(nextAssignments)
+                        setAbilities(Object.fromEntries(ABILITIES.map((key, index) => [key, String(rolledScorePool[nextAssignments[index]])])) as Record<Ability, string>)
+                        setAbilityScoreError(null)
+                      }}
+                      className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                    >
+                      {rolledScorePool.map((score, index) => <option key={index} value={index}>Roll {index + 1}: {score}</option>)}
+                    </select>
                   ) : (
                     <TextInput
                       type="number"
@@ -451,8 +508,14 @@ export function CharactersScreen({
               ))}
             </div>
             {abilityScoreError ? <p role="alert" className="text-sm text-[#c44532]">{abilityScoreError}</p> : null}
+            <div className="grid grid-cols-3 gap-2">
+              {ABILITIES.map((ability) => {
+                const score = Number(abilities[ability])
+                return <div key={ability} className="rounded-lg bg-[var(--panel)] p-2 text-center"><p className="text-xs panel-muted">{ABILITY_LABELS[ability]}</p><p className="text-lg font-semibold">{Number.isFinite(score) && abilities[ability] !== '' ? `${score >= 10 ? '+' : ''}${abilityModifier2014(score)}` : '—'}</p><p className="text-[10px] panel-muted">modifier</p></div>
+              })}
+            </div>
             <p className="text-sm panel-muted">
-              Scores are entered before racial and level-up increases. Standard array and point buy follow 2014 rules; rolled results are entered manually. Manual scores are available for DM-approved methods.
+              These are base scores. 2014 racial increases and later Ability Score Improvements are applied separately, so they are not counted here. Class guidance is optional and never changes your scores.
             </p>
           </div>
           {createError ? (

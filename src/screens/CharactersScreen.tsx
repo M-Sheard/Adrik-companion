@@ -698,6 +698,7 @@ export function CharactersScreen({
             {creationRuleset === RULESET_2014_5E ? (
               <CreationStartingEquipment
                 state={creationSheet}
+                reviewRequired={!creationEquipmentApplied}
                 onApply={(draft) => {
                   setCreationStartingEquipment(draft)
                   setCreationEquipmentApplied(true)
@@ -716,7 +717,11 @@ export function CharactersScreen({
                 const result = applyCreationFeatureChoice(creationSheet, creationRuleset, featureId, optionIds)
                 if (result.ok) {
                   setCreationSheet(result.state)
-                  if (creationRuleset === RULESET_2014_5E) setCreationOriginsApplied(false)
+                  if (creationRuleset === RULESET_2014_5E) {
+                    setCreationOriginsApplied(false)
+                    setCreationEquipmentApplied(false)
+                    setCreationStartingEquipment(null)
+                  }
                   setCreationGateError(null)
                 }
                 return result
@@ -725,7 +730,11 @@ export function CharactersScreen({
                 const result = applyCreationSubclass(creationSheet, creationRuleset, subclassId)
                 if (result.ok) {
                   setCreationSheet(result.state)
-                  if (creationRuleset === RULESET_2014_5E) setCreationOriginsApplied(false)
+                  if (creationRuleset === RULESET_2014_5E) {
+                    setCreationOriginsApplied(false)
+                    setCreationEquipmentApplied(false)
+                    setCreationStartingEquipment(null)
+                  }
                   setCreationGateError(null)
                 }
                 return result

@@ -273,3 +273,29 @@ These older documents remain as evidence. They are not the current plan.
 - It does not approve a product name.
 - It does not merge, release, or deploy.
 - It does not change `main` or Adrik-table.
+\n
+## Early external beta: feedback collection
+
+Status: feedback form and private-service foundation implemented; service deployment and end-to-end delivery remain outstanding.
+
+The immediate goal is an invite-led Android and iOS beta to collect real tester feedback. Paper-sheet scanning is not a prerequisite and remains deferred.
+
+- The Game Settings screen includes a feedback form for bug reports and suggestions.
+- Reports are text-only in this first version. Contact email is optional.
+- The client submits only the report type, description, optional reproduction details, optional contact email, app version, platform, and basic user-agent metadata.
+- Character sheets, campaign notes, backups, screenshots, dice history, and account identifiers are not attached.
+- A separate Cloudflare Worker + D1 service foundation is in `feedback-service/`. It stores reports privately, hashes IP addresses for a five-per-day rate limit, and can send email notifications through Resend.
+- The app remains local-first; the feedback endpoint is independent of gameplay storage and does not require tester accounts.
+- Before tester distribution, deploy the Worker and D1 database, configure exact allowed origins and notification secrets, set `VITE_FEEDBACK_ENDPOINT`, and verify successful submission, storage, notification, rate limiting, and failure handling on web and native builds.
+- The private database is the source of truth. Email is a notification channel, not the only copy. Do not auto-create public GitHub issues from unreviewed submissions.
+- A private dashboard, screenshot attachments, report status management, and automated GitHub issue creation are later improvements, not part of this first pass.
+
+### First beta sequence
+
+1. Finish the feedback endpoint deployment and end-to-end tests.
+2. Complete final Android backup/restore, onboarding, and usability checks.
+3. Add the Capacitor iOS platform and verify a simulator build.
+4. Arrange physical iPhone testing with an external tester.
+5. Produce signed Android and iOS beta builds and distribute through appropriate closed-testing channels.
+6. Collect reports through the in-app form and prioritise fixes before widening access.
+

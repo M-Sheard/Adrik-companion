@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
 import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'

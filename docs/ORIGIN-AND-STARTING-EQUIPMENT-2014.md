@@ -31,7 +31,7 @@ This document records the first implementation layer for race, background, and s
 
 - SRD 5.1 race/subrace entries include ability-score bonuses, speed/darkvision metadata, language grants, skill/tool choices, and feature identifiers.
 - Half-Elf flexible ability increases and skill/language choices are validated.
-- Variant Human is available in the race selector, with two ability increases, one skill proficiency, and a selectable 1st-level feat. It does not grant an additional language. Feat ability increases and prerequisites are validated; feat-specific choices are recorded. The racial feat is tracked separately from ASI feats and removed if the race changes.
+- Variant Human is available in the race selector, with two ability increases, one skill proficiency, and a selectable 1st-level feat. It grants Common and one additional language of the player's choice. Feat ability increases and prerequisites are validated; feat-specific choices are recorded. The racial feat is tracked separately from ASI feats and removed if the race changes.
 - High Elf Wizard cantrip, Forest Gnome Minor Illusion, Tiefling Thaumaturgy, and Dragonborn ancestry choices are recorded as racial grants/selections. These are kept separate from class cantrip limits.
 - Dragonborn ancestry resolves damage type, breath weapon shape/range, and matching resistance metadata.
 - Ability scores are recalculated from a saved pre-racial base. Changing a race does not stack bonuses or rewrite that base.

@@ -276,7 +276,7 @@ These older documents remain as evidence. They are not the current plan.
 \n
 ## Early external beta: feedback collection
 
-Status: feedback form and private-service foundation implemented; service deployment and end-to-end delivery remain outstanding.
+Status: Supabase project, private database schema, and public Edge Function deployed; client form connected. Production secrets and end-to-end delivery verification remain outstanding.
 
 The immediate goal is an invite-led Android and iOS beta to collect real tester feedback. Paper-sheet scanning is not a prerequisite and remains deferred.
 
@@ -284,15 +284,15 @@ The immediate goal is an invite-led Android and iOS beta to collect real tester 
 - Reports are text-only in this first version. Contact email is optional.
 - The client submits only the report type, description, optional reproduction details, optional contact email, app version, platform, and basic user-agent metadata.
 - Character sheets, campaign notes, backups, screenshots, dice history, and account identifiers are not attached.
-- A separate Cloudflare Worker + D1 service foundation is in `feedback-service/`. It stores reports privately, hashes IP addresses for a five-per-day rate limit, and can send email notifications through Resend.
+- Feedback is stored in a separate Supabase project in the London region. The public Edge Function validates submissions, checks allowed origins, applies a five-per-24-hour limit using a keyed HMAC IP hash, and stores reports in tables with RLS enabled and direct client access revoked.
 - The app remains local-first; the feedback endpoint is independent of gameplay storage and does not require tester accounts.
-- Before tester distribution, deploy the Worker and D1 database, configure exact allowed origins and notification secrets, set `VITE_FEEDBACK_ENDPOINT`, and verify successful submission, storage, notification, rate limiting, and failure handling on web and native builds.
+- Before enabling tester submissions, configure `ALLOWED_ORIGINS`, `IP_HASH_SECRET`, and Resend notification secrets in Supabase Function Secrets. Then verify successful submission, storage, notification, rate limiting, and failure handling on web and native builds.
 - The private database is the source of truth. Email is a notification channel, not the only copy. Do not auto-create public GitHub issues from unreviewed submissions.
 - A private dashboard, screenshot attachments, report status management, and automated GitHub issue creation are later improvements, not part of this first pass.
 
 ### First beta sequence
 
-1. Finish the feedback endpoint deployment and end-to-end tests.
+1. Configure Supabase function secrets and complete end-to-end feedback tests.
 2. Complete final Android backup/restore, onboarding, and usability checks.
 3. Add the Capacitor iOS platform and verify a simulator build.
 4. Arrange physical iPhone testing with an external tester.

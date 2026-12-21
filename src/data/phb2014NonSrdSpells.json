@@ -308,7 +308,7 @@
     "level": 3,
     "school": "Evocation",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],
@@ -1018,7 +1018,7 @@
     "level": 3,
     "school": "Transmutation",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V",
       "S"
@@ -1449,7 +1449,7 @@
     "level": 4,
     "school": "Evocation",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],

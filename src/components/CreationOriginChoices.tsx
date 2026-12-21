@@ -17,6 +17,7 @@ type Props = {
   ruleset: RulesetId
   onApply: (next: CharacterState) => void
   onDirty: () => void
+  reviewRequired: boolean
 }
 
 function labelForId(value: string): string {
@@ -95,7 +96,7 @@ function savedOriginReplacements(saved?: Record<string, string[]>): ProficiencyR
   return replacements
 }
 
-export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty }: Props) {
+export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty, reviewRequired }: Props) {
   const [backgroundId, setBackgroundId] = useState(state.originSelections?.backgroundId ?? '')
   const [customBackground, setCustomBackground] = useState(
     state.originSelections?.backgroundId === 'custom' ? state.identity.background ?? '' : '',
@@ -134,6 +135,10 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
     setApplied(false)
     setError(null)
   }, [raceId])
+
+  useEffect(() => {
+    if (reviewRequired) setApplied(false)
+  }, [reviewRequired])
   const race = racialTraitDefinition2014(raceId)
   const background = backgroundDefinition2014(backgroundId)
   const variantHumanFeat = race?.id === 'variant-human' ? featDefinition2014(raceChoices['bonus-feat']?.[0] ?? '') : null

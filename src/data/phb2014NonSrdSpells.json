@@ -1,0 +1,147 @@
+[
+  {
+    "id": "thorn-whip",
+    "name": "Thorn Whip",
+    "level": 0,
+    "school": "Transmutation",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "components": [
+      "V",
+      "S"
+    ],
+    "material": "",
+    "duration": "Instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "You form a thorned, vine-like lash and make a melee spell attack against a creature within range. On a hit, it takes 1d6 piercing damage; if it is Large or smaller, you may draw it up to 10 feet closer to you.",
+    "higherLevel": "The damage increases by 1d6 at character levels 5, 11, and 17.",
+    "damageType": "Piercing",
+    "attackType": "melee",
+    "savingThrow": "",
+    "saveEffect": "",
+    "area": "",
+    "healAtSlot": {},
+    "damageAtSlot": {},
+    "damageAtCharacterLevel": {
+      "1": "1d6",
+      "5": "2d6",
+      "11": "3d6",
+      "17": "4d6"
+    },
+    "isSrd": false
+  },
+  {
+    "id": "ensnaring-strike",
+    "name": "Ensnaring Strike",
+    "level": 1,
+    "school": "Conjuration",
+    "castingTime": "1 bonus action",
+    "range": "Self",
+    "components": [
+      "V"
+    ],
+    "material": "",
+    "duration": "Up to 1 minute",
+    "concentration": true,
+    "ritual": false,
+    "description": "The next time you hit a creature with a weapon attack before this spell ends, thorny growths wrap around it. The target makes a Strength saving throw or becomes restrained. While restrained, it takes 1d6 piercing damage at the start of each of its turns. It or another creature can use an action to attempt a Strength check against your spell save DC to end the effect.",
+    "higherLevel": "The ongoing damage increases by 1d6 for each slot level above 1st.",
+    "damageType": "Piercing",
+    "attackType": "",
+    "savingThrow": "STR",
+    "saveEffect": "On a failed save, restrained; successful save avoids restraint.",
+    "area": "",
+    "healAtSlot": {},
+    "damageAtSlot": {
+      "1": "1d6",
+      "2": "2d6",
+      "3": "3d6",
+      "4": "4d6",
+      "5": "5d6"
+    },
+    "damageAtCharacterLevel": {},
+    "isSrd": false
+  },
+  {
+    "id": "crusaders-mantle",
+    "name": "Crusader's Mantle",
+    "level": 3,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Self",
+    "components": [
+      "V"
+    ],
+    "material": "",
+    "duration": "Up to 1 minute",
+    "concentration": true,
+    "ritual": false,
+    "description": "A 30-foot aura surrounds you. You and friendly creatures in the aura deal an extra 1d4 radiant damage whenever a weapon attack hits while the aura lasts.",
+    "higherLevel": "",
+    "damageType": "Radiant",
+    "attackType": "",
+    "savingThrow": "",
+    "saveEffect": "",
+    "area": "30-foot aura",
+    "healAtSlot": {},
+    "damageAtSlot": {},
+    "damageAtCharacterLevel": {},
+    "isSrd": false
+  },
+  {
+    "id": "destructive-wave",
+    "name": "Destructive Wave",
+    "level": 5,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Self",
+    "components": [
+      "V"
+    ],
+    "material": "",
+    "duration": "Instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "You release a burst of destructive energy around yourself. Choose radiant or necrotic energy to accompany the thunderous force. Each creature you choose within 30 feet makes a Constitution saving throw, taking 5d6 thunder damage and 5d6 of the chosen type on a failure, or half damage on a success. A creature that fails is also knocked prone.",
+    "higherLevel": "",
+    "damageType": "Thunder and radiant or necrotic",
+    "attackType": "",
+    "savingThrow": "CON",
+    "saveEffect": "Half damage on success; failed save also knocks the target prone.",
+    "area": "30-foot radius",
+    "healAtSlot": {},
+    "damageAtSlot": {
+      "5": "5d6 thunder + 5d6 radiant or necrotic"
+    },
+    "damageAtCharacterLevel": {},
+    "isSrd": false
+  },
+  {
+    "id": "grasping-vine",
+    "name": "Grasping Vine",
+    "level": 4,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "components": [
+      "V",
+      "S"
+    ],
+    "material": "",
+    "duration": "Up to 1 minute",
+    "concentration": true,
+    "ritual": false,
+    "description": "A vine appears at a point you can see within range. As a bonus action on later turns, you can direct it to pull a creature you can see within 30 feet of it. The target makes a Strength saving throw; on a failure, it is pulled up to 20 feet toward the vine.",
+    "higherLevel": "",
+    "damageType": "",
+    "attackType": "",
+    "savingThrow": "STR",
+    "saveEffect": "On a failed save, pulled up to 20 feet toward the vine.",
+    "area": "",
+    "healAtSlot": {},
+    "damageAtSlot": {},
+    "damageAtCharacterLevel": {},
+    "isSrd": false
+  }
+]

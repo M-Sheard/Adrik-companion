@@ -7,6 +7,7 @@ import srdRanger from './srdRangerSpells.json'
 import srdSorcerer from './srdSorcererSpells.json'
 import srdWarlock from './srdWarlockSpells.json'
 import srdWizard from './srdWizardSpells.json'
+import phb2014NonSrd from './phb2014NonSrdSpells.json'
 import type { CharacterState, LibrarySpell } from '../types.ts'
 
 export const SRD_CLERIC_SPELLS = srdCleric as LibrarySpell[]
@@ -18,6 +19,7 @@ export const SRD_WIZARD_SPELLS = srdWizard as LibrarySpell[]
 export const SRD_SORCERER_SPELLS = srdSorcerer as LibrarySpell[]
 export const SRD_WARLOCK_SPELLS = srdWarlock as LibrarySpell[]
 export const SRD_GRANT_SPELLS = srdGrant as LibrarySpell[]
+export const PHB_2014_NON_SRD_SPELLS = phb2014NonSrd as LibrarySpell[]
 
 /** All bundled SRD datasets, including subclass/grant lookup records. */
 export const SRD_ALL_SPELLS: LibrarySpell[] = [
@@ -41,9 +43,9 @@ export const LIGHT_DOMAIN_UNLOCKS: { id: string; minLevel: number }[] = [
 
 const LISTS: Record<string, LibrarySpell[]> = {
   cleric: SRD_CLERIC_SPELLS,
-  paladin: SRD_PALADIN_SPELLS,
-  druid: SRD_DRUID_SPELLS,
-  ranger: SRD_RANGER_SPELLS,
+  paladin: [...SRD_PALADIN_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => ['crusaders-mantle', 'destructive-wave'].includes(s.id))],
+  druid: [...SRD_DRUID_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => ['thorn-whip', 'grasping-vine'].includes(s.id))],
+  ranger: [...SRD_RANGER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.id === 'ensnaring-strike')],
   bard: SRD_BARD_SPELLS,
   wizard: SRD_WIZARD_SPELLS,
   sorcerer: SRD_SORCERER_SPELLS,
@@ -61,6 +63,7 @@ for (const spell of [
   ...SRD_SORCERER_SPELLS,
   ...SRD_WARLOCK_SPELLS,
   ...SRD_GRANT_SPELLS,
+  ...PHB_2014_NON_SRD_SPELLS,
 ]) {
   if (!byId.has(spell.id)) byId.set(spell.id, spell)
 }

@@ -7,6 +7,7 @@ import {
   isSpellOnList,
   resolveSpell,
   SRD_CLERIC_SPELLS,
+  PHB_2014_NON_SRD_SPELLS,
   SRD_DRUID_SPELLS,
   SRD_PALADIN_SPELLS,
 } from './spellLibrary.ts'
@@ -17,6 +18,16 @@ describe('class spell lists', () => {
     expect(SRD_ALL_SPELLS.length).toBeGreaterThan(0)
     expect(SRD_ALL_SPELLS.every((spell) => spell.isSrd === true)).toBe(true)
     expect(emptyLibrarySpell({ id: 'custom-test', name: 'Custom Test' }).isSrd).toBe(false)
+  })
+
+  it('includes the five missing 2014 granted spells as non-SRD records', () => {
+    expect(PHB_2014_NON_SRD_SPELLS.map((spell) => spell.id)).toEqual(expect.arrayContaining(['thorn-whip', 'ensnaring-strike', 'crusaders-mantle', 'destructive-wave', 'grasping-vine']))
+    expect(PHB_2014_NON_SRD_SPELLS.every((spell) => spell.isSrd === false)).toBe(true)
+    expect(isSpellOnList('druid', 'thorn-whip')).toBe(true)
+    expect(isSpellOnList('druid', 'grasping-vine')).toBe(true)
+    expect(isSpellOnList('ranger', 'ensnaring-strike')).toBe(true)
+    expect(isSpellOnList('paladin', 'crusaders-mantle')).toBe(true)
+    expect(isSpellOnList('paladin', 'destructive-wave')).toBe(true)
   })
 
   it('keeps Cleric, Paladin, and Druid lists distinct', () => {

@@ -130,8 +130,9 @@ describe('hit dice healing', () => {
     const hurt = createDefaultAdrik()
     hurt.currentHp = 20
     hurt.feats = [{ featId: 'durable', name: 'Durable', level: 4, origin: 'asi', abilityIncrease: 'con' }]
+    const conMod = Math.floor((hurt.abilities.con - 10) / 2)
     const next = applyHitDieHeal(hurt, 1, RULESET_2014_5E)
-    expect(next.currentHp).toBe(24)
+    expect(next.currentHp).toBe(20 + Math.max(2, conMod * 2, 1 + conMod))
   })
 
   it('spends a d8 and heals on a short rest spend', () => {

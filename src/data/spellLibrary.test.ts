@@ -41,6 +41,27 @@ describe('class spell lists', () => {
     expect(PHB_2014_SPELL_NAMES.every((name) => classSpellNames.has(name.toLowerCase()))).toBe(true)
   })
 
+  it('preserves concentration and range metadata for the added PHB spells', () => {
+    const concentrationSpells = [
+      'Arcane Gate', 'Aura of Life', 'Aura of Purity', 'Aura of Vitality',
+      'Banishing Smite', 'Beast Sense', "Bigby's Hand", 'Blinding Smite',
+      'Circle of Power', 'Cloud of Daggers', 'Compelled Duel', 'Crown of Madness',
+      "Crusader's Mantle", 'Elemental Weapon', 'Ensnaring Strike',
+      "Evard's Black Tentacles", 'Grasping Vine', 'Hail of Thorns', 'Hex',
+      'Hunger of Hadar', 'Lightning Arrow', "Mordenkainen's Sword",
+      "Otiluke's Resilient Sphere", "Otto's Irresistible Dance", 'Searing Smite',
+      'Staggering Smite', 'Swift Quiver', "Tasha's Hideous Laughter",
+      'Thunderous Smite', 'Tsunami', 'Witch Bolt', 'Wrathful Smite',
+    ]
+    expect(PHB_2014_NON_SRD_SPELLS.filter((spell) => spell.concentration).map((spell) => spell.name).sort())
+      .toEqual([...concentrationSpells].sort())
+    expect(PHB_2014_NON_SRD_SPELLS.every((spell) => spell.range !== 'point')).toBe(true)
+    expect(PHB_2014_NON_SRD_SPELLS.find((spell) => spell.name === "Mordenkainen's Private Sanctum")?.castingTime)
+      .toBe('10 minutes')
+    expect(PHB_2014_NON_SRD_SPELLS.find((spell) => spell.name === 'Conjure Volley')?.area)
+      .toBe('40-foot-radius, 20-foot-high cylinder')
+  })
+
   it('keeps Cleric, Paladin, and Druid lists distinct', () => {
     expect(isSpellOnList('cleric', 'sacred-flame')).toBe(true)
     expect(isSpellOnList('paladin', 'sacred-flame')).toBe(false)

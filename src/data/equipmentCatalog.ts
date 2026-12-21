@@ -520,6 +520,7 @@ const TOOLS: EquipmentCatalogEntry[] = [
   tool('Disguise kit', 25, 'gp', 3, 'Cosmetics, hair dye, and small props for changing appearance.'),
   tool('Forgery kit', 15, 'gp', 5, 'Supplies for forging physical documents.'),
   tool('Dice set', 1, 'sp', null, 'A gaming set.'),
+  tool('Dragonchess set', 1, 'gp', null, 'A gaming set.'),
   tool('Playing card set', 5, 'sp', null, 'A gaming set.'),
   tool('Herbalism kit', 5, 'gp', 3, 'Used to identify or apply herbs.'),
   tool('Bagpipes', 30, 'gp', 6, 'Musical instrument.'),

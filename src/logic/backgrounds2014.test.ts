@@ -85,6 +85,16 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
+  it('includes all three 2014 gaming sets in background choices and Soldier equipment', () => {
+    expect(BACKGROUND_CHOICE_OPTIONS['gaming-sets']).toEqual(['dice-set', 'dragonchess-set', 'playing-card-set'])
+    expect(backgroundDefinition2014('soldier')?.equipmentChoices[0]?.options.map((option) => option.id)).toEqual([
+      'dice-set', 'dragonchess-set', 'playing-card-set',
+    ])
+    const soldier = resolveBackgroundStartingEquipment('soldier', { 'gaming-set': ['dragonchess-set'] })
+    expect(soldier.ok).toBe(true)
+    if (soldier.ok) expect(soldier.items.some((item) => item.entry.name === 'Dragonchess set')).toBe(true)
+  })
+
   it('limits Entertainer proficiency and equipment to a musical instrument', () => {
     const entertainer = backgroundDefinition2014('entertainer')
     expect(entertainer?.choices).toEqual([

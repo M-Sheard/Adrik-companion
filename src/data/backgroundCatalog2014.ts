@@ -372,7 +372,7 @@ export const BACKGROUNDS_2014_SRD = BACKGROUNDS_2014.filter((background) => back
 export const BACKGROUND_CHOICE_OPTIONS: Record<BackgroundChoicePool, string[]> = {
   languages: [],
   'artisan-tools': [...ARTISAN_TOOL_IDS],
-  'gaming-sets': ['dice-set', 'playing-card-set'],
+  'gaming-sets': ['dice-set', 'dragonchess-set', 'playing-card-set'],
   'musical-instruments': ['bagpipes', 'drum', 'dulcimer', 'flute', 'lute', 'lyre', 'horn', 'pan-flute', 'shawm', 'viol'],
 }
 

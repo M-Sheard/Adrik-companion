@@ -228,9 +228,11 @@ export function calculatedSpeed(state: CharacterState, ruleset: RulesetId = RULE
   const boots = state.equipment.find(
     (e) => e.equipped && e.name.toLowerCase().includes('striding'),
   )
-  const base = ruleset === RULESET_2014_5E && state.racialSpeedFeet != null
+  const racialBase = ruleset === RULESET_2014_5E && state.racialSpeedFeet != null
     ? state.racialSpeedFeet
     : baseSpeedForRace(state.identity.race, ruleset)
+  const mobileBonus = ruleset === RULESET_2014_5E && (state.feats ?? []).some((feat) => feat.featId === 'mobile') ? 10 : 0
+  const base = racialBase + mobileBonus
   if (boots) return Math.max(30, base)
   return base
 }

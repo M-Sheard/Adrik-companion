@@ -118,9 +118,20 @@ describe('class resources and rests', () => {
 })
 
 describe('hit dice healing', () => {
-  it('adds Constitution modifier and never goes negative', () => {
+  it('adds Constitution modifier, never goes negative, and applies Durable minimum healing', () => {
     expect(hitDieHealing(5, 2)).toBe(7)
     expect(hitDieHealing(1, -2)).toBe(0)
+    expect(hitDieHealing(1, 2, true)).toBe(4)
+    expect(hitDieHealing(1, -1, true)).toBe(2)
+    expect(hitDieHealing(6, 2, true)).toBe(8)
+  })
+
+  it('uses the Durable feat when spending a Hit Die', () => {
+    const hurt = createDefaultAdrik()
+    hurt.currentHp = 20
+    hurt.feats = [{ featId: 'durable', name: 'Durable', level: 4, origin: 'asi', abilityIncrease: 'con' }]
+    const next = applyHitDieHeal(hurt, 1, RULESET_2014_5E)
+    expect(next.currentHp).toBe(24)
   })
 
   it('spends a d8 and heals on a short rest spend', () => {

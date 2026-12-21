@@ -227,6 +227,25 @@ describe('starting hit points', () => {
 })
 
 describe('racial speed', () => {
+  it('adds the 2014 Mobile feat speed bonus to racial speed', () => {
+    const elf = createBlankCharacter({
+      name: 'Mobile Elf',
+      race: 'Wood Elf',
+      className: 'Rogue',
+      subclass: 'Thief',
+      level: 4,
+      ruleset: RULESET_2014_5E,
+    })
+    const mobile = {
+      ...elf,
+      racialSpeedFeet: 35,
+      feats: [{ featId: 'mobile', name: 'Mobile', level: 4, origin: 'asi' as const }],
+    }
+    expect(calculatedSpeed(mobile, RULESET_2014_5E)).toBe(45)
+    expect(calculatedSpeed(mobile, RULESET_2024_5E)).toBe(30)
+  })
+
+
   it('uses 35 feet for a 2014 Wood Elf and keeps a saved override', () => {
     expect(baseSpeedForRace('Wood Elf', RULESET_2014_5E)).toBe(35)
     const elf = createBlankCharacter({

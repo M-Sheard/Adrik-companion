@@ -107,13 +107,14 @@ export function hitDiceRestoredOnLongRest(max: number): number {
   return Math.max(1, Math.floor(max / 2))
 }
 
-export function hitDieHealing(roll: number, conMod: number): number {
-  return Math.max(0, Math.floor(roll) + conMod)
+export function hitDieHealing(roll: number, conMod: number, durable = false): number {
+  const rolledHealing = Math.max(0, Math.floor(roll) + conMod)
+  return durable ? Math.max(2, conMod * 2, rolledHealing) : rolledHealing
 }
 
 export function applyHitDieHeal(state: CharacterState, roll: number, ruleset: RulesetId): CharacterState {
   if (state.hitDice.used >= state.hitDice.max) return state
-  const heal = hitDieHealing(roll, effectiveAbilityMod(state, 'con'))
+  const heal = hitDieHealing(roll, effectiveAbilityMod(state, 'con'), (state.feats ?? []).some((feat) => feat.featId === 'durable'))
   const maxHp = effectiveMaxHp(state, ruleset)
   return {
     ...state,

@@ -397,3 +397,128 @@ describe('blank 2014 character in a library backup', () => {
     expect(inspected.backup.characters[0]?.ruleset).toBe(RULESET_2014_5E)
   })
 })
+
+
+describe('structured character data backup round-trip', () => {
+  it('preserves creation choices, source-attributed proficiencies, feats, progression, journal, and spell records', () => {
+    const state = createBlankCharacter({
+      name: 'Ilyra',
+      race: 'Half-Elf',
+      className: 'Cleric',
+      subclass: 'Life Domain',
+      level: 4,
+      ruleset: RULESET_2014_5E,
+    })
+    state.originSelections = { raceId: 'half-elf', backgroundId: 'outlander' }
+    state.originChoiceSelections = {
+      race: { 'half-elf-ability-increases': ['cha', 'con'], 'half-elf-skill': ['insight'] },
+      background: { 'outlander-language': ['elvish'] },
+    }
+    state.skillProficiencySources = { insight: ['race-half-elf', 'independent'] }
+    state.toolProficiencySources = { 'herbalism-kit': ['background-outlander', 'independent'] }
+    state.languageProficiencySources = { Elvish: ['background-outlander', 'independent'] }
+    state.languages = ['Common', 'Elvish']
+    state.feats = [{
+      featId: 'resilient',
+      name: 'Resilient',
+      level: 4,
+      abilityIncrease: 'wis',
+      source: '2014 feat',
+      notes: 'Chosen during level-up',
+      origin: 'asi',
+    }]
+    state.startingImprovementSelections = {
+      '4': { kind: 'feat', featId: 'resilient', abilityIncrease: 'wis', prerequisitesConfirmed: true },
+    }
+    state.progression = {
+      mode: 'milestone',
+      xp: 0,
+      milestoneNotes: 'Completed the first chapter',
+      history: [{
+        level: 4,
+        date: '2026-12-20',
+        hpGained: 6,
+        notes: 'Levelled up',
+        asi: 'Resilient',
+        features: 'New class feature',
+        improvement: { kind: 'feat', featId: 'resilient', abilityIncrease: 'wis' },
+      }],
+    }
+    state.journal = {
+      storySoFar: 'The party reached the old road.',
+      sessions: [{
+        id: 'session-1',
+        number: 1,
+        date: '2026-12-20',
+        summary: 'The party investigated a ruined waystation.',
+        npcs: 'Mara',
+        locations: 'Old road',
+        quests: 'Find the missing courier',
+        discoveries: 'A sealed letter',
+        loot: 'A small keepsake',
+        mysteries: 'Who sent the letter?',
+        developments: 'The party agreed to travel together.',
+      }],
+    }
+    state.preparedSpellIds = ['bless', 'cure-wounds']
+    state.spellNotes = { bless: 'Keep prepared for the next expedition.' }
+    state.customLibrarySpells = [{
+      id: 'homebrew-guiding-star',
+      name: 'Guiding Star',
+      level: 1,
+      school: 'Divination',
+      castingTime: '1 action',
+      range: 'Self',
+      components: ['V'],
+      material: '',
+      duration: 'Instantaneous',
+      concentration: false,
+      ritual: false,
+      description: 'A brief, original homebrew effect.',
+      higherLevel: '',
+      damageType: '',
+      attackType: '',
+      savingThrow: '',
+      saveEffect: '',
+      area: '',
+      healAtSlot: {},
+      damageAtSlot: {},
+      damageAtCharacterLevel: {},
+    }]
+
+    const library = emptyLibrary()
+    const created = createCharacter(library, {
+      name: 'Ilyra',
+      race: 'Half-Elf',
+      className: 'Cleric',
+      subclass: 'Life Domain',
+      level: 4,
+      ruleset: RULESET_2014_5E,
+    })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const record = created.library.characters.find((item) => item.id === created.library.activeCharacterId)
+    expect(record).toBeTruthy()
+    if (!record) return
+    record.state = state
+
+    const inspected = inspectBackupText(exportLibraryBackup(created.library, '2026-12-20T00:00:00.000Z'))
+    expect(inspected.kind).toBe('library')
+    if (inspected.kind !== 'library') return
+    const restored = inspected.backup.characters[0]!.state
+
+    expect(restored.originSelections).toEqual(state.originSelections)
+    expect(restored.originChoiceSelections).toEqual(state.originChoiceSelections)
+    expect(restored.skillProficiencySources).toEqual(state.skillProficiencySources)
+    expect(restored.toolProficiencySources).toEqual(state.toolProficiencySources)
+    expect(restored.languageProficiencySources).toEqual(state.languageProficiencySources)
+    expect(restored.languages).toEqual(state.languages)
+    expect(restored.feats).toEqual(state.feats)
+    expect(restored.startingImprovementSelections).toEqual(state.startingImprovementSelections)
+    expect(restored.progression).toEqual(state.progression)
+    expect(restored.journal).toEqual(state.journal)
+    expect(restored.preparedSpellIds).toEqual(state.preparedSpellIds)
+    expect(restored.spellNotes).toEqual(state.spellNotes)
+    expect(restored.customLibrarySpells).toEqual(state.customLibrarySpells)
+  })
+})

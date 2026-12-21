@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { STANDARD_ARRAY_2014, pointBuyTotal2014, validateAbilityScores2014 } from './abilityScores2014.ts'
+
+const scores = (values: number[]) => Object.fromEntries(
+  ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((ability, index) => [ability, values[index]!]),
+) as Record<'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha', number>
+
+describe('2014 ability score generation', () => {
+  it('validates the standard array without fixing its assignment to abilities', () => {
+    expect(STANDARD_ARRAY_2014).toEqual([15, 14, 13, 12, 10, 8])
+    expect(validateAbilityScores2014(scores([15, 14, 13, 12, 10, 8]), 'standard-array')).toEqual([])
+    expect(validateAbilityScores2014(scores([15, 15, 13, 12, 10, 8]), 'standard-array')).toHaveLength(1)
+  })
+
+  it('calculates the 27-point buy budget and enforces its score range', () => {
+    expect(pointBuyTotal2014(scores([15, 15, 8, 8, 8, 8]))).toBe(27)
+    expect(validateAbilityScores2014(scores([15, 15, 8, 8, 8, 8]), 'point-buy')).toEqual([])
+    expect(validateAbilityScores2014(scores([15, 15, 15, 8, 8, 8]), 'point-buy')).toHaveLength(1)
+    expect(validateAbilityScores2014(scores([7, 15, 8, 8, 8, 8]), 'point-buy')).toHaveLength(1)
+  })
+
+  it('validates manually entered rolled scores within the 3–18 range', () => {
+    expect(validateAbilityScores2014(scores([18, 16, 14, 12, 10, 3]), 'rolled')).toEqual([])
+    expect(validateAbilityScores2014(scores([19, 16, 14, 12, 10, 3]), 'rolled')).toHaveLength(1)
+  })
+
+  it('keeps DM-approved manual scores available without imposing point-buy rules', () => {
+    expect(validateAbilityScores2014(scores([20, 18, 16, 14, 12, 10]), 'manual')).toEqual([])
+  })
+})

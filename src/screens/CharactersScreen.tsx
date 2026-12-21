@@ -21,6 +21,7 @@ import { revalidateAppliedBackground } from '../logic/backgrounds2014.ts'
 import { applyStartingAbilityImprovements } from '../logic/abilityImprovements2014.ts'
 import { revalidateAppliedRace } from '../logic/racialTraits2014.ts'
 import { recalculateCreationHitPoints } from '../logic/hitPoints.ts'
+import { STANDARD_ARRAY_2014, pointBuyTotal2014, validateAbilityScores2014, type AbilityScoreMethod2014 } from '../logic/abilityScores2014.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
 import { ABILITIES, ABILITY_LABELS, RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
@@ -85,6 +86,8 @@ export function CharactersScreen({
     wis: '',
     cha: '',
   })
+  const [abilityScoreMethod, setAbilityScoreMethod] = useState<AbilityScoreMethod2014>('manual')
+  const [abilityScoreError, setAbilityScoreError] = useState<string | null>(null)
   const [ruleset, setRuleset] = useState<RulesetId>(DEFAULT_NEW_CHARACTER_RULESET)
   const [createError, setCreateError] = useState<string | null>(null)
   const [creationSheet, setCreationSheet] = useState<CharacterState | null>(null)
@@ -381,18 +384,76 @@ export function CharactersScreen({
                 }}
               />
             </Field>
+            <Field label="Ability score method">
+              <select
+                value={abilityScoreMethod}
+                onChange={(event) => {
+                  const method = event.currentTarget.value as AbilityScoreMethod2014
+                  setAbilityScoreMethod(method)
+                  setAbilityScoreError(null)
+                  if (method === 'standard-array') {
+                    setAbilities(Object.fromEntries(ABILITIES.map((ability, index) => [ability, String(STANDARD_ARRAY_2014[index])])) as Record<Ability, string>)
+                  } else if (method === 'point-buy') {
+                    setAbilities(Object.fromEntries(ABILITIES.map((ability) => [ability, '8'])) as Record<Ability, string>)
+                  } else if (method === 'rolled') {
+                    setAbilities({ str: '', dex: '', con: '', int: '', wis: '', cha: '' })
+                  }
+                }}
+                className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+              >
+                <option value="standard-array">Standard array (15, 14, 13, 12, 10, 8)</option>
+                <option value="point-buy">Point buy (27 points)</option>
+                <option value="rolled">Rolled scores (enter your 4d6-drop-lowest results)</option>
+                <option value="manual">Manual / DM-approved scores</option>
+              </select>
+            </Field>
+            {abilityScoreMethod === 'point-buy' ? (
+              <p className="text-sm panel-muted">Point buy spent: {pointBuyTotal2014(Object.fromEntries(ABILITIES.map((ability) => [ability, Number(abilities[ability])])) as Record<Ability, number>)} / 27 points. Scores range from 8 to 15.</p>
+            ) : null}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {ABILITIES.map((ability) => (
                 <Field key={ability} label={ABILITY_LABELS[ability]}>
-                  <TextInput
-                    type="number"
-                    value={abilities[ability]}
-                    onChange={(value) => setAbilities((current) => ({ ...current, [ability]: value }))}
-                  />
+                  {abilityScoreMethod === 'standard-array' ? (
+                    <select
+                      value={abilities[ability]}
+                      onChange={(event) => setAbilities((current) => ({ ...current, [ability]: event.currentTarget.value }))}
+                      className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                    >
+                      <option value="">Choose score</option>
+                      {STANDARD_ARRAY_2014.filter((score) => !ABILITIES.some((other) => other !== ability && Number(abilities[other]) === score)).map((score) => (
+                        <option key={score} value={score}>{score}</option>
+                      ))}
+                    </select>
+                  ) : abilityScoreMethod === 'point-buy' ? (
+                    <select
+                      value={abilities[ability]}
+                      onChange={(event) => {
+                        const next = { ...abilities, [ability]: event.currentTarget.value }
+                        const total = pointBuyTotal2014(Object.fromEntries(ABILITIES.map((key) => [key, Number(next[key])])) as Record<Ability, number>)
+                        if (total > 27) setAbilityScoreError('That allocation would exceed the 27-point budget.')
+                        else {
+                          setAbilities(next)
+                          setAbilityScoreError(null)
+                        }
+                      }}
+                      className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
+                    >
+                      {Array.from({ length: 8 }, (_, index) => index + 8).map((score) => <option key={score} value={score}>{score}</option>)}
+                    </select>
+                  ) : (
+                    <TextInput
+                      type="number"
+                      value={abilities[ability]}
+                      onChange={(value) => { setAbilities((current) => ({ ...current, [ability]: value })); setAbilityScoreError(null) }}
+                    />
+                  )}
                 </Field>
               ))}
             </div>
-            <p className="text-sm panel-muted">Enter the six base ability scores before racial and level-up increases. Supported 2014 racial bonuses and starting ASIs are applied during creation; for unsupported or 2024 options, enter the scores you want recorded.</p>
+            {abilityScoreError ? <p role="alert" className="text-sm text-[#c44532]">{abilityScoreError}</p> : null}
+            <p className="text-sm panel-muted">
+              Scores are entered before racial and level-up increases. Standard array and point buy follow 2014 rules; rolled results are entered manually. Manual scores are available for DM-approved methods.
+            </p>
           </div>
           {createError ? (
             <p role="alert" className="rounded-xl border border-[#c44532] bg-[#2a1614] p-3 text-sm text-[#f7efdc]">
@@ -424,6 +485,11 @@ export function CharactersScreen({
                   return
                 }
                 scores[ability] = score
+              }
+              const scoreErrors = validateAbilityScores2014(scores, abilityScoreMethod)
+              if (scoreErrors.length) {
+                setCreateError(scoreErrors.join(' '))
+                return
               }
               const draft = { ...built.draft, abilities: scores }
               const sheet = migrateCharacter(createBlankCharacter(draft), draft.ruleset)

@@ -72,27 +72,53 @@ function ChoiceField({
   )
 }
 
+type ProficiencyReplacementState = {
+  skills: Record<string, string>
+  tools: Record<string, string>
+  languages: Record<string, string>
+}
+
+function savedOriginChoices(saved?: Record<string, string[]>): Record<string, string[]> {
+  return Object.fromEntries(Object.entries(saved ?? {}).filter(([key]) => !key.startsWith('replace:')))
+}
+
+function savedOriginReplacements(saved?: Record<string, string[]>): ProficiencyReplacementState {
+  const replacements: ProficiencyReplacementState = { skills: {}, tools: {}, languages: {} }
+  for (const [key, values] of Object.entries(saved ?? {})) {
+    if (!key.startsWith('replace:') || !values[0]) continue
+    const [, kind, original] = key.split(':')
+    if (!original) continue
+    if (kind === 'skill') replacements.skills[original] = values[0]
+    if (kind === 'tool') replacements.tools[original] = values[0]
+    if (kind === 'language') replacements.languages[original] = values[0]
+  }
+  return replacements
+}
+
 export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty }: Props) {
   const [backgroundId, setBackgroundId] = useState(state.originSelections?.backgroundId ?? '')
-  const [customBackground, setCustomBackground] = useState(state.identity.background ?? '')
+  const [customBackground, setCustomBackground] = useState(
+    state.originSelections?.backgroundId === 'custom' ? state.identity.background ?? '' : '',
+  )
   const [customBackgroundSkills, setCustomBackgroundSkills] = useState(state.originChoiceSelections?.background?.['custom-skills'] ?? [])
   const [customBackgroundToolLanguages, setCustomBackgroundToolLanguages] = useState(state.originChoiceSelections?.background?.['custom-tools-languages'] ?? [])
   const [backgroundFeatureNotes, setBackgroundFeatureNotes] = useState(state.backgroundFeatureNotes ?? '')
-  const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>({})
-  const [backgroundChoices, setBackgroundChoices] = useState<Record<string, string[]>>({})
-  const [raceReplacements, setRaceReplacements] = useState<{
-    skills: Record<string, string>
-    tools: Record<string, string>
-    languages: Record<string, string>
-  }>({ skills: {}, tools: {}, languages: {} })
-  const [backgroundReplacements, setBackgroundReplacements] = useState<{
-    skills: Record<string, string>
-    tools: Record<string, string>
-    languages: Record<string, string>
-  }>({ skills: {}, tools: {}, languages: {} })
+  const savedRaceSelections = state.originSelections?.raceId === raceId
+    ? state.originChoiceSelections?.race
+    : undefined
+  const savedBackgroundSelections = state.originSelections?.backgroundId
+    ? state.originChoiceSelections?.background
+    : undefined
+  const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>(() => savedOriginChoices(savedRaceSelections))
+  const [backgroundChoices, setBackgroundChoices] = useState<Record<string, string[]>>(() => savedOriginChoices(savedBackgroundSelections))
+  const [raceReplacements, setRaceReplacements] = useState<ProficiencyReplacementState>(() => savedOriginReplacements(savedRaceSelections))
+  const [backgroundReplacements, setBackgroundReplacements] = useState<ProficiencyReplacementState>(() => savedOriginReplacements(savedBackgroundSelections))
   const [error, setError] = useState<string | null>(null)
-  const [applied, setApplied] = useState(false)
+  const [applied, setApplied] = useState(() => state.originSelections?.raceId === raceId && Boolean(state.originSelections?.backgroundId))
+  const previousRaceId = useRef(raceId)
   useEffect(() => {
+    if (previousRaceId.current === raceId) return
+    previousRaceId.current = raceId
     setRaceChoices({})
     setRaceReplacements({ skills: {}, tools: {}, languages: {} })
     setApplied(false)

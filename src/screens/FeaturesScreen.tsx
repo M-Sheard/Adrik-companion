@@ -8,6 +8,7 @@ import { FiendishResilienceControl, WizardSchoolControls } from '../components/W
 import { LayoutSection } from '../components/LayoutSection.tsx'
 import { BigButton, Modal, Panel, TextInput } from '../components/ui.tsx'
 import type { CharacterStore } from '../hooks/useCharacter.ts'
+import { RULESET_2014_5E } from '../types.ts'
 import { effectiveAbilityMod, effectiveProficiency, formatMod } from '../logic/calculations.ts'
 import { activateRelentlessEndurance, dragonbornBreathWeaponDamage, markRacialFeatureUsed, racialFeatureUsed } from '../logic/racialFeatureUses.ts'
 import { backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'

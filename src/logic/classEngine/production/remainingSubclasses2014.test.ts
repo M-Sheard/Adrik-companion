@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { subclassDefinition } from '../../../data/classCatalog.ts'
-import { isSpellOnList } from '../../../data/spellLibrary.ts'
+import { isSpellOnList, librarySpellById } from '../../../data/spellLibrary.ts'
 import { RULESET_2014_5E } from '../../../types.ts'
 import type { CharacterState } from '../../../types.ts'
 import {

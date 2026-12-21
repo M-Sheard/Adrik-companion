@@ -86,6 +86,7 @@ export function validateBackgroundApplication(
   const selectedLanguages = background.choices
     .filter((choice) => choice.kind === 'language')
     .flatMap((choice) => input.choices?.[choice.id] ?? [])
+  const usedLanguageReplacements = new Set<string>()
   for (const languageId of selectedLanguages) {
     if (!(cleanState.languages ?? []).includes(languageId)) continue
     const replacement = languageReplacements[languageId]?.trim().toLowerCase()
@@ -96,9 +97,14 @@ export function validateBackgroundApplication(
     if (!(LANGUAGE_OPTIONS_2014 as readonly string[]).includes(replacement) || (cleanState.languages ?? []).includes(replacement)) {
       errors.push(`${background.name}: the replacement for ${languageId} must be a language you do not already know.`)
     }
+    if (selectedLanguages.includes(replacement) || usedLanguageReplacements.has(replacement)) {
+      errors.push(`${background.name}: a replacement language can only be used once and cannot duplicate another background language choice.`)
+    }
+    usedLanguageReplacements.add(replacement)
   }
 
   const skillReplacements = input.replacements?.skills ?? {}
+  const usedSkillReplacements = new Set<string>()
   for (const skillId of background.skillProficiencies) {
     if (!cleanState.skillProficiency[skillId]) continue
     const replacement = skillReplacements[skillId]?.trim().toLowerCase()
@@ -109,6 +115,13 @@ export function validateBackgroundApplication(
     if (!(SKILL_IDS_2014 as readonly string[]).includes(replacement) || cleanState.skillProficiency[replacement]) {
       errors.push(`${background.name}: the replacement for ${skillId} must be a valid skill you are not already proficient in.`)
     }
+    if (background.skillProficiencies.includes(replacement)) {
+      errors.push(`${background.name}: ${replacement} is already granted by this background and cannot be used as a replacement.`)
+    }
+    if (usedSkillReplacements.has(replacement)) {
+      errors.push(`${background.name}: a replacement skill can only be used once.`)
+    }
+    usedSkillReplacements.add(replacement)
   }
 
   const toolReplacements = input.replacements?.tools ?? {}
@@ -116,6 +129,7 @@ export function validateBackgroundApplication(
     ...background.choices.filter((choice) => choice.kind === 'tool')
       .flatMap((choice) => input.choices?.[choice.id] ?? []),
   )
+  const usedToolReplacements = new Set<string>()
   for (const toolId of selectedTools) {
     if (!sourcesForTool(cleanState, toolId).length) continue
     const replacement = toolReplacements[toolId]?.trim().toLowerCase()
@@ -127,6 +141,13 @@ export function validateBackgroundApplication(
     if (!validTool || sourcesForTool(cleanState, replacement).length) {
       errors.push(`${background.name}: the replacement for ${toolId} must be a valid tool proficiency you do not already have.`)
     }
+    if (selectedTools.includes(replacement)) {
+      errors.push(`${background.name}: ${replacement} is already granted by this background and cannot be used as a replacement.`)
+    }
+    if (usedToolReplacements.has(replacement)) {
+      errors.push(`${background.name}: a replacement tool proficiency can only be used once.`)
+    }
+    usedToolReplacements.add(replacement)
   }
   return errors
 }

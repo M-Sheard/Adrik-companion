@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLASS_STARTING_EQUIPMENT_2014_SRD } from '../data/startingEquipment2014.ts'
+import { CLASS_STARTING_EQUIPMENT_2014_SRD, classStartingEquipmentRequirements2014 } from '../data/startingEquipment2014.ts'
 import { RULESET_2014_5E } from '../types.ts'
 import { classStartingWealthFormula, materializeClassStartingEquipment, resolveClassStartingEquipment, startingItemPool2014 } from './startingEquipment2014.ts'
 
@@ -26,7 +26,6 @@ const selections: Record<string, Record<string, { optionId: string; itemSelectio
   paladin: {
     'weapon-package': { optionId: 'weapon-shield', itemSelections: { 'martial-weapon': [id('longsword')] } },
     'additional-weapon': { optionId: 'javelin' }, pack: { optionId: 'priests-pack' },
-    'holy-symbol': { optionId: 'holy-symbol', itemSelections: { 'holy-symbol': [id('holy-symbol-emblem')] } },
   },
   ranger: { armor: { optionId: 'scale-mail' }, weapons: { optionId: 'shortsword' }, pack: { optionId: 'explorers-pack' } },
   rogue: { 'weapon-one': { optionId: 'rapier' }, 'weapon-two': { optionId: 'shortbow' }, pack: { optionId: 'burglars-pack' } },
@@ -84,6 +83,19 @@ describe('2014 SRD class starting equipment', () => {
       },
     })
     expect(invalid.ok).toBe(false)
+  })
+
+  it('does not add a holy-symbol choice to the Paladin starting package', () => {
+    const paladin = CLASS_STARTING_EQUIPMENT_2014_SRD.find((entry) => entry.classId === 'paladin')!
+    expect(paladin.choices.some((choice) => choice.id === 'holy-symbol')).toBe(false)
+  })
+
+  it('recognises the correct 2014 cleric domain equipment proficiencies', () => {
+    expect(classStartingEquipmentRequirements2014('cleric', 'Life Domain')).toEqual(['heavy-armor-proficiency'])
+    expect(classStartingEquipmentRequirements2014('cleric', 'Nature Domain')).toEqual(['heavy-armor-proficiency'])
+    expect(classStartingEquipmentRequirements2014('cleric', 'Tempest Domain')).toEqual(['heavy-armor-proficiency', 'warhammer-proficiency'])
+    expect(classStartingEquipmentRequirements2014('cleric', 'War Domain')).toEqual(['heavy-armor-proficiency', 'warhammer-proficiency'])
+    expect(classStartingEquipmentRequirements2014('fighter', 'Battle Master')).toEqual([])
   })
 
   it('labels the Druid starting shield as wooden', () => {

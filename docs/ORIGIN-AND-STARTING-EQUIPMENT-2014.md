@@ -24,7 +24,7 @@ This document records the first implementation layer for race, background, and s
 - SRD 5.1 starting equipment definitions exist for all twelve 2014 base classes.
 - Every alternative is represented as a choice group. Open-ended weapon, focus, and instrument choices are resolved against typed catalogue pools.
 - The class starting-wealth alternative is represented as its dice formula, separate from background equipment. The builder must not award both class equipment and class starting wealth.
-- Options that require a proficiency (for example, a Cleric choosing chain mail or a warhammer) are gated by explicit eligibility tokens supplied by the caller.
+- Options that require a proficiency (for example, a Cleric choosing chain mail or a warhammer) are gated by explicit eligibility tokens supplied by the caller. Life, Nature, Tempest and War Clerics qualify for heavy armour; Tempest and War Clerics also qualify for the warhammer option. Paladin starting equipment does not add a holy symbol.
 - The resolver returns catalogue references; materialisation creates character-owned inventory records with the existing enhancement default of Normal.
 
 ## Racial layer

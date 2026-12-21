@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
-import { classStartingEquipment2014, type StartingEquipmentGroup2014 } from '../data/startingEquipment2014.ts'
+import { classStartingEquipment2014, classStartingEquipmentRequirements2014, type StartingEquipmentGroup2014 } from '../data/startingEquipment2014.ts'
 import { materializeBackgroundStartingEquipment } from '../logic/backgrounds2014.ts'
 import {
   materializeClassStartingEquipment,
@@ -98,14 +98,7 @@ export function CreationStartingEquipment({ state, onApply, onDirty }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState(false)
 
-  const subclass = state.identity.subclass.toLowerCase()
-  const eligibleRequirements: string[] = []
-  if (classId === 'cleric') {
-    if (['life', 'nature', 'tempest', 'war'].some((name) => subclass.includes(name))) {
-      eligibleRequirements.push('heavy-armor-proficiency')
-    }
-    if (subclass.includes('war')) eligibleRequirements.push('warhammer-proficiency')
-  }
+  const eligibleRequirements = classStartingEquipmentRequirements2014(classId, state.identity.subclass)
 
   function dirty() {
     setApplied(false)

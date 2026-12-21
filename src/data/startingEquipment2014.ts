@@ -168,7 +168,6 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
       option('simple-melee', 'Choose one simple melee weapon', [], [choose('additional-weapon', 'Simple melee weapon', 'simple-melee-weapons')]),
     ]),
     group('pack', 'Choose a pack', [fixed('Priest’s pack'), fixed('Explorer’s pack')]),
-    group('holy-symbol', 'Choose a holy symbol', [option('holy-symbol', 'Choose a holy symbol', [], [choose('holy-symbol', 'Holy symbol', 'holy-symbols')])]),
   ], 5, 4, 10),
   cls('ranger', 'Ranger', [item('Longbow'), item('Arrows (20)')], [
     group('armor', 'Choose armour', [fixed('Scale mail'), fixed('Leather')]),
@@ -224,4 +223,14 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
 export function classStartingEquipment2014(classId: string): ClassStartingEquipment2014 | null {
   const key = classId.trim().toLowerCase()
   return CLASS_STARTING_EQUIPMENT_2014_SRD.find((definition) => definition.classId === key) ?? null
+}
+
+/** Class/subclass proficiencies that unlock restricted 2014 cleric starting equipment. */
+export function classStartingEquipmentRequirements2014(classId: string, subclass: string): string[] {
+  if (classId.trim().toLowerCase() !== 'cleric') return []
+  const domain = subclass.trim().toLowerCase()
+  const requirements: string[] = []
+  if (['life', 'nature', 'tempest', 'war'].some((name) => domain.includes(name))) requirements.push('heavy-armor-proficiency')
+  if (['tempest', 'war'].some((name) => domain.includes(name))) requirements.push('warhammer-proficiency')
+  return requirements
 }

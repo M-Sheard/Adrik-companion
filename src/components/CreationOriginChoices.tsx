@@ -4,7 +4,7 @@ import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/rac
 import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
 import { applyBackgroundSelection, applyCustomBackgroundSelection, CUSTOM_BACKGROUND_TOOL_OPTIONS_2014 } from '../logic/backgrounds2014.ts'
-import { originBenefitSourceId, removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
+import { hasProficiencyOutsideSource, originBenefitSourceId, removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
 import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from '../logic/backgrounds2014.ts'
 import { applyRacialSelection, clearAppliedRaceBenefits } from '../logic/racialTraits2014.ts'
 import type { CharacterState, RulesetId } from '../types.ts'
@@ -156,18 +156,12 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
     return sources.some((source) => !source.startsWith('race:') && !source.startsWith('background:'))
       || ((state.languages ?? []).includes(language) && sources.length === 0)
   }
-  const skillGrantedOutsideOrigin = (skill: string, origin: 'race' | 'background') => {
-    const sources = sourcesForSkill(state, skill)
-    return sources.some((source) => !source.startsWith(`${origin}:`))
-      || (state.skillProficiency[skill] && sources.length === 0)
-  }
+  const skillGrantedOutsideOrigin = (skill: string, origin: 'race' | 'background') =>
+    hasProficiencyOutsideSource(state, 'skill', skill, `${origin}:`)
   const toolGrantedOutsideOrigin = (tool: string, origin: 'race' | 'background') =>
-    sourcesForTool(state, tool).some((source) => !source.startsWith(`${origin}:`))
-  const languageGrantedOutsideOrigin = (language: string, origin: 'race' | 'background') => {
-    const sources = sourcesForLanguage(state, language)
-    return sources.some((source) => !source.startsWith(`${origin}:`))
-      || ((state.languages ?? []).includes(language) && sources.length === 0)
-  }
+    hasProficiencyOutsideSource(state, 'tool', tool, `${origin}:`)
+  const languageGrantedOutsideOrigin = (language: string, origin: 'race' | 'background') =>
+    hasProficiencyOutsideSource(state, 'language', language, `${origin}:`)
   const racialSkills = [...(race?.skillProficiencies ?? []), ...(raceChoices['skill-versatility'] ?? [])]
   const racialTools = [...(race?.toolProficiencies ?? []), ...(raceChoices['dwarf-tool'] ?? [])]
   const racialLanguages = [...(race?.languages ?? []), ...(race?.choices

@@ -152,7 +152,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               type="button"
               onClick={() => setAmount(n)}
               className={`min-h-12 rounded-xl border ${
-                amount === n ? 'border-[#8a3b12] bg-[#e07a32] text-[#1a120c]' : 'border-[#c9b17a] bg-[#f7efdc]'
+                amount === n ? 'border-[#8a3b12] bg-[#e07a32] text-[#1a120c]' : 'border-[#c9b17a] bg-[#f7efdc] text-[#24190f]'
               }`}
             >
               {n}
@@ -580,7 +580,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               key={spell.id}
               type="button"
               onClick={() => setOpenSpell(spell)}
-              className="min-h-11 rounded-full border border-[#c9b17a] bg-[#f7efdc] px-3 text-sm"
+              className="min-h-11 rounded-full border border-[#c9b17a] bg-[#f7efdc] px-3 text-sm text-[#24190f]"
             >
               {spell.name}
               {spell.concentration ? ' · C' : ''}
@@ -646,7 +646,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
         <label className="mt-3 block text-sm">
           Other effects
           <textarea
-            className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2"
+            className="mt-1 w-full rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-[#24190f]"
             rows={2}
             value={state.conditionNotes}
             onChange={(e) => store.patch((current) => ({ ...current, conditionNotes: e.target.value }))}
@@ -699,7 +699,7 @@ export function CombatScreen({ store }: { store: CharacterStore }) {
               type="button"
               onClick={() => store.setExhaustion(level)}
               className={`min-h-11 rounded-lg border ${
-                state.exhaustion === level ? 'bg-[#e07a32]' : 'border-[#c9b17a] bg-[#f7efdc]'
+                state.exhaustion === level ? 'bg-[#e07a32]' : 'border-[#c9b17a] bg-[#f7efdc] text-[#24190f]'
               }`}
             >
               {level}

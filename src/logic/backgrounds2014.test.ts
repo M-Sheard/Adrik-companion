@@ -382,4 +382,49 @@ describe('2014 SRD backgrounds', () => {
     expect(LANGUAGE_OPTIONS_2014).toContain('undercommon')
     expect(LANGUAGE_OPTIONS_2014).toContain('common')
   })
+
+  it('resolves multiple Soldier skill overlaps introduced by later Fighter choices', () => {
+    const soldier = applyBackgroundSelection(character(), RULESET_2014_5E, {
+      backgroundId: 'soldier',
+      choices: { 'gaming-set': ['dice-set'] },
+    })
+    expect(soldier.ok).toBe(true)
+    if (!soldier.ok) return
+
+    // Model Fighter skill choices being applied after the background.
+    const laterFighterChoices = {
+      ...soldier.state,
+      skillProficiency: {
+        ...soldier.state.skillProficiency,
+        athletics: true,
+        intimidation: true,
+      },
+      skillProficiencySources: {
+        ...(soldier.state.skillProficiencySources ?? {}),
+        athletics: ['class:fighter-skills'],
+        intimidation: ['class:fighter-skills'],
+      },
+    }
+
+    const unresolved = revalidateAppliedBackground(laterFighterChoices, RULESET_2014_5E)
+    expect(unresolved.ok).toBe(false)
+    if (!unresolved.ok) {
+      expect(unresolved.errors.join(' ')).toContain('athletics is already proficient')
+      expect(unresolved.errors.join(' ')).toContain('intimidation is already proficient')
+    }
+
+    const resolvedBackground = applyBackgroundSelection(laterFighterChoices, RULESET_2014_5E, {
+      backgroundId: 'soldier',
+      choices: { 'gaming-set': ['dice-set'] },
+      replacements: { skills: { athletics: 'perception', intimidation: 'survival' } },
+    })
+    expect(resolvedBackground.ok).toBe(true)
+    if (resolvedBackground.ok) {
+      expect(sourcesForSkill(resolvedBackground.state, 'athletics')).toEqual(['class:fighter-skills'])
+      expect(sourcesForSkill(resolvedBackground.state, 'intimidation')).toEqual(['class:fighter-skills'])
+      expect(sourcesForSkill(resolvedBackground.state, 'perception')).toEqual(['background:soldier'])
+      expect(sourcesForSkill(resolvedBackground.state, 'survival')).toEqual(['background:soldier'])
+    }
+  })
+
 })

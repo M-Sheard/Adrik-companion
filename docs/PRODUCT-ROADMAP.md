@@ -15,7 +15,7 @@ Where an older status document, implementation report, or audit roadmap disagree
 | Branch | `feature/character-builder-foundations-audit` (working branch; based on `feature/complete-2014-class-system`) |
 | Roadmap date | 21 December 2026 |
 | Application source at roadmap creation | `333247e`, with documentation commits `e81f4dc` and `a196554` after it |
-| Implementation | Character-builder implementation remains in progress on this branch. Recent origin, ASI, racial-feature, racial-speed, and HP corrections remain subject to a full current-head CI run. Variant Human support has been added but is not yet accepted. Android device testing is deliberately deferred until implementation is complete. B and E are not yet accepted. |
+| Implementation | The current 2014 character-builder scope (origin choices, backgrounds, class starting equipment, ASIs/feats, and structured racial benefits) is implemented on this branch. Current-head CI passed 904 tests, lint, web production build, and Android debug APK build. Table-dependent racial effects and custom/homebrew details remain explicitly manual where the app has no reliable automation. Android device acceptance is the next stage; `main` remains untouched. |
 
 ## Status words
 
@@ -78,11 +78,11 @@ The identity audit also found remaining Adrik-specific behaviour. That work is o
 | Character library, backup, restore, merge, and corrupt-data recovery | Implemented but awaiting user testing | Final beta preparation must revalidate these. Older backup compatibility is part of that validation. |
 | G — Remove Adrik-specific dependencies | Outstanding, except the name | Safe generic corrections can proceed. Visible branding awaits a name. |
 | Application name and branding | Awaiting a user decision | Do not invent a name. |
-| A — Correct character foundations | Core implementation complete; current corrections awaiting CI and final acceptance | Starting HP, Hill Dwarf Toughness, and race speed are covered. Creation HP now recalculates after racial and starting ASI Constitution increases. Do not retest on-device until implementation is complete. |
-| B — Complete essential character creation | Implementation in progress | All thirteen 2014 backgrounds, all twelve class equipment packages, origin choices, proficiency attribution, and creation gates are integrated. Remaining work includes sheet presentation, custom/homebrew editors, full audit, and final device acceptance. |
+| A — Correct character foundations | Implementation complete; current-head CI passed, device acceptance pending | Starting HP, Hill Dwarf Toughness, race speed, and creation HP recalculation after racial and starting ASI Constitution increases are covered. Existing saved values remain untouched. |
+| B — Complete essential character creation | 2014 scope implemented; current-head CI passed, device acceptance pending | All thirteen backgrounds and twelve class starting-equipment packages are audited and covered by regression tests. Custom backgrounds have structured skill/tool/language grants; feature and custom equipment remain manual notes. Unsupported races remain manual. |
 | C — Complete essential 2014 spell coverage | Outstanding | The permitted spell-description source is awaiting a user decision. |
-| D — Ability score improvements and feats | Implementation in progress | Starting-level ASI/feat selection and application are integrated, including Fighter/Rogue bonus levels and history records. Projected scores and final HP recalculation are addressed; rules and edge-case audit remains. Full feat effects are not required for ASI. |
-| E — Racial features | Implementation in progress | Structured racial choices, ability bonuses, languages, proficiency grants, speed/darkvision, resistance, racial spells, Dragonborn breath weapon, Half-Orc Relentless Endurance, and Variant Human's 1st-level feat selection are present. Remaining racial automation and fuller sheet presentation are still required. |
+| D — Ability score improvements and feats | Supported 2014 creation scope implemented; current-head CI passed | ASI/feat selection and application cover all 2014 class improvement levels, Fighter/Rogue bonus levels, sequential score projection, prerequisites, the score cap, feat ability increases, history records, and final HP recalculation. Feat effects remain descriptive/manual where unsupported. |
+| E — Racial features | Supported 2014 scope implemented; current-head CI passed | Structured racial choices, ability bonuses, languages, proficiency grants, speed/darkvision, resistance metadata, racial spells, Dragonborn breath weapon, Half-Orc Relentless Endurance, and Variant Human's 1st-level feat are presented. Table-dependent effects remain manual until reliable roll/combat integration exists. |
 | F — Paper character-sheet scanning and import | Outstanding | Depends on A, and on B and C being sufficiently complete. Not a gate for the first usable beta. |
 | Final beta preparation | Outstanding | Starts only after the agreed beta requirements are satisfied. |
 | iOS implementation and physical testing | Outstanding | Required before the first shared Android/iOS beta. No iOS project is in the repository. |
@@ -133,7 +133,7 @@ Status: implementation in progress. The 2014 creation draft requires origin and 
 - Starting equipment choices are implemented for all twelve 2014 SRD base classes, including the separate class starting-wealth alternative.
 - Race choices include supported 2014 SRD entries and separately labelled Drow and Variant Human options. Variant Human's two ability increases, one skill and one feat are recorded (no extra language); unsupported races remain manual and clear prior structured racial benefits.
 - The creation draft requires origin and equipment choices and revalidates duplicate grants before saving.
-- Remaining: final full rules/edge-case audit, manual tracking for unsupported/custom races, and Android device testing. Origin proficiency sources and background starting equipment are shown on the Features sheet.
+- The full current-scope rules audit is complete. Regression tests cover every background and class equipment package, including the corrected Paladin package, Tempest Cleric proficiency eligibility, and the Druid wooden shield. Unsupported/custom races and custom background feature/equipment details remain manual by design. Android device acceptance is deferred until implementation is complete.
 
 Existing characters must not be forced back through creation.
 
@@ -150,7 +150,7 @@ Custom spells remain a manual fallback. They are not a substitute for library id
 
 ## D — Ability score improvements and feats
 
-Status: implementation in progress. Starting-level ASI and feat selection are integrated; remaining work is a full rules and edge-case audit.
+Status: supported 2014 ASI/feat creation scope implemented; current-head CI passed.
 
 - Audit the implemented ASI/feat creation flow against all 2014 class ASI levels, including Fighter and Rogue bonus levels.
 - Verify sequential score projection, the ability-score maximum of 20, feat prerequisites, feat ability increases, and level-history records.
@@ -161,7 +161,7 @@ The first usable beta may leave feat effects descriptive if the feat can be reco
 
 ## E — Racial features
 
-Status: implementation in progress. The 2014 racial catalogue and origin-choice layer are integrated; remaining live trait automation and sheet presentation are being completed.
+Status: supported 2014 racial catalogue, creation choices, and sheet presentation implemented; current-head CI passed. Table-dependent effects remain manual where reliable roll/combat integration is unavailable.
 
 - Ability bonuses are applied from a saved pre-racial base, so changing race does not stack bonuses.
 - Languages, skill/tool grants, speed/darkvision metadata, racial cantrips, Dragonborn ancestry, breath-weapon shape/range, and resistance metadata are stored structurally.

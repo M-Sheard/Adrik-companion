@@ -127,7 +127,7 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
   ], 5, 4, 10),
   cls('druid', 'Druid', [item('Leather'), item('Explorer’s pack')], [
     group('weapon-one', 'Choose a wooden shield or weapon', [
-      fixed('Shield'),
+      option('wooden-shield', 'Wooden shield', [item('Shield')]),
       option('simple-weapon', 'Choose one simple weapon', [], [choose('weapon-one', 'Simple weapon', 'simple-weapons')]),
     ]),
     group('weapon-two', 'Choose a melee weapon', [

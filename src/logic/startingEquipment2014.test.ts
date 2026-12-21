@@ -14,7 +14,7 @@ const selections: Record<string, Record<string, { optionId: string; itemSelectio
     'holy-symbol': { optionId: 'holy-symbol', itemSelections: { 'holy-symbol': [id('holy-symbol-emblem')] } },
   },
   druid: {
-    'weapon-one': { optionId: 'shield' }, 'weapon-two': { optionId: 'scimitar' },
+    'weapon-one': { optionId: 'wooden-shield' }, 'weapon-two': { optionId: 'scimitar' },
     'druidic-focus': { optionId: 'druidic-focus', itemSelections: { focus: [id('druidic-focus-sprig-of-mistletoe')] } },
   },
   fighter: {
@@ -96,6 +96,16 @@ describe('2014 SRD class starting equipment', () => {
     expect(classStartingEquipmentRequirements2014('cleric', 'Tempest Domain')).toEqual(['heavy-armor-proficiency', 'warhammer-proficiency'])
     expect(classStartingEquipmentRequirements2014('cleric', 'War Domain')).toEqual(['heavy-armor-proficiency', 'warhammer-proficiency'])
     expect(classStartingEquipmentRequirements2014('fighter', 'Battle Master')).toEqual([])
+  })
+
+  it('records the Druid starting shield as wooden in inventory', () => {
+    const result = materializeClassStartingEquipment({
+      classId: 'druid', mode: 'equipment', choices: selections.druid,
+    }, 'new-druid')
+    expect('errors' in result).toBe(false)
+    if (!('errors' in result)) {
+      expect(result.equipment.find((item) => item.category === 'shield')?.notes).toContain('Wooden shield')
+    }
   })
 
   it('labels the Druid starting shield as wooden', () => {

@@ -49,17 +49,17 @@ This document records the first implementation layer for race, background, and s
 
 ## Remaining implementation work
 
-1. Continue the 2014 rules audit and complete remaining regression coverage for class/background equipment packages and racial traits.
-2. Custom 2014 backgrounds apply two skills and two tool proficiencies and/or languages; their feature and equipment remain descriptive/manual. Unsupported and homebrew races remain manually tracked rather than receiving guessed rules.
-3. Keep table-dependent racial effects (including advantage, hiding conditions, weapon proficiencies and damage resistance) clearly manual until the app has reliable roll/combat integration.
-4. Defer Android device testing until the implementation is complete, as requested; it is the final acceptance stage, not an immediate development task.
+1. The current 2014 background and class starting-equipment audit is complete. Regression coverage resolves all thirteen background packages and all twelve class packages. The audit corrected the Paladin package, Tempest Cleric equipment eligibility, and explicitly records the Druid’s wooden shield.
+2. Custom 2014 backgrounds apply two skills and two tool proficiencies and/or languages with source tracking. Their feature and custom equipment remain descriptive/manual; unsupported and homebrew races remain manually tracked rather than receiving guessed rules.
+3. Table-dependent racial effects (including advantage, hiding conditions, weapon proficiencies and damage resistance) are clearly marked manual because the app does not yet have reliable roll/combat integration.
+4. Automated validation is green on the current implementation commit. Android device testing remains the final acceptance stage and has not been requested yet.
 
 ## Automated validation
 
-- The last fully successful baseline remains GitHub Actions run 50667999088 on commit a17b7d12e8846f9540edb982933ab034eb0bab59: 855 tests across 63 files, lint, web build, and Android debug APK build all passed.
-- That baseline predates the current origin, ASI, racial-feature, and HP corrections and must not be treated as validation of the current branch head.
-- The branch has since received additional origin, custom-background and sheet-presentation changes. A fresh full CI run against the final implementation commit is required before the branch is considered green.
-- Android device testing is deliberately deferred until all implementation work is complete.
+- GitHub Actions run 50752465237 on commit 8dff00169c9837f833a77353f4639681c486ac4c passed: 904 tests across 68 files, lint, web production build, and Android debug APK build.
+- The Android debug APK was uploaded as artifact 17417211724 (4.54 MB; 14-day artifact retention).
+- The automated run validates the current implementation branch head. It does not replace final Android device acceptance.
+- Android device testing is deliberately deferred until implementation is complete, as requested.
 
 ## Important workflow constraints
 

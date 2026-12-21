@@ -113,10 +113,12 @@ export function materializeClassStartingEquipment(
 ): { equipment: Equipment[]; wealth: { diceCount: number; diceSides: number; multiplier: number } | null } | { errors: string[] } {
   const resolved = resolveClassStartingEquipment(input)
   if (!resolved.ok) return { errors: resolved.errors }
-  return {
-    equipment: resolved.items.map(({ entry, quantity }, index) =>
-      inventoryFromCatalog(entry, { id: `${idPrefix}-${index + 1}`, quantity }),
-    ),
-    wealth: resolved.wealth,
+  const equipment = resolved.items.map(({ entry, quantity }, index) =>
+    inventoryFromCatalog(entry, { id: `${idPrefix}-${index + 1}`, quantity }),
+  )
+  if (input.classId.trim().toLowerCase() === 'druid' && input.choices?.['weapon-one']?.optionId === 'wooden-shield') {
+    const shield = equipment.find((item) => item.category === 'shield')
+    if (shield) shield.notes = 'Wooden shield (Druid starting equipment; nonmetallic).'
   }
+  return { equipment, wealth: resolved.wealth }
 }

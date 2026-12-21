@@ -465,6 +465,7 @@ describe('structured character data backup round-trip', () => {
     state.customLibrarySpells = [{
       id: 'homebrew-guiding-star',
       name: 'Guiding Star',
+      isSrd: false,
       level: 1,
       school: 'Divination',
       castingTime: '1 action',

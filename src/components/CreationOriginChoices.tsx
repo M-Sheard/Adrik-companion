@@ -278,7 +278,8 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   <select
                     value={raceReplacements.skills[skill] ?? ''}
                     onChange={(event) => {
-                      setRaceReplacements((current) => ({ ...current, skills: { ...current.skills, [skill]: event.currentTarget.value } }))
+                      const selectedValue = event.currentTarget.value
+                      setRaceReplacements((current) => ({ ...current, skills: { ...current.skills, [skill]: selectedValue } }))
                       setApplied(false)
                       onDirty()
                     }}
@@ -296,7 +297,8 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   <select
                     value={raceReplacements.tools[tool] ?? ''}
                     onChange={(event) => {
-                      setRaceReplacements((current) => ({ ...current, tools: { ...current.tools, [tool]: event.currentTarget.value } }))
+                      const selectedValue = event.currentTarget.value
+                      setRaceReplacements((current) => ({ ...current, tools: { ...current.tools, [tool]: selectedValue } }))
                       setApplied(false)
                       onDirty()
                     }}
@@ -314,7 +316,8 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   <select
                     value={raceReplacements.languages[language] ?? ''}
                     onChange={(event) => {
-                      setRaceReplacements((current) => ({ ...current, languages: { ...current.languages, [language]: event.currentTarget.value } }))
+                      const selectedValue = event.currentTarget.value
+                      setRaceReplacements((current) => ({ ...current, languages: { ...current.languages, [language]: selectedValue } }))
                       setApplied(false)
                       onDirty()
                     }}
@@ -460,8 +463,9 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 <select
                   value={backgroundReplacements.skills[skill] ?? ''}
                   onChange={(event) => {
+                    const selectedValue = event.currentTarget.value
                     setBackgroundReplacements((current) => ({
-                      ...current, skills: { ...current.skills, [skill]: event.currentTarget.value },
+                      ...current, skills: { ...current.skills, [skill]: selectedValue },
                     }))
                     setApplied(false)
                     onDirty()
@@ -480,8 +484,9 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 <select
                   value={backgroundReplacements.tools[tool] ?? ''}
                   onChange={(event) => {
+                    const selectedValue = event.currentTarget.value
                     setBackgroundReplacements((current) => ({
-                      ...current, tools: { ...current.tools, [tool]: event.currentTarget.value },
+                      ...current, tools: { ...current.tools, [tool]: selectedValue },
                     }))
                     setApplied(false)
                     onDirty()
@@ -500,8 +505,9 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 <select
                   value={backgroundReplacements.languages[language] ?? ''}
                   onChange={(event) => {
+                    const selectedValue = event.currentTarget.value
                     setBackgroundReplacements((current) => ({
-                      ...current, languages: { ...current.languages, [language]: event.currentTarget.value },
+                      ...current, languages: { ...current.languages, [language]: selectedValue },
                     }))
                     setApplied(false)
                     onDirty()

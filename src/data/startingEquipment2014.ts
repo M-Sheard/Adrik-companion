@@ -168,6 +168,7 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
       option('simple-melee', 'Choose one simple melee weapon', [], [choose('additional-weapon', 'Simple melee weapon', 'simple-melee-weapons')]),
     ]),
     group('pack', 'Choose a pack', [fixed('Priest’s pack'), fixed('Explorer’s pack')]),
+    group('holy-symbol', 'Choose a holy symbol', [option('holy-symbol', 'Choose a holy symbol', [], [choose('holy-symbol', 'Holy symbol', 'holy-symbols')])]),
   ], 5, 4, 10),
   cls('ranger', 'Ranger', [item('Longbow'), item('Arrows (20)')], [
     group('armor', 'Choose armour', [fixed('Scale mail'), fixed('Leather')]),

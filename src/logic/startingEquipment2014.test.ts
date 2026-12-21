@@ -26,6 +26,7 @@ const selections: Record<string, Record<string, { optionId: string; itemSelectio
   paladin: {
     'weapon-package': { optionId: 'weapon-shield', itemSelections: { 'martial-weapon': [id('longsword')] } },
     'additional-weapon': { optionId: 'javelin' }, pack: { optionId: 'priests-pack' },
+    'holy-symbol': { optionId: 'holy-symbol', itemSelections: { 'holy-symbol': [id('holy-symbol-emblem')] } },
   },
   ranger: { armor: { optionId: 'scale-mail' }, weapons: { optionId: 'shortsword' }, pack: { optionId: 'explorers-pack' } },
   rogue: { 'weapon-one': { optionId: 'rapier' }, 'weapon-two': { optionId: 'shortbow' }, pack: { optionId: 'burglars-pack' } },
@@ -85,9 +86,16 @@ describe('2014 SRD class starting equipment', () => {
     expect(invalid.ok).toBe(false)
   })
 
-  it('does not add a holy-symbol choice to the Paladin starting package', () => {
+  it('includes the Paladin starting holy symbol', () => {
     const paladin = CLASS_STARTING_EQUIPMENT_2014_SRD.find((entry) => entry.classId === 'paladin')!
-    expect(paladin.choices.some((choice) => choice.id === 'holy-symbol')).toBe(false)
+    expect(paladin.choices.some((choice) => choice.id === 'holy-symbol')).toBe(true)
+    const result = resolveClassStartingEquipment({
+      classId: 'paladin',
+      mode: 'equipment',
+      choices: selections.paladin,
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.items.some((item) => item.entry.name === 'Holy symbol, emblem')).toBe(true)
   })
 
   it('recognises the correct 2014 cleric domain equipment proficiencies', () => {

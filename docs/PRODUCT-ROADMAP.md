@@ -133,7 +133,7 @@ Status: implementation in progress. The 2014 creation draft requires origin and 
 - Starting equipment choices are implemented for all twelve 2014 SRD base classes, including the separate class starting-wealth alternative.
 - Race choices include supported 2014 SRD entries and separately labelled Drow and Variant Human options. Variant Human's two ability increases, one skill and one feat are recorded (no extra language); unsupported races remain manual and clear prior structured racial benefits.
 - The creation draft requires origin and equipment choices and revalidates duplicate grants before saving.
-- The full current-scope rules audit is complete. Regression tests cover every background and class equipment package, including the corrected Paladin package, Tempest Cleric proficiency eligibility, and the Druid wooden shield. Unsupported/custom races and custom background feature/equipment details remain manual by design. Android device acceptance is deferred until implementation is complete.
+- The full current-scope rules audit is complete. Regression tests cover every background and class equipment package, including the restored Paladin holy symbol, Tempest Cleric proficiency eligibility, and the Druid wooden shield. Unsupported/custom races and custom background feature/equipment details remain manual by design. Android device acceptance is deferred until implementation is complete.
 
 Existing characters must not be forced back through creation.
 

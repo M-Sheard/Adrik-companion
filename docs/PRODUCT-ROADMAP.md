@@ -90,18 +90,16 @@ The identity audit also found remaining Adrik-specific behaviour. That work is o
 
 ## G — Remove Adrik-specific dependencies
 
-Status: outstanding. The product name is awaiting a user decision.
+Status: safe functional corrections complete; visible branding awaits a user decision.
 
-Safe work, which can run alongside A:
+Completed safe work:
 
-- Separate Adrik’s confirmed character fixture from production defaults. Keep the fixture for tests.
-- Replace Lightbringer-specific attack handling with generic equipped-weapon handling.
-- Replace Dragonguard-specific and Shield-specific display logic with generic equipment-category handling.
-- Make dice requests use the selected character’s actual equipment.
-- Remove Adrik-specific user-facing wording that does not require a new product name, including empty-state and creation copy that currently names Adrik.
-- Keep existing storage keys, backup identifiers, application id, and legacy character ids readable.
-- Keep existing saves and backups compatible.
-- Retain Adrik’s regression fixture and the historical documentation.
+- Adrik’s confirmed sheet is isolated in `src/data/adrikFixture.ts` and is used as a regression/import fixture, not a production default.
+- Combat attack calculations use the selected character’s equipped weapons and stored weapon properties; the dice roller uses those same character-owned attack records.
+- Armour and shield presentation is based on equipment categories rather than Adrik-specific item ids.
+- Empty-state and new-character copy no longer names Adrik or implies that another character’s data is copied.
+- Existing saves, backup formats, storage keys, application id, and legacy character ids remain readable.
+- Adrik’s regression fixture and historical documentation are retained.
 
 Branding work, which waits for an approved name:
 

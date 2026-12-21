@@ -163,7 +163,7 @@ export function CreationAbilityImprovements({ state, ruleset, onChange }: Props)
                     >
                       <option value="">Choose an ability…</option>
                       {(feat.abilityIncrease.abilities === 'any' ? ABILITIES : feat.abilityIncrease.abilities).filter((ability) => projectedScores[ability] < 20).map((ability) => (
-                        <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({state.abilities[ability]})</option>
+                        <option key={ability} value={ability}>{ABILITY_LABELS[ability]} ({projectedScores[ability]})</option>
                       ))}
                     </select>
                   </Field>

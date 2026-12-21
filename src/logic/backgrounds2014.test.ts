@@ -337,6 +337,19 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
+  it('resolves the Sage quill and records the Hermit scroll-case contents', () => {
+    const sage = resolveBackgroundStartingEquipment('sage', {})
+    expect(sage.ok).toBe(true)
+    if (sage.ok) expect(sage.items.some((item) => item.entry.name === 'Quill')).toBe(true)
+
+    const hermit = resolveBackgroundStartingEquipment('hermit', {})
+    expect(hermit.ok).toBe(true)
+    if (hermit.ok) {
+      expect(hermit.items.some((item) => item.entry.name === 'Case, map or scroll')).toBe(true)
+      expect(hermit.notes).toContain('The scroll case is filled with notes from your studies or prayers.')
+    }
+  })
+
   it('exports the complete 2014 language option list for origin selectors', () => {
     expect(LANGUAGE_OPTIONS_2014).toContain('undercommon')
     expect(LANGUAGE_OPTIONS_2014).toContain('common')

@@ -23,7 +23,7 @@ import {
 import { scalingReadoutsFromFeatures, superiorityDieAt } from '../logic/classEngine/index.ts'
 import { DiceError, rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
-import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
+import { sourcesForLanguage, sourcesForSkill } from '../logic/skillProficiencySources.ts'
 
 function originSourceLabel(source: string): string {
   if (source === 'independent') return 'Manual / existing'

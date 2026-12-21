@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
-import { RACE_TRAITS_2014_SRD, racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
+import { RACE_TRAITS_2014, RACE_TRAITS_2014_SRD, racialTraitDefinition2014 } from '../data/racialTraits2014.ts'
+import { RACIAL_FEATURE_SUMMARIES_2014 } from '../data/racialFeatureSummaries2014.ts'
+import { raceCatalog } from '../data/raceCatalog.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { applyRacialSelection, clearAppliedRaceBenefits, revalidateAppliedRace, validateRacialApplication } from './racialTraits2014.ts'
 import { calculatedSpeed } from './calculations.ts'
@@ -407,5 +409,17 @@ describe('2014 racial traits', () => {
       expect(sourcesForSkill(result.state, 'investigation')).toEqual(['race:high-elf'])
       expect(result.state.skillProficiency.perception).toBe(true)
     }
+  })
+ 
+  it('keeps every 2014 creation race structurally defined and every trait presentable', () => {
+    const creationRaceIds = raceCatalog(RULESET_2014_5E).map((race) => race.id)
+    const traitIds = RACE_TRAITS_2014.map((race) => race.id)
+    expect(traitIds.sort()).toEqual(creationRaceIds.sort())
+
+    const summaryIds = new Set(RACIAL_FEATURE_SUMMARIES_2014.map((feature) => feature.id))
+    const allFeatureIds = new Set(RACE_TRAITS_2014.flatMap((race) => race.featureIds))
+    expect([...allFeatureIds].filter((id) => !summaryIds.has(id))).toEqual([])
+    expect(RACIAL_FEATURE_SUMMARIES_2014.map((feature) => feature.id).sort())
+      .toEqual([...allFeatureIds].sort())
   })
 })

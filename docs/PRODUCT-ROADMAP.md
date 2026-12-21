@@ -15,7 +15,7 @@ Where an older status document, implementation report, or audit roadmap disagree
 | Branch | `feature/character-builder-foundations-audit` (working branch; based on `feature/complete-2014-class-system`) |
 | Roadmap date | 21 December 2026 |
 | Application source at roadmap creation | `333247e`, with documentation commits `e81f4dc` and `a196554` after it |
-| Implementation | The current 2014 character-builder scope (origin choices, backgrounds, class starting equipment, ASIs/feats, and structured racial benefits) is implemented on this branch. Current-head CI passed 904 tests, lint, web production build, and Android debug APK build. Table-dependent racial effects and custom/homebrew details remain explicitly manual where the app has no reliable automation. Android device acceptance is the next stage; `main` remains untouched. |
+| Implementation | The 2014 character-builder scope (origin choices, all thirteen backgrounds, all twelve class starting-equipment packages, ability-score methods, ASIs/feats, structured supported racial benefits, and 2014 PHB spell catalogue coverage) is implemented on this branch. Current-head CI passed 931 tests, lint, web production build, and Android debug APK build before the latest choice-control contrast fix; that fix also passed CI. Table-dependent racial effects and unsupported/custom race mechanics remain manual. Android device acceptance is the next stage; `main` remains untouched. |
 
 ## Status words
 
@@ -79,10 +79,10 @@ The identity audit also found remaining Adrik-specific behaviour. That work is o
 | G — Remove Adrik-specific dependencies | Outstanding, except the name | Safe generic corrections can proceed. Visible branding awaits a name. |
 | Application name and branding | Awaiting a user decision | Do not invent a name. |
 | A — Correct character foundations | Implementation complete; current-head CI passed, device acceptance pending | Starting HP, Hill Dwarf Toughness, race speed, and creation HP recalculation after racial and starting ASI Constitution increases are covered. Existing saved values remain untouched. |
-| B — Complete essential character creation | 2014 scope implemented; current-head CI passed, device acceptance pending | All thirteen backgrounds and twelve class starting-equipment packages are audited and covered by regression tests. Custom backgrounds have structured skill/tool/language grants; feature and custom equipment remain manual notes. Unsupported races remain manual. |
-| C — Complete essential 2014 spell coverage | In progress | Backend-only SRD provenance metadata is implemented for all currently bundled spell records; full 2014 catalogue coverage, class-list audit, and independently authored non-SRD descriptions remain outstanding. |
+| B — Complete essential character creation | Implemented; device acceptance pending | All thirteen backgrounds and twelve class starting-equipment packages are audited and covered by regression tests. Custom backgrounds have structured skill/tool/language grants; feature and custom equipment remain manual notes. Unsupported races remain manual. |
+| C — Complete essential 2014 spell coverage | Implemented; CI verified | The 361-name 2014 PHB manifest is covered by class lists. The 57 non-SRD records use independently authored summaries and `isSrd: false`; bundled SRD records use `isSrd: true`. Granted spell ids resolve, class eligibility is tested, and provenance remains backend-only. |
 | D — Ability score improvements and feats | Supported 2014 creation scope implemented; current-head CI passed | ASI/feat selection and application cover all 2014 class improvement levels, Fighter/Rogue bonus levels, sequential score projection, prerequisites, the score cap, feat ability increases, history records, and final HP recalculation. Feat effects remain descriptive/manual where unsupported. |
-| E — Racial features | Supported 2014 scope implemented; current-head CI passed | Structured racial choices, ability bonuses, languages, proficiency grants, speed/darkvision, resistance metadata, racial spells, Dragonborn breath weapon, Half-Orc Relentless Endurance, and Variant Human's 1st-level feat are presented. Table-dependent effects remain manual until reliable roll/combat integration exists. |
+| E — Racial features | Supported 2014 catalogue implemented; final audit in progress | Structured racial choices, ability bonuses, languages, proficiency grants, speed/darkvision, resistance metadata, racial spells, Dragonborn breath weapon, Half-Orc Relentless Endurance, and Variant Human's 1st-level feat are presented. Table-dependent effects remain manual until reliable roll/combat integration exists. |
 | F — Paper character-sheet scanning and import | Outstanding | Depends on A, and on B and C being sufficiently complete. Not a gate for the first usable beta. |
 | Final beta preparation | Outstanding | Starts only after the agreed beta requirements are satisfied. |
 | iOS implementation and physical testing | Outstanding | Required before the first shared Android/iOS beta. No iOS project is in the repository. |
@@ -137,11 +137,9 @@ Existing characters must not be forced back through creation.
 
 ## C — Complete essential 2014 spell coverage
 
-Status: outstanding. The permitted source for spell descriptions is awaiting a user decision. Do not add PHB spell text until that source is approved.
+Status: implemented and CI verified. All 361 names in the 2014 PHB manifest are covered by class lists; the 57 non-SRD additions use independently authored descriptions and backend-only provenance markers. Do not add copied PHB text.
 
-- Resolve every missing granted spell id: `thorn-whip`, `ensnaring-strike`, `crusaders-mantle`, `destructive-wave`, and `grasping-vine`.
-- Ensure granted and always-prepared spells resolve to usable records and appear on the Spells tab.
-- Fill the essential gaps in ordinary 2014 PHB spell selection, starting with spells a class cannot function without, including Hex, Armor of Agathys, and the missing Paladin and Ranger spells.
+- Keep the 361-name 2014 PHB manifest, class-list coverage, and grant-resolution regression tests current.
 - Preserve class-list eligibility and domain spell rules. A spell added to one class list must not become an ordinary Cleric preparation unless the 2014 Cleric list contains it.
 
 Custom spells remain a manual fallback. They are not a substitute for library ids used by class lists and grants.
@@ -159,12 +157,13 @@ The first usable beta may leave feat effects descriptive if the feat can be reco
 
 ## E — Racial features
 
-Status: supported 2014 racial catalogue, creation choices, and sheet presentation implemented; current-head CI passed. Table-dependent effects remain manual where reliable roll/combat integration is unavailable.
+Status: supported 2014 racial catalogue, creation choices, and sheet presentation implemented; final catalogue-to-trait-to-summary audit in progress. Table-dependent effects remain manual where reliable roll/combat integration is unavailable.
 
 - Ability bonuses are applied from a saved pre-racial base, so changing race does not stack bonuses.
 - Languages, skill/tool grants, speed/darkvision metadata, racial cantrips, Dragonborn ancestry, breath-weapon shape/range, and resistance metadata are stored structurally.
 - Proficiency duplicates are source-attributed and revalidated before creation finalises.
-- Remaining: final trait audit and structured editing for custom/homebrew races. Table-dependent effects remain clearly manual where the app has no reliable roll or combat integration.
+- Final trait audit must confirm every selectable 2014 race has structured trait data and every trait has a visible summary.
+- Structured custom/homebrew race editing remains outstanding; until then, custom races must be clearly manual and must not receive guessed automated bonuses. Table-dependent effects remain clearly manual where the app has no reliable roll or combat integration.
 
 Selected racial speed now feeds calculations. Hill Dwarf Toughness is included in starting and level-up HP. Creation HP is recalculated after Constitution increases. Unsupported and custom race names continue to work as manual entries.
 
@@ -231,8 +230,8 @@ Do not expose creature statistics or enemy hit points to ordinary players. The e
 This order minimises rework. Several items inside a workstream can be implemented together. They are not each a separate large milestone.
 
 1. **G safe corrections and A, together.** Fixture separation, generic weapons and equipment, dice requests from the selected character’s equipment, and removal of Adrik-specific wording that does not need a new name. In parallel or immediately beside that, correct hit points, Hill Dwarf Toughness, Wood Elf speed, class saves, creation ability entry, and level drift. Preserve stored character values.
-2. **B and C.** B's SRD origin and starting-equipment foundation is now integrated but awaits device testing and fuller sheet presentation. Close the spell-library holes; C waits on the approved spell-text source. B and C should be far enough along before any importer is built.
-3. **D and remaining E.** Audit the implemented ASI/feat workflow, complete remaining racial sheet presentation and reliable live automation, and preserve clear manual handling for table-dependent effects.
+2. **B and C.** B's 2014 origin, background, and starting-equipment foundation is implemented; C's 361-spell manifest and class-list coverage are implemented and CI-verified. Both await device acceptance. Keep the importer deferred until hand-built character records are reliable.
+3. **D and remaining E.** D's supported ASI/feat workflow is implemented. Finish the racial catalogue-to-trait-to-summary audit and structured custom/homebrew race editing; preserve clear manual handling for table-dependent effects.
 4. **F, after A, B, and C.** Build scanning and import only when a hand-built character is reliable. Use Adrik’s saved sheet as a test case.
 5. **Branding, after the name is approved.** This can happen as soon as the name exists. It does not have to wait for F. It must happen before the shared beta is presented as the general companion.
 6. **Final beta preparation, last.** Onboarding, backup and recovery validation, usability review, Android regression, then iOS implementation and physical testing before a shared Android/iOS beta.
@@ -254,7 +253,7 @@ Do not start final beta preparation early. Do not rebuild the accepted class eng
 ## Awaiting a user decision
 
 - The application name and any new branding.
-- The permitted source for 2014 spell descriptions that are not already covered by the current SRD 5.1 attribution.
+- Whether the user wants to supply licensed spell descriptions later; the current catalogue deliberately uses independently authored summaries.
 - No further decision is required to implement 2014 ASI selection and feat recording; this remains part of the agreed complete 2014 ruleset work.
 - Whether the GitHub repository name should change. That is separate from the application display name, and it is not required for the first branding pass.
 

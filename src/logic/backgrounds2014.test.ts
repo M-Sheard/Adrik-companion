@@ -427,4 +427,25 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
+
+  it('rejects reusing one replacement for multiple background grants or replacing with another grant', () => {
+    const state = character()
+    state.skillProficiency.athletics = true
+    state.skillProficiency.intimidation = true
+
+    const reused = validateBackgroundApplication(state, {
+      backgroundId: 'soldier',
+      choices: { 'gaming-set': ['dice-set'] },
+      replacements: { skills: { athletics: 'perception', intimidation: 'perception' } },
+    })
+    expect(reused.join(' ')).toContain('replacement skill can only be used once')
+
+    const colliding = validateBackgroundApplication(state, {
+      backgroundId: 'soldier',
+      choices: { 'gaming-set': ['dice-set'] },
+      replacements: { skills: { athletics: 'intimidation', intimidation: 'survival' } },
+    })
+    expect(colliding.join(' ')).toContain('already granted by this background')
+  })
+
 })

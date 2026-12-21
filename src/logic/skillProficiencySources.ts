@@ -94,6 +94,33 @@ export function sourcesForLanguage(state: CharacterState, languageId: string): s
   return uniqueSourceIds(state.languageProficiencySources?.[languageId] ?? [])
 }
 
+export type ProficiencyCategory = 'skill' | 'tool' | 'language'
+
+/**
+ * Shared duplicate check for character creation. An optional source prefix
+ * excludes the origin currently being replaced while retaining every other
+ * source, including class features and independent/manual entries.
+ */
+export function hasProficiencyOutsideSource(
+  state: CharacterState,
+  category: ProficiencyCategory,
+  proficiencyId: string,
+  excludedSourcePrefix?: string,
+): boolean {
+  const sources = category === 'skill'
+    ? sourcesForSkill(state, proficiencyId)
+    : category === 'tool'
+      ? sourcesForTool(state, proficiencyId)
+      : sourcesForLanguage(state, proficiencyId)
+  const recorded = category === 'skill'
+    ? Boolean(state.skillProficiency[proficiencyId])
+    : category === 'language'
+      ? (state.languages ?? []).includes(proficiencyId)
+      : sources.length > 0
+  if (!sources.length) return recorded
+  return sources.some((source) => !excludedSourcePrefix || !source.startsWith(excludedSourcePrefix))
+}
+
 /** Add or remove a manually recorded language without disturbing origin grants. */
 export function applyIndependentLanguageTick(
   state: CharacterState,

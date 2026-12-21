@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Capacitor } from '@capacitor/core'
 import packageJson from '../../package.json'
 import { BigButton, Field, Panel, TextArea, TextInput } from './ui.tsx'
@@ -16,7 +16,7 @@ export function FeedbackForm() {
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!endpoint || !consent || description.trim().length < 10 || sending) return
     setSending(true)

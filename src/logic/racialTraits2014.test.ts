@@ -31,6 +31,7 @@ describe('2014 racial traits', () => {
       choices: {
         'ability-increases': ['str', 'cha'],
         'skill-proficiency': ['perception'],
+        'extra-language': ['abyssal'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
       },
@@ -41,6 +42,7 @@ describe('2014 racial traits', () => {
     expect(result.state.abilities.dex).toBe(10)
     expect(result.state.abilities.cha).toBe(12)
     expect(sourcesForSkill(result.state, 'perception')).toEqual(['race:variant-human'])
+    expect(sourcesForLanguage(result.state, 'abyssal')).toEqual(['race:variant-human'])
     expect(result.state.feats).toContainEqual(expect.objectContaining({
       featId: 'actor', name: 'Actor', level: 1, abilityIncrease: 'cha',
     }))
@@ -55,6 +57,7 @@ describe('2014 racial traits', () => {
       choices: {
         'ability-increases': ['str', 'dex'],
         'skill-proficiency': ['perception'],
+        'extra-language': ['abyssal'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
       },
@@ -82,6 +85,7 @@ describe('2014 racial traits', () => {
       choices: {
         'ability-increases': ['str', 'dex'],
         'skill-proficiency': ['perception'],
+        'extra-language': ['abyssal'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
       },
@@ -109,6 +113,7 @@ describe('2014 racial traits', () => {
       raceId: 'variant-human',
       choices: {
         'ability-increases': ['str', 'dex'], 'skill-proficiency': ['perception'],
+        'extra-language': ['abyssal'],
         'bonus-feat': ['defensive-duelist'], 'bonus-feat-ability': ['dex'],
       },
     })
@@ -118,6 +123,7 @@ describe('2014 racial traits', () => {
       raceId: 'variant-human',
       choices: {
         'ability-increases': ['str', 'dex'], 'skill-proficiency': ['perception'],
+        'extra-language': ['abyssal'],
         'bonus-feat': ['magic-initiate'],
       },
     })

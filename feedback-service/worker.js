@@ -97,16 +97,21 @@ export default {
         '',
         `User agent: ${userAgent || 'Not provided'}`,
       ].join('\\n')
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          from: env.FEEDBACK_FROM_EMAIL ?? 'Adrik Companion <onboarding@resend.dev>',
-          to: [env.FEEDBACK_NOTIFY_EMAIL],
-          subject,
-          text: message,
-        }),
-      })
+      try {
+        const notification = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            from: env.FEEDBACK_FROM_EMAIL,
+            to: [env.FEEDBACK_NOTIFY_EMAIL],
+            subject,
+            text: message,
+          }),
+        })
+        if (!notification.ok) console.warn('Feedback email notification failed; report remains stored in D1.')
+      } catch {
+        console.warn('Feedback email notification failed; report remains stored in D1.')
+      }
     }
 
     return json({ received: true, reference: id }, 201, origin)

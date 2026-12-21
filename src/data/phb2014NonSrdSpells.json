@@ -37,7 +37,7 @@
     "level": 1,
     "school": "Abjuration",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V",
       "S",
@@ -98,13 +98,13 @@
     "level": 4,
     "school": "Abjuration",
     "castingTime": "1 action",
-    "range": "30 feet",
+    "range": "Self (30-foot radius)",
     "components": [
       "V"
     ],
     "material": "",
     "duration": "10 minutes",
-    "concentration": false,
+    "concentration": true,
     "ritual": false,
     "description": "A 30-foot aura protects you and nearby allies from necrotic damage and effects that reduce maximum hit points. A fallen ally in the aura can regain 1 hit point at the start of its turn.",
     "higherLevel": "",
@@ -127,13 +127,13 @@
     "level": 4,
     "school": "Abjuration",
     "castingTime": "1 action",
-    "range": "30 feet",
+    "range": "Self (30-foot radius)",
     "components": [
       "V"
     ],
     "material": "",
     "duration": "10 minutes",
-    "concentration": false,
+    "concentration": true,
     "ritual": false,
     "description": "You and friendly creatures within 30 feet gain protection against poison and improved resistance to several debilitating conditions.",
     "higherLevel": "",
@@ -156,7 +156,7 @@
     "level": 3,
     "school": "Evocation",
     "castingTime": "1 action",
-    "range": "30 feet",
+    "range": "Self (30-foot radius)",
     "components": [
       "V"
     ],
@@ -185,7 +185,7 @@
     "level": 5,
     "school": "Abjuration",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],
@@ -214,7 +214,7 @@
     "level": 2,
     "school": "Divination",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Touch",
     "components": [
       "S"
     ],
@@ -275,7 +275,7 @@
     "level": 0,
     "school": "Abjuration",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V",
       "S"
@@ -369,7 +369,7 @@
     "level": 5,
     "school": "Abjuration",
     "castingTime": "1 action",
-    "range": "30 feet",
+    "range": "Self (30-foot radius)",
     "components": [
       "V"
     ],
@@ -477,7 +477,7 @@
     "attackType": "",
     "savingThrow": "DEX",
     "saveEffect": "",
-    "area": "",
+    "area": "60-foot cone",
     "healAtSlot": {},
     "damageAtSlot": {},
     "damageAtCharacterLevel": {},
@@ -502,13 +502,13 @@
     "duration": "Instantaneous",
     "concentration": false,
     "ritual": false,
-    "description": "You send a large volley of spectral ammunition or thrown weapons into a 60-foot cone. Creatures in the area make a Dexterity save against the impact.",
+    "description": "Choose a point you can see within range. Spectral copies of your ammunition or thrown weapons fall in a 40-foot-radius, 20-foot-high cylinder; creatures in the area make Dexterity saves against the impact.",
     "higherLevel": "",
     "damageType": "",
     "attackType": "",
     "savingThrow": "DEX",
     "saveEffect": "",
-    "area": "",
+    "area": "40-foot-radius, 20-foot-high cylinder",
     "healAtSlot": {},
     "damageAtSlot": {},
     "damageAtCharacterLevel": {},
@@ -587,7 +587,7 @@
     "level": 3,
     "school": "Evocation",
     "castingTime": "1 action",
-    "range": "30 feet",
+    "range": "Self (30-foot radius)",
     "components": [
       "V"
     ],
@@ -616,7 +616,7 @@
     "level": 5,
     "school": "Evocation",
     "castingTime": "1 action",
-    "range": "30 feet",
+    "range": "Self (30-foot radius)",
     "components": [
       "V"
     ],
@@ -645,7 +645,7 @@
     "level": 6,
     "school": "Conjuration",
     "castingTime": "1 minute",
-    "range": "point",
+    "range": "Touch",
     "components": [
       "V",
       "S",
@@ -676,7 +676,7 @@
     "level": 3,
     "school": "Transmutation",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Touch",
     "components": [
       "V",
       "S"
@@ -706,7 +706,7 @@
     "level": 1,
     "school": "Conjuration",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],
@@ -766,7 +766,7 @@
     "level": 3,
     "school": "Necromancy",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Touch",
     "components": [
       "V",
       "S",
@@ -800,7 +800,7 @@
     "level": 0,
     "school": "Enchantment",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "S",
       "M"
@@ -864,7 +864,7 @@
     "level": 1,
     "school": "Conjuration",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],
@@ -955,7 +955,7 @@
     "level": 4,
     "school": "Conjuration",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Touch",
     "components": [
       "V",
       "S",
@@ -986,7 +986,7 @@
     "level": 3,
     "school": "Evocation",
     "castingTime": "1 minute",
-    "range": "10 feet",
+    "range": "Self (10-foot-radius hemisphere)",
     "components": [
       "V",
       "S",
@@ -1141,7 +1141,7 @@
     "name": "Mordenkainen's Private Sanctum",
     "level": 4,
     "school": "Abjuration",
-    "castingTime": "10 minute",
+    "castingTime": "10 minutes",
     "range": "120 feet",
     "components": [
       "V",
@@ -1205,7 +1205,7 @@
     "level": 2,
     "school": "Illusion",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Touch",
     "components": [
       "V",
       "S",
@@ -1328,7 +1328,7 @@
     "level": 9,
     "school": "Evocation",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Touch",
     "components": [
       "V",
       "S"
@@ -1420,7 +1420,7 @@
     "level": 1,
     "school": "Evocation",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],
@@ -1478,7 +1478,7 @@
     "level": 5,
     "school": "Transmutation",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V",
       "S",
@@ -1541,7 +1541,7 @@
     "level": 8,
     "school": "Evocation",
     "castingTime": "1 action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V",
       "S",
@@ -1639,13 +1639,13 @@
     "level": 1,
     "school": "Evocation",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],
     "material": "",
     "duration": "1 minute",
-    "concentration": false,
+    "concentration": true,
     "ritual": false,
     "description": "The next time you hit with a melee weapon attack, the target takes extra thunder damage and may be pushed away and knocked prone.",
     "higherLevel": "",
@@ -1668,7 +1668,7 @@
     "level": 8,
     "school": "Conjuration",
     "castingTime": "1 minute",
-    "range": "point",
+    "range": "120 feet",
     "components": [
       "V",
       "S"
@@ -1683,7 +1683,7 @@
     "attackType": "",
     "savingThrow": "STR",
     "saveEffect": "",
-    "area": "",
+    "area": "Wall up to 300 feet long, 300 feet high, and 50 feet thick",
     "healAtSlot": {},
     "damageAtSlot": {},
     "damageAtCharacterLevel": {},
@@ -1731,7 +1731,7 @@
     "level": 1,
     "school": "Evocation",
     "castingTime": "1 bonus action",
-    "range": "point",
+    "range": "Self",
     "components": [
       "V"
     ],

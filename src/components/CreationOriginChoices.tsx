@@ -214,7 +214,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
         setError(result.errors.join(' '))
         return
       }
-      next = result.state
+      next = { ...result.state, customRaceProfile: undefined }
     } else {
       next = {
         ...clearAppliedRaceBenefits(next),

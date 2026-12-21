@@ -97,6 +97,29 @@ describe('character library envelope (not yet written to localStorage)', () => {
     expect(unwrapCharacter(record).identity.name).toBe('Adrik Frostbeard')
   })
 
+  it('preserves a structured descriptive custom-race profile through the character library envelope', () => {
+    const character = createBlankCharacter({
+      name: 'Mira',
+      race: 'Ashborn',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    })
+    character.customRaceProfile = {
+      description: 'A homebrew people shaped by volcanic ash.',
+      abilityBonuses: 'DM-approved +2 Constitution',
+      movement: 'Walking 30 ft.',
+      senses: 'Darkvision 60 ft.',
+      resistances: 'Fire resistance',
+      proficiencies: 'Smith’s tools',
+      languages: 'Common, Ignan',
+      traits: 'Cinder skin: descriptive note only.',
+    }
+    const record = wrapCharacter(character, { id: 'custom-race-test' })
+    expect(unwrapCharacter(record).customRaceProfile).toEqual(character.customRaceProfile)
+  })
+
   it('snapshots CharacterState so later edits of the original object do not leak', () => {
     const adrik = createDefaultAdrik()
     const record = wrapCharacter(adrik, { id: ADRIK_LOCAL_ID })

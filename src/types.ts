@@ -413,6 +413,18 @@ export type ClassLevel = {
   choices: Record<string, string[]>
 }
 
+/** Player-authored homebrew race record. Descriptive only; it never grants mechanics automatically. */
+export type CustomRaceProfile = {
+  description: string
+  abilityBonuses: string
+  movement: string
+  senses: string
+  resistances: string
+  proficiencies: string
+  languages: string
+  traits: string
+}
+
 export type CharacterState = {
   version: typeof DATA_VERSION
   identity: Identity
@@ -528,6 +540,8 @@ export type CharacterState = {
   /** Ability scores entered before applying 2014 racial increases. */
   baseAbilityScores?: Record<Ability, number>
   racialAbilityBonuses?: Partial<Record<Ability, number>>
+  /** Structured notes for a custom/homebrew race; descriptive only. */
+  customRaceProfile?: CustomRaceProfile
   racialFeatureIds?: string[]
   racialDarkvisionFeet?: number
   racialSpeedFeet?: number

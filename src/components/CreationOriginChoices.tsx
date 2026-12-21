@@ -103,6 +103,16 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
   const [customBackgroundSkills, setCustomBackgroundSkills] = useState(state.originChoiceSelections?.background?.['custom-skills'] ?? [])
   const [customBackgroundToolLanguages, setCustomBackgroundToolLanguages] = useState(state.originChoiceSelections?.background?.['custom-tools-languages'] ?? [])
   const [backgroundFeatureNotes, setBackgroundFeatureNotes] = useState(state.backgroundFeatureNotes ?? '')
+  const [customRaceProfile, setCustomRaceProfile] = useState(() => ({
+    description: state.customRaceProfile?.description ?? '',
+    abilityBonuses: state.customRaceProfile?.abilityBonuses ?? '',
+    movement: state.customRaceProfile?.movement ?? '',
+    senses: state.customRaceProfile?.senses ?? '',
+    resistances: state.customRaceProfile?.resistances ?? '',
+    proficiencies: state.customRaceProfile?.proficiencies ?? '',
+    languages: state.customRaceProfile?.languages ?? '',
+    traits: state.customRaceProfile?.traits ?? '',
+  }))
   const savedRaceSelections = state.originSelections?.raceId === raceId
     ? state.originChoiceSelections?.race
     : undefined
@@ -206,7 +216,10 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
       }
       next = result.state
     } else {
-      next = clearAppliedRaceBenefits(next)
+      next = {
+        ...clearAppliedRaceBenefits(next),
+        customRaceProfile: raceId.trim() ? { ...customRaceProfile } : undefined,
+      }
     }
 
     if (background) {
@@ -373,9 +386,35 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
               ) : null}
             </>
           ) : (
-            <p className="text-sm panel-muted">
-              {customRace ? 'This race is not in the supported 2014 racial catalogue. No ability bonuses or traits will be invented.' : ''}
-            </p>
+            <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+              <p className="text-sm panel-muted">
+                {customRace ? 'Custom / homebrew race profile. These details are saved as descriptive notes only: the app will not apply ability bonuses, movement, senses, resistances or proficiencies automatically. Enter only benefits approved by your DM, then apply any mechanical effects manually.' : ''}
+              </p>
+              <Field label="Race description">
+                <TextArea rows={2} value={customRaceProfile.description} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, description: value })); setApplied(false); onDirty() }} placeholder="Short description of this race" />
+              </Field>
+              <Field label="Ability score bonuses (notes only)">
+                <TextInput value={customRaceProfile.abilityBonuses} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, abilityBonuses: value })); setApplied(false); onDirty() }} placeholder="e.g. DM-approved +2 Strength, +1 Constitution" />
+              </Field>
+              <Field label="Movement">
+                <TextInput value={customRaceProfile.movement} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, movement: value })); setApplied(false); onDirty() }} placeholder="e.g. walking 30 ft.; climbing 20 ft." />
+              </Field>
+              <Field label="Senses">
+                <TextInput value={customRaceProfile.senses} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, senses: value })); setApplied(false); onDirty() }} placeholder="e.g. darkvision 60 ft." />
+              </Field>
+              <Field label="Damage resistances and immunities">
+                <TextInput value={customRaceProfile.resistances} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, resistances: value })); setApplied(false); onDirty() }} placeholder="DM-approved resistances or immunities" />
+              </Field>
+              <Field label="Skill, tool and armour/weapon proficiencies">
+                <TextArea rows={2} value={customRaceProfile.proficiencies} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, proficiencies: value })); setApplied(false); onDirty() }} placeholder="Record approved proficiencies" />
+              </Field>
+              <Field label="Languages">
+                <TextInput value={customRaceProfile.languages} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, languages: value })); setApplied(false); onDirty() }} placeholder="Languages granted by the race" />
+              </Field>
+              <Field label="Racial traits and features">
+                <TextArea rows={4} value={customRaceProfile.traits} onChange={(value) => { setCustomRaceProfile((current) => ({ ...current, traits: value })); setApplied(false); onDirty() }} placeholder="List each trait and a short rules summary" />
+              </Field>
+            </div>
           )}
         </div>
         <Field label="Background">

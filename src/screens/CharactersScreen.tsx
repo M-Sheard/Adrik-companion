@@ -715,6 +715,7 @@ export function CharactersScreen({
                 const result = applyCreationFeatureChoice(creationSheet, creationRuleset, featureId, optionIds)
                 if (result.ok) {
                   setCreationSheet(result.state)
+                  if (creationRuleset === RULESET_2014_5E) setCreationOriginsApplied(false)
                   setCreationGateError(null)
                 }
                 return result
@@ -723,6 +724,7 @@ export function CharactersScreen({
                 const result = applyCreationSubclass(creationSheet, creationRuleset, subclassId)
                 if (result.ok) {
                   setCreationSheet(result.state)
+                  if (creationRuleset === RULESET_2014_5E) setCreationOriginsApplied(false)
                   setCreationGateError(null)
                 }
                 return result

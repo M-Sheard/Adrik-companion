@@ -359,6 +359,7 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
               setBackgroundId(event.currentTarget.value)
               setBackgroundChoices({})
               setBackgroundReplacements({ skills: {}, tools: {}, languages: {} })
+              setBackgroundFeatureNotes('')
               setApplied(false)
               onDirty()
             }}

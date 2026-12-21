@@ -19,7 +19,7 @@ import {
 import { pendingChoiceLabel, pendingChoiceSummary } from '../logic/choiceCompletion.ts'
 import {
   characterSavingThrowBonus,
-  characterSavingThrowProficient,
+  classSavingThrowProficient,
   characterSkillBonus,
   engineChoices,
   engineSpellcastingView,
@@ -28,7 +28,7 @@ import {
   setCharacterLevel,
 } from '../logic/classAutomation.ts'
 import { customInventoryItem, enhancementLabel, inventoryDisplayName, inventoryOriginLabel, itemSupportsEnhancement } from '../logic/equipmentCatalog.ts'
-import { applyIndependentSkillTick } from '../logic/skillProficiencySources.ts'
+import { applyIndependentSkillTick, sourcesForSkill } from '../logic/skillProficiencySources.ts'
 import { xpToNextLevel } from '../logic/progression.ts'
 import { adjustHitPointsForConstitutionChange } from '../logic/hitPoints.ts'
 import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
@@ -332,28 +332,37 @@ export function CharacterScreen({
       </LayoutSection>
 
       <LayoutSection store={store} tab="character" id="saves">
-        {ABILITIES.map((ability) => (
-          <label key={ability} className="flex min-h-12 items-center justify-between gap-2">
-            <span>
-              <input
-                type="checkbox"
-                className="mr-2"
-                checked={state.savingThrowProficiency[ability]}
-                onChange={(e) =>
-                  store.patch((c) => ({
-                    ...c,
-                    savingThrowProficiency: { ...c.savingThrowProficiency, [ability]: e.target.checked },
-                  }))
-                }
-              />
-              {ABILITY_LABELS[ability]}
-              {characterSavingThrowProficient(state, ruleset, ability) && !state.savingThrowProficiency[ability] ? (
-                <span className="text-xs panel-muted"> · class grant</span>
-              ) : null}
-            </span>
-            <strong>{formatMod(characterSavingThrowBonus(state, ruleset, ability))}</strong>
-          </label>
-        ))}
+        {ABILITIES.map((ability) => {
+          const classGrant = classSavingThrowProficient(state, ruleset, ability)
+          const resilientGrant = (state.feats ?? []).some(
+            (feat) => feat.featId === 'resilient' && feat.abilityIncrease === ability,
+          )
+          const manualGrant = Boolean(state.savingThrowProficiency[ability])
+          const lockedGrant = classGrant || resilientGrant
+          return (
+            <label key={ability} className="flex min-h-12 items-center justify-between gap-2">
+              <span>
+                <input
+                  type="checkbox"
+                  className="mr-2"
+                  checked={manualGrant || lockedGrant}
+                  disabled={lockedGrant}
+                  onChange={(e) =>
+                    store.patch((c) => ({
+                      ...c,
+                      savingThrowProficiency: { ...c.savingThrowProficiency, [ability]: e.target.checked },
+                    }))
+                  }
+                />
+                {ABILITY_LABELS[ability]}
+                {classGrant ? <span className="text-xs panel-muted"> · class grant</span> : null}
+                {!classGrant && resilientGrant ? <span className="text-xs panel-muted"> · Resilient feat</span> : null}
+                {!classGrant && !resilientGrant && manualGrant ? <span className="text-xs panel-muted"> · manual</span> : null}
+              </span>
+              <strong>{formatMod(characterSavingThrowBonus(state, ruleset, ability))}</strong>
+            </label>
+          )
+        })}
       </LayoutSection>
 
       <LayoutSection store={store} tab="character" id="skills">
@@ -362,32 +371,38 @@ export function CharacterScreen({
             ? 'No skill proficiencies are recorded. Tick any that apply.'
             : `${confirmedSkillCount} skill proficiencies are recorded. Add or remove independent manual grants here; race, background and class grants are preserved separately.`}
         </p>
-        {SKILLS.map((skill) => (
-          <label key={skill.id} className="flex min-h-12 items-center justify-between gap-2">
-            <span>
-              <input
-                type="checkbox"
-                className="mr-2"
-                checked={Boolean(state.skillProficiency[skill.id])}
-                onChange={(e) =>
-                  store.patch((c) => applyIndependentSkillTick(c, skill.id, e.target.checked))
-                }
-              />
-              {skill.name}{' '}
-              <span className="text-xs panel-muted">
-                ({skill.ability.toUpperCase()}
-                {hasSkillExpertise(state, skill.id)
-                  ? ' · expertise'
-                  : !state.skillProficiency[skill.id] &&
-                      characterSkillBonus(state, ruleset, skill.id) !==
-                        effectiveAbilityMod(state, skill.ability)
-                    ? ' · half proficiency'
-                    : ''})
+        {SKILLS.map((skill) => {
+          const skillSources = sourcesForSkill(state, skill.id)
+          const originGranted = skillSources.some((source) => source !== 'independent')
+          return (
+            <label key={skill.id} className="flex min-h-12 items-center justify-between gap-2">
+              <span>
+                <input
+                  type="checkbox"
+                  className="mr-2"
+                  checked={Boolean(state.skillProficiency[skill.id])}
+                  disabled={originGranted}
+                  onChange={(e) =>
+                    store.patch((c) => applyIndependentSkillTick(c, skill.id, e.target.checked))
+                  }
+                />
+                {skill.name}{' '}
+                <span className="text-xs panel-muted">
+                  ({skill.ability.toUpperCase()}
+                  {hasSkillExpertise(state, skill.id)
+                    ? ' · expertise'
+                    : !state.skillProficiency[skill.id] &&
+                        characterSkillBonus(state, ruleset, skill.id) !==
+                          effectiveAbilityMod(state, skill.ability)
+                      ? ' · half proficiency'
+                      : ''}
+                  {skillSources.length ? ` · ${skillSources.map((source) => source.split(':')[0]).join(', ')}` : ''})
+                </span>
               </span>
-            </span>
-            <strong>{formatMod(characterSkillBonus(state, ruleset, skill.id))}</strong>
-          </label>
-        ))}
+              <strong>{formatMod(characterSkillBonus(state, ruleset, skill.id))}</strong>
+            </label>
+          )
+        })}
       </LayoutSection>
 
       <LayoutSection store={store} tab="character" id="progression">

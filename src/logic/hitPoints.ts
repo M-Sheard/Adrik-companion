@@ -47,6 +47,13 @@ export function adjustHitPointsForConstitutionChange(
     ...state,
     maxHp,
     currentHp: Math.max(0, Math.min(maxHp, state.currentHp + adjustment)),
+    progression: {
+      ...state.progression,
+      history: state.progression.history.map((record) => ({
+        ...record,
+        hpGained: Math.max(1, record.hpGained + (nextModifier - previousModifier)),
+      })),
+    },
   }
 }
 

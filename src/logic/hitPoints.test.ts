@@ -33,13 +33,24 @@ describe('starting hit points', () => {
       subclass: '',
       level: 5,
     })
-    const injured = { ...state, abilities: { ...state.abilities, con: 14 }, maxHp: 30, currentHp: 15 }
+    const history = Array.from({ length: 5 }, (_, index) => ({
+      level: index + 1, date: '', hpGained: 6, notes: '', asi: '', features: '',
+    }))
+    const injured = {
+      ...state,
+      abilities: { ...state.abilities, con: 14 },
+      maxHp: 30,
+      currentHp: 15,
+      progression: { ...state.progression, history },
+    }
     const increased = adjustHitPointsForConstitutionChange(injured, 14, 16)
     expect(increased.maxHp).toBe(35)
     expect(increased.currentHp).toBe(20)
+    expect(increased.progression.history.map((record) => record.hpGained)).toEqual([7, 7, 7, 7, 7])
     const decreased = adjustHitPointsForConstitutionChange(increased, 16, 14)
     expect(decreased.maxHp).toBe(30)
     expect(decreased.currentHp).toBe(15)
+    expect(decreased.progression.history.map((record) => record.hpGained)).toEqual([6, 6, 6, 6, 6])
     expect(adjustHitPointsForConstitutionChange(injured, 14, 15)).toBe(injured)
   })
 

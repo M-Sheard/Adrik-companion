@@ -60,6 +60,11 @@ describe('class spell lists', () => {
       .toBe('10 minutes')
     expect(PHB_2014_NON_SRD_SPELLS.find((spell) => spell.name === 'Conjure Volley')?.area)
       .toBe('40-foot-radius, 20-foot-high cylinder')
+    expect(PHB_2014_NON_SRD_SPELLS.filter((spell) => spell.components.includes('M'))
+      .every((spell) => spell.material.trim().length > 0 && !spell.material.includes('consult the licensed reference'))).toBe(true)
+    expect(PHB_2014_NON_SRD_SPELLS.find((spell) => spell.name === 'Armor of Agathys')?.damageAtSlot['2']).toBe('10')
+    expect(PHB_2014_NON_SRD_SPELLS.find((spell) => spell.name === 'Chromatic Orb')?.damageAtSlot['2']).toBe('4d8')
+    expect(PHB_2014_NON_SRD_SPELLS.find((spell) => spell.name === "Melf's Acid Arrow")?.damageAtSlot['3']).toBe('5d4')
   })
 
   it('keeps Cleric, Paladin, and Druid lists distinct', () => {

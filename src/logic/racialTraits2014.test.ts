@@ -107,6 +107,7 @@ describe('2014 racial traits', () => {
         'skill-proficiency': ['perception'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
+        'extra-language': ['elvish'],
       },
     })
     expect(variant.ok).toBe(true)

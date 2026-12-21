@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import {
   applyOriginProficiencyGrants,
+  hasProficiencyOutsideSource,
   applyIndependentLanguageTick,
   applyIndependentToolTick,
   originBenefitSourceId,
@@ -23,6 +24,28 @@ function character() {
 }
 
 describe('shared race/background proficiency grants', () => {
+  it('detects existing proficiencies across origins while allowing the current origin to be replaced', () => {
+    const base = character()
+    const background = applyOriginProficiencyGrants(base, 'background:soldier', {
+      skills: ['athletics'],
+      tools: ['land-vehicles'],
+      languages: ['dwarvish'],
+    })
+    expect(hasProficiencyOutsideSource(background, 'skill', 'athletics', 'background:')).toBe(false)
+    expect(hasProficiencyOutsideSource(background, 'tool', 'land-vehicles', 'background:')).toBe(false)
+    expect(hasProficiencyOutsideSource(background, 'language', 'dwarvish', 'background:')).toBe(false)
+    expect(hasProficiencyOutsideSource(background, 'skill', 'athletics', 'race:')).toBe(true)
+
+    const both = applyOriginProficiencyGrants(background, 'class:fighter', {
+      skills: ['athletics'],
+      tools: ['land-vehicles'],
+      languages: ['dwarvish'],
+    })
+    expect(hasProficiencyOutsideSource(both, 'skill', 'athletics', 'background:')).toBe(true)
+    expect(hasProficiencyOutsideSource(both, 'tool', 'land-vehicles', 'background:')).toBe(true)
+    expect(hasProficiencyOutsideSource(both, 'language', 'dwarvish', 'background:')).toBe(true)
+  })
+
   it('uses stable, namespaced source ids', () => {
     expect(originBenefitSourceId('background', 'soldier')).toBe('background:soldier')
     expect(originBenefitSourceId('race', 'high-elf')).toBe('race:high-elf')

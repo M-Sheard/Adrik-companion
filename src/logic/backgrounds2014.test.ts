@@ -37,6 +37,15 @@ describe('2014 SRD backgrounds', () => {
     expect(backgroundDefinition2014('urchin')?.name).toBe('Urchin')
   })
 
+  it('does not grant an additional language to the 2014 Outlander background', () => {
+    const outlander = backgroundDefinition2014('outlander')
+    expect(outlander).not.toBeNull()
+    expect(outlander?.choices.some((choice) => choice.kind === 'language')).toBe(false)
+    expect(outlander?.choices).toEqual([
+      expect.objectContaining({ id: 'musical-instrument', kind: 'tool', pool: 'musical-instruments' }),
+    ])
+  })
+
   it('does not add an unlisted pouch to any 2014 background package', () => {
     for (const background of backgroundCatalog2014()) {
       expect(background.equipment.some((item) => item.itemName.toLowerCase() === 'pouch'), background.id).toBe(false)

@@ -295,7 +295,6 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     toolProficiencies: [],
     choices: [
       { id: 'musical-instrument', label: 'Choose one musical instrument', kind: 'tool', count: 1, pool: 'musical-instruments' },
-      { id: 'language', label: 'Choose one language', kind: 'language', count: 1, pool: 'languages' },
     ],
     featureName: 'Wanderer',
     featureSummary: 'You can recall general geography and settlements, and can find food and fresh water for yourself and others while travelling in the wild.',

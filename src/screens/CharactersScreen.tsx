@@ -175,8 +175,7 @@ export function CharactersScreen({
         <Panel>
           <h2 className="text-2xl">No characters yet</h2>
           <p className="text-sm panel-muted">
-            This device is empty. Create a character below or restore a library backup. The app will not invent Adrik
-            or anyone else for you.
+            This device is empty. Create a character below or restore a library backup. No character is created automatically.
           </p>
         </Panel>
       ) : null}
@@ -213,8 +212,8 @@ export function CharactersScreen({
       <Panel>
         <h2 className="text-2xl">New character</h2>
         <p className="text-sm panel-muted">
-          New characters default to the 2014 Player’s Handbook. You can explicitly choose 2024. This does not copy
-          Adrik’s spells, gear, or story.
+          New characters default to the 2014 Player’s Handbook. You can explicitly choose 2024. Every new character starts
+          with its own blank sheet and does not inherit another character’s spells, gear, or story.
         </p>
         <div className="mt-3 grid gap-2">
           <Field label="Name">

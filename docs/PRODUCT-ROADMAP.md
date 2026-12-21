@@ -127,13 +127,13 @@ Point buy and standard array are not required for A if manual ability entry exis
 
 ## B — Complete essential character creation
 
-Status: implementation in progress. The 2014 creation draft requires origin and starting-equipment selections before finalisation. All thirteen 2014 backgrounds are represented with SRD and non-SRD provenance distinguished; custom background names remain manually tracked.
+Status: implementation in progress. The 2014 creation draft requires origin and starting-equipment selections before finalisation. All thirteen 2014 backgrounds are represented with SRD and non-SRD provenance distinguished. Custom 2014 backgrounds support two skills and two tool proficiencies and/or languages; their feature and equipment remain notes/manual.
 
 - Structured background grants and duplicate-proficiency alternatives are implemented for all thirteen 2014 backgrounds, with SRD and non-SRD sources labelled separately.
 - Starting equipment choices are implemented for all twelve 2014 SRD base classes, including the separate class starting-wealth alternative.
-- Race choices include supported 2014 SRD entries and separately labelled Drow and Variant Human options. Variant Human's feat and ability increase are recorded; unsupported races remain manual and clear prior structured racial benefits.
+- Race choices include supported 2014 SRD entries and separately labelled Drow and Variant Human options. Variant Human's two ability increases, one skill and one feat are recorded (no extra language); unsupported races remain manual and clear prior structured racial benefits.
 - The creation draft requires origin and equipment choices and revalidates duplicate grants before saving.
-- Remaining: full character-sheet presentation of origin features, richer custom background/race editing, and Android device testing.
+- Remaining: final full rules/edge-case audit, manual tracking for unsupported/custom races, and Android device testing. Origin proficiency sources and background starting equipment are shown on the Features sheet.
 
 Existing characters must not be forced back through creation.
 
@@ -166,7 +166,7 @@ Status: implementation in progress. The 2014 racial catalogue and origin-choice 
 - Ability bonuses are applied from a saved pre-racial base, so changing race does not stack bonuses.
 - Languages, skill/tool grants, speed/darkvision metadata, racial cantrips, Dragonborn ancestry, breath-weapon shape/range, and resistance metadata are stored structurally.
 - Proficiency duplicates are source-attributed and revalidated before creation finalises.
-- Remaining: full sheet presentation and live automation for every racial trait, plus structured editing for custom/homebrew races.
+- Remaining: final trait audit and structured editing for custom/homebrew races. Table-dependent effects remain clearly manual where the app has no reliable roll or combat integration.
 
 Selected racial speed now feeds calculations. Hill Dwarf Toughness is included in starting and level-up HP. Creation HP is recalculated after Constitution increases. Unsupported and custom race names continue to work as manual entries.
 

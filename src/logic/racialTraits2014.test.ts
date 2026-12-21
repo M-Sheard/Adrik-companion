@@ -31,7 +31,6 @@ describe('2014 racial traits', () => {
       choices: {
         'ability-increases': ['str', 'cha'],
         'skill-proficiency': ['perception'],
-        'extra-language': ['abyssal'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
       },
@@ -42,7 +41,6 @@ describe('2014 racial traits', () => {
     expect(result.state.abilities.dex).toBe(10)
     expect(result.state.abilities.cha).toBe(12)
     expect(sourcesForSkill(result.state, 'perception')).toEqual(['race:variant-human'])
-    expect(sourcesForLanguage(result.state, 'abyssal')).toEqual(['race:variant-human'])
     expect(result.state.feats).toContainEqual(expect.objectContaining({
       featId: 'actor', name: 'Actor', level: 1, abilityIncrease: 'cha',
     }))
@@ -51,13 +49,20 @@ describe('2014 racial traits', () => {
     expect(result.state.racialSpeedFeet).toBe(30)
   })
 
+  it('does not grant a bonus language to a Variant Human', () => {
+    const variantHuman = racialTraitDefinition2014('variant-human')
+    expect(variantHuman?.languages).toEqual(['common'])
+    expect(variantHuman?.choices.map((choice) => choice.id)).toEqual([
+      'ability-increases', 'skill-proficiency', 'bonus-feat',
+    ])
+  })
+
   it('revalidates and removes the Variant Human bonus feat cleanly when the race changes', () => {
     const variant = applyRacialSelection(character(), RULESET_2014_5E, {
       raceId: 'variant-human',
       choices: {
         'ability-increases': ['str', 'dex'],
         'skill-proficiency': ['perception'],
-        'extra-language': ['abyssal'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
       },
@@ -85,7 +90,6 @@ describe('2014 racial traits', () => {
       choices: {
         'ability-increases': ['str', 'dex'],
         'skill-proficiency': ['perception'],
-        'extra-language': ['abyssal'],
         'bonus-feat': ['actor'],
         'bonus-feat-ability': ['cha'],
       },
@@ -113,7 +117,6 @@ describe('2014 racial traits', () => {
       raceId: 'variant-human',
       choices: {
         'ability-increases': ['str', 'dex'], 'skill-proficiency': ['perception'],
-        'extra-language': ['abyssal'],
         'bonus-feat': ['defensive-duelist'], 'bonus-feat-ability': ['dex'],
       },
     })
@@ -123,7 +126,6 @@ describe('2014 racial traits', () => {
       raceId: 'variant-human',
       choices: {
         'ability-increases': ['str', 'dex'], 'skill-proficiency': ['perception'],
-        'extra-language': ['abyssal'],
         'bonus-feat': ['magic-initiate'],
       },
     })

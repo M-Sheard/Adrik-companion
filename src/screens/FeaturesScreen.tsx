@@ -23,6 +23,22 @@ import {
 import { scalingReadoutsFromFeatures, superiorityDieAt } from '../logic/classEngine/index.ts'
 import { DiceError, rollFormula } from '../logic/dice.ts'
 import { hitDieHealing } from '../logic/resources.ts'
+import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
+
+function originSourceLabel(source: string): string {
+  if (source === 'independent') return 'Manual / existing'
+  if (source.startsWith('race:')) return racialTraitDefinition2014(source.slice(5))?.name ?? 'Race'
+  if (source.startsWith('background:')) {
+    const id = source.slice(10)
+    return backgroundDefinition2014(id)?.name ?? (id === 'custom' ? 'Custom background' : 'Background')
+  }
+  if (source.startsWith('class:')) return 'Class feature'
+  return 'Other source'
+}
+
+function proficiencySourceText(sources: string[]): string {
+  return sources.length ? sources.map(originSourceLabel).join(', ') : 'Existing / manual'
+}
 
 export function FeaturesScreen({ store }: { store: CharacterStore }) {
   const { state, ruleset, rulesetLabel, rulesetLimitation } = store
@@ -51,8 +67,14 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
     summary: 'This feature is recorded as a manual tabletop rule.',
     tracking: 'manual' as const,
   })
-  const skillProficiencies = Object.entries(state.skillProficiency).filter(([, proficient]) => proficient).map(([id]) => id)
-  const toolProficiencies = Object.entries(state.toolProficiencySources ?? {}).filter(([, sources]) => sources.length > 0).map(([id]) => id)
+  const skillProficiencies = Object.entries(state.skillProficiency)
+    .filter(([, proficient]) => proficient)
+    .map(([id]) => ({ id, sources: sourcesForSkill(state, id) }))
+  const toolProficiencies = Object.entries(state.toolProficiencySources ?? {})
+    .filter(([, sources]) => sources.length > 0)
+    .map(([id, sources]) => ({ id, sources }))
+  const languageProficiencies = (state.languages ?? []).map((id) => ({ id, sources: sourcesForLanguage(state, id) }))
+  const backgroundEquipment = state.equipment.filter((item) => item.id.startsWith('background-'))
   const breathWeaponSaveDc = 8 + effectiveProficiency(state) + effectiveAbilityMod(state, 'con')
   const breathWeaponDamage = dragonbornBreathWeaponDamage(state.identity.level)
   const timedPreparation = spellPreparationAvailability(state, ruleset) !== 'unrestricted'
@@ -175,6 +197,14 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
                 <h3 className="font-semibold">{backgroundDefinition.name} — {backgroundDefinition.featureName}</h3>
                 <p className="mt-1 text-sm">{backgroundDefinition.featureSummary}</p>
                 {state.backgroundFeatureNotes ? <p className="mt-2 whitespace-pre-wrap text-sm">{state.backgroundFeatureNotes}</p> : null}
+                {backgroundEquipment.length ? (
+                  <div className="mt-2">
+                    <p className="text-sm font-medium">Starting equipment</p>
+                    <p className="text-sm">{backgroundEquipment.map((item) =>
+                      `${item.name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`,
+                    ).join(', ')}.</p>
+                  </div>
+                ) : null}
               </div>
             ) : state.identity.background ? (
               <div className="mt-4 border-t border-[var(--line)] pt-3">
@@ -186,9 +216,21 @@ export function FeaturesScreen({ store }: { store: CharacterStore }) {
             {(skillProficiencies.length || toolProficiencies.length || state.languages?.length) ? (
               <div className="mt-4 border-t border-[var(--line)] pt-3">
                 <h3 className="font-semibold">Proficiencies and languages</h3>
-                {skillProficiencies.length ? <p className="mt-1 text-sm">Skills: {skillProficiencies.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p> : null}
-                {toolProficiencies.length ? <p className="mt-1 text-sm">Tools: {toolProficiencies.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p> : null}
-                {state.languages?.length ? <p className="mt-1 text-sm">Languages: {state.languages.map((id) => id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')).join(', ')}.</p> : null}
+                {skillProficiencies.length ? (
+                  <p className="mt-1 text-sm">Skills: {skillProficiencies.map(({ id, sources }) =>
+                    `${id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')} (${proficiencySourceText(sources)})`,
+                  ).join('; ')}.</p>
+                ) : null}
+                {toolProficiencies.length ? (
+                  <p className="mt-1 text-sm">Tools: {toolProficiencies.map(({ id, sources }) =>
+                    `${id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')} (${proficiencySourceText(sources)})`,
+                  ).join('; ')}.</p>
+                ) : null}
+                {languageProficiencies.length ? (
+                  <p className="mt-1 text-sm">Languages: {languageProficiencies.map(({ id, sources }) =>
+                    `${id.split('-').map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ')} (${proficiencySourceText(sources)})`,
+                  ).join('; ')}.</p>
+                ) : null}
               </div>
             ) : null}
             {racialFeatures.some((feature) => feature.tracking !== 'applied') ? (

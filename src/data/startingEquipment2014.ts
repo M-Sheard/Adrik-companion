@@ -126,7 +126,7 @@ export const CLASS_STARTING_EQUIPMENT_2014_SRD: ClassStartingEquipment2014[] = [
     group('holy-symbol', 'Choose a holy symbol', [option('holy-symbol', 'Choose a holy symbol', [], [choose('holy-symbol', 'Holy symbol', 'holy-symbols')])]),
   ], 5, 4, 10),
   cls('druid', 'Druid', [item('Leather'), item('Explorer’s pack')], [
-    group('weapon-one', 'Choose a shield or weapon', [
+    group('weapon-one', 'Choose a wooden shield or weapon', [
       fixed('Shield'),
       option('simple-weapon', 'Choose one simple weapon', [], [choose('weapon-one', 'Simple weapon', 'simple-weapons')]),
     ]),

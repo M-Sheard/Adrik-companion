@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { BACKGROUND_CHOICE_OPTIONS, BACKGROUNDS_2014_SRD, backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { applyBackgroundSelection, applyCustomBackgroundSelection, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, revalidateAppliedBackground, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
+import { applyBackgroundSelection, applyCustomBackgroundSelection, CUSTOM_BACKGROUND_TOOL_OPTIONS_2014, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, revalidateAppliedBackground, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
 function character() {
@@ -57,6 +57,19 @@ describe('2014 SRD backgrounds', () => {
     if (revalidated.ok) {
       expect(sourcesForSkill(revalidated.state, 'survival')).toEqual(['background:custom'])
       expect(sourcesForLanguage(revalidated.state, 'abyssal')).toEqual(['background:custom'])
+    }
+  })
+
+  it('allows every listed tool proficiency in a custom background', () => {
+    expect(CUSTOM_BACKGROUND_TOOL_OPTIONS_2014).toContain('poisoners-kit')
+    const result = applyCustomBackgroundSelection(character(), RULESET_2014_5E, {
+      skills: ['arcana', 'survival'],
+      toolAndLanguageProficiencies: ['tool:poisoners-kit', 'language:abyssal'],
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.grantedTools).toEqual(['poisoners-kit'])
+      expect(sourcesForTool(result.state, 'poisoners-kit')).toEqual(['background:custom'])
     }
   })
 

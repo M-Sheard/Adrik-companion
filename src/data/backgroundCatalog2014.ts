@@ -160,7 +160,7 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
     featureSummary: 'You usually know where to seek information, or how to obtain it, when you do not know an answer.',
     equipment: [
       { itemName: 'Ink (1 ounce bottle)', quantity: 1 },
-      { itemName: 'Ink pen', quantity: 1 },
+      { itemName: 'Quill', quantity: 1 },
       { itemName: 'Small knife', quantity: 1 },
       { itemName: 'Letter from a dead colleague', quantity: 1 },
       { itemName: 'Clothes, common', quantity: 1 },
@@ -282,6 +282,7 @@ export const BACKGROUNDS_2014: BackgroundDefinition2014[] = [
       { itemName: 'Clothes, common', quantity: 1 },
       { itemName: 'Herbalism kit', quantity: 1 },
     ],
+    equipmentNotes: 'The scroll case is filled with notes from your studies or prayers.',
     equipmentChoices: [],
     startingGold: 5,
   },

@@ -86,6 +86,11 @@ describe('2014 SRD class starting equipment', () => {
     expect(invalid.ok).toBe(false)
   })
 
+  it('labels the Druid starting shield as wooden', () => {
+    const druid = CLASS_STARTING_EQUIPMENT_2014_SRD.find((entry) => entry.classId === 'druid')
+    expect(druid?.choices.find((choice) => choice.id === 'weapon-one')?.label).toContain('wooden shield')
+  })
+
   it('gates restricted cleric equipment on the appropriate proficiency', () => {
     const choices = {
       weapon: { optionId: 'warhammer' },

@@ -389,6 +389,7 @@ const GEAR: EquipmentCatalogEntry[] = [
   phbBackgroundGear('Token to remember parents', 'A small keepsake associated with the character’s parents.'),
   gear('Ink (1 ounce bottle)', 10, 'gp', null),
   gear('Ink pen', 2, 'cp', null),
+  gear('Quill', 2, 'cp', null),
   gear('Jug or pitcher', 2, 'cp', 4),
   gear('Ladder (10-foot)', 1, 'sp', 25),
   gear('Lamp', 5, 'sp', 1, 'other', 'Burns for 6 hours on a flask of oil. Bright light in a 15-foot radius and dim light for another 30 feet.'),

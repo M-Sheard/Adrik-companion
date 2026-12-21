@@ -31,7 +31,7 @@ This document records the first implementation layer for race, background, and s
 
 - SRD 5.1 race/subrace entries include ability-score bonuses, speed/darkvision metadata, language grants, skill/tool choices, and feature identifiers.
 - Half-Elf flexible ability increases and skill/language choices are validated.
-- Variant Human is available in the race selector, with two ability increases, one skill proficiency, and a selectable 1st-level feat. Feat ability increases and prerequisites are validated; feat-specific choices are recorded. The racial feat is tracked separately from ASI feats and removed if the race changes.
+- Variant Human is available in the race selector, with two ability increases, one skill proficiency, and a selectable 1st-level feat. It does not grant an additional language. Feat ability increases and prerequisites are validated; feat-specific choices are recorded. The racial feat is tracked separately from ASI feats and removed if the race changes.
 - High Elf Wizard cantrip, Forest Gnome Minor Illusion, Tiefling Thaumaturgy, and Dragonborn ancestry choices are recorded as racial grants/selections. These are kept separate from class cantrip limits.
 - Dragonborn ancestry resolves damage type, breath weapon shape/range, and matching resistance metadata.
 - Ability scores are recalculated from a saved pre-racial base. Changing a race does not stack bonuses or rewrite that base.
@@ -45,21 +45,20 @@ This document records the first implementation layer for race, background, and s
 - Race and background benefits are applied with source attribution. Finalisation revalidates both after later class choices so a duplicate proficiency cannot silently slip through.
 - Class equipment and background equipment are materialised as character-owned inventory only at finalisation. Changing a choice does not append duplicate inventory copies.
 - Choosing class starting wealth suppresses the class equipment package, accepts the player's rolled total, and still adds the separate background package and background currency.
-- Custom background names and unsupported races can be recorded without receiving guessed SRD benefits. Their detailed benefits and equipment remain manual.
+- Custom 2014 backgrounds support two selected skills and two tool proficiencies and/or languages with source tracking. Their feature and equipment remain manually described in notes; unsupported/custom races remain manual.
 
 ## Remaining implementation work
 
-1. Complete character-sheet presentation of all stored origin benefits, including language and tool proficiency sources, background equipment, and feature notes.
-2. Finish appropriate live automation for remaining racial traits where it can be represented reliably by the app; keep table-dependent effects clearly manual rather than pretending they are resolved.
-3. Add structured editing for custom/homebrew backgrounds and races. The current custom-background path records the name; it does not yet provide a full custom benefits editor.
-4. Complete the full 2014 rules audit and automated regression suite.
-5. Defer Android device testing until the implementation is complete, as requested; it is the final acceptance stage, not an immediate development task.
+1. Continue the 2014 rules audit and complete remaining regression coverage for class/background equipment packages and racial traits.
+2. Custom 2014 backgrounds apply two skills and two tool proficiencies and/or languages; their feature and equipment remain descriptive/manual. Unsupported and homebrew races remain manually tracked rather than receiving guessed rules.
+3. Keep table-dependent racial effects (including advantage, hiding conditions, weapon proficiencies and damage resistance) clearly manual until the app has reliable roll/combat integration.
+4. Defer Android device testing until the implementation is complete, as requested; it is the final acceptance stage, not an immediate development task.
 
 ## Automated validation
 
 - The last fully successful baseline remains GitHub Actions run 50667999088 on commit a17b7d12e8846f9540edb982933ab034eb0bab59: 855 tests across 63 files, lint, web build, and Android debug APK build all passed.
 - That baseline predates the current origin, ASI, racial-feature, and HP corrections and must not be treated as validation of the current branch head.
-- The last run on commit d514789c passed all 893 automated tests and lint but exposed a TypeScript literal-type error in the feat-origin field during the web build. That compile error has been corrected in the latest branch work; a fresh full CI run is required before the branch is considered green.
+- The branch has since received additional origin, custom-background and sheet-presentation changes. A fresh full CI run against the final implementation commit is required before the branch is considered green.
 - Android device testing is deliberately deferred until all implementation work is complete.
 
 ## Important workflow constraints

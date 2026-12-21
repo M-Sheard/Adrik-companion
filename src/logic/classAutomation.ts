@@ -1088,7 +1088,7 @@ export function applyMagicalSecret(
   }
 }
 
-function classSavingThrowProficient(state: CharacterState, ruleset: RulesetId, ability: Ability): boolean {
+export function classSavingThrowProficient(state: CharacterState, ruleset: RulesetId, ability: Ability): boolean {
   const automation = resolveClassAutomation(state, ruleset)
   if (automation.kind !== 'engine') return false
   return automation.definition.savingThrows.includes(ability)

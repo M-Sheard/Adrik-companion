@@ -112,9 +112,9 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
-  it('does not add an unlisted pouch to any 2014 background package', () => {
+  it('includes the starting pouch or purse in every 2014 background package', () => {
     for (const background of backgroundCatalog2014()) {
-      expect(background.equipment.some((item) => item.itemName.toLowerCase() === 'pouch'), background.id).toBe(false)
+      expect(background.equipment.filter((item) => item.itemName === 'Pouch')).toHaveLength(1)
       const selections: Record<string, string[]> = {}
       for (const choice of background.choices) {
         selections[choice.id] = choice.pool === 'languages'
@@ -126,7 +126,10 @@ describe('2014 SRD backgrounds', () => {
       }
       const resolved = resolveBackgroundStartingEquipment(background.id, selections)
       expect(resolved.ok, background.id).toBe(true)
-      if (resolved.ok) expect(resolved.items.some((item) => item.entry.name.toLowerCase() === 'pouch'), background.id).toBe(false)
+      if (resolved.ok) {
+        expect(resolved.items.filter((item) => item.entry.name === 'Pouch'), background.id).toHaveLength(1)
+        expect(resolved.startingGold, background.id).toBe(background.startingGold)
+      }
     }
   })
 

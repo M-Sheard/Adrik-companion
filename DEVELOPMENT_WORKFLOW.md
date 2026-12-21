@@ -138,7 +138,7 @@ See [`PROJECT_STATUS.md`](PROJECT_STATUS.md). High-level:
 
 - Outstanding work is listed in [`docs/PRODUCT-ROADMAP.md`](docs/PRODUCT-ROADMAP.md). A fresh install starts with an empty library.
 - Character-building gaps found by the audits, including starting hit points, class saving throws, Wood Elf speed, backgrounds, and spell-library holes, are roadmap work. They are not accepted features.
-- Adrik-specific Combat paths and user-facing Adrik wording remain until workstream G is implemented. The product name is awaiting approval.
+- Workstream G’s safe gameplay and generic-copy corrections are implemented. Visible product branding still uses the existing name until a replacement is approved; compatibility identifiers remain unchanged.
 - Adrik-table has a later unmerged stability branch. That work is **not** in this repo and must not be copied here unless Marc asks.
 
 ## ChatGPT inspection

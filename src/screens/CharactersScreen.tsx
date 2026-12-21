@@ -454,7 +454,12 @@ export function CharactersScreen({
                   {abilityScoreMethod === 'standard-array' ? (
                     <select
                       value={abilities[ability]}
-                      onChange={(event) => setAbilities((current) => ({ ...current, [ability]: event.currentTarget.value }))}
+                      onChange={(event) => {
+                        // Capture the value before the state updater runs; React may clear currentTarget afterwards.
+                        const selectedScore = event.currentTarget.value
+                        setAbilities((current) => reassignStandardArrayScore2014(current, ability, selectedScore))
+                        setAbilityScoreError(null)
+                      }}
                       className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                     >
                       <option value="">Choose score</option>

@@ -537,4 +537,25 @@ describe('remaining domains, oaths, and martial subclasses', () => {
       true,
     )
   })
+  it('resolves every spell explicitly granted by every 2014 class and subclass feature', () => {
+    const grantedSpellIds = new Set<string>()
+    const visit = (value: unknown): void => {
+      if (Array.isArray(value)) {
+        value.forEach(visit)
+        return
+      }
+      if (!value || typeof value !== 'object') return
+      const record = value as Record<string, unknown>
+      if (typeof record.spellId === 'string' && record.spellId.trim()) {
+        grantedSpellIds.add(record.spellId)
+      }
+      Object.values(record).forEach(visit)
+    }
+
+    productionClassDefinitions(RULESET_2014_5E).forEach(visit)
+    expect(grantedSpellIds.size).toBeGreaterThan(0)
+    const unresolved = [...grantedSpellIds].filter((id) => !librarySpellById(id))
+    expect(unresolved).toEqual([])
+  })
+
 })

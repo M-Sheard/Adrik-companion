@@ -29,6 +29,27 @@ function hitPointsForLevel(
 }
 
 /** Recalculate HP for a new character after racial and starting ASI Constitution increases. */
+/**
+ * Apply the retroactive hit-point change when Constitution's modifier changes.
+ * Current HP moves by the same amount as the maximum, preserving damage taken.
+ */
+export function adjustHitPointsForConstitutionChange(
+  state: CharacterState,
+  previousConstitution: number,
+  nextConstitution: number,
+): CharacterState {
+  const previousModifier = abilityModifierForHitPoints(previousConstitution)
+  const nextModifier = abilityModifierForHitPoints(nextConstitution)
+  const adjustment = (nextModifier - previousModifier) * state.identity.level
+  if (adjustment === 0) return state
+  const maxHp = Math.max(1, state.maxHp + adjustment)
+  return {
+    ...state,
+    maxHp,
+    currentHp: Math.max(0, Math.min(maxHp, state.currentHp + adjustment)),
+  }
+}
+
 export function recalculateCreationHitPoints(state: CharacterState, ruleset: RulesetId): CharacterState {
   if (ruleset !== RULESET_2014_5E) return state
   const maxHp = startingHitPoints({

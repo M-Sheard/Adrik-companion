@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChoiceList } from '../components/ChoiceList.tsx'
 import { CompanionManager } from '../components/CompanionManager.tsx'
 import { EquipmentCatalogPanel } from '../components/EquipmentCatalogPanel.tsx'
@@ -1117,18 +1117,26 @@ export function CharacterScreen({
 
 function AbilityEditor({ ability, store }: { ability: Ability; store: CharacterStore }) {
   const { state } = store
+  const [draftScore, setDraftScore] = useState(String(state.abilities[ability]))
+  useEffect(() => setDraftScore(String(state.abilities[ability])), [state.abilities[ability]])
   const calculated = abilityModifier(state.abilities[ability])
   const overridden = Boolean(state.overrides.abilityMods[ability])
   const shown = overridden && state.abilityModOverrides[ability] != null ? state.abilityModOverrides[ability] : calculated
   return (
     <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-center">
-      <p className="text-xs font-semibold uppercase">{ABILITY_LABELS[ability]}</p>
+      <p className="text-xs font-semibold uppercase">{'${ABILITY_LABELS[ability]}'}</p>
       <TextInput
         type="number"
-        value={state.abilities[ability]}
-        onChange={(v) =>
+        value={draftScore}
+        onChange={setDraftScore}
+        onBlur={() => {
+          const nextScore = Number(draftScore)
+          if (!Number.isInteger(nextScore) || nextScore < 1 || nextScore > 30) {
+            setDraftScore(String(state.abilities[ability]))
+            return
+          }
+          if (nextScore === state.abilities[ability]) return
           store.patch((c) => {
-            const nextScore = Number(v) || 0
             const racialBonus = c.racialAbilityBonuses?.[ability] ?? 0
             const baseAbilityScores = c.baseAbilityScores
               ? { ...c.baseAbilityScores }
@@ -1137,13 +1145,16 @@ function AbilityEditor({ ability, store }: { ability: Ability; store: CharacterS
                   c.abilities[id] - (c.racialAbilityBonuses?.[id] ?? 0),
                 ])) as Record<Ability, number>
             baseAbilityScores[ability] = nextScore - racialBonus
-            return {
+            const updated = {
               ...c,
               abilities: { ...c.abilities, [ability]: nextScore },
               baseAbilityScores,
             }
+            return ability === 'con'
+              ? adjustHitPointsForConstitutionChange(updated, c.abilities.con, nextScore)
+              : updated
           })
-        }
+        }}
       />
       <p className="mt-1 text-lg font-semibold">{formatMod(shown ?? 0)}</p>
       <OverrideBadge
@@ -1171,7 +1182,6 @@ function AbilityEditor({ ability, store }: { ability: Ability; store: CharacterS
     </div>
   )
 }
-
 function DerivedOverride({
   label,
   overridden,

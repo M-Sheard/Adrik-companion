@@ -13,6 +13,7 @@ import { classIdFor } from './identity.ts'
 import { applyLevelUp, previewLevelUp, type LevelUpApply } from './progression.ts'
 import { applyLongRest, applyShortRest } from './resources.ts'
 import { applyAbilityImprovement, validateAbilityImprovement } from './abilityImprovements2014.ts'
+import { adjustHitPointsForConstitutionChange } from './hitPoints.ts'
 import { refreshManagedCompanions } from './classEngine/companionRules.ts'
 import type { CantripResult, PrepareResult } from './spellbook.ts'
 import { toggleCantrip, togglePrepared } from './spellbook.ts'
@@ -616,21 +617,14 @@ export function applyCharacterProgression(
     next = { ...next, knownSpellSelectionOpen: true }
   }
   if (preview.asi) {
-    const oldConModifier = Math.floor((next.abilities.con - 10) / 2)
+    const previousConstitution = next.abilities.con
     const improved = applyAbilityImprovement(next, apply.improvement, next.identity.level)
     if (!improved.ok) return improved
-    const newConModifier = Math.floor((improved.state.abilities.con - 10) / 2)
-    const retroactiveHp = (newConModifier - oldConModifier) * improved.state.identity.level
-    if (retroactiveHp !== 0) {
-      const maxHp = Math.max(1, improved.state.maxHp + retroactiveHp)
-      next = {
-        ...improved.state,
-        maxHp,
-        currentHp: Math.max(0, Math.min(maxHp, improved.state.currentHp + retroactiveHp)),
-      }
-    } else {
-      next = improved.state
-    }
+    next = adjustHitPointsForConstitutionChange(
+      improved.state,
+      previousConstitution,
+      improved.state.abilities.con,
+    )
   }
   return { ok: true, state: refreshManagedCompanions(next) }
 }

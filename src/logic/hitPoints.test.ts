@@ -4,10 +4,28 @@ import { createDefaultAdrik } from '../data/adrikFixture.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
 import { previewCharacterProgression, applyCharacterProgression } from './classAutomation.ts'
 import { baseSpeedForRace, calculatedSpeed, effectiveSpeed } from './calculations.ts'
-import { recalculateCreationHitPoints, startingHitPoints } from './hitPoints.ts'
+import { adjustHitPointsForConstitutionChange, recalculateCreationHitPoints, startingHitPoints } from './hitPoints.ts'
 import { parseCharacter } from './validate.ts'
 
 describe('starting hit points', () => {
+  it('adjusts current and maximum HP when Constitution modifier changes', () => {
+    const state = createBlankCharacter({
+      name: 'Constitution Test',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 5,
+    })
+    const injured = { ...state, abilities: { ...state.abilities, con: 14 }, maxHp: 30, currentHp: 15 }
+    const increased = adjustHitPointsForConstitutionChange(injured, 14, 16)
+    expect(increased.maxHp).toBe(35)
+    expect(increased.currentHp).toBe(20)
+    const decreased = adjustHitPointsForConstitutionChange(increased, 16, 14)
+    expect(decreased.maxHp).toBe(30)
+    expect(decreased.currentHp).toBe(15)
+    expect(adjustHitPointsForConstitutionChange(injured, 14, 15)).toBe(injured)
+  })
+
   it('uses the hit-die maximum plus Constitution at level 1', () => {
     expect(
       startingHitPoints({ level: 1, hitDie: 12, conMod: 2, race: 'Human', ruleset: RULESET_2014_5E }),

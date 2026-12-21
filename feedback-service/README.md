@@ -11,7 +11,7 @@ Set `VITE_FEEDBACK_ENDPOINT` to the deployed Worker URL in the build environment
 1. Create a Cloudflare D1 database named `adrik-feedback`.
 2. Apply `schema.sql` to that database.
 3. Create a Worker using `worker.js` as its entry point and bind the D1 database as `FEEDBACK_DB`.
-4. Set `ALLOWED_ORIGINS` to the exact hosted web-app origin(s), comma-separated. Do not use a wildcard.
+4. Set `ALLOWED_ORIGINS` to the exact hosted web-app origin(s) plus the Capacitor WebView origin(s) used by the Android/iOS builds (commonly `https://localhost` and/or `capacitor://localhost`), comma-separated. Confirm the actual `Origin` header on each target; do not use a wildcard.
 5. Set `RESEND_API_KEY` and `FEEDBACK_NOTIFY_EMAIL` as Worker secrets/variables. Verify a sender domain with Resend and set `FEEDBACK_FROM_EMAIL` to that sender.
 6. Deploy the Worker, then set `VITE_FEEDBACK_ENDPOINT` to its HTTPS URL in the app build environment and rebuild.
 

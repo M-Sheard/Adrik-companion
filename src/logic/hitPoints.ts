@@ -28,7 +28,6 @@ function hitPointsForLevel(
   return Math.max(1, hitDieGain + conMod) + (hillDwarf ? 1 : 0) + (draconicBloodline ? 1 : 0)
 }
 
-/** Recalculate HP for a new character after racial and starting ASI Constitution increases. */
 /**
  * Apply the retroactive hit-point change when Constitution's modifier changes.
  * Current HP moves by the same amount as the maximum, preserving damage taken.
@@ -57,6 +56,7 @@ export function adjustHitPointsForConstitutionChange(
   }
 }
 
+/** Recalculate HP and level-by-level history for a newly created character. */
 export function recalculateCreationHitPoints(state: CharacterState, ruleset: RulesetId): CharacterState {
   if (ruleset !== RULESET_2014_5E) return state
   const maxHp = startingHitPoints({

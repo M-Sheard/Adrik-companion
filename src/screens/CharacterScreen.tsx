@@ -1126,7 +1126,7 @@ function AbilityEditor({ ability, store }: { ability: Ability; store: CharacterS
   const shown = overridden && state.abilityModOverrides[ability] != null ? state.abilityModOverrides[ability] : calculated
   return (
     <div className="rounded-lg border border-[#c9b17a] bg-[#f7efdc] p-2 text-center">
-      <p className="text-xs font-semibold uppercase">{'${ABILITY_LABELS[ability]}'}</p>
+      <p className="text-xs font-semibold uppercase">{ABILITY_LABELS[ability]}</p>
       <TextInput
         type="number"
         value={draftScore}

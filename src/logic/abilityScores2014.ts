@@ -3,6 +3,23 @@ import type { Ability } from '../types.ts'
 export type AbilityScoreMethod2014 = 'standard-array' | 'point-buy' | 'rolled' | 'manual'
 
 export const STANDARD_ARRAY_2014 = [15, 14, 13, 12, 10, 8] as const
+
+/** Reassigns a standard-array score by swapping the displaced ability's previous score. */
+export function reassignStandardArrayScore2014(
+  scores: Record<Ability, string>,
+  ability: Ability,
+  selectedScore: string,
+): Record<Ability, string> {
+  const displacedAbility = (Object.keys(scores) as Ability[]).find(
+    (candidate) => candidate !== ability && scores[candidate] === selectedScore,
+  )
+  if (!displacedAbility) return { ...scores, [ability]: selectedScore }
+  return {
+    ...scores,
+    [ability]: selectedScore,
+    [displacedAbility]: scores[ability],
+  }
+}
 const POINT_BUY_COSTS: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 }
 
 export function pointBuyTotal2014(scores: Record<Ability, number>): number {

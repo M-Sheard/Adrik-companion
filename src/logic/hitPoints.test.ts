@@ -8,6 +8,23 @@ import { adjustHitPointsForConstitutionChange, recalculateCreationHitPoints, sta
 import { parseCharacter } from './validate.ts'
 
 describe('starting hit points', () => {
+  it('creates a complete level-by-level HP history for a higher-level starting character', () => {
+    const state = createBlankCharacter({
+      name: 'History Test',
+      race: 'Hill Dwarf',
+      className: 'Fighter',
+      subclass: '',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    const prepared = { ...state, abilities: { ...state.abilities, con: 14 } }
+    const result = recalculateCreationHitPoints(prepared, RULESET_2014_5E)
+    expect(result.progression.history.map((record) => record.level)).toEqual([1, 2, 3, 4, 5])
+    expect(result.progression.history.map((record) => record.hpGained)).toEqual([13, 9, 9, 9, 9])
+    expect(result.progression.history.reduce((total, record) => total + record.hpGained, 0)).toBe(result.maxHp)
+    expect(result.progression.history[1]?.notes).toContain('average')
+  })
+
   it('adjusts current and maximum HP when Constitution modifier changes', () => {
     const state = createBlankCharacter({
       name: 'Constitution Test',

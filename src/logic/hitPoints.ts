@@ -60,7 +60,36 @@ export function recalculateCreationHitPoints(state: CharacterState, ruleset: Rul
     ruleset,
     subclassId: state.classes[0]?.subclassId,
   })
-  return { ...state, maxHp, currentHp: maxHp }
+  const level = Math.max(1, Math.min(20, Math.floor(state.identity.level) || 1))
+  const historyByLevel = new Map(state.progression.history.map((record) => [record.level, record]))
+  const history = Array.from({ length: level }, (_, index) => {
+    const currentLevel = index + 1
+    const existing = historyByLevel.get(currentLevel)
+    const hpGained = hitPointsForLevel(
+      currentLevel === 1 ? state.hitDice.die : averageHitDie(state.hitDice.die),
+      abilityModifierForHitPoints(state.abilities.con),
+      is2014HillDwarf(state.identity.race, ruleset),
+      is2014DraconicBloodline(state.classes[0]?.subclassId, ruleset),
+    )
+    return existing
+      ? { ...existing, hpGained }
+      : {
+          level: currentLevel,
+          date: '',
+          hpGained,
+          notes: currentLevel === 1
+            ? 'Starting hit points use the class hit-die maximum.'
+            : 'Starting hit points use the 2014 rounded-up average; the original roll and date were not recorded.',
+          asi: '',
+          features: '',
+        }
+  })
+  return {
+    ...state,
+    maxHp,
+    currentHp: maxHp,
+    progression: { ...state.progression, history },
+  }
 }
 
 function abilityModifierForHitPoints(score: number): number {

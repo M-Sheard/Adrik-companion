@@ -722,6 +722,7 @@ export function CharacterScreen({
             <Field label={`HP gained (formula ${preview.hpFormula}; average ${preview.hpAverage})`}>
               <TextInput type="number" value={hpGained} onChange={(v) => setHpGained(Number(v) || 0)} />
             </Field>
+            <p className="text-xs panel-muted">Enter the hit-die result plus your current Constitution modifier. If this level's improvement raises your Constitution modifier, the app applies the retroactive hit-point increase automatically.</p>
             {preview.asi ? (
               <div className="space-y-3 rounded-lg border border-[var(--line)] p-3">
                 <h3 className="font-semibold">Ability Score Improvement</h3>

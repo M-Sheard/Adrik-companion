@@ -118,15 +118,22 @@ h3 {
   }
 }
 
-/* Controls placed on parchment panels need dark text even inside the dark app shell. */
+/* Keep every native choice control readable against the parchment surfaces.
+   !important is needed because Tailwind text-colour utilities otherwise win
+   over this element selector, leaving pale text on a pale select background. */
 select {
-  color: var(--panel-ink);
+  color: var(--panel-ink) !important;
+  background-color: var(--panel);
   color-scheme: light;
 }
 
 select option {
-  color: var(--panel-ink);
-  background: var(--panel);
+  color: var(--panel-ink) !important;
+  background-color: var(--panel) !important;
+}
+
+select option:disabled {
+  color: #766957 !important;
 }
 
 input[type="number"] {

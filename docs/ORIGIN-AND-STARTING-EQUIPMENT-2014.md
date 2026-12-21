@@ -45,7 +45,7 @@ This document records the first implementation layer for race, background, and s
 - Race and background benefits are applied with source attribution. Finalisation revalidates both after later class choices so a duplicate proficiency cannot silently slip through.
 - Class equipment and background equipment are materialised as character-owned inventory only at finalisation. Changing a choice does not append duplicate inventory copies.
 - Choosing class starting wealth suppresses the class equipment package, accepts the player's rolled total, and still adds the separate background package and background currency.
-- Custom 2014 backgrounds support two selected skills and two tool proficiencies and/or languages with source tracking. Their feature and equipment remain manually described in notes; unsupported/custom races remain manual.
+- Custom 2014 backgrounds support two selected skills and two tool proficiencies and/or languages from the sample backgrounds, with source tracking. Their feature and equipment remain manually described in notes; unsupported/custom races remain manual.
 
 ## Remaining implementation work
 

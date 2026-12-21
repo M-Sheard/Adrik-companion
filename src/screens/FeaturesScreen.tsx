@@ -29,7 +29,7 @@ function originSourceLabel(source: string): string {
   if (source === 'independent') return 'Manual / existing'
   if (source.startsWith('race:')) return racialTraitDefinition2014(source.slice(5))?.name ?? 'Race'
   if (source.startsWith('background:')) {
-    const id = source.slice(10)
+    const id = source.slice('background:'.length)
     return backgroundDefinition2014(id)?.name ?? (id === 'custom' ? 'Custom background' : 'Background')
   }
   if (source.startsWith('class:')) return 'Class feature'

@@ -13,7 +13,7 @@ Where an older status document, implementation report, or audit roadmap disagree
 | --- | --- |
 | Repository | https://github.com/M-Sheard/Adrik-companion |
 | Branch | `feature/character-builder-foundations-audit` (working branch; based on `feature/complete-2014-class-system`) |
-| Roadmap date | 20 December 2026 |
+| Roadmap date | 21 December 2026 |
 | Application source at roadmap creation | `333247e`, with documentation commits `e81f4dc` and `a196554` after it |
 | Implementation | Character-builder implementation remains in progress on this branch. Recent origin, ASI, racial-feature, racial-speed, and HP corrections remain subject to a full current-head CI run. Variant Human support has been added but is not yet accepted. Android device testing is deliberately deferred until implementation is complete. B and E are not yet accepted. |
 
@@ -127,7 +127,7 @@ Point buy and standard array are not required for A if manual ability entry exis
 
 ## B — Complete essential character creation
 
-Status: implementation in progress. The 2014 creation draft requires origin and starting-equipment selections before finalisation. All thirteen 2014 backgrounds are represented with SRD and non-SRD provenance distinguished. Custom 2014 backgrounds support two skills and two tool proficiencies and/or languages; their feature and equipment remain notes/manual.
+Status: implementation in progress. The 2014 creation draft requires origin and starting-equipment selections before finalisation. All thirteen 2014 backgrounds are represented with SRD and non-SRD provenance distinguished. Custom 2014 backgrounds support two skills and two tool proficiencies and/or languages from the sample backgrounds; their feature and equipment remain notes/manual.
 
 - Structured background grants and duplicate-proficiency alternatives are implemented for all thirteen 2014 backgrounds, with SRD and non-SRD sources labelled separately.
 - Starting equipment choices are implemented for all twelve 2014 SRD base classes, including the separate class starting-wealth alternative.

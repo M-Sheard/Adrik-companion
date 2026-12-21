@@ -60,17 +60,14 @@ describe('2014 SRD backgrounds', () => {
     }
   })
 
-  it('allows every listed tool proficiency in a custom background', () => {
-    expect(CUSTOM_BACKGROUND_TOOL_OPTIONS_2014).toContain('poisoners-kit')
+  it('limits custom background tool choices to proficiencies from sample backgrounds', () => {
+    expect(CUSTOM_BACKGROUND_TOOL_OPTIONS_2014).not.toContain('poisoners-kit')
     const result = applyCustomBackgroundSelection(character(), RULESET_2014_5E, {
       skills: ['arcana', 'survival'],
       toolAndLanguageProficiencies: ['tool:poisoners-kit', 'language:abyssal'],
     })
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.grantedTools).toEqual(['poisoners-kit'])
-      expect(sourcesForTool(result.state, 'poisoners-kit')).toEqual(['background:custom'])
-    }
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors.join(' ')).toContain('not an available background tool proficiency')
   })
 
   it('rejects duplicate custom background proficiencies', () => {

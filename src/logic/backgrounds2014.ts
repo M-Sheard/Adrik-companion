@@ -202,7 +202,7 @@ export function applyBackgroundSelection(
 }
 
 
-export const CUSTOM_BACKGROUND_TOOL_OPTIONS_2014 = TOOL_PROFICIENCY_IDS_2014
+export const CUSTOM_BACKGROUND_TOOL_OPTIONS_2014 = TOOL_PROFICIENCY_IDS_2014.filter((id) => id !== 'poisoners-kit')
 
 export type CustomBackgroundApplicationInput = {
   skills: string[]

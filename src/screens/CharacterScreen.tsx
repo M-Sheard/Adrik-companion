@@ -208,6 +208,24 @@ export function CharacterScreen({
             />
           </Field>
         </div>
+        {state.customRaceProfile ? (
+          <div className="rounded-lg border border-[var(--line)] p-3">
+            <h3 className="font-semibold">Custom / homebrew race profile</h3>
+            <p className="mt-1 text-sm panel-muted">Descriptive record only. These notes do not automatically grant rules effects.</p>
+            {state.customRaceProfile.description ? <p className="mt-2 text-sm">{state.customRaceProfile.description}</p> : null}
+            {([
+              ['Ability bonuses', state.customRaceProfile.abilityBonuses],
+              ['Movement', state.customRaceProfile.movement],
+              ['Senses', state.customRaceProfile.senses],
+              ['Resistances and immunities', state.customRaceProfile.resistances],
+              ['Proficiencies', state.customRaceProfile.proficiencies],
+              ['Languages', state.customRaceProfile.languages],
+              ['Racial traits', state.customRaceProfile.traits],
+            ] as const).filter(([, value]) => Boolean(value.trim())).map(([label, value]) => (
+              <p key={label} className="mt-2 text-sm"><strong>{label}:</strong> {value}</p>
+            ))}
+          </div>
+        ) : null}
         <Field label="Background" hint={structuredBackground ? 'Locked because background proficiencies and features are applied.' : 'Manual or custom background'}>
           <TextInput
             value={state.identity.background}

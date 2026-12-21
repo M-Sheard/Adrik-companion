@@ -226,11 +226,17 @@ export function classStartingEquipment2014(classId: string): ClassStartingEquipm
 }
 
 /** Class/subclass proficiencies that unlock restricted 2014 cleric starting equipment. */
-export function classStartingEquipmentRequirements2014(classId: string, subclass: string): string[] {
+export function classStartingEquipmentRequirements2014(
+  classId: string,
+  subclass: string,
+  racialFeatureIds: string[] = [],
+): string[] {
   if (classId.trim().toLowerCase() !== 'cleric') return []
   const domain = subclass.trim().toLowerCase()
   const requirements: string[] = []
   if (['life', 'nature', 'tempest', 'war'].some((name) => domain.includes(name))) requirements.push('heavy-armor-proficiency')
-  if (['tempest', 'war'].some((name) => domain.includes(name))) requirements.push('warhammer-proficiency')
+  if (['tempest', 'war'].some((name) => domain.includes(name)) || racialFeatureIds.includes('dwarven-combat-training')) {
+    requirements.push('warhammer-proficiency')
+  }
   return requirements
 }

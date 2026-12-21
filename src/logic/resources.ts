@@ -114,7 +114,8 @@ export function hitDieHealing(roll: number, conMod: number, durable = false): nu
 
 export function applyHitDieHeal(state: CharacterState, roll: number, ruleset: RulesetId): CharacterState {
   if (state.hitDice.used >= state.hitDice.max) return state
-  const heal = hitDieHealing(roll, effectiveAbilityMod(state, 'con'), (state.feats ?? []).some((feat) => feat.featId === 'durable'))
+  const durable = ruleset === RULESET_2014_5E && (state.feats ?? []).some((feat) => feat.featId === 'durable')
+  const heal = hitDieHealing(roll, effectiveAbilityMod(state, 'con'), durable)
   const maxHp = effectiveMaxHp(state, ruleset)
   return {
     ...state,

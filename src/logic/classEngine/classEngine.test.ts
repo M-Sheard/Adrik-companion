@@ -141,6 +141,51 @@ const PROFICIENCY_FIXTURE: ClassEngineDefinition = {
 }
 
 describe('class engine foundations', () => {
+  it('excludes skills already granted by race or background from class skill choices', () => {
+    const definition: ClassEngineDefinition = {
+      id: 'fixture-class-skills',
+      name: 'Class Skill Tester',
+      ruleset: RULESET_2014_5E,
+      hitDie: 8,
+      savingThrows: ['str', 'dex'],
+      subclassLevel: 20,
+      implemented: true,
+      origin: 'architecture-fixture',
+      spellcasting: null,
+      features: [{
+        id: 'fx-class-skills',
+        name: 'Class Skills',
+        level: 1,
+        source: 'class',
+        grant: 'automatic',
+        choice: {
+          id: 'class-skills',
+          prompt: 'Choose two class skills',
+          pick: 2,
+          deferrable: false,
+          options: [
+            { id: 'athletics', name: 'Athletics', grantsSkillProficiency: true },
+            { id: 'perception', name: 'Perception', grantsSkillProficiency: true },
+            { id: 'survival', name: 'Survival', grantsSkillProficiency: true },
+          ],
+        },
+      }],
+      resources: [],
+      subclasses: [],
+      progression: completeProgression([{ level: 1, featureIds: ['fx-class-skills'] }]),
+    }
+    const blank = sheetForFixture(definition, { level: 1 })
+    const sheet = { ...blank, skillProficiency: { ...blank.skillProficiency, athletics: true } }
+    const choices = resolveChoices(subj(sheet, definition), definition)
+    expect(choices.ok).toBe(true)
+    if (!choices.ok) return
+    const skills = choices.value.find((row) => row.choiceId === 'class-skills')
+    expect(skills?.eligibleOptionIds).not.toContain('athletics')
+    expect(skills?.eligibleOptionIds).toContain('perception')
+    const rejected = selectChoice(subj(sheet, definition), definition, 'fx-class-skills', ['athletics', 'survival'])
+    expect(rejected.ok).toBe(false)
+  })
+
   it('refuses unimplemented definitions', () => {
     const sheet = sheetForFixture(FIXTURE_UNIMPLEMENTED, { level: 1 })
     const preview = previewEngineProgression(subj(sheet, FIXTURE_UNIMPLEMENTED), FIXTURE_UNIMPLEMENTED)

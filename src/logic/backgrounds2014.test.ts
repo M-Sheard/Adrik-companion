@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankCharacter } from '../data/defaults.ts'
 import { BACKGROUND_CHOICE_OPTIONS, BACKGROUNDS_2014_SRD, backgroundCatalog2014, backgroundDefinition2014 } from '../data/backgroundCatalog2014.ts'
 import { RULESET_2014_5E, RULESET_2024_5E } from '../types.ts'
-import { applyBackgroundSelection, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, revalidateAppliedBackground, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
+import { applyBackgroundSelection, applyCustomBackgroundSelection, revalidateAppliedBackground, LANGUAGE_OPTIONS_2014, materializeBackgroundStartingEquipment, revalidateAppliedBackground, resolveBackgroundStartingEquipment, validateBackgroundApplication } from './backgrounds2014.ts'
 import { sourcesForLanguage, sourcesForSkill, sourcesForTool } from './skillProficiencySources.ts'
 
 function character() {
@@ -35,6 +35,44 @@ describe('2014 SRD backgrounds', () => {
     expect(backgroundDefinition2014('sailor')?.equipment.map((item) => item.itemName)).toContain('Lucky charm')
     expect(backgroundDefinition2014('SAGE')?.name).toBe('Sage')
     expect(backgroundDefinition2014('urchin')?.name).toBe('Urchin')
+  })
+
+
+  it('applies and revalidates a custom background with two skills and two mixed tool or language proficiencies', () => {
+    const result = applyCustomBackgroundSelection(character(), RULESET_2014_5E, {
+      skills: ['arcana', 'survival'],
+      toolAndLanguageProficiencies: ['tool:herbalism-kit', 'language:abyssal'],
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.grantedSkills).toEqual(['arcana', 'survival'])
+    expect(result.grantedTools).toEqual(['herbalism-kit'])
+    expect(result.grantedLanguages).toEqual(['abyssal'])
+    expect(sourcesForSkill(result.state, 'arcana')).toEqual(['background:custom'])
+    expect(sourcesForTool(result.state, 'herbalism-kit')).toEqual(['background:custom'])
+    expect(sourcesForLanguage(result.state, 'abyssal')).toEqual(['background:custom'])
+    expect(result.state.originSelections?.backgroundId).toBe('custom')
+    const revalidated = revalidateAppliedBackground(result.state, RULESET_2014_5E)
+    expect(revalidated.ok).toBe(true)
+    if (revalidated.ok) {
+      expect(sourcesForSkill(revalidated.state, 'survival')).toEqual(['background:custom'])
+      expect(sourcesForLanguage(revalidated.state, 'abyssal')).toEqual(['background:custom'])
+    }
+  })
+
+  it('rejects duplicate custom background proficiencies', () => {
+    const base = character()
+    base.skillProficiency.arcana = true
+    base.languages = ['common']
+    const result = applyCustomBackgroundSelection(base, RULESET_2014_5E, {
+      skills: ['arcana', 'survival'],
+      toolAndLanguageProficiencies: ['tool:herbalism-kit', 'language:common'],
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.errors.join(' ')).toContain('arcana is already proficient')
+      expect(result.errors.join(' ')).toContain('common is already known')
+    }
   })
 
   it('does not grant an additional language to the 2014 Outlander background', () => {

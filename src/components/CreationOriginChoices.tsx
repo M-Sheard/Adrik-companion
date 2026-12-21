@@ -3,7 +3,7 @@ import { BACKGROUND_CHOICE_OPTIONS, backgroundCatalog2014, backgroundDefinition2
 import { racialTraitDefinition2014, RACE_CHOICE_OPTIONS_2014 } from '../data/racialTraits2014.ts'
 import { FEATS_2014_ALL, featDefinition2014 } from '../data/feats2014.ts'
 import { SRD_WIZARD_SPELLS } from '../data/spellLibrary.ts'
-import { applyBackgroundSelection } from '../logic/backgrounds2014.ts'
+import { applyBackgroundSelection, applyCustomBackgroundSelection, CUSTOM_BACKGROUND_TOOL_OPTIONS_2014 } from '../logic/backgrounds2014.ts'
 import { originBenefitSourceId, removeOriginProficiencyGrants, sourcesForLanguage, sourcesForSkill, sourcesForTool } from '../logic/skillProficiencySources.ts'
 import { LANGUAGE_OPTIONS_2014, SKILL_IDS_2014, TOOL_PROFICIENCY_IDS_2014 } from '../logic/backgrounds2014.ts'
 import { applyRacialSelection, clearAppliedRaceBenefits } from '../logic/racialTraits2014.ts'
@@ -20,6 +20,8 @@ type Props = {
 }
 
 function labelForId(value: string): string {
+  if (value.startsWith('tool:')) return `Tool — ${labelForId(value.slice(5))}`
+  if (value.startsWith('language:')) return `Language — ${labelForId(value.slice(9))}`
   return featDefinition2014(value)?.name ?? value.split('-').map((part) => part ? part[0]!.toUpperCase() + part.slice(1) : part).join(' ')
 }
 
@@ -71,8 +73,10 @@ function ChoiceField({
 }
 
 export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty }: Props) {
-  const [backgroundId, setBackgroundId] = useState('')
-  const [customBackground, setCustomBackground] = useState('')
+  const [backgroundId, setBackgroundId] = useState(state.originSelections?.backgroundId ?? '')
+  const [customBackground, setCustomBackground] = useState(state.identity.background ?? '')
+  const [customBackgroundSkills, setCustomBackgroundSkills] = useState(state.originChoiceSelections?.background?.['custom-skills'] ?? [])
+  const [customBackgroundToolLanguages, setCustomBackgroundToolLanguages] = useState(state.originChoiceSelections?.background?.['custom-tools-languages'] ?? [])
   const [backgroundFeatureNotes, setBackgroundFeatureNotes] = useState(state.backgroundFeatureNotes ?? '')
   const [raceChoices, setRaceChoices] = useState<Record<string, string[]>>({})
   const [backgroundChoices, setBackgroundChoices] = useState<Record<string, string[]>>({})
@@ -131,6 +135,11 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
     const otherSources = sourcesForTool(state, tool).filter((source) => !source.startsWith('background:'))
     return racialTools.includes(tool) || otherSources.length > 0
   })
+  const customSkillOptions = SKILL_IDS_2014.filter((skill) => !racialSkills.includes(skill) && !otherSkillSource(skill))
+  const customToolLanguageOptions = [
+    ...CUSTOM_BACKGROUND_TOOL_OPTIONS_2014.filter((tool) => !racialTools.includes(tool) && !otherToolSource(tool)).map((tool) => `tool:${tool}`),
+    ...LANGUAGE_OPTIONS_2014.filter((language) => !racialLanguages.includes(language) && !otherLanguageSource(language)).map((language) => `language:${language}`),
+  ]
   const duplicateBackgroundLanguages = (background?.choices.filter((choice) => choice.kind === 'language')
     .flatMap((choice) => backgroundChoices[choice.id] ?? []) ?? [])
     .filter((language) => {
@@ -190,14 +199,18 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
         setError('Enter the custom background name.')
         return
       }
-      const otherOriginChoices = { ...(next.originChoiceSelections ?? {}) }
-      delete otherOriginChoices.background
+      const result = applyCustomBackgroundSelection(next, ruleset, {
+        skills: customBackgroundSkills,
+        toolAndLanguageProficiencies: customBackgroundToolLanguages,
+      })
+      if (!result.ok) {
+        setError(result.errors.join(' '))
+        return
+      }
       next = {
-        ...next,
-        identity: { ...next.identity, background: customBackground.trim() },
+        ...result.state,
+        identity: { ...result.state.identity, background: customBackground.trim() },
         backgroundFeatureNotes: backgroundFeatureNotes.trim(),
-        originSelections: { ...(next.originSelections ?? { raceId: null, backgroundId: null }), backgroundId: null },
-        originChoiceSelections: Object.keys(otherOriginChoices).length ? otherOriginChoices : undefined,
       }
     } else {
       setError('Choose a background or select Custom / Homebrew.')
@@ -462,8 +475,22 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
             <Field label="Custom background name">
               <TextInput value={customBackground} onChange={(value) => { setCustomBackground(value); setApplied(false); onDirty() }} placeholder="Background name" />
             </Field>
-            <Field label="Custom background feature and benefits">
-              <TextArea value={backgroundFeatureNotes} onChange={(value) => { setBackgroundFeatureNotes(value); setApplied(false); onDirty() }} rows={4} placeholder="Record the feature, proficiencies, languages and equipment granted by this custom background." />
+            <ChoiceField
+              label="Choose two skill proficiencies"
+              count={2}
+              options={[...new Set([...customSkillOptions, ...customBackgroundSkills])]}
+              values={customBackgroundSkills}
+              onChange={(values) => { setCustomBackgroundSkills(values); setApplied(false); onDirty() }}
+            />
+            <ChoiceField
+              label="Choose two tool proficiencies and/or languages"
+              count={2}
+              options={[...new Set([...customToolLanguageOptions, ...customBackgroundToolLanguages])]}
+              values={customBackgroundToolLanguages}
+              onChange={(values) => { setCustomBackgroundToolLanguages(values); setApplied(false); onDirty() }}
+            />
+            <Field label="Custom background feature, equipment and other notes">
+              <TextArea value={backgroundFeatureNotes} onChange={(value) => { setBackgroundFeatureNotes(value); setApplied(false); onDirty() }} rows={4} placeholder="Record the background feature, starting equipment and any other custom details. Proficiencies selected above are applied automatically." />
             </Field>
           </>
         ) : null}

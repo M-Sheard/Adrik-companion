@@ -200,6 +200,81 @@ export function applyBackgroundSelection(
   return { ok: true, state: next, grantedSkills, grantedTools, grantedLanguages }
 }
 
+
+export const CUSTOM_BACKGROUND_TOOL_OPTIONS_2014 = TOOL_PROFICIENCY_IDS_2014.filter((id) => id !== 'poisoners-kit')
+
+export type CustomBackgroundApplicationInput = {
+  skills: string[]
+  toolAndLanguageProficiencies: string[]
+}
+
+/** Apply the 2014 custom-background option: two skills and two tools/languages in any combination. */
+export function applyCustomBackgroundSelection(
+  state: CharacterState,
+  ruleset: string,
+  input: CustomBackgroundApplicationInput,
+): BackgroundApplicationResult {
+  if (ruleset !== RULESET_2014_5E) return { ok: false, errors: ['2014 custom backgrounds cannot be applied to a different ruleset.'] }
+  const skills = unique((input.skills ?? []).map((id) => id.trim().toLowerCase()).filter(Boolean))
+  const grants = unique((input.toolAndLanguageProficiencies ?? []).map((id) => id.trim().toLowerCase()).filter(Boolean))
+  const errors: string[] = []
+  if (skills.length !== 2) errors.push('Custom background: choose exactly two different skills.')
+  if (grants.length !== 2) errors.push('Custom background: choose exactly two different tool proficiencies and/or languages.')
+  for (const skill of skills) {
+    if (!(SKILL_IDS_2014 as readonly string[]).includes(skill)) errors.push(`Custom background: ${skill} is not a valid skill.`)
+  }
+  const tools = grants.filter((id) => id.startsWith('tool:')).map((id) => id.slice(5))
+  const languages = grants.filter((id) => id.startsWith('language:')).map((id) => id.slice(9))
+  if (tools.length + languages.length !== grants.length) errors.push('Custom background: each proficiency choice must be a tool or language.')
+  for (const tool of tools) {
+    if (!(CUSTOM_BACKGROUND_TOOL_OPTIONS_2014 as readonly string[]).includes(tool)) errors.push(`Custom background: ${tool} is not an available background tool proficiency.`)
+  }
+  for (const language of languages) {
+    if (!(LANGUAGE_OPTIONS_2014 as readonly string[]).includes(language)) errors.push(`Custom background: ${language} is not a valid language.`)
+  }
+  const previousBackgroundId = state.originSelections?.backgroundId
+  const clean = previousBackgroundId
+    ? removeOriginProficiencyGrants(state, originBenefitSourceId('background', previousBackgroundId))
+    : state
+  for (const skill of skills) {
+    if (clean.skillProficiency[skill]) errors.push(`Custom background: ${skill} is already proficient; choose a different skill.`)
+  }
+  for (const tool of tools) {
+    if (sourcesForTool(clean, tool).length) errors.push(`Custom background: ${tool} is already proficient; choose a different tool.`)
+  }
+  for (const language of languages) {
+    if ((clean.languages ?? []).includes(language)) errors.push(`Custom background: ${language} is already known; choose a different language.`)
+  }
+  if (errors.length) return { ok: false, errors }
+  const sourceId = originBenefitSourceId('background', 'custom')
+  const grantedSkills = skills
+  const grantedTools = tools
+  const grantedLanguages = languages
+  const granted = applyOriginProficiencyGrants(clean, sourceId, {
+    skills: grantedSkills,
+    tools: grantedTools,
+    languages: grantedLanguages,
+  })
+  const previousOrigins = state.originSelections ?? { raceId: null, backgroundId: null }
+  return {
+    ok: true,
+    state: {
+      ...granted,
+      originSelections: { ...previousOrigins, backgroundId: 'custom' },
+      originChoiceSelections: {
+        ...(granted.originChoiceSelections ?? {}),
+        background: {
+          'custom-skills': skills,
+          'custom-tools-languages': grants,
+        },
+      },
+    },
+    grantedSkills,
+    grantedTools,
+    grantedLanguages,
+  }
+}
+
 export function backgroundFeatureSummary(id: string): string | null {
   return backgroundDefinition2014(id)?.featureSummary ?? null
 }
@@ -288,6 +363,12 @@ export function revalidateAppliedBackground(
     return { ok: true, state, grantedSkills: [], grantedTools: [], grantedLanguages: [] }
   }
   const saved = state.originChoiceSelections?.background ?? {}
+  if (backgroundId === 'custom') {
+    return applyCustomBackgroundSelection(state, ruleset, {
+      skills: saved['custom-skills'] ?? [],
+      toolAndLanguageProficiencies: saved['custom-tools-languages'] ?? [],
+    })
+  }
   const choices: Record<string, string[]> = {}
   const replacements: BackgroundReplacementSelections = { skills: {}, tools: {}, languages: {} }
   for (const [key, values] of Object.entries(saved)) {

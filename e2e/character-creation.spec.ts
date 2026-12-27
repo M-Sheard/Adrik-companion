@@ -336,7 +336,7 @@ test('complete a real Cleric character from creation through every level to 20',
 async function chooseSpellOptions(page: import('@playwright/test').Page, title: string, count: number) {
   const section = page.getByText(title, { exact: true }).locator('xpath=..')
   for (let index = 0; index < count; index += 1) {
-    const option = section.getByRole('button').filter({ hasText: /· (Choose|Add)$/ }).first()
+    const option = section.getByRole('button').filter({ hasText: /· (Choose|Add|Learn)$/ }).first()
     await expect(option, `Expected another available ${title} choice`).toBeVisible()
     await option.click()
   }
@@ -557,6 +557,7 @@ test('complete a real Bard character from creation through every level to 20, in
 
   await completeSimpleOriginAndEquipment(page)
   await chooseSpellOptions(page, 'Cantrips', 2)
+  await chooseSpellOptions(page, 'Known spells', 4)
   await page.getByRole('button', { name: 'Finish character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toHaveCount(0)
   await openProgression(page)

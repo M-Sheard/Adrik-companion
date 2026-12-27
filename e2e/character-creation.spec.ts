@@ -542,6 +542,7 @@ test('complete a real Bard character from creation through every level to 20, in
 
   await page.goto('/')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Bard')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('bard')
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')

@@ -49,7 +49,7 @@ test('character creation opens the real 2014 choices workflow and blocks prematu
 test('all 2014 class, subclass and race choices are reachable in the real creation form', async ({ page }) => {
   await page.goto('/')
   const race = page.getByRole('combobox', { name: /^Race/ })
-  const classSelect = page.getByRole('combobox', { name: 'Class', exact: true })
+  const classSelect = page.getByRole('combobox', { name: /^Class/ })
   const level = page.getByRole('spinbutton', { name: 'Level', exact: true })
 
   const raceValues = await race.locator('option').evaluateAll(options =>

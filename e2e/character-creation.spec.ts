@@ -5,9 +5,9 @@ test('application opens cleanly and renders the empty character library', async 
   page.on('pageerror', error => pageErrors.push(error.message))
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Characters', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'No characters yet' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'New character' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New character', exact: true })).toBeVisible()
   await expect(page.getByText('New characters default to the 2014 Player’s Handbook.')).toBeVisible()
   expect(pageErrors).toEqual([])
 })
@@ -16,8 +16,8 @@ test('2014 point-buy controls accept a Dexterity 13 allocation from pre-populate
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'New character' })).toBeVisible()
 
-  await page.getByLabel('Ability score method').selectOption('point-buy')
-  await page.getByLabel('Dexterity', { exact: true }).selectOption('13')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('point-buy')
+  await page.getByRole('combobox', { name: 'Dexterity', exact: true }).selectOption('13')
 
   await expect(page.getByText(/Point buy spent: 5 \/ 27 points/)).toBeVisible()
   await expect(page.getByText(/22 points remaining/)).toBeVisible()
@@ -29,11 +29,11 @@ test('character creation opens the real 2014 choices workflow and blocks prematu
   page.on('pageerror', error => pageErrors.push(error.message))
 
   await page.goto('/')
-  await page.getByLabel('Name', { exact: true }).fill('E2E Cleric')
-  await page.getByLabel('Race', { exact: true }).selectOption({ label: 'Hill Dwarf' })
-  await page.getByLabel('Class', { exact: true }).selectOption({ label: 'Cleric' })
-  await page.getByLabel('Subclass', { exact: true }).selectOption({ label: 'Light Domain' })
-  await page.getByLabel('Level', { exact: true }).fill('1')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Cleric')
+  await page.getByRole('combobox', { name: /^Race/ }).selectOption({ label: 'Hill Dwarf' })
+  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption({ label: 'Cleric' })
+  await page.getByRole('combobox', { name: /^Subclass/ }).selectOption({ label: 'Light Domain' })
+  await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
   await page.getByLabel('Ability score method').selectOption('standard-array')
 
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
@@ -90,7 +90,7 @@ test('all four ability-score methods are available and retain valid user input',
 
   await method.selectOption('standard-array')
   await expect(method).toHaveValue('standard-array')
-  await page.getByLabel('Strength', { exact: true }).selectOption('15')
+  await page.getByRole('combobox', { name: 'Strength', exact: true }).selectOption('15')
   await page.getByLabel('Dexterity', { exact: true }).selectOption('14')
   await expect(page.getByLabel('Strength', { exact: true })).toHaveValue('15')
   await expect(page.getByLabel('Dexterity', { exact: true })).toHaveValue('14')
@@ -175,7 +175,7 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
 
-  const background = page.getByLabel('Background', { exact: true })
+  const background = page.getByRole('combobox', { name: 'Background', exact: true })
   const backgroundValues = await background.locator('option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value).filter(value => value && value !== 'custom'),
   )
@@ -187,12 +187,12 @@ test('complete a real Fighter character from creation through every level to 20'
     await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
   }
   await background.selectOption('charlatan')
-  await page.getByLabel('Choose one set of con tools', { exact: true }).selectOption('marked-cards')
+  await page.getByRole('combobox', { name: 'Choose one set of con tools', exact: true }).selectOption('marked-cards')
   await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
   await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
 
-  await page.getByLabel('Class starting option', { exact: true }).selectOption('wealth')
-  await page.getByLabel('Your rolled class starting gold', { exact: true }).fill('100')
+  await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('wealth')
+  await page.getByRole('spinbutton', { name: 'Your rolled class starting gold', exact: true }).fill('100')
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
 
@@ -212,7 +212,7 @@ test('complete a real Fighter character from creation through every level to 20'
     await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
 
     if ([4, 6, 8, 12, 14, 16, 19].includes(nextLevel)) {
-      const firstAbility = page.getByLabel('First ability', { exact: true })
+      const firstAbility = page.getByRole('combobox', { name: 'First ability', exact: true })
       const available = await firstAbility.locator('option').evaluateAll(options =>
         options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
       )

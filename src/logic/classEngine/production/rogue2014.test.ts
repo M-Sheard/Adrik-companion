@@ -35,9 +35,7 @@ import { engineDefinitionFor } from './index.ts'
 const ROGUE_FOUR_SKILLS = ['stealth', 'perception', 'acrobatics', 'investigation'] as const
 
 function withSkills(state: CharacterState, skillIds: string[]): CharacterState {
-  const skillProficiency = { ...state.skillProficiency }
-  for (const id of skillIds) skillProficiency[id] = true
-  return { ...state, skillProficiency }
+  return skillIds.reduce((next, id) => applyIndependentSkillTick(next, id, true), state)
 }
 
 function withClassSkills(state: CharacterState, skillIds: readonly string[] = ROGUE_FOUR_SKILLS): CharacterState {

@@ -131,9 +131,19 @@ export function parseLibrary(raw: unknown, errors: string[]): LocalCharacterLibr
     }
     return null
   }
-  if (typeof raw.formatVersion === 'number' && raw.formatVersion > LIBRARY_FORMAT_VERSION) {
-    errors.push(`Unsupported library version (${String(raw.formatVersion)}).`)
-    return null
+  if (raw.formatVersion !== undefined) {
+    if (
+      typeof raw.formatVersion !== 'number' ||
+      !Number.isInteger(raw.formatVersion) ||
+      raw.formatVersion < 1
+    ) {
+      errors.push('The character library version is invalid.')
+      return null
+    }
+    if (raw.formatVersion > LIBRARY_FORMAT_VERSION) {
+      errors.push(`Unsupported library version (${String(raw.formatVersion)}).`)
+      return null
+    }
   }
   const sheetLayoutDefaults = parseSheetLayout(raw.sheetLayoutDefaults)
   const parsedDefaults = parseTabLayouts(raw.tabLayoutDefaults)
@@ -143,6 +153,10 @@ export function parseLibrary(raw: unknown, errors: string[]): LocalCharacterLibr
       : parsedDefaults
   const layoutCustomisationEnabled = raw.layoutCustomisationEnabled === true
   if (raw.characters.length === 0) {
+    if (typeof raw.activeCharacterId === 'string' && raw.activeCharacterId.trim()) {
+      errors.push('The active character is missing or does not match a saved id.')
+      return null
+    }
     return {
       format: LIBRARY_FORMAT,
       formatVersion: LIBRARY_FORMAT_VERSION,

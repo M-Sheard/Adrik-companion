@@ -470,6 +470,14 @@ test('complete a real Paladin character from creation through every level to 20'
     if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
 
     await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    if (nextLevel === 2) {
+      await page.getByRole('button', { name: 'Spells', exact: true }).first().click()
+      const firstPreparation = page.getByRole('button', { name: /Prepare$/ }).first()
+      await expect(firstPreparation).toBeVisible()
+      await firstPreparation.click()
+      await expect(page.getByText(/Prepared spells: 1 \/ /)).toBeVisible()
+      await page.getByRole('button', { name: 'Finish preparing', exact: true }).click()
+    }
     const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
     if (await outstanding.isVisible().catch(() => false)) {
       await completeRequiredChoiceRows(page)

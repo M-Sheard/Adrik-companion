@@ -21,7 +21,7 @@ import { revalidateAppliedBackground } from '../logic/backgrounds2014.ts'
 import { applyStartingAbilityImprovements } from '../logic/abilityImprovements2014.ts'
 import { revalidateAppliedRace } from '../logic/racialTraits2014.ts'
 import { recalculateCreationHitPoints } from '../logic/hitPoints.ts'
-import { STANDARD_ARRAY_2014, pointBuyTotal2014, reassignStandardArrayScore2014, validateAbilityScores2014, type AbilityScoreMethod2014 } from '../logic/abilityScores2014.ts'
+import { STANDARD_ARRAY_2014, pointBuyTotal2014, reassignStandardArrayScore2014, updatePointBuyScore2014, validateAbilityScores2014, type AbilityScoreMethod2014 } from '../logic/abilityScores2014.ts'
 import { abilityModifier2014, recommendedAbilities2014, rollAbilityScores2014 } from '../logic/abilityScoreGuidance2014.ts'
 import { migrateCharacter } from '../logic/validate.ts'
 import type { Ability, CharacterRecord, CharacterState, RulesetId } from '../types.ts'
@@ -471,11 +471,12 @@ export function CharactersScreen({
                     <select
                       value={abilities[ability]}
                       onChange={(event) => {
-                        const next = { ...abilities, [ability]: event.currentTarget.value }
-                        const total = pointBuyTotal2014(Object.fromEntries(ABILITIES.map((key) => [key, Number(next[key])])) as Record<Ability, number>)
-                        if (total > 27) setAbilityScoreError('That allocation would exceed the 27-point budget.')
+                        // Capture the selection before React can clear currentTarget.
+                        const selectedScore = event.currentTarget.value
+                        const result = updatePointBuyScore2014(abilities, ability, selectedScore)
+                        if (!result.ok) setAbilityScoreError(result.error)
                         else {
-                          setAbilities(next)
+                          setAbilities(result.scores)
                           setAbilityScoreError(null)
                         }
                       }}

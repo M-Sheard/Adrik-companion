@@ -194,6 +194,12 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
       const manuallyRecorded = (state.languages ?? []).includes(language) && sourcesForLanguage(state, language).length === 0
       return racialLanguages.includes(language) || otherSources.length > 0 || manuallyRecorded
     })
+  const selectedBackgroundLanguages = background?.choices
+    .filter((choice) => choice.kind === 'language')
+    .flatMap((choice) => backgroundChoices[choice.id] ?? []) ?? []
+  const selectedBackgroundTools = background?.choices
+    .filter((choice) => choice.kind === 'tool')
+    .flatMap((choice) => backgroundChoices[choice.id] ?? []) ?? []
 
   if (ruleset !== RULESET_2014_5E) return null
 
@@ -346,18 +352,25 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   key={choice.id}
                   label={choice.label}
                   count={choice.count}
-                  options={optionsForRacePool(choice.pool).filter((candidate) =>
-                    choice.pool === 'skills'
-                      ? !skillGrantedOutsideOrigin(candidate, 'race') && !(race?.skillProficiencies.includes(candidate))
-                      : choice.pool === 'languages'
-                        ? !languageGrantedOutsideOrigin(candidate, 'race')
-                          && !(race?.languages.includes(candidate))
-                          && !raceChoices['extra-language']?.includes(candidate)
-                        : choice.pool === 'dwarf-tools'
-                          ? !toolGrantedOutsideOrigin(candidate, 'race')
-                            && !raceChoices[choice.id]?.includes(candidate)
-                          : true,
-                  )}
+                  options={optionsForRacePool(choice.pool).filter((candidate) => {
+                    if (raceChoices[choice.id]?.includes(candidate)) return true
+                    const selectedElsewhere = Object.entries(raceChoices)
+                      .some(([choiceId, values]) => choiceId !== choice.id && values.includes(candidate))
+                    if (selectedElsewhere) return false
+                    if (choice.pool === 'skills') {
+                      return !skillGrantedOutsideOrigin(candidate, 'race')
+                        && !(race?.skillProficiencies.includes(candidate))
+                    }
+                    if (choice.pool === 'languages') {
+                      return !languageGrantedOutsideOrigin(candidate, 'race')
+                        && !(race?.languages.includes(candidate))
+                    }
+                    if (choice.pool === 'dwarf-tools') {
+                      return !toolGrantedOutsideOrigin(candidate, 'race')
+                        && !(race?.toolProficiencies.includes(candidate))
+                    }
+                    return true
+                  })}
                   values={raceChoices[choice.id] ?? []}
                   onChange={(values) => updateRaceChoice(choice.id, values)}
                 />
@@ -466,12 +479,17 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                 count={choice.count}
                 options={optionsForBackgroundPool(choice.pool).filter((candidate) => {
                   if ((backgroundChoices[choice.id] ?? []).includes(candidate)) return true
+                  const selectedElsewhere = Object.entries(backgroundChoices)
+                    .some(([choiceId, values]) => choiceId !== choice.id && values.includes(candidate))
+                  if (selectedElsewhere) return false
                   if (choice.kind === 'tool') {
                     return !toolGrantedOutsideOrigin(candidate, 'background')
                       && !(background?.toolProficiencies.includes(candidate))
+                      && !racialTools.includes(candidate)
                   }
                   if (choice.kind === 'language') {
                     return !languageGrantedOutsideOrigin(candidate, 'background')
+                      && !racialLanguages.includes(candidate)
                   }
                   return true
                 })}
@@ -515,7 +533,11 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different tool…</option>
-                  {TOOL_PROFICIENCY_IDS_2014.filter((candidate) => !racialTools.includes(candidate)).map((candidate) => (
+                  {TOOL_PROFICIENCY_IDS_2014.filter((candidate) =>
+                    !racialTools.includes(candidate)
+                    && !selectedBackgroundTools.includes(candidate)
+                    && !Object.entries(backgroundReplacements.tools).some(([original, replacement]) => original !== tool && replacement === candidate)
+                  ).map((candidate) => (
                     <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
                   ))}
                 </select>
@@ -536,7 +558,12 @@ export function CreationOriginChoices({ state, raceId, ruleset, onApply, onDirty
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--ink)]"
                 >
                   <option value="">Choose a different language…</option>
-                  {LANGUAGE_OPTIONS_2014.filter((candidate) => !racialLanguages.includes(candidate) && !(state.languages ?? []).includes(candidate)).map((candidate) => (
+                  {LANGUAGE_OPTIONS_2014.filter((candidate) =>
+                    !racialLanguages.includes(candidate)
+                    && !(state.languages ?? []).includes(candidate)
+                    && !selectedBackgroundLanguages.includes(candidate)
+                    && !Object.entries(backgroundReplacements.languages).some(([original, replacement]) => original !== language && replacement === candidate)
+                  ).map((candidate) => (
                     <option key={candidate} value={candidate}>{labelForId(candidate)}</option>
                   ))}
                 </select>

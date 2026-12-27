@@ -44,7 +44,7 @@ describe('2014 character creation origin screen', () => {
       ruleset: RULESET_2014_5E,
       classId: 'fighter',
     })
-    let applied: CharacterState | null = null
+    const applied: { current: CharacterState | null } = { current: null }
     const onDirty = vi.fn()
 
     const render = (state: CharacterState, raceId: string) => root!.render(createElement(CreationOriginChoices, {
@@ -52,7 +52,7 @@ describe('2014 character creation origin screen', () => {
       raceId,
       ruleset: RULESET_2014_5E,
       reviewRequired: false,
-      onApply: (next: CharacterState) => { applied = next },
+      onApply: (next: CharacterState) => { applied.current = next },
       onDirty,
     }))
 
@@ -69,8 +69,8 @@ describe('2014 character creation origin screen', () => {
     await act(async () => selectByValue(languageChoice as HTMLSelectElement, ['celestial', 'elvish']))
     await act(async () => button('Apply race and background').click())
 
-    expect(applied).not.toBeNull()
-    const sageState = applied as CharacterState
+    expect(applied.current).not.toBeNull()
+    const sageState = applied.current!
     expect(sageState.originSelections?.raceId).toBe('hill-dwarf')
     expect(sageState.originSelections?.backgroundId).toBe('sage')
     expect(sageState.skillProficiency.arcana).toBe(true)
@@ -78,7 +78,7 @@ describe('2014 character creation origin screen', () => {
     expect(sageState.languages).toContain('celestial')
     expect(sageState.abilities.con).toBe(12)
 
-    applied = null
+    applied.current = null
     await act(async () => render(sageState, 'half-orc'))
     const updatedSelects = [...document.querySelectorAll('select')]
     await act(async () => {
@@ -86,8 +86,8 @@ describe('2014 character creation origin screen', () => {
     })
     await act(async () => button('Apply race and background').click())
 
-    expect(applied).not.toBeNull()
-    const finalState = applied as CharacterState
+    expect(applied.current).not.toBeNull()
+    const finalState = applied.current!
     expect(finalState.originSelections?.raceId).toBe('half-orc')
     expect(finalState.originSelections?.backgroundId).toBe('hermit')
     expect(finalState.racialFeatureIds).toContain('relentless-endurance')

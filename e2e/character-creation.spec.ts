@@ -111,3 +111,97 @@ test('all four ability-score methods are available and retain valid user input',
   await page.getByLabel('Strength', { exact: true }).fill('16')
   await expect(page.getByLabel('Strength', { exact: true })).toHaveValue('16')
 })
+
+async function completeRequiredChoiceRows(page: import('@playwright/test').Page) {
+  for (let pass = 0; pass < 30; pass += 1) {
+    const rows = page.locator('li[id^="choice-"]')
+    let progressed = false
+    const count = await rows.count()
+    for (let index = 0; index < count; index += 1) {
+      const row = rows.nth(index)
+      const text = await row.innerText()
+      if (!text.includes('Required — not yet chosen') && !text.includes('Invalid selection')) continue
+
+      const progress = text.match(/(\d+)\/(\d+) selected/)
+      const target = progress ? Number(progress[2]) : 1
+      let selected = progress ? Number(progress[1]) : 0
+      while (selected < target) {
+        const candidate = row.locator('button:not([disabled])').filter({ hasNotText: 'selected' }).first()
+        if (await candidate.count() === 0) break
+        await candidate.click()
+        selected += 1
+        progressed = true
+      }
+    }
+    if (!progressed) break
+  }
+  const unresolved = await page.locator('li[id^="choice-"]').filter({ hasText: 'Required — not yet chosen' }).allInnerTexts()
+  expect(unresolved, 'Required class/subclass choices should all be resolved').toEqual([])
+}
+
+test('complete a real Fighter character from creation through every level to 20', async ({ page }) => {
+  test.setTimeout(180_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+
+  await page.goto('/')
+  await page.getByLabel('Name', { exact: true }).fill('E2E Fighter')
+  await page.getByLabel('Race', { exact: true }).selectOption('human')
+  await page.getByLabel('Class', { exact: true }).selectOption('fighter')
+  await page.getByLabel('Level', { exact: true }).fill('1')
+  await page.getByLabel('Ability score method', { exact: true }).selectOption('standard-array')
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+
+  await page.getByLabel('Background', { exact: true }).selectOption('charlatan')
+  await page.getByLabel('Choose one set of con tools', { exact: true }).selectOption('marked-cards')
+  await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
+  await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
+
+  await page.getByLabel('Class starting option', { exact: true }).selectOption('wealth')
+  await page.getByLabel('Your rolled class starting gold', { exact: true }).fill('100')
+  await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
+  await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
+
+  await completeRequiredChoiceRows(page)
+  await page.getByRole('button', { name: 'Finish character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Character', exact: true }).first().click()
+  const progression = page.locator('summary').filter({ hasText: 'Progression' })
+  const progressionDetails = progression.locator('xpath=..')
+  if (!(await progressionDetails.evaluate(element => (element as HTMLDetailsElement).open))) {
+    await progression.click()
+  }
+
+  for (let nextLevel = 2; nextLevel <= 20; nextLevel += 1) {
+    await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
+
+    if ([4, 6, 8, 12, 14, 16, 19].includes(nextLevel)) {
+      const firstAbility = page.getByLabel('First ability', { exact: true })
+      const available = await firstAbility.locator('option').evaluateAll(options =>
+        options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+      )
+      expect(available, `No legal ability improvement at level ${nextLevel}`).not.toBe('')
+      await firstAbility.selectOption(available)
+    }
+
+    await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
+    if (await outstanding.isVisible().catch(() => false)) {
+      await completeRequiredChoiceRows(page)
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await expect(page.getByLabel('Level', { exact: true })).toHaveValue(String(nextLevel))
+  }
+
+  await expect(page.getByText('E2E Fighter is level 20. No further checklist.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Level up to 21', exact: true })).toHaveCount(0)
+  expect(pageErrors).toEqual([])
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Character', exact: true }).first().click()
+  await expect(page.getByLabel('Level', { exact: true })).toHaveValue('20')
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('E2E Fighter')
+})

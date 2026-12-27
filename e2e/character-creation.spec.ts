@@ -194,7 +194,7 @@ test('complete a real Fighter character from creation through every level to 20'
   await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
 
   await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('wealth')
-  await page.getByRole('spinbutton', { name: 'Your rolled class starting gold', exact: true }).fill('100')
+  await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill('100')
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
   await page.getByRole('button', { name: 'Finish character', exact: true }).click()

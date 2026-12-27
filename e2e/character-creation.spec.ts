@@ -175,6 +175,8 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
 
+  await completeRequiredChoiceRows(page)
+
   const background = page.getByRole('combobox', { name: 'Background', exact: true })
   const backgroundValues = await background.locator('option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value).filter(value => value && value !== 'custom'),
@@ -195,8 +197,6 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.getByRole('spinbutton', { name: 'Your rolled class starting gold', exact: true }).fill('100')
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
-
-  await completeRequiredChoiceRows(page)
   await page.getByRole('button', { name: 'Finish character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toHaveCount(0)
 

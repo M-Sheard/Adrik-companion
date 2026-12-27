@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STANDARD_ARRAY_2014, pointBuyTotal2014, reassignStandardArrayScore2014, validateAbilityScores2014 } from './abilityScores2014.ts'
+import { STANDARD_ARRAY_2014, pointBuyTotal2014, reassignStandardArrayScore2014, updatePointBuyScore2014, validateAbilityScores2014 } from './abilityScores2014.ts'
 
 const scores = (values: number[]) => Object.fromEntries(
   ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((ability, index) => [ability, values[index]!]),
@@ -24,6 +24,33 @@ describe('2014 ability score generation', () => {
     expect(validateAbilityScores2014(scores([15, 15, 15, 8, 8, 8]), 'point-buy')).toEqual([])
     expect(validateAbilityScores2014(scores([15, 15, 15, 9, 8, 8]), 'point-buy')).toHaveLength(1)
     expect(validateAbilityScores2014(scores([7, 15, 8, 8, 8, 8]), 'point-buy')).toHaveLength(1)
+  })
+
+
+  it('updates Dexterity to 13 while preserving all pre-populated point-buy scores', () => {
+    const initial = { str: '12', dex: '10', con: '11', int: '10', wis: '10', cha: '10' }
+    const result = updatePointBuyScore2014(initial, 'dex', '13')
+    expect(result).toEqual({
+      ok: true,
+      scores: { str: '12', dex: '13', con: '11', int: '10', wis: '10', cha: '10' },
+      spent: 18,
+    })
+    expect(initial.dex).toBe('10')
+  })
+
+  it('rejects a point-buy change that would exceed 27 without altering the existing allocation', () => {
+    const initial = { str: '15', dex: '15', con: '15', int: '8', wis: '8', cha: '8' }
+    const result = updatePointBuyScore2014(initial, 'int', '9')
+    expect(result.ok).toBe(false)
+    expect(result.scores).toBe(initial)
+    expect(result.error).toContain('27-point budget')
+  })
+
+  it('rejects incomplete or invalid point-buy state safely', () => {
+    const initial = { str: '8', dex: '', con: '8', int: '8', wis: '8', cha: '8' }
+    const result = updatePointBuyScore2014(initial, 'dex', '13')
+    expect(result.ok).toBe(false)
+    expect(result.scores).toBe(initial)
   })
 
   it('validates manually entered rolled scores within the 3–18 range', () => {

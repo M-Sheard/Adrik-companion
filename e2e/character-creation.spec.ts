@@ -293,7 +293,7 @@ test('complete a real Cleric character from creation through every level to 20',
     await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
     await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
 
-    if ([4, 6, 8, 12, 14, 16, 19].includes(nextLevel)) {
+    if ([4, 8, 12, 16, 19].includes(nextLevel)) {
       const firstAbility = page.getByRole('combobox', { name: 'First ability', exact: true })
       const available = await firstAbility.locator('option').evaluateAll(options =>
         options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',

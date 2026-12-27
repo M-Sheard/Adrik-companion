@@ -523,3 +523,38 @@ describe('structured character data backup round-trip', () => {
     expect(restored.customLibrarySpells).toEqual(state.customLibrarySpells)
   })
 })
+
+
+describe('strict library envelope validation', () => {
+  it('rejects malformed library versions instead of silently treating them as current', () => {
+    for (const formatVersion of [0, -1, 1.5, '1', Number.NaN]) {
+      const inspected = inspectBackupText(JSON.stringify({
+        format: LIBRARY_FORMAT,
+        formatVersion,
+        activeCharacterId: '',
+        characters: [],
+      }))
+      expect(inspected.kind, String(formatVersion)).toBe('invalid')
+    }
+  })
+
+  it('rejects an empty library that points at a nonexistent active character', () => {
+    const inspected = inspectBackupText(JSON.stringify({
+      format: LIBRARY_FORMAT,
+      formatVersion: LIBRARY_FORMAT_VERSION,
+      activeCharacterId: 'missing-character',
+      characters: [],
+    }))
+    expect(inspected.kind).toBe('invalid')
+    if (inspected.kind === 'invalid') {
+      expect(inspected.errors.join(' ')).toMatch(/active character is missing/)
+    }
+  })
+
+  it('continues to accept legacy library envelopes with no format version', () => {
+    const legacy = JSON.parse(exportLibraryBackup(emptyLibrary(), '2026-12-27T00:00:00.000Z'))
+    delete legacy.formatVersion
+    const inspected = inspectBackupText(JSON.stringify(legacy))
+    expect(inspected.kind).toBe('library')
+  })
+})

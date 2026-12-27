@@ -1,6 +1,9 @@
 name: Browser E2E
 
 on:
+  push:
+    branches:
+      - feature/playwright-e2e-environment
   pull_request:
     branches:
       - feature/character-builder-foundations-audit

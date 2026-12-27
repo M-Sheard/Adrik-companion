@@ -80,7 +80,7 @@ describe('2014 starting equipment screen', () => {
     expect(applied).not.toBeNull()
     const draft = applied as StartingEquipmentDraft
     expect(draft.startingGold).toBe(210)
-    expect(draft.equipment.map((item) => item.name)).toContain('Spellbook' === 'not-present' ? 'Spellbook' : 'Ink (1 ounce bottle)')
+    expect(draft.equipment.some((item) => item.name === 'Quill')).toBe(true)
     expect(draft.equipment.some((item) => item.name === 'Chain mail')).toBe(false)
     expect(draft.equipment.some((item) => item.name === 'Shield')).toBe(false)
     expect(draft.notes).toContain('Class starting wealth rolled: 200 gp.')

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RULESET_2014_5E } from '../../types.ts'
+import { applyOriginProficiencyGrants, originBenefitSourceId } from '../skillProficiencySources.ts'
 import { blockingCreationChoices, canCompleteCreation } from '../choiceCompletion.ts'
 import { engineChoices } from '../classAutomation.ts'
 import {
@@ -181,5 +182,39 @@ describe('source-aware skill proficiency grants', () => {
     expect(dropB.ok).toBe(true)
     if (!dropB.ok) return
     expect(dropB.state.skillProficiency.stealth).toBe(false)
+  })
+
+  it('blocks a class skill already granted by a background but allows an independent manual tick', () => {
+    const blank = sheetForFixture(ROGUE_2014, { level: 1, subclassId: null })
+    const withBackground = applyOriginProficiencyGrants(
+      blank,
+      originBenefitSourceId('background', 'criminal'),
+      { skills: ['stealth'] },
+    )
+    const duplicate = selectChoice(
+      asSubject(withBackground, ROGUE_2014),
+      ROGUE_2014,
+      'rogue-class-skills',
+      ['stealth', 'acrobatics', 'perception', 'investigation'],
+    )
+    expect(duplicate.ok).toBe(false)
+    expect(duplicate.ok ? [] : duplicate.errors.join(' ')).toContain('stealth')
+
+    const manuallyRecorded = {
+      ...blank,
+      skillProficiency: { ...blank.skillProficiency, stealth: true },
+    }
+    const selected = selectChoice(
+      asSubject(manuallyRecorded, ROGUE_2014),
+      ROGUE_2014,
+      'rogue-class-skills',
+      ['stealth', 'acrobatics', 'perception', 'investigation'],
+    )
+    expect(selected.ok).toBe(true)
+    if (!selected.ok) return
+    expect(selected.state.skillProficiency.stealth).toBe(true)
+    expect(selected.state.skillProficiencySources?.stealth).toEqual(
+      expect.arrayContaining(['independent', 'rogue-class-skills']),
+    )
   })
 })

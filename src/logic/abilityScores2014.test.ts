@@ -43,7 +43,7 @@ describe('2014 ability score generation', () => {
     const result = updatePointBuyScore2014(initial, 'int', '9')
     expect(result.ok).toBe(false)
     expect(result.scores).toBe(initial)
-    expect(result.error).toContain('27-point budget')
+    expect('error' in result ? result.error : '').toContain('27-point budget')
   })
 
   it('rejects incomplete or invalid point-buy state safely', () => {

@@ -104,7 +104,7 @@ test('all four ability-score methods are available and retain valid user input',
   await page.getByRole('button', { name: 'Roll six scores' }).click()
   await expect(page.getByText(/Your results:/)).toBeVisible()
   for (const ability of ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma']) {
-    await expect(page.getByLabel(ability, { exact: true })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: ability, exact: true })).toBeVisible()
   }
 
   await method.selectOption('manual')

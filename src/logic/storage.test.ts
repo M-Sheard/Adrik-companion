@@ -79,6 +79,29 @@ describe('local persistence', () => {
     expect(loaded.library.characters[0]?.state.identity.name).toBe('Adrik Frostbeard')
   })
 
+  it('allows edits to be saved after recovering from last-good and preserves corrupt primary bytes', () => {
+    const original = emptyAdrikLibrary()
+    saveLibrary(original)
+    const corruptPrimary = '{"format":"adrik-companion-library","characters":['
+    localStorage.setItem(LIBRARY_STORAGE_KEY, corruptPrimary)
+
+    const recovered = loadLibrary()
+    expect(recovered.corrupt).toBe(true)
+    expect(recovered.recoveredFrom).toBe('last-good')
+    const updated = replaceActiveState(recovered.library, {
+      ...recovered.library.characters[0]!.state,
+      currentHp: 17,
+    })
+
+    saveLibrary(updated, recovered.revision)
+
+    const reloaded = loadLibrary()
+    expect(reloaded.corrupt).toBe(false)
+    expect(reloaded.recoveredFrom).toBe('primary')
+    expect(reloaded.library.characters[0]?.state.currentHp).toBe(17)
+    expect(localStorage.getItem(LIBRARY_CORRUPT_KEY)).toBe(corruptPrimary)
+  })
+
   it('keeps last-good when a later save throws', () => {
     let library = emptyAdrikLibrary()
     saveLibrary(library)

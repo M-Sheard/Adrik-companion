@@ -112,6 +112,28 @@ test('all four ability-score methods are available and retain valid user input',
   await expect(page.getByLabel('Strength', { exact: true })).toHaveValue('16')
 })
 
+
+async function chooseVisibleOriginOptions(page: import('@playwright/test').Page) {
+  const origin = page.getByRole('heading', { name: 'Race and background', exact: true }).locator('xpath=..')
+  const selects = origin.locator('select')
+  for (let index = 0; index < await selects.count(); index += 1) {
+    const select = selects.nth(index)
+    const label = await select.locator('xpath=ancestor::label').innerText()
+    if (label.trim().startsWith('Background')) continue
+    const available = await select.locator('option').evaluateAll(options =>
+      options.map(option => option as HTMLOptionElement).filter(option => option.value && !option.disabled).map(option => option.value),
+    )
+    if (!available.length) continue
+    if (await select.getAttribute('multiple') !== null) {
+      const required = Number(label.match(/Choose exactly (\d+)/)?.[1] ?? 1)
+      expect(available.length, label).toBeGreaterThanOrEqual(required)
+      await select.selectOption(available.slice(0, required))
+    } else {
+      await select.selectOption(available[0]!)
+    }
+  }
+}
+
 async function completeRequiredChoiceRows(page: import('@playwright/test').Page) {
   for (let pass = 0; pass < 30; pass += 1) {
     const rows = page.locator('li[id^="choice-"]')
@@ -153,7 +175,18 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
 
-  await page.getByLabel('Background', { exact: true }).selectOption('charlatan')
+  const background = page.getByLabel('Background', { exact: true })
+  const backgroundValues = await background.locator('option').evaluateAll(options =>
+    options.map(option => (option as HTMLOptionElement).value).filter(value => value && value !== 'custom'),
+  )
+  expect(backgroundValues.length).toBeGreaterThan(10)
+  for (const backgroundValue of backgroundValues) {
+    await background.selectOption(backgroundValue)
+    await chooseVisibleOriginOptions(page)
+    await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
+    await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
+  }
+  await background.selectOption('charlatan')
   await page.getByLabel('Choose one set of con tools', { exact: true }).selectOption('marked-cards')
   await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
   await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()

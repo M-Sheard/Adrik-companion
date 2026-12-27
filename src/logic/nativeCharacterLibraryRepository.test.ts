@@ -162,6 +162,25 @@ describe('native JSON repository', () => {
     expect(io.files.get(NATIVE_LIBRARY_PRIMARY)).toContain('characters')
   })
 
+  it('allows edits to be saved after recovering from last-good and preserves corrupt primary bytes', async () => {
+    const { repo, io } = nativeRepo()
+    await repo.save(libraryWithName('Safe'), { expectedRevision: 0 })
+    const corruptPrimary = '{"format":"adrik-companion-library","characters":['
+    io.files.set(NATIVE_LIBRARY_PRIMARY, corruptPrimary)
+
+    const recovered = await repo.load()
+    expect(recovered.corrupt).toBe(true)
+    expect(recovered.recoveredFrom).toBe('last-good')
+
+    await repo.save(libraryWithName('Updated'), { expectedRevision: recovered.revision })
+
+    const reloaded = await repo.load()
+    expect(reloaded.corrupt).toBe(false)
+    expect(reloaded.recoveredFrom).toBe('primary')
+    expect(reloaded.library.characters[0]?.state.identity.name).toBe('Updated')
+    expect(io.files.get(NATIVE_LIBRARY_CORRUPT)).toBe(corruptPrimary)
+  })
+
   it('does not treat invalid JSON as an empty first install', async () => {
     const io = createMemoryNativeLibraryIo({
       [NATIVE_LIBRARY_PRIMARY]: '{not json',

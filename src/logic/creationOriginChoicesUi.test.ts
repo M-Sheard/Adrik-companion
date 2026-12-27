@@ -59,10 +59,11 @@ describe('2014 character creation origin screen', () => {
     await act(async () => render(initial, 'hill-dwarf'))
 
     const selects = [...document.querySelectorAll('select')]
-    expect(selects.length).toBeGreaterThanOrEqual(2)
+    expect(selects.length).toBeGreaterThanOrEqual(3)
     await act(async () => {
-      selectByValue(selects[0]!, ['sage'])
-      selectByValue(selects[1]!, ['celestial', 'elvish'])
+      selectByValue(selects[0]!, ['smiths-tools'])
+      selectByValue(selects[1]!, ['sage'])
+      selectByValue(selects[2]!, ['celestial', 'elvish'])
     })
     await act(async () => button('Apply race and background').click())
 

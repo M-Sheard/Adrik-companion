@@ -62,18 +62,18 @@ describe('2014 starting equipment screen', () => {
     const roll = document.querySelector('input[type="number"]')
     expect(roll).toBeInstanceOf(HTMLInputElement)
     await act(async () => {
-      ;(roll as HTMLInputElement).value = '49'
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(roll, '49')
       roll!.dispatchEvent(new Event('input', { bubbles: true }))
-      roll!.dispatchEvent(new Event('change', { bubbles: true }))
     })
     await act(async () => button('Apply starting equipment').click())
     expect(applied).toBeNull()
     expect(document.body.textContent).toContain('5d4')
 
     await act(async () => {
-      ;(roll as HTMLInputElement).value = '200'
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(roll, '200')
       roll!.dispatchEvent(new Event('input', { bubbles: true }))
-      roll!.dispatchEvent(new Event('change', { bubbles: true }))
     })
     await act(async () => button('Apply starting equipment').click())
 

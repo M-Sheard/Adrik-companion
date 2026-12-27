@@ -161,6 +161,7 @@ test('complete a real Fighter character from creation through every level to 20'
 
   await page.goto('/')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Fighter')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('fighter')
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
@@ -242,6 +243,7 @@ test('complete a real Cleric character from creation through every level to 20',
 
   await page.goto('/')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Cleric')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('cleric')
   await page.getByRole('combobox', { name: /^Subclass/ }).selectOption({ label: 'Light Domain' })
@@ -380,6 +382,7 @@ test('complete a real Wizard character from creation through every level to 20, 
 
   await page.goto('/')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Wizard')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('wizard')
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
@@ -445,6 +448,7 @@ test('complete a real Paladin character from creation through every level to 20'
 
   await page.goto('/')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Paladin')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('paladin')
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
@@ -499,6 +503,7 @@ test('complete a real Rogue character from creation through every level to 20', 
 
   await page.goto('/')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Rogue')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('rogue')
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')

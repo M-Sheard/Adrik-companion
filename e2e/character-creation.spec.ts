@@ -405,6 +405,14 @@ test('complete a real Wizard character from creation through every level to 20, 
     await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
     await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
     if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
+    if ([4, 10].includes(nextLevel)) {
+      const newCantrip = page.getByRole('combobox', { name: 'New cantrip this level', exact: true })
+      const availableCantrip = await newCantrip.locator('option').evaluateAll(options =>
+        options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+      )
+      expect(availableCantrip, `No available Wizard cantrip at level ${nextLevel}`).not.toBe('')
+      await newCantrip.selectOption(availableCantrip)
+    }
 
     const bookFields = page.locator('label').filter({ hasText: /^New spellbook spell / }).locator('select')
     const bookCount = await bookFields.count()

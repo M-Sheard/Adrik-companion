@@ -189,7 +189,7 @@ test('complete a real Fighter character from creation through every level to 20'
     await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
   }
   await background.selectOption('charlatan')
-  await page.getByRole('combobox', { name: 'Choose one set of con tools', exact: true }).selectOption('marked-cards')
+  await page.getByRole('combobox', { name: /Choose one set of con tools/ }).selectOption('marked-cards')
   await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
   await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
 

@@ -31,14 +31,20 @@ jobs:
       - name: Install application dependencies
         run: npm ci
 
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Build the production app
+        run: npm run build
+
       - name: Install Playwright test runner
         run: npm install --no-save --package-lock=false @playwright/test
 
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
-
-      - name: Build the production app
-        run: npm run build
 
       - name: Run browser journeys
         run: npx playwright test

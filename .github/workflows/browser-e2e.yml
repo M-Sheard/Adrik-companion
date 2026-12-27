@@ -6,7 +6,7 @@ on:
       - feature/playwright-e2e-environment
   pull_request:
     branches:
-      - feature/complete-2014-class-system
+      - feature/character-builder-foundations-audit
   workflow_dispatch:
 
 permissions:

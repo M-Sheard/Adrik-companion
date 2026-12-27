@@ -496,10 +496,11 @@ describe('2014 Rogue class skills and Expertise prerequisites', () => {
   })
 
   it('keeps manually recorded ticks through load, Character-tab edits, and backup', () => {
-    const existing = withSkills(sheetForFixture(ROGUE_2014, { level: 1, subclassId: null, name: 'Nix' }), [
-      'stealth',
-      'arcana',
-    ])
+    const blank = sheetForFixture(ROGUE_2014, { level: 1, subclassId: null, name: 'Nix' })
+    const existing = {
+      ...blank,
+      skillProficiency: { ...blank.skillProficiency, stealth: true, arcana: true },
+    }
     const errors: string[] = []
     const loaded = parseCharacter(JSON.parse(JSON.stringify(existing)) as unknown, errors)
     expect(errors).toEqual([])

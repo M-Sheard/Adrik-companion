@@ -220,6 +220,16 @@ test('complete a real Fighter character from creation through every level to 20'
       await firstAbility.selectOption(available)
     }
 
+    // Clerics gain an additional cantrip at levels 4 and 10; select it to complete the level-up.
+    if ([4, 10].includes(nextLevel)) {
+      const newCantrip = page.getByRole('combobox', { name: 'New cantrip this level', exact: true })
+      const availableCantrip = await newCantrip.locator('option').evaluateAll(options =>
+        options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+      )
+      expect(availableCantrip, `No available Cleric cantrip at level ${nextLevel}`).not.toBe('')
+      await newCantrip.selectOption(availableCantrip)
+    }
+
     await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
     const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
     if (await outstanding.isVisible().catch(() => false)) {

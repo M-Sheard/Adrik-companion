@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test'
+
+test('application opens cleanly and renders the empty character library', async ({ page }) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No characters yet' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New character' })).toBeVisible()
+  await expect(page.getByText('New characters default to the 2014 Player’s Handbook.')).toBeVisible()
+  expect(pageErrors).toEqual([])
+})
+
+test('2014 point-buy controls accept a Dexterity 13 allocation from pre-populated scores', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'New character' })).toBeVisible()
+
+  await page.getByLabel('Ability score method').selectOption('point-buy')
+  await page.getByLabel('Dexterity', { exact: true }).selectOption('13')
+
+  await expect(page.getByText(/Point buy spent: 5 \/ 27 points/)).toBeVisible()
+  await expect(page.getByText(/22 points remaining/)).toBeVisible()
+  await expect(page.getByLabel('Dexterity', { exact: true })).toHaveValue('13')
+})
+
+test('character creation opens the real 2014 choices workflow and blocks premature completion', async ({ page }) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+
+  await page.goto('/')
+  await page.getByLabel('Name', { exact: true }).fill('E2E Cleric')
+  await page.getByLabel('Race', { exact: true }).selectOption({ label: 'Hill Dwarf' })
+  await page.getByLabel('Class', { exact: true }).selectOption({ label: 'Cleric' })
+  await page.getByLabel('Subclass', { exact: true }).selectOption({ label: 'Light Domain' })
+  await page.getByLabel('Level', { exact: true }).fill('1')
+  await page.getByLabel('Ability score method').selectOption('standard-array')
+
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+  await expect(page.getByText(/E2E Cleric still has required choices at level 1/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Finish character', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Apply the starting equipment and currency choices')
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+  expect(pageErrors).toEqual([])
+})

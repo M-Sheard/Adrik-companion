@@ -11,11 +11,13 @@ import {
   LIBRARY_CORRUPT_KEY,
   LIBRARY_LAST_GOOD_KEY,
   LIBRARY_STORAGE_KEY,
+  LIBRARY_TMP_KEY,
   clearLibraryForTests,
   loadCharacter,
   loadLibrary,
   saveCharacter,
   saveLibrary,
+  serializeLibraryDocument,
   STORAGE_KEY,
 } from './storage.ts'
 
@@ -99,6 +101,34 @@ describe('local persistence', () => {
     expect(reloaded.corrupt).toBe(false)
     expect(reloaded.recoveredFrom).toBe('primary')
     expect(reloaded.library.characters[0]?.state.currentHp).toBe(17)
+    expect(localStorage.getItem(LIBRARY_CORRUPT_KEY)).toBe(corruptPrimary)
+  })
+
+
+  it('repairs a corrupt primary after recovering the newer temporary document', () => {
+    const original = emptyAdrikLibrary()
+    saveLibrary(original)
+    const recoveredLibrary = replaceActiveState(original, {
+      ...original.characters[0]!.state,
+      currentHp: 21,
+    })
+    localStorage.setItem(LIBRARY_TMP_KEY, serializeLibraryDocument(recoveredLibrary, '2026-12-27T00:00:00.000Z', 2))
+    const corruptPrimary = '{not json'
+    localStorage.setItem(LIBRARY_STORAGE_KEY, corruptPrimary)
+
+    const recovered = loadLibrary()
+    expect(recovered.recoveredFrom).toBe('tmp')
+    expect(recovered.library.characters[0]?.state.currentHp).toBe(21)
+    const updated = replaceActiveState(recovered.library, {
+      ...recovered.library.characters[0]!.state,
+      currentHp: 12,
+    })
+    saveLibrary(updated, recovered.revision)
+
+    const reloaded = loadLibrary()
+    expect(reloaded.corrupt).toBe(false)
+    expect(reloaded.revision).toBe(3)
+    expect(reloaded.library.characters[0]?.state.currentHp).toBe(12)
     expect(localStorage.getItem(LIBRARY_CORRUPT_KEY)).toBe(corruptPrimary)
   })
 

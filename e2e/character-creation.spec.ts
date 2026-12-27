@@ -407,7 +407,6 @@ test('complete a real Wizard character from creation through every level to 20, 
     await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
     if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
 
-    const spellFields = page.getByRole('combobox').filter({ has: page.locator('option') })
     const bookFields = page.locator('label').filter({ hasText: /^New spellbook spell / }).locator('select')
     const bookCount = await bookFields.count()
     for (let index = 0; index < bookCount; index += 1) {
@@ -418,7 +417,6 @@ test('complete a real Wizard character from creation through every level to 20, 
       expect(value, `No legal spellbook choice at Wizard level ${nextLevel}, choice ${index + 1}`).not.toBe('')
       await field.selectOption(value)
     }
-    void spellFields
 
     await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
     const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })

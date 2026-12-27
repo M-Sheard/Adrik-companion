@@ -135,29 +135,22 @@ async function chooseVisibleOriginOptions(page: import('@playwright/test').Page)
 }
 
 async function completeRequiredChoiceRows(page: import('@playwright/test').Page) {
-  for (let pass = 0; pass < 30; pass += 1) {
-    const rows = page.locator('li[id^="choice-"]')
-    let progressed = false
-    const count = await rows.count()
-    for (let index = 0; index < count; index += 1) {
-      const row = rows.nth(index)
-      const text = await row.innerText()
-      if (!text.includes('Required — not yet chosen') && !text.includes('Invalid selection')) continue
+  for (let pass = 0; pass < 100; pass += 1) {
+    const row = page.locator('li[id^="choice-"]').filter({ hasText: /Required — not yet chosen|Invalid selection/ }).first()
+    if (await row.count() === 0) break
 
-      const progress = text.match(/(\d+)\/(\d+) selected/)
-      const target = progress ? Number(progress[2]) : 1
-      let selected = progress ? Number(progress[1]) : 0
-      while (selected < target) {
-        const candidate = row.locator('button:not([disabled])').filter({ hasNotText: 'selected' }).first()
-        if (await candidate.count() === 0) break
-        await candidate.click()
-        selected += 1
-        progressed = true
-      }
-    }
-    if (!progressed) break
+    const text = await row.innerText()
+    const progress = text.match(/(\d+)\/(\d+) selected/)
+    const selected = progress ? Number(progress[1]) : 0
+    const target = progress ? Number(progress[2]) : 1
+    if (selected >= target) break
+
+    const candidate = row.locator('button:not([disabled])').filter({ hasNotText: 'selected' }).first()
+    if (await candidate.count() === 0) break
+    await candidate.click()
   }
-  const unresolved = await page.locator('li[id^="choice-"]').filter({ hasText: 'Required — not yet chosen' }).allInnerTexts()
+
+  const unresolved = await page.locator('li[id^="choice-"]').filter({ hasText: /Required — not yet chosen|Invalid selection/ }).allInnerTexts()
   expect(unresolved, 'Required class/subclass choices should all be resolved').toEqual([])
 }
 
@@ -446,7 +439,7 @@ test('complete a real Wizard character from creation through every level to 20, 
 })
 
 test('complete a real Paladin character from creation through every level to 20', async ({ page }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(90_000)
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
 
@@ -470,6 +463,11 @@ test('complete a real Paladin character from creation through every level to 20'
     if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
 
     await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
+    if (await outstanding.isVisible().catch(() => false)) {
+      await completeRequiredChoiceRows(page)
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
     if (nextLevel === 2) {
       await page.getByRole('button', { name: 'Spells', exact: true }).first().click()
       const firstPreparation = page.getByRole('button', { name: /Prepare$/ }).first()
@@ -477,11 +475,7 @@ test('complete a real Paladin character from creation through every level to 20'
       await firstPreparation.click()
       await expect(page.getByText(/Prepared spells: 1 \/ /)).toBeVisible()
       await page.getByRole('button', { name: 'Finish preparing', exact: true }).click()
-    }
-    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
-    if (await outstanding.isVisible().catch(() => false)) {
-      await completeRequiredChoiceRows(page)
-      await page.getByRole('button', { name: 'Done', exact: true }).click()
+      await page.getByRole('button', { name: 'Character', exact: true }).first().click()
     }
     await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue(String(nextLevel))
   }

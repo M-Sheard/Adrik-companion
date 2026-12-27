@@ -197,7 +197,8 @@ describe('2014 character creation origin screen', () => {
     await act(async () => button('Apply race and background').click())
     expect(applied.current).not.toBeNull()
     expect(applied.current!.languages).toEqual(expect.arrayContaining(['common', 'abyssal', 'celestial', 'deep-speech']))
-    expect(new Set(applied.current!.languages).size).toBe(applied.current!.languages.length)
+    const languages = applied.current!.languages ?? []
+    expect(new Set(languages).size).toBe(languages.length)
   })
 
 })

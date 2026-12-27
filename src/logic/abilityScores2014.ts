@@ -26,6 +26,41 @@ export function pointBuyTotal2014(scores: Record<Ability, number>): number {
   return (Object.values(scores) as number[]).reduce((total, score) => total + (POINT_BUY_COSTS[score] ?? 1000), 0)
 }
 
+export type PointBuyScoreUpdate2014 =
+  | { ok: true; scores: Record<Ability, string>; spent: number }
+  | { ok: false; scores: Record<Ability, string>; error: string }
+
+/** Applies one point-buy selection without losing the other five assigned scores. */
+export function updatePointBuyScore2014(
+  scores: Record<Ability, string>,
+  ability: Ability,
+  selectedScore: string,
+): PointBuyScoreUpdate2014 {
+  const parsed = Object.fromEntries(
+    (Object.keys(scores) as Ability[]).map((key) => [key, Number(scores[key])]),
+  ) as Record<Ability, number>
+  const selected = Number(selectedScore)
+  if (
+    !Number.isInteger(selected) ||
+    selected < 8 ||
+    selected > 15 ||
+    Object.values(parsed).some((score) => !Number.isInteger(score) || score < 8 || score > 15)
+  ) {
+    return { ok: false, scores, error: 'Point-buy scores must be whole numbers between 8 and 15.' }
+  }
+
+  const nextScores = { ...scores, [ability]: String(selected) }
+  const spent = pointBuyTotal2014(
+    Object.fromEntries(
+      (Object.keys(nextScores) as Ability[]).map((key) => [key, Number(nextScores[key])]),
+    ) as Record<Ability, number>,
+  )
+  if (spent > 27) {
+    return { ok: false, scores, error: 'That allocation would exceed the 27-point budget.' }
+  }
+  return { ok: true, scores: nextScores, spent }
+}
+
 export function validateAbilityScores2014(
   scores: Record<Ability, number>,
   method: AbilityScoreMethod2014,

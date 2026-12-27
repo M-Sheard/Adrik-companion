@@ -312,13 +312,20 @@ export function createNativeCharacterLibraryRepository(options?: {
     const interpreted = interpretStoredDocuments(documents.primary, documents.tmp, documents.lastGood)
     const primaryParsed = documents.primary ? parseLibraryDocument(documents.primary) : null
     const primaryValid = Boolean(primaryParsed?.library)
+    const recovered = !primaryValid && interpreted?.library &&
+      (interpreted.recoveredFrom === 'tmp' || interpreted.recoveredFrom === 'last-good')
 
     if (primaryValid) {
       if (primaryParsed!.revision !== saveOptions.expectedRevision) {
         throw new PersistenceError(STALE_MESSAGE, 'stale')
       }
-    } else if (documents.primary && !saveOptions.overwriteUnreadable) {
-      await stashCorrupt(io, documents.primary)
+    } else if (recovered) {
+      if (interpreted.revision !== saveOptions.expectedRevision) {
+        throw new PersistenceError(STALE_MESSAGE, 'stale')
+      }
+      if (documents.primary) await stashCorrupt(io, documents.primary)
+    } else if ((documents.primary || documents.tmp || documents.lastGood) && !saveOptions.overwriteUnreadable) {
+      if (documents.primary) await stashCorrupt(io, documents.primary)
       throw new PersistenceError(UNREADABLE_MESSAGE, 'unreadable')
     } else if (!interpreted && !saveOptions.overwriteUnreadable) {
       if (documents.corrupt) {

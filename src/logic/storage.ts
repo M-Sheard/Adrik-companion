@@ -344,8 +344,13 @@ export function saveLibraryToStorage(
   options: LibrarySaveOptions,
 ): SaveLibraryResult {
   const primaryRaw = readItem(LIBRARY_STORAGE_KEY)
+  const tmpRaw = readItem(LIBRARY_TMP_KEY)
+  const lastGoodRaw = readItem(LIBRARY_LAST_GOOD_KEY)
   const primary = primaryRaw ? parseLibraryDocument(primaryRaw) : null
   const primaryValid = Boolean(primary?.library)
+  const interpreted = interpretStoredDocuments(primaryRaw, tmpRaw, lastGoodRaw)
+  const recovered = !primaryValid && interpreted?.library &&
+    (interpreted.recoveredFrom === 'tmp' || interpreted.recoveredFrom === 'last-good')
 
   if (primaryValid) {
     const storedRevision = primary!.revision
@@ -355,14 +360,22 @@ export function saveLibraryToStorage(
         'stale',
       )
     }
-  } else if (primaryRaw && !options.overwriteUnreadable) {
+  } else if (recovered) {
+    if (interpreted.revision !== options.expectedRevision) {
+      throw new PersistenceError(
+        'This library was updated in another tab. Your latest edits were not written over that copy. Export a backup if you need both versions.',
+        'stale',
+      )
+    }
+    if (primaryRaw) stashCorrupt(primaryRaw)
+  } else if ((primaryRaw || tmpRaw || lastGoodRaw) && !options.overwriteUnreadable) {
     throw new PersistenceError(
       'The saved library on this device is unreadable. Export it before replacing it.',
       'unreadable',
     )
   }
 
-  const baseRevision = primaryValid ? primary!.revision : options.expectedRevision
+  const baseRevision = primaryValid ? primary!.revision : recovered ? interpreted.revision : options.expectedRevision
   const revision = baseRevision + 1
   const savedAt = new Date().toISOString()
   const body = serializeLibraryDocument(library, savedAt, revision)

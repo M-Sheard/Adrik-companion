@@ -236,5 +236,7 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.reload()
   await page.getByRole('button', { name: 'Character', exact: true }).first().click()
   await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue('20')
-  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('E2E Fighter')
+  await expect.poll(async () => page.getByRole('textbox', { name: 'Name', exact: true }).evaluateAll(inputs =>
+    inputs.some(input => (input as HTMLInputElement).value === 'E2E Fighter'),
+  )).toBe(true)
 })

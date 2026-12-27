@@ -181,6 +181,28 @@ describe('native JSON repository', () => {
     expect(io.files.get(NATIVE_LIBRARY_CORRUPT)).toBe(corruptPrimary)
   })
 
+
+  it('repairs a corrupt primary after recovering the newer temporary document', async () => {
+    const { repo, io } = nativeRepo()
+    const original = libraryWithName('Original')
+    await repo.save(original, { expectedRevision: 0 })
+    const newer = libraryWithName('Recovered from tmp')
+    io.files.set(NATIVE_LIBRARY_TMP, serializeLibraryDocument(newer, '2026-12-27T00:00:00.000Z', 2))
+    const corruptPrimary = '{not json'
+    io.files.set(NATIVE_LIBRARY_PRIMARY, corruptPrimary)
+
+    const recovered = await repo.load()
+    expect(recovered.recoveredFrom).toBe('tmp')
+    expect(recovered.library.characters[0]?.state.identity.name).toBe('Recovered from tmp')
+    await repo.save(libraryWithName('Updated'), { expectedRevision: recovered.revision })
+
+    const reloaded = await repo.load()
+    expect(reloaded.corrupt).toBe(false)
+    expect(reloaded.revision).toBe(3)
+    expect(reloaded.library.characters[0]?.state.identity.name).toBe('Updated')
+    expect(io.files.get(NATIVE_LIBRARY_CORRUPT)).toBe(corruptPrimary)
+  })
+
   it('does not treat invalid JSON as an empty first install', async () => {
     const io = createMemoryNativeLibraryIo({
       [NATIVE_LIBRARY_PRIMARY]: '{not json',

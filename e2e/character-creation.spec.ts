@@ -197,10 +197,6 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill('100')
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
-  // Clerics choose three ordinary cantrips at level 1; Light Domain's Light is granted separately.
-  for (const cantrip of ['Guidance', 'Sacred Flame', 'Thaumaturgy']) {
-    await page.getByRole('button', { name: new RegExp(`${cantrip}.*Choose`) }).click()
-  }
   await page.getByRole('button', { name: 'Finish character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toHaveCount(0)
 
@@ -283,6 +279,10 @@ test('complete a real Cleric character from creation through every level to 20',
   await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill('100')
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
+  // Clerics choose three ordinary cantrips at level 1; Light Domain's Light is granted separately.
+  for (const cantrip of ['Guidance', 'Sacred Flame', 'Thaumaturgy']) {
+    await page.getByRole('button', { name: new RegExp(`${cantrip}.*Choose`) }).click()
+  }
   await page.getByRole('button', { name: 'Finish character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toHaveCount(0)
 

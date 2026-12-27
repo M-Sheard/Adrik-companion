@@ -381,7 +381,7 @@ async function chooseFirstLegalAbility(page: import('@playwright/test').Page, le
 }
 
 test('complete a real Wizard character from creation through every level to 20, including spellbook learning', async ({ page }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(90_000)
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
 
@@ -389,7 +389,6 @@ test('complete a real Wizard character from creation through every level to 20, 
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Wizard')
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('wizard')
-  await page.getByRole('combobox', { name: /^Subclass/ }).selectOption({ label: 'School of Evocation' })
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
   await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
@@ -447,7 +446,6 @@ test('complete a real Paladin character from creation through every level to 20'
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Paladin')
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('paladin')
-  await page.getByRole('combobox', { name: /^Subclass/ }).selectOption({ label: 'Oath of Devotion' })
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
   await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
   await page.getByRole('button', { name: 'Create character', exact: true }).click()

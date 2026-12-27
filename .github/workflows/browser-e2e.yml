@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: browser-e2e-${{ github.workflow }}-${{ github.ref }}
+  group: browser-e2e-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:

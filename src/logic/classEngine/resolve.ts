@@ -116,13 +116,20 @@ function requirementMet(
   return picked.includes(requirement.optionId)
 }
 
-function optionAlreadyGrantedByOrigin(option: ChoiceOption, state: CharacterState): boolean {
+function optionAlreadyGrantedByOrigin(
+  option: ChoiceOption,
+  state: CharacterState,
+  currentFeatureId: string,
+): boolean {
+  const currentSelection = selectedIds(state, currentFeatureId)
+  if (currentSelection.includes(option.id)) return false
   const isOriginSource = (source: string) => source.startsWith('race:') || source.startsWith('background:')
-  if (option.grantsSkillProficiency && sourcesForSkill(state, option.id).some(isOriginSource)) {
-    return true
+  if (option.grantsSkillProficiency) {
+    const sources = sourcesForSkill(state, option.id)
+    return sources.length ? sources.some(isOriginSource) : Boolean(state.skillProficiency[option.id])
   }
-  if (option.grantsToolProficiency && sourcesForTool(state, option.id).some(isOriginSource)) {
-    return true
+  if (option.grantsToolProficiency) {
+    return sourcesForTool(state, option.id).some(isOriginSource)
   }
   return false
 }
@@ -640,7 +647,7 @@ function choiceStatusFor(
   const allOptionIds = options.map((option) => option.id)
   const eligibleOptionIds = options
     .filter((option) => !excluded.has(option.id))
-    .filter((option) => !optionAlreadyGrantedByOrigin(option, state))
+    .filter((option) => !optionAlreadyGrantedByOrigin(option, state, feature.id))
     .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const reasons: string[] = []
@@ -743,7 +750,7 @@ export function choiceSelectionErrors(
   const allOptionIds = options.map((option) => option.id)
   const eligibleOptionIds = options
     .filter((option) => !excluded.has(option.id))
-    .filter((option) => !optionAlreadyGrantedByOrigin(option, state))
+    .filter((option) => !optionAlreadyGrantedByOrigin(option, state, featureId))
     .filter((option) => optionEligible(option, state, definition, grantedIds, grantedSkills))
     .map((option) => option.id)
   const pick = choicePick(feature.choice, level)

@@ -14,14 +14,14 @@ test('application opens cleanly and renders the empty character library', async 
 
 test('2014 point-buy controls accept a Dexterity 13 allocation from pre-populated scores', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'New character' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New character', exact: true })).toBeVisible()
 
   await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('point-buy')
   await page.getByRole('combobox', { name: 'Dexterity', exact: true }).selectOption('13')
 
   await expect(page.getByText(/Point buy spent: 5 \/ 27 points/)).toBeVisible()
   await expect(page.getByText(/22 points remaining/)).toBeVisible()
-  await expect(page.getByLabel('Dexterity', { exact: true })).toHaveValue('13')
+  await expect(page.getByRole('combobox', { name: 'Dexterity', exact: true })).toHaveValue('13')
 })
 
 test('character creation opens the real 2014 choices workflow and blocks premature completion', async ({ page }) => {
@@ -34,7 +34,7 @@ test('character creation opens the real 2014 choices workflow and blocks prematu
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption({ label: 'Cleric' })
   await page.getByRole('combobox', { name: /^Subclass/ }).selectOption({ label: 'Light Domain' })
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
-  await page.getByLabel('Ability score method').selectOption('standard-array')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
 
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
@@ -48,9 +48,9 @@ test('character creation opens the real 2014 choices workflow and blocks prematu
 
 test('all 2014 class, subclass and race choices are reachable in the real creation form', async ({ page }) => {
   await page.goto('/')
-  const race = page.getByLabel('Race', { exact: true })
-  const classSelect = page.getByLabel('Class', { exact: true })
-  const level = page.getByLabel('Level', { exact: true })
+  const race = page.getByRole('combobox', { name: /^Race/ })
+  const classSelect = page.getByRole('combobox', { name: 'Class', exact: true })
+  const level = page.getByRole('spinbutton', { name: 'Level', exact: true })
 
   const raceValues = await race.locator('option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value).filter(Boolean),
@@ -70,7 +70,7 @@ test('all 2014 class, subclass and race choices are reachable in the real creati
   for (const classValue of classValues) {
     await classSelect.selectOption(classValue)
     await level.fill('20')
-    const subclass = page.getByLabel('Subclass', { exact: true })
+    const subclass = page.getByRole('combobox', { name: /^Subclass/ })
     const subclassValues = await subclass.locator('optgroup[label="Automated"] option').evaluateAll(options =>
       options.map(option => (option as HTMLOptionElement).value),
     )
@@ -86,18 +86,18 @@ test('all 2014 class, subclass and race choices are reachable in the real creati
 
 test('all four ability-score methods are available and retain valid user input', async ({ page }) => {
   await page.goto('/')
-  const method = page.getByLabel('Ability score method', { exact: true })
+  const method = page.getByRole('combobox', { name: 'Ability score method', exact: true })
 
   await method.selectOption('standard-array')
   await expect(method).toHaveValue('standard-array')
   await page.getByRole('combobox', { name: 'Strength', exact: true }).selectOption('15')
-  await page.getByLabel('Dexterity', { exact: true }).selectOption('14')
-  await expect(page.getByLabel('Strength', { exact: true })).toHaveValue('15')
-  await expect(page.getByLabel('Dexterity', { exact: true })).toHaveValue('14')
+  await page.getByRole('combobox', { name: 'Dexterity', exact: true }).selectOption('14')
+  await expect(page.getByRole('combobox', { name: 'Strength', exact: true })).toHaveValue('15')
+  await expect(page.getByRole('combobox', { name: 'Dexterity', exact: true })).toHaveValue('14')
 
   await method.selectOption('point-buy')
   await expect(page.getByText(/Point buy spent: 0 \/ 27 points/)).toBeVisible()
-  await page.getByLabel('Dexterity', { exact: true }).selectOption('13')
+  await page.getByRole('combobox', { name: 'Dexterity', exact: true }).selectOption('13')
   await expect(page.getByText(/Point buy spent: 5 \/ 27 points/)).toBeVisible()
 
   await method.selectOption('rolled')
@@ -108,8 +108,8 @@ test('all four ability-score methods are available and retain valid user input',
   }
 
   await method.selectOption('manual')
-  await page.getByLabel('Strength', { exact: true }).fill('16')
-  await expect(page.getByLabel('Strength', { exact: true })).toHaveValue('16')
+  await page.getByRole('spinbutton', { name: 'Strength', exact: true }).fill('16')
+  await expect(page.getByRole('spinbutton', { name: 'Strength', exact: true })).toHaveValue('16')
 })
 
 
@@ -167,11 +167,11 @@ test('complete a real Fighter character from creation through every level to 20'
   page.on('pageerror', error => pageErrors.push(error.message))
 
   await page.goto('/')
-  await page.getByLabel('Name', { exact: true }).fill('E2E Fighter')
-  await page.getByLabel('Race', { exact: true }).selectOption('human')
-  await page.getByLabel('Class', { exact: true }).selectOption('fighter')
-  await page.getByLabel('Level', { exact: true }).fill('1')
-  await page.getByLabel('Ability score method', { exact: true }).selectOption('standard-array')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Fighter')
+  await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
+  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('fighter')
+  await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
 
@@ -226,7 +226,7 @@ test('complete a real Fighter character from creation through every level to 20'
       await completeRequiredChoiceRows(page)
       await page.getByRole('button', { name: 'Done', exact: true }).click()
     }
-    await expect(page.getByLabel('Level', { exact: true })).toHaveValue(String(nextLevel))
+    await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue(String(nextLevel))
   }
 
   await expect(page.getByText('E2E Fighter is level 20. No further checklist.')).toBeVisible()
@@ -235,6 +235,6 @@ test('complete a real Fighter character from creation through every level to 20'
 
   await page.reload()
   await page.getByRole('button', { name: 'Character', exact: true }).first().click()
-  await expect(page.getByLabel('Level', { exact: true })).toHaveValue('20')
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('E2E Fighter')
+  await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue('20')
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('E2E Fighter')
 })

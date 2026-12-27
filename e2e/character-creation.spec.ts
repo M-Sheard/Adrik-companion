@@ -66,6 +66,7 @@ test('all 2014 class, subclass and race choices are reachable in the real creati
   )
   expect(classValues).toHaveLength(12)
 
+  let subclassCount = 0
   for (const classValue of classValues) {
     await classSelect.selectOption(classValue)
     await level.fill('20')
@@ -74,11 +75,13 @@ test('all 2014 class, subclass and race choices are reachable in the real creati
       options.map(option => (option as HTMLOptionElement).value),
     )
     expect(subclassValues.length, `No automated subclass options for ${classValue}`).toBeGreaterThan(0)
+    subclassCount += subclassValues.length
     for (const subclassValue of subclassValues) {
       await subclass.selectOption(subclassValue)
       await expect(subclass).toHaveValue(subclassValue)
     }
   }
+  expect(subclassCount).toBe(40)
 })
 
 test('all four ability-score methods are available and retain valid user input', async ({ page }) => {

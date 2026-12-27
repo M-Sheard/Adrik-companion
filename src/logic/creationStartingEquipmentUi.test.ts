@@ -40,14 +40,14 @@ describe('2014 starting equipment screen', () => {
       classId: 'fighter',
     })
     state.originSelections = { raceId: 'human', backgroundId: 'sage' }
-    let applied: StartingEquipmentDraft | null = null
+    const applied: { current: StartingEquipmentDraft | null } = { current: null }
     const onDirty = vi.fn()
 
     await act(async () => {
       root!.render(createElement(CreationStartingEquipment, {
         state,
         reviewRequired: false,
-        onApply: (draft: StartingEquipmentDraft) => { applied = draft },
+        onApply: (draft: StartingEquipmentDraft) => { applied.current = draft },
         onDirty,
       }))
     })
@@ -67,7 +67,7 @@ describe('2014 starting equipment screen', () => {
       roll!.dispatchEvent(new Event('input', { bubbles: true }))
     })
     await act(async () => button('Apply starting equipment').click())
-    expect(applied).toBeNull()
+    expect(applied.current).toBeNull()
     expect(document.body.textContent).toContain('5d4')
 
     await act(async () => {
@@ -77,8 +77,8 @@ describe('2014 starting equipment screen', () => {
     })
     await act(async () => button('Apply starting equipment').click())
 
-    expect(applied).not.toBeNull()
-    const draft = applied as StartingEquipmentDraft
+    expect(applied.current).not.toBeNull()
+    const draft = applied.current!
     expect(draft.startingGold).toBe(210)
     expect(draft.equipment.some((item) => item.name === 'Quill')).toBe(true)
     expect(draft.equipment.some((item) => item.name === 'Chain mail')).toBe(false)

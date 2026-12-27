@@ -336,3 +336,151 @@ test('complete a real Cleric character from creation through every level to 20',
     inputs.some(input => (input as HTMLInputElement).value === 'E2E Cleric'),
   )).toBe(true)
 })
+
+
+async function chooseSpellOptions(page: import('@playwright/test').Page, title: string, count: number) {
+  const section = page.getByText(title, { exact: true }).locator('xpath=..')
+  for (let index = 0; index < count; index += 1) {
+    const option = section.getByRole('button').filter({ hasText: /· (Choose|Add)$/ }).first()
+    await expect(option, `Expected another available ${title} choice`).toBeVisible()
+    await option.click()
+  }
+}
+
+async function completeSimpleOriginAndEquipment(page: import('@playwright/test').Page) {
+  await completeRequiredChoiceRows(page)
+  const background = page.getByRole('combobox', { name: 'Background', exact: true })
+  const values = await background.locator('option').evaluateAll(options =>
+    options.map(option => (option as HTMLOptionElement).value).filter(value => value && value !== 'custom'),
+  )
+  expect(values.length).toBeGreaterThan(10)
+  await background.selectOption('acolyte')
+  await chooseVisibleOriginOptions(page)
+  await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
+  await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('wealth')
+  await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill('100')
+  await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
+  await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
+}
+
+async function openProgression(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Character', exact: true }).first().click()
+  const progression = page.locator('summary').filter({ hasText: 'Progression' })
+  const details = progression.locator('xpath=..')
+  if (!(await details.evaluate(element => (element as HTMLDetailsElement).open))) await progression.click()
+}
+
+async function chooseFirstLegalAbility(page: import('@playwright/test').Page, level: number) {
+  const field = page.getByRole('combobox', { name: 'First ability', exact: true })
+  const value = await field.locator('option').evaluateAll(options =>
+    options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+  )
+  expect(value, `No legal ability improvement at level ${level}`).not.toBe('')
+  await field.selectOption(value)
+}
+
+test('complete a real Wizard character from creation through every level to 20, including spellbook learning', async ({ page }) => {
+  test.setTimeout(240_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Wizard')
+  await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
+  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('wizard')
+  await page.getByRole('combobox', { name: /^Subclass/ }).selectOption({ label: 'School of Evocation' })
+  await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+
+  await completeSimpleOriginAndEquipment(page)
+  await chooseSpellOptions(page, 'Cantrips', 3)
+  await chooseSpellOptions(page, 'Spellbook', 6)
+  await page.getByRole('button', { name: 'Finish character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toHaveCount(0)
+  await openProgression(page)
+
+  for (let nextLevel = 2; nextLevel <= 20; nextLevel += 1) {
+    await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
+    if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
+
+    const spellFields = page.getByRole('combobox').filter({ has: page.locator('option') })
+    const bookFields = page.locator('label').filter({ hasText: /^New spellbook spell / }).locator('select')
+    const bookCount = await bookFields.count()
+    for (let index = 0; index < bookCount; index += 1) {
+      const field = bookFields.nth(index)
+      const value = await field.locator('option').evaluateAll(options =>
+        options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+      )
+      expect(value, `No legal spellbook choice at Wizard level ${nextLevel}, choice ${index + 1}`).not.toBe('')
+      await field.selectOption(value)
+    }
+    void spellFields
+
+    await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
+    if (await outstanding.isVisible().catch(() => false)) {
+      await completeRequiredChoiceRows(page)
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue(String(nextLevel))
+  }
+
+  await expect(page.getByText('E2E Wizard is level 20. No further checklist.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Level up to 21', exact: true })).toHaveCount(0)
+  expect(pageErrors).toEqual([])
+  await page.reload()
+  await openProgression(page)
+  await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue('20')
+  await expect.poll(async () => page.getByRole('textbox', { name: 'Name', exact: true }).evaluateAll(inputs =>
+    inputs.some(input => (input as HTMLInputElement).value === 'E2E Wizard'),
+  )).toBe(true)
+})
+
+test('complete a real Paladin character from creation through every level to 20', async ({ page }) => {
+  test.setTimeout(240_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Paladin')
+  await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
+  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('paladin')
+  await page.getByRole('combobox', { name: /^Subclass/ }).selectOption({ label: 'Oath of Devotion' })
+  await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+
+  await completeSimpleOriginAndEquipment(page)
+  await page.getByRole('button', { name: 'Finish character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toHaveCount(0)
+  await openProgression(page)
+
+  for (let nextLevel = 2; nextLevel <= 20; nextLevel += 1) {
+    await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
+    if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
+
+    await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
+    if (await outstanding.isVisible().catch(() => false)) {
+      await completeRequiredChoiceRows(page)
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue(String(nextLevel))
+  }
+
+  await expect(page.getByText('E2E Paladin is level 20. No further checklist.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Level up to 21', exact: true })).toHaveCount(0)
+  expect(pageErrors).toEqual([])
+  await page.reload()
+  await openProgression(page)
+  await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue('20')
+  await expect.poll(async () => page.getByRole('textbox', { name: 'Name', exact: true }).evaluateAll(inputs =>
+    inputs.some(input => (input as HTMLInputElement).value === 'E2E Paladin'),
+  )).toBe(true)
+})

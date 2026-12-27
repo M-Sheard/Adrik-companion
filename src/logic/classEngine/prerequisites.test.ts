@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RULESET_2014_5E } from '../../types.ts'
-import { applyOriginProficiencyGrants, originBenefitSourceId } from '../skillProficiencySources.ts'
+import { applyIndependentSkillTick, applyOriginProficiencyGrants, originBenefitSourceId } from '../skillProficiencySources.ts'
 import { blockingCreationChoices, canCompleteCreation } from '../choiceCompletion.ts'
 import { engineChoices } from '../classAutomation.ts'
 import {
@@ -200,10 +200,7 @@ describe('source-aware skill proficiency grants', () => {
     expect(duplicate.ok).toBe(false)
     expect(duplicate.ok ? [] : duplicate.errors.join(' ')).toContain('stealth')
 
-    const manuallyRecorded = {
-      ...blank,
-      skillProficiency: { ...blank.skillProficiency, stealth: true },
-    }
+    const manuallyRecorded = applyIndependentSkillTick(blank, 'stealth', true)
     const selected = selectChoice(
       asSubject(manuallyRecorded, ROGUE_2014),
       ROGUE_2014,

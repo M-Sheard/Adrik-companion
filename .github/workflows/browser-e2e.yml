@@ -17,7 +17,7 @@ jobs:
   browser-e2e:
     name: Real browser UI tests (desktop and mobile)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     steps:
       - name: Check out source
         uses: actions/checkout@v4

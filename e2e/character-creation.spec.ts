@@ -747,3 +747,136 @@ test('complete a real Monk character from creation through every level to 20', a
     inputs.some(input => (input as HTMLInputElement).value === 'E2E Monk'),
   )).toBe(true)
 })
+
+
+async function chooseNewKnownSpells(page: import('@playwright/test').Page, level: number) {
+  const fields = page.locator('label').filter({ has: page.getByText(/^New known spell /) }).locator('select')
+  for (let index = 0; index < await fields.count(); index += 1) {
+    const field = fields.nth(index)
+    const value = await field.locator('option').evaluateAll(options =>
+      options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+    )
+    expect(value, `No legal known-spell choice at level ${level}, choice ${index + 1}`).not.toBe('')
+    await field.selectOption(value)
+  }
+}
+
+async function finishLevelTwentyJourney(page: import('@playwright/test').Page, name: string, pageErrors: string[]) {
+  await expect(page.getByText(`${name} is level 20. No further checklist.`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Level up to 21', exact: true })).toHaveCount(0)
+  expect(pageErrors).toEqual([])
+  await page.reload()
+  await openProgression(page)
+  await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue('20')
+  await expect.poll(async () => page.getByRole('textbox', { name: 'Name', exact: true }).evaluateAll(inputs =>
+    inputs.some(input => (input as HTMLInputElement).value === name),
+  )).toBe(true)
+}
+
+test('complete a real Ranger character from creation through every level to 20', async ({ page }) => {
+  test.setTimeout(150_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Ranger')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
+  await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
+  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('ranger')
+  await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+  await completeSimpleOriginAndEquipment(page)
+  await page.getByRole('button', { name: 'Finish character', exact: true }).click()
+  await openProgression(page)
+  for (let nextLevel = 2; nextLevel <= 20; nextLevel += 1) {
+    await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
+    if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
+    await chooseNewKnownSpells(page, nextLevel)
+    await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
+    if (await outstanding.isVisible().catch(() => false)) {
+      await completeRequiredChoiceRows(page)
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue(String(nextLevel))
+  }
+  await finishLevelTwentyJourney(page, 'E2E Ranger', pageErrors)
+})
+
+test('complete a real Warlock character from creation through every level to 20', async ({ page }) => {
+  test.setTimeout(150_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Warlock')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
+  await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
+  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('warlock')
+  await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+  await completeSimpleOriginAndEquipment(page)
+  await chooseSpellOptions(page, 'Cantrips', 2)
+  await chooseSpellOptions(page, 'Known spells', 2)
+  await page.getByRole('button', { name: 'Finish character', exact: true }).click()
+  await openProgression(page)
+  for (let nextLevel = 2; nextLevel <= 20; nextLevel += 1) {
+    await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
+    if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
+    await chooseNewKnownSpells(page, nextLevel)
+    await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
+    if (await outstanding.isVisible().catch(() => false)) {
+      await completeRequiredChoiceRows(page)
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue(String(nextLevel))
+  }
+  await finishLevelTwentyJourney(page, 'E2E Warlock', pageErrors)
+})
+
+test('complete a real Sorcerer character from creation through every level to 20', async ({ page }) => {
+  test.setTimeout(150_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Sorcerer')
+  await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
+  await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
+  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('sorcerer')
+  await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
+  await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+  await completeSimpleOriginAndEquipment(page)
+  await chooseSpellOptions(page, 'Cantrips', 4)
+  await chooseSpellOptions(page, 'Known spells', 2)
+  await page.getByRole('button', { name: 'Finish character', exact: true }).click()
+  await openProgression(page)
+  for (let nextLevel = 2; nextLevel <= 20; nextLevel += 1) {
+    await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
+    if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
+    await chooseNewKnownSpells(page, nextLevel)
+    if ([4, 10].includes(nextLevel)) {
+      const cantrip = page.getByRole('combobox', { name: 'New cantrip this level', exact: true })
+      const value = await cantrip.locator('option').evaluateAll(options =>
+        options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+      )
+      expect(value, `No legal Sorcerer cantrip at level ${nextLevel}`).not.toBe('')
+      await cantrip.selectOption(value)
+    }
+    await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
+    const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
+    if (await outstanding.isVisible().catch(() => false)) {
+      await completeRequiredChoiceRows(page)
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await expect(page.getByRole('spinbutton', { name: 'Level', exact: true })).toHaveValue(String(nextLevel))
+  }
+  await finishLevelTwentyJourney(page, 'E2E Sorcerer', pageErrors)
+})

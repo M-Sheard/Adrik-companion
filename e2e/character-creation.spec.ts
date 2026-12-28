@@ -187,9 +187,14 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
   await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
 
-  // Use the class's actual starting equipment package. Rolled starting wealth
-  // varies by class, so a fixed gold amount is not valid for every class.
-  await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('equipment')
+  // Use the lowest valid result for the class's actual wealth formula. This
+  // avoids assuming every class can roll the same fixed gold amount.
+  await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('wealth')
+  const wealthFormula = await page.getByText(/^Roll:/).innerText()
+  const formula = wealthFormula.match(/(\d+)d\d+ × (\d+) gp/)
+  expect(formula, 'Class starting wealth formula should be displayed').not.toBeNull()
+  const minimumWealth = Number(formula?.[1]) * Number(formula?.[2])
+  await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill(String(minimumWealth))
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
   await page.getByRole('button', { name: 'Finish character', exact: true }).click()

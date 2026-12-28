@@ -187,8 +187,9 @@ test('complete a real Fighter character from creation through every level to 20'
   await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
   await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
 
-  await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('wealth')
-  await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill('100')
+  // Use the class's actual starting equipment package. Rolled starting wealth
+  // varies by class, so a fixed gold amount is not valid for every class.
+  await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('equipment')
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
   await page.getByRole('button', { name: 'Finish character', exact: true }).click()
@@ -814,6 +815,12 @@ test('complete a real Warlock character from creation through every level to 20'
   await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('warlock')
+  const subclass = page.getByRole('combobox', { name: /^Subclass/ })
+  const subclassValue = await subclass.locator('option').evaluateAll(options =>
+    options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+  )
+  expect(subclassValue, 'Warlock must offer a level 1 subclass').not.toBe('')
+  await subclass.selectOption(subclassValue)
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
   await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
@@ -848,6 +855,12 @@ test('complete a real Sorcerer character from creation through every level to 20
   await page.getByRole('button', { name: 'D&D 5e 2014', exact: true }).click()
   await page.getByRole('combobox', { name: /^Race/ }).selectOption('human')
   await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('sorcerer')
+  const subclass = page.getByRole('combobox', { name: /^Subclass/ })
+  const subclassValue = await subclass.locator('option').evaluateAll(options =>
+    options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+  )
+  expect(subclassValue, 'Sorcerer must offer a level 1 subclass').not.toBe('')
+  await subclass.selectOption(subclassValue)
   await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('1')
   await page.getByRole('combobox', { name: 'Ability score method', exact: true }).selectOption('standard-array')
   await page.getByRole('button', { name: 'Create character', exact: true }).click()

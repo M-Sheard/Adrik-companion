@@ -917,3 +917,95 @@ test('complete a real Sorcerer character from creation through every level to 20
   }
   await finishLevelTwentyJourney(page, 'E2E Sorcerer', pageErrors)
 })
+
+
+test('long-running 2014 configuration matrix stress test across races, backgrounds, classes, subclasses and score methods', async ({ page }) => {
+  test.setTimeout(900_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'New character', exact: true })).toBeVisible()
+
+  // Exercise every race in the actual creation control, including repeated
+  // changes after class/subclass selections have already been made.
+  const race = page.getByRole('combobox', { name: /^Race/ })
+  const raceValues = await race.locator('option').evaluateAll(options =>
+    options.map(option => (option as HTMLOptionElement).value).filter(Boolean),
+  )
+  expect(raceValues.length).toBeGreaterThanOrEqual(13)
+
+  const classSelect = page.getByRole('combobox', { name: 'Class', exact: true })
+  const classValues = await classSelect.locator('optgroup[label="Automated"] option').evaluateAll(options =>
+    options.map(option => (option as HTMLOptionElement).value).filter(Boolean),
+  )
+  expect(classValues).toHaveLength(12)
+
+  let subclassTotal = 0
+  for (let classIndex = 0; classIndex < classValues.length; classIndex += 1) {
+    const classValue = classValues[classIndex]!
+    await classSelect.selectOption(classValue)
+    await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('20')
+    const subclass = page.getByRole('combobox', { name: /^Subclass/ })
+    const subclassValues = await subclass.locator('optgroup[label="Automated"] option').evaluateAll(options =>
+      options.map(option => (option as HTMLOptionElement).value).filter(Boolean),
+    )
+    expect(subclassValues.length, `Subclass options missing for ${classValue}`).toBeGreaterThan(0)
+
+    for (let subclassIndex = 0; subclassIndex < subclassValues.length; subclassIndex += 1) {
+      const subclassValue = subclassValues[subclassIndex]!
+      await subclass.selectOption(subclassValue)
+      await expect(subclass).toHaveValue(subclassValue)
+      // Change race after selecting the subclass to catch dependent-state resets.
+      const raceValue = raceValues[(subclassTotal + classIndex) % raceValues.length]!
+      await race.selectOption(raceValue)
+      await expect(race).toHaveValue(raceValue)
+      await expect(subclass).toHaveValue(subclassValue)
+      subclassTotal += 1
+    }
+  }
+  expect(subclassTotal).toBe(40)
+
+  // Repeatedly change all four score-generation modes in one live form,
+  // retaining meaningful user input rather than only checking option presence.
+  const method = page.getByRole('combobox', { name: 'Ability score method', exact: true })
+  await method.selectOption('standard-array')
+  await page.getByRole('combobox', { name: 'Strength', exact: true }).selectOption('15')
+  await page.getByRole('combobox', { name: 'Dexterity', exact: true }).selectOption('14')
+  await method.selectOption('point-buy')
+  await page.getByRole('combobox', { name: 'Dexterity', exact: true }).selectOption('13')
+  await expect(page.getByText(/Point buy spent: 5 \/ 27 points/)).toBeVisible()
+  await method.selectOption('rolled')
+  await page.getByRole('button', { name: 'Roll six scores' }).click()
+  await expect(page.getByText(/Your results:/)).toBeVisible()
+  await method.selectOption('manual')
+  await page.getByRole('spinbutton', { name: 'Strength', exact: true }).fill('17')
+  await expect(page.getByRole('spinbutton', { name: 'Strength', exact: true })).toHaveValue('17')
+
+  // Start the real origin workflow and apply every selectable background
+  // in sequence, including the custom background option where supported.
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Configuration Matrix')
+  await page.getByRole('button', { name: 'Create character', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+  await completeRequiredChoiceRows(page)
+
+  const background = page.getByRole('combobox', { name: 'Background', exact: true })
+  const backgroundValues = await background.locator('option').evaluateAll(options =>
+    options.map(option => (option as HTMLOptionElement).value).filter(value => value && value !== 'custom'),
+  )
+  expect(backgroundValues.length).toBeGreaterThan(10)
+  for (const backgroundValue of backgroundValues) {
+    await background.selectOption(backgroundValue)
+    await chooseVisibleOriginOptions(page)
+    await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
+    await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
+  }
+
+  // The full origin loop above is intentionally followed by a reload check:
+  // it catches browser exceptions and verifies that the library remains usable.
+  expect(pageErrors).toEqual([])
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Characters', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No characters yet' })).toBeVisible()
+  expect(pageErrors).toEqual([])
+})

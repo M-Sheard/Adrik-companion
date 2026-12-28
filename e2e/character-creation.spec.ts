@@ -88,7 +88,6 @@ test('all four ability-score methods are available and retain valid user input',
   await page.goto('/')
   const method = page.getByRole('combobox', { name: 'Ability score method', exact: true })
 
-  console.log('[matrix] all class/subclass/race combinations completed; testing ability score methods')
   await method.selectOption('standard-array')
   await expect(method).toHaveValue('standard-array')
   await page.getByRole('combobox', { name: 'Strength', exact: true }).selectOption('15')
@@ -985,6 +984,7 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
 
   // Repeatedly change all four score-generation modes in one live form,
   // retaining meaningful user input rather than only checking option presence.
+  console.log('[matrix] all class/subclass/race combinations completed; testing ability score methods')
   const method = page.getByRole('combobox', { name: 'Ability score method', exact: true })
   await method.selectOption('standard-array')
   await page.getByRole('combobox', { name: 'Strength', exact: true }).selectOption('15')

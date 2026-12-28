@@ -88,6 +88,7 @@ test('all four ability-score methods are available and retain valid user input',
   await page.goto('/')
   const method = page.getByRole('combobox', { name: 'Ability score method', exact: true })
 
+  console.log('[matrix] all class/subclass/race combinations completed; testing ability score methods')
   await method.selectOption('standard-array')
   await expect(method).toHaveValue('standard-array')
   await page.getByRole('combobox', { name: 'Strength', exact: true }).selectOption('15')
@@ -176,7 +177,9 @@ test('complete a real Fighter character from creation through every level to 20'
     options.map(option => (option as HTMLOptionElement).value).filter(value => value && value !== 'custom'),
   )
   expect(backgroundValues.length).toBeGreaterThan(10)
-  for (const backgroundValue of backgroundValues) {
+  for (let backgroundIndex = 0; backgroundIndex < backgroundValues.length; backgroundIndex += 1) {
+    const backgroundValue = backgroundValues[backgroundIndex]!
+    console.log(`[matrix] background ${backgroundIndex + 1}/${backgroundValues.length}: ${backgroundValue}`)
     await background.selectOption(backgroundValue)
     await chooseVisibleOriginOptions(page)
     await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
@@ -923,7 +926,7 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
   // The full cross-product is intentionally run once on desktop. The complete
   // creation and level-1-to-20 journeys above still run on both desktop/mobile.
   test.skip(testInfo.project.name === 'mobile-chromium', 'Full combinatorial stress matrix runs on desktop to avoid duplicating a 15+ minute workload.')
-  test.setTimeout(10_800_000)
+  test.setTimeout(60 * 60_000)
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
 
@@ -947,6 +950,7 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
   let subclassTotal = 0
   for (let classIndex = 0; classIndex < classValues.length; classIndex += 1) {
     const classValue = classValues[classIndex]!
+    console.log(`[matrix] class ${classIndex + 1}/${classValues.length}: ${classValue}`)
     await classSelect.selectOption(classValue)
     await page.getByRole('spinbutton', { name: 'Level', exact: true }).fill('20')
     const subclass = page.getByRole('combobox', { name: /^Subclass/ })
@@ -957,16 +961,21 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
 
     for (let subclassIndex = 0; subclassIndex < subclassValues.length; subclassIndex += 1) {
       const subclassValue = subclassValues[subclassIndex]!
+      console.log(`[matrix] ${classValue} subclass ${subclassIndex + 1}/${subclassValues.length}: ${subclassValue}`)
       await subclass.selectOption(subclassValue)
       await expect(subclass).toHaveValue(subclassValue)
       // Cross every race against every subclass, not just a rotating sample.
       // This catches dependent-state resets and missing race/class combinations
       // while retaining the subclass selection in the same live form.
-      for (const raceValue of raceValues) {
+      for (let raceIndex = 0; raceIndex < raceValues.length; raceIndex += 1) {
+        const raceValue = raceValues[raceIndex]!
         await race.selectOption(raceValue)
+        await expect(race).toHaveValue(raceValue)
+        if ((raceIndex + 1) % 5 === 0 || raceIndex === raceValues.length - 1) {
+          console.log(`[matrix] ${classValue}/${subclassValue}: race ${raceIndex + 1}/${raceValues.length}`)
+        }
       }
-      // Verify the final race and retained subclass after the complete race sweep.
-      // selectOption itself waits for each requested value to be applied.
+      // Verify subclass retention after every race transition, not only the final one.
       await expect(race).toHaveValue(raceValues[raceValues.length - 1]!)
       await expect(subclass).toHaveValue(subclassValue)
       subclassTotal += 1

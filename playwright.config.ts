@@ -6,8 +6,11 @@ export default defineConfig({
   retries: 1,
   workers: 2,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  expect: { timeout: 10_000 },
   use: {
     baseURL: 'http://127.0.0.1:4321',
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

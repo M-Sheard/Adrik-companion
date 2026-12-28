@@ -999,6 +999,15 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
   await page.getByRole('spinbutton', { name: 'Strength', exact: true }).fill('17')
   await expect(page.getByRole('spinbutton', { name: 'Strength', exact: true })).toHaveValue('17')
 
+  // Leave the form with a complete, legal score set before starting creation.
+  // The four score methods above are each exercised; manual mode intentionally
+  // has incomplete fields until the player supplies all six values.
+  await method.selectOption('standard-array')
+  const standardScores = [15, 14, 13, 12, 10, 8]
+  for (const [index, ability] of ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'].entries()) {
+    await page.getByRole('combobox', { name: ability, exact: true }).selectOption(String(standardScores[index]))
+  }
+
   // Start the real origin workflow and apply every selectable background
   // in sequence, including the custom background option where supported.
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Configuration Matrix')

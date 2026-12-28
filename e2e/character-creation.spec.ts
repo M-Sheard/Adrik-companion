@@ -1008,6 +1008,13 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
     await page.getByRole('combobox', { name: ability, exact: true }).selectOption(String(standardScores[index]))
   }
 
+  // The race matrix ends on the custom race option. Supply its required name
+  // so the real creation flow can proceed through validation into origin choices.
+  const customRaceName = page.getByRole('textbox', { name: 'Custom race / species', exact: true })
+  if (await customRaceName.isVisible()) {
+    await customRaceName.fill('E2E Custom Race')
+  }
+
   // Start the real origin workflow and apply every selectable background
   // in sequence, including the custom background option where supported.
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Configuration Matrix')

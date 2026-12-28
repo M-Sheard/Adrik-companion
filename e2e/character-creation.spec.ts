@@ -956,11 +956,14 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
       const subclassValue = subclassValues[subclassIndex]!
       await subclass.selectOption(subclassValue)
       await expect(subclass).toHaveValue(subclassValue)
-      // Change race after selecting the subclass to catch dependent-state resets.
-      const raceValue = raceValues[(subclassTotal + classIndex) % raceValues.length]!
-      await race.selectOption(raceValue)
-      await expect(race).toHaveValue(raceValue)
-      await expect(subclass).toHaveValue(subclassValue)
+      // Cross every race against every subclass, not just a rotating sample.
+      // This catches dependent-state resets and missing race/class combinations
+      // while retaining the subclass selection in the same live form.
+      for (const raceValue of raceValues) {
+        await race.selectOption(raceValue)
+        await expect(race).toHaveValue(raceValue)
+        await expect(subclass).toHaveValue(subclassValue)
+      }
       subclassTotal += 1
     }
   }

@@ -364,7 +364,11 @@ async function completeSimpleOriginAndEquipment(page: import('@playwright/test')
   await page.getByRole('button', { name: 'Apply race and background', exact: true }).click()
   await expect(page.getByText('Race and background benefits applied to this draft.')).toBeVisible()
   await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('wealth')
-  await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill('100')
+  const wealthFormula = await page.getByText(/^Roll:/).innerText()
+  const formula = wealthFormula.match(/(\d+)d\d+ × (\d+) gp/)
+  expect(formula, 'Class starting wealth formula should be displayed').not.toBeNull()
+  const minimumWealth = Number(formula?.[1]) * Number(formula?.[2])
+  await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill(String(minimumWealth))
   await page.getByRole('button', { name: 'Apply starting equipment', exact: true }).click()
   await expect(page.getByText('Starting equipment and currency are ready for the unsaved character.')).toBeVisible()
 }
@@ -804,15 +808,6 @@ test('complete a real Ranger character from creation through every level to 20',
     await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
     if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
     await chooseNewKnownSpells(page, nextLevel)
-    // Warlocks gain an additional cantrip at levels 4 and 10.
-    if ([4, 10].includes(nextLevel)) {
-      const cantrip = page.getByRole('combobox', { name: 'New cantrip this level', exact: true })
-      const value = await cantrip.locator('option').evaluateAll(options =>
-        options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
-      )
-      expect(value, `No legal Warlock cantrip at level ${nextLevel}`).not.toBe('')
-      await cantrip.selectOption(value)
-    }
     await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
     const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })
     if (await outstanding.isVisible().catch(() => false)) {

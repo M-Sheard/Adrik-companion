@@ -278,7 +278,7 @@ test('complete a real Cleric character from creation through every level to 20',
 
   await page.getByRole('combobox', { name: 'Class starting option', exact: true }).selectOption('wealth')
   const wealthFormula = await page.getByText(/^Roll:/).innerText()
-  const formula = wealthFormula.match(/(\\d+)d\\d+ × (\\d+) gp/)
+  const formula = wealthFormula.match(/(\d+)d\d+ × (\d+) gp/)
   expect(formula, 'Class starting wealth formula should be displayed').not.toBeNull()
   const minimumWealth = Number(formula?.[1]) * Number(formula?.[2])
   await page.locator('label').filter({ hasText: 'Your rolled class starting gold' }).locator('input[type="number"]').fill(String(minimumWealth))

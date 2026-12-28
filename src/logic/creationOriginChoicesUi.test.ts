@@ -101,4 +101,104 @@ describe('2014 character creation origin screen', () => {
     expect(finalState.languages).not.toContain('elvish')
     expect(finalState.languages).toContain('orc')
   })
+
+  it('keeps a selected Human language visible and prevents Acolyte from choosing it again', async () => {
+    const initial = createBlankCharacter({
+      name: 'Human language test',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    const applied: { current: CharacterState | null } = { current: null }
+
+    await act(async () => root!.render(createElement(CreationOriginChoices, {
+      state: initial,
+      raceId: 'human',
+      ruleset: RULESET_2014_5E,
+      reviewRequired: false,
+      onApply: (next: CharacterState) => { applied.current = next },
+      onDirty: vi.fn(),
+    })))
+
+    const field = (name: string) => [...document.querySelectorAll('label')]
+      .find((label) => label.textContent?.includes(name))
+      ?.querySelector('select') ?? null
+    const raceLanguage = field('Choose one additional language')
+    const background = field('Background')
+    expect(raceLanguage).toBeInstanceOf(HTMLSelectElement)
+    expect(background).toBeInstanceOf(HTMLSelectElement)
+
+    await act(async () => selectByValue(raceLanguage as HTMLSelectElement, ['abyssal']))
+    expect((raceLanguage as HTMLSelectElement).value).toBe('abyssal')
+    await act(async () => selectByValue(background as HTMLSelectElement, ['acolyte']))
+
+    const backgroundLanguages = [...document.querySelectorAll('select')].find((select) => select.multiple)
+    expect(backgroundLanguages).toBeInstanceOf(HTMLSelectElement)
+    expect([...((backgroundLanguages as HTMLSelectElement).options)].some((option) => option.value === 'abyssal')).toBe(false)
+
+    await act(async () => {
+      selectByValue(backgroundLanguages as HTMLSelectElement, ['celestial', 'dwarvish'])
+      selectByValue(field('Choose a holy symbol') as HTMLSelectElement, ['holy-symbol-amulet'])
+      selectByValue(field('Choose a prayer book or prayer wheel') as HTMLSelectElement, ['prayer-book'])
+    })
+    expect((raceLanguage as HTMLSelectElement).value).toBe('abyssal')
+    await act(async () => button('Apply race and background').click())
+
+    expect(applied.current).not.toBeNull()
+    expect(applied.current!.languages).toEqual(expect.arrayContaining(['common', 'abyssal', 'celestial', 'dwarvish']))
+  })
+
+  it('does not offer another selected background language as a duplicate replacement', async () => {
+    const base = createBlankCharacter({
+      name: 'Saved duplicate language test',
+      race: 'Human',
+      className: 'Fighter',
+      subclass: '',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    const initial: CharacterState = {
+      ...base,
+      originSelections: { raceId: 'human', backgroundId: 'acolyte' },
+      originChoiceSelections: {
+        race: { 'extra-language': ['abyssal'] },
+        background: {
+          languages: ['abyssal', 'celestial'],
+          'holy-symbol': ['holy-symbol-amulet'],
+          'prayer-text': ['prayer-book'],
+        },
+      },
+    }
+    const applied: { current: CharacterState | null } = { current: null }
+
+    await act(async () => root!.render(createElement(CreationOriginChoices, {
+      state: initial,
+      raceId: 'human',
+      ruleset: RULESET_2014_5E,
+      reviewRequired: false,
+      onApply: (next: CharacterState) => { applied.current = next },
+      onDirty: vi.fn(),
+    })))
+
+    const replacement = [...document.querySelectorAll('label')]
+      .find((label) => label.textContent?.includes('Alternative for duplicate Abyssal language'))
+      ?.querySelector('select')
+    expect(replacement).toBeInstanceOf(HTMLSelectElement)
+    const replacementOptions = [...(replacement as HTMLSelectElement).options].map((option) => option.value)
+    expect(replacementOptions).not.toContain('abyssal')
+    expect(replacementOptions).not.toContain('celestial')
+    expect(replacementOptions).toContain('deep-speech')
+
+    await act(async () => selectByValue(replacement as HTMLSelectElement, ['deep-speech']))
+    await act(async () => button('Apply race and background').click())
+    expect(applied.current).not.toBeNull()
+    expect(applied.current!.languages).toEqual(expect.arrayContaining(['common', 'abyssal', 'celestial', 'deep-speech']))
+    const languages = applied.current!.languages ?? []
+    expect(new Set(languages).size).toBe(languages.length)
+  })
+
 })

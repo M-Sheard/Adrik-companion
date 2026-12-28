@@ -763,6 +763,16 @@ test('complete a real Monk character from creation through every level to 20', a
 })
 
 
+async function chooseNewCantrip(page: import('@playwright/test').Page, level: number) {
+  const field = page.getByLabel('New cantrip this level')
+  if (await field.count() === 0) return
+  const value = await field.locator('option').evaluateAll(options =>
+    options.map(option => option as HTMLOptionElement).find(option => !option.disabled && option.value)?.value ?? '',
+  )
+  expect(value, `No legal additional cantrip at level ${level}`).not.toBe('')
+  await field.selectOption(value)
+}
+
 async function chooseNewKnownSpells(page: import('@playwright/test').Page, level: number) {
   const fields = page.locator('label').filter({ has: page.getByText(/^New known spell /) }).locator('select')
   for (let index = 0; index < await fields.count(); index += 1) {
@@ -847,6 +857,7 @@ test('complete a real Warlock character from creation through every level to 20'
     await page.getByRole('button', { name: `Level up to ${nextLevel}`, exact: true }).click()
     await expect(page.getByRole('heading', { name: `Level up to ${nextLevel}` })).toBeVisible()
     if ([4, 8, 12, 16, 19].includes(nextLevel)) await chooseFirstLegalAbility(page, nextLevel)
+    await chooseNewCantrip(page, nextLevel)
     await chooseNewKnownSpells(page, nextLevel)
     await page.getByRole('button', { name: `Confirm level ${nextLevel}`, exact: true }).click()
     const outstanding = page.getByRole('heading', { name: 'Outstanding choices', exact: true })

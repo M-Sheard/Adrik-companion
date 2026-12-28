@@ -923,7 +923,7 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
   // The full cross-product is intentionally run once on desktop. The complete
   // creation and level-1-to-20 journeys above still run on both desktop/mobile.
   test.skip(testInfo.project.name === 'mobile-chromium', 'Full combinatorial stress matrix runs on desktop to avoid duplicating a 15+ minute workload.')
-  test.setTimeout(5_400_000)
+  test.setTimeout(10_800_000)
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
 

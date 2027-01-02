@@ -23,6 +23,102 @@ export const SRD_GRANT_SPELLS = srdGrant as LibrarySpell[]
 export const PHB_2014_NON_SRD_SPELLS = phb2014NonSrd as LibrarySpell[]
 export const PHB_2014_SPELL_NAMES = phb2014SpellNames as string[]
 
+/**
+ * SRD 5.1 prints shorter names for these spells. The 2014 PHB names are the
+ * player-facing names. The SRD id stays canonical so existing saves and class
+ * features keep resolving. The PHB id is an alias for records saved while both
+ * catalogue entries were offered.
+ */
+const PHB_NAME_BY_SRD_ID: Record<string, string> = {
+  'acid-arrow': "Melf's Acid Arrow",
+  'arcane-hand': "Bigby's Hand",
+  'arcane-sword': "Mordenkainen's Sword",
+  'arcanists-magic-aura': "Nystul's Magic Aura",
+  'black-tentacles': "Evard's Black Tentacles",
+  'faithful-hound': "Mordenkainen's Faithful Hound",
+  'floating-disk': "Tenser's Floating Disk",
+  'freezing-sphere': "Otiluke's Freezing Sphere",
+  'hideous-laughter': "Tasha's Hideous Laughter",
+  'instant-summons': "Drawmij's Instant Summons",
+  'irresistible-dance': "Otto's Irresistible Dance",
+  'magnificent-mansion': "Mordenkainen's Magnificent Mansion",
+  'private-sanctum': "Mordenkainen's Private Sanctum",
+  'resilient-sphere': "Otiluke's Resilient Sphere",
+  'secret-chest': "Leomund's Secret Chest",
+  'telepathic-bond': "Rary's Telepathic Bond",
+  'tiny-hut': "Leomund's Tiny Hut",
+}
+
+const SRD_ID_BY_PHB_ALIAS: Record<string, string> = {
+  'melfs-acid-arrow': 'acid-arrow',
+  'bigbys-hand': 'arcane-hand',
+  'mordenkainens-sword': 'arcane-sword',
+  'nystuls-magic-aura': 'arcanists-magic-aura',
+  'evards-black-tentacles': 'black-tentacles',
+  'mordenkainens-faithful-hound': 'faithful-hound',
+  'tensers-floating-disk': 'floating-disk',
+  'otilukes-freezing-sphere': 'freezing-sphere',
+  'tashas-hideous-laughter': 'hideous-laughter',
+  'drawmijs-instant-summons': 'instant-summons',
+  'ottos-irresistible-dance': 'irresistible-dance',
+  'mordenkainens-magnificent-mansion': 'magnificent-mansion',
+  'mordenkainens-private-sanctum': 'private-sanctum',
+  'otilukes-resilient-sphere': 'resilient-sphere',
+  'leomunds-secret-chest': 'secret-chest',
+  'rarys-telepathic-bond': 'telepathic-bond',
+  'leomunds-tiny-hut': 'tiny-hut',
+}
+
+const SRD_SHORT_NAME_BY_ID: Record<string, string> = {
+  'acid-arrow': 'Acid Arrow',
+  'arcane-hand': 'Arcane Hand',
+  'arcane-sword': 'Arcane Sword',
+  'arcanists-magic-aura': "Arcanist's Magic Aura",
+  'black-tentacles': 'Black Tentacles',
+  'faithful-hound': 'Faithful Hound',
+  'floating-disk': 'Floating Disk',
+  'freezing-sphere': 'Freezing Sphere',
+  'hideous-laughter': 'Hideous Laughter',
+  'instant-summons': 'Instant Summons',
+  'irresistible-dance': 'Irresistible Dance',
+  'magnificent-mansion': 'Magnificent Mansion',
+  'private-sanctum': 'Private Sanctum',
+  'resilient-sphere': 'Resilient Sphere',
+  'secret-chest': 'Secret Chest',
+  'telepathic-bond': 'Telepathic Bond',
+  'tiny-hut': 'Tiny Hut',
+}
+
+export function canonicalSpellId(id: string): string {
+  return SRD_ID_BY_PHB_ALIAS[id] ?? id
+}
+
+export function canonicalSpellIds(ids: readonly string[] | undefined): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const id of ids ?? []) {
+    const canonical = canonicalSpellId(id)
+    if (seen.has(canonical)) continue
+    seen.add(canonical)
+    out.push(canonical)
+  }
+  return out
+}
+
+export function spellIdListIncludes(ids: readonly string[] | undefined, spellId: string): boolean {
+  const canonical = canonicalSpellId(spellId)
+  return (ids ?? []).some((id) => canonicalSpellId(id) === canonical)
+}
+
+function withPlayerFacingName(spell: LibrarySpell): LibrarySpell {
+  const name = PHB_NAME_BY_SRD_ID[spell.id]
+  return name && spell.name !== name ? { ...spell, name } : spell
+}
+
+function isPhbAliasId(id: string): boolean {
+  return id in SRD_ID_BY_PHB_ALIAS
+}
+
 /** All bundled SRD datasets, including subclass/grant lookup records. */
 export const SRD_ALL_SPELLS: LibrarySpell[] = [
   ...SRD_BARD_SPELLS, ...SRD_CLERIC_SPELLS, ...SRD_DRUID_SPELLS,
@@ -43,15 +139,26 @@ export const LIGHT_DOMAIN_UNLOCKS: { id: string; minLevel: number }[] = [
   { id: 'scrying', minLevel: 9 },
 ]
 
+function classList(spells: LibrarySpell[]): LibrarySpell[] {
+  const seen = new Set<string>()
+  const out: LibrarySpell[] = []
+  for (const spell of spells) {
+    if (isPhbAliasId(spell.id) || seen.has(spell.id)) continue
+    seen.add(spell.id)
+    out.push(withPlayerFacingName(spell))
+  }
+  return out
+}
+
 const LISTS: Record<string, LibrarySpell[]> = {
-  cleric: [...SRD_CLERIC_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('cleric'))],
-  paladin: [...SRD_PALADIN_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('paladin'))],
-  druid: [...SRD_DRUID_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('druid'))],
-  ranger: [...SRD_RANGER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('ranger'))],
-  bard: [...SRD_BARD_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'dissonant-whispers' || s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('bard'))],
-  wizard: [...SRD_WIZARD_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('wizard'))],
-  sorcerer: [...SRD_SORCERER_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('sorcerer'))],
-  warlock: [...SRD_WARLOCK_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('warlock'))],
+  cleric: classList([...SRD_CLERIC_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('cleric'))]),
+  paladin: classList([...SRD_PALADIN_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('paladin'))]),
+  druid: classList([...SRD_DRUID_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('druid'))]),
+  ranger: classList([...SRD_RANGER_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('ranger'))]),
+  bard: classList([...SRD_BARD_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'dissonant-whispers' || s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('bard'))]),
+  wizard: classList([...SRD_WIZARD_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('wizard'))]),
+  sorcerer: classList([...SRD_SORCERER_SPELLS, ...SRD_GRANT_SPELLS.filter((s) => s.id === 'phantasmal-force'), ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('sorcerer'))]),
+  warlock: classList([...SRD_WARLOCK_SPELLS, ...PHB_2014_NON_SRD_SPELLS.filter((s) => s.classLists?.includes('warlock'))]),
 }
 
 const byId = new Map<string, LibrarySpell>()
@@ -67,7 +174,11 @@ for (const spell of [
   ...SRD_GRANT_SPELLS,
   ...PHB_2014_NON_SRD_SPELLS,
 ]) {
-  if (!byId.has(spell.id)) byId.set(spell.id, spell)
+  if (!byId.has(spell.id)) byId.set(spell.id, withPlayerFacingName(spell))
+}
+for (const [aliasId, canonicalId] of Object.entries(SRD_ID_BY_PHB_ALIAS)) {
+  const canonical = byId.get(canonicalId)
+  if (canonical) byId.set(aliasId, canonical)
 }
 
 export function classListIds(): string[] {
@@ -88,7 +199,8 @@ export function allClassListSpells(): LibrarySpell[] {
 }
 
 export function isSpellOnAnyClassList(spellId: string): boolean {
-  return Object.values(LISTS).some((list) => list.some((spell) => spell.id === spellId))
+  const canonical = canonicalSpellId(spellId)
+  return Object.values(LISTS).some((list) => list.some((spell) => spell.id === canonical))
 }
 
 export function spellsOnList(listId: string): LibrarySpell[] {
@@ -96,7 +208,8 @@ export function spellsOnList(listId: string): LibrarySpell[] {
 }
 
 export function isSpellOnList(listId: string, spellId: string): boolean {
-  return spellsOnList(listId).some((spell) => spell.id === spellId)
+  const canonical = canonicalSpellId(spellId)
+  return spellsOnList(listId).some((spell) => spell.id === canonical)
 }
 
 export function isCustomSpellId(state: CharacterState, spellId: string): boolean {
@@ -104,7 +217,8 @@ export function isCustomSpellId(state: CharacterState, spellId: string): boolean
 }
 
 export function librarySpellById(id: string, extras: LibrarySpell[] = []): LibrarySpell | undefined {
-  return byId.get(id) ?? extras.find((spell) => spell.id === id)
+  const canonical = canonicalSpellId(id)
+  return byId.get(canonical) ?? extras.find((spell) => spell.id === id || spell.id === canonical)
 }
 
 /**
@@ -137,7 +251,11 @@ export function isDomainUnlocked(id: string, level: number): boolean {
 
 export function matchLibraryIdByName(name: string): string | undefined {
   const needle = name.trim().toLowerCase()
-  return [...byId.values()].find((spell) => spell.name.toLowerCase() === needle)?.id
+  const canonical = [...new Set([...byId.values()])].find((spell) => {
+    if (spell.name.toLowerCase() === needle) return true
+    return SRD_SHORT_NAME_BY_ID[spell.id]?.toLowerCase() === needle
+  })
+  return canonical?.id
 }
 
 export function emptyLibrarySpell(partial: Partial<LibrarySpell> & Pick<LibrarySpell, 'id' | 'name'>): LibrarySpell {

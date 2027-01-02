@@ -6,7 +6,7 @@
  */
 
 import { SPELL_SLOT_LEVELS, type CharacterState, type SpellSlotLevel } from '../../types.ts'
-import { resolveSpell } from '../../data/spellLibrary.ts'
+import { canonicalSpellId, canonicalSpellIds, resolveSpell, spellIdListIncludes } from '../../data/spellLibrary.ts'
 import { effectiveAbilityMod } from '../calculations.ts'
 import { spendClassResource } from './resources.ts'
 import { classLevelNumber, engineReadiness, primaryClassLevel } from './definition.ts'
@@ -14,7 +14,7 @@ import { spendCreatedAwareSlot } from './sorcererFont.ts'
 import type { ClassEngineDefinition } from './types.ts'
 
 function selectedIds(state: CharacterState, featureId: string): string[] {
-  return primaryClassLevel(state)?.choices[featureId] ?? []
+  return canonicalSpellIds(primaryClassLevel(state)?.choices[featureId] ?? [])
 }
 
 export const WIZARD_SPELL_MASTERY_1ST_FEATURE = 'wizard-spell-mastery-1st'
@@ -41,18 +41,19 @@ export function wizardCastModesFor(
   spellId: string,
 ): WizardCastMode[] {
   const modes: WizardCastMode[] = ['slot']
-  if (classLevelNumber(state) >= 18 && spellMasteryIds(state).includes(spellId)) {
+  const canonicalId = canonicalSpellId(spellId)
+  if (classLevelNumber(state) >= 18 && spellMasteryIds(state).includes(canonicalId)) {
     modes.push('spell-mastery')
   }
-  if (classLevelNumber(state) >= 20 && signatureSpellIds(state).includes(spellId)) {
+  if (classLevelNumber(state) >= 20 && signatureSpellIds(state).includes(canonicalId)) {
     modes.push('signature-free')
   }
   return modes
 }
 
 function isPreparedForMastery(state: CharacterState, spellId: string): boolean {
-  if ((state.preparedSpellIds ?? []).includes(spellId)) return true
-  return signatureSpellIds(state).includes(spellId)
+  if (spellIdListIncludes(state.preparedSpellIds, spellId)) return true
+  return signatureSpellIds(state).includes(canonicalSpellId(spellId))
 }
 
 export function applyWizardCast(
@@ -64,6 +65,7 @@ export function applyWizardCast(
 ): { ok: true; state: CharacterState } | { ok: false; errors: string[] } {
   const ready = engineReadiness(definition)
   if (!ready.ok) return ready
+  spellId = canonicalSpellId(spellId)
   const spell = resolveSpell(state, spellId)
   if (!spell || spell.level === 0) {
     return { ok: false, errors: ['Choose a 1st-level or higher spell.'] }

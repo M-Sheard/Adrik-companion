@@ -1,8 +1,11 @@
 import {
+  canonicalSpellId,
+  canonicalSpellIds,
   isCustomSpellId,
   isSpellOnAnyClassList,
   isSpellOnList,
   resolveSpell,
+  spellIdListIncludes,
 } from '../../data/spellLibrary.ts'
 import type { CharacterState } from '../../types.ts'
 import { classLevelNumber, engineReadiness } from './definition.ts'
@@ -14,6 +17,23 @@ import { signatureSpellIds, spellMasteryIds } from './wizardCasting.ts'
 export type EnginePrepareResult =
   | { ok: true; state: CharacterState }
   | { ok: false; errors: string[] }
+
+function canonicalSubject(subject: EngineSubject): EngineSubject {
+  const state = subject.state
+  return {
+    ...subject,
+    state: {
+      ...state,
+      preparedSpellIds: canonicalSpellIds(state.preparedSpellIds),
+      knownCantripIds: canonicalSpellIds(state.knownCantripIds),
+      ...(state.knownSpellIds ? { knownSpellIds: canonicalSpellIds(state.knownSpellIds) } : {}),
+      ...(state.magicalSecretsIds ? { magicalSecretsIds: canonicalSpellIds(state.magicalSecretsIds) } : {}),
+      ...(state.wizardFoundSpellIds ? { wizardFoundSpellIds: canonicalSpellIds(state.wizardFoundSpellIds) } : {}),
+      ...(state.spellbookIds ? { spellbookIds: canonicalSpellIds(state.spellbookIds) } : {}),
+      ...(state.bookOfAncientSecretsIds ? { bookOfAncientSecretsIds: canonicalSpellIds(state.bookOfAncientSecretsIds) } : {}),
+    },
+  }
+}
 
 function casterView(
   subject: EngineSubject,
@@ -62,7 +82,7 @@ function inaccessibleSpellError(permitted: number, action: string): string {
 function spellOnCasterList(view: SpellcastingViewCaster, state: CharacterState, spellId: string): boolean {
   if (isCustomSpellId(state, spellId)) return true
   if (isSpellOnList(view.listId, spellId)) return true
-  return view.extraListSpellIds.includes(spellId)
+  return spellIdListIncludes(view.extraListSpellIds, spellId)
 }
 
 function schoolIsRestricted(
@@ -122,6 +142,8 @@ export function selectPrepared(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -202,6 +224,8 @@ export function selectCantrip(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -286,6 +310,9 @@ export function replaceKnownCantrip(
   removeId: string,
   addId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  removeId = canonicalSpellId(removeId)
+  addId = canonicalSpellId(addId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -341,6 +368,8 @@ export function learnKnownCantrip(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -403,6 +432,8 @@ export function selectKnownSpell(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -472,6 +503,9 @@ export function replaceKnownSpell(
   removeId: string,
   addId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  removeId = canonicalSpellId(removeId)
+  addId = canonicalSpellId(addId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -524,6 +558,8 @@ export function learnKnownSpell(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -570,6 +606,8 @@ export function selectMagicalSecret(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -627,6 +665,8 @@ export function findWizardSpell(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -663,6 +703,8 @@ export function inscribeFoundSpell(
   definition: ClassEngineDefinition,
   spellId: string,
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed
@@ -715,6 +757,8 @@ export function learnSpellbookSpell(
   spellId: string,
   options: { enforceTarget?: boolean } = {},
 ): EnginePrepareResult {
+  subject = canonicalSubject(subject)
+  spellId = canonicalSpellId(spellId)
   const viewed = casterView(subject, definition)
   if (!viewed.ok) return viewed
   const { view } = viewed

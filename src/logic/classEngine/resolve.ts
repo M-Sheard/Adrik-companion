@@ -1,5 +1,5 @@
 import type { CharacterState } from '../../types.ts'
-import { resolveSpell } from '../../data/spellLibrary.ts'
+import { resolveSpell, spellIdListIncludes } from '../../data/spellLibrary.ts'
 import {
   INDEPENDENT_SKILL_SOURCE,
   sourcesForSkill,
@@ -96,10 +96,10 @@ function requirementMet(
     return toolProficiencyGranted(definition, grantedIds, requirement.toolId)
   }
   if (requirement.kind === 'in-spellbook') {
-    return (state.spellbookIds ?? []).includes(requirement.spellId)
+    return spellIdListIncludes(state.spellbookIds, requirement.spellId)
   }
   if (requirement.kind === 'known-cantrip') {
-    if ((state.knownCantripIds ?? []).includes(requirement.spellId)) return true
+    if (spellIdListIncludes(state.knownCantripIds, requirement.spellId)) return true
     for (const feature of allFeatures(definition)) {
       if (!grantedIds.has(feature.id)) continue
       if (feature.grantedCantrips?.some((grant) => grant.spellId === requirement.spellId)) return true

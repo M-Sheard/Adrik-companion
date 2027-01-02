@@ -1,5 +1,5 @@
 import { createBlankCharacter, DOMAIN_SPELL_IDS, LIGHT_DOMAIN_SHEET_SPELLS } from '../data/defaults.ts'
-import { emptyLibrarySpell, isDomainSpellId, matchLibraryIdByName } from '../data/spellLibrary.ts'
+import { canonicalSpellId, canonicalSpellIds, emptyLibrarySpell, isDomainSpellId, matchLibraryIdByName } from '../data/spellLibrary.ts'
 import { inferArmorFromName } from './classRules.ts'
 import { applyEngineSheetMigration } from './classAutomation.ts'
 import { refreshManagedCompanions } from './classEngine/companionRules.ts'
@@ -474,7 +474,7 @@ function parseClassLevels(
       const choices: Record<string, string[]> = {}
       for (const [key, value] of Object.entries(choicesRaw)) {
         if (Array.isArray(value)) {
-          choices[key] = value.filter((item): item is string => typeof item === 'string')
+          choices[key] = canonicalSpellIds(value.filter((item): item is string => typeof item === 'string'))
         }
       }
       return classId ? { classId, subclassId, levels, choices } : null
@@ -732,14 +732,14 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     ruleset,
   )
   const keepOrdinaryPrepared = (id: string) => !(lightDomain && isDomainSpellId(id))
-  let preparedSpellIds = stringList(raw.preparedSpellIds).filter(keepOrdinaryPrepared)
-  let knownCantripIds = stringList(raw.knownCantripIds)
-  const knownSpellIds = Array.isArray(raw.knownSpellIds) ? stringList(raw.knownSpellIds) : undefined
-  const magicalSecretsIds = Array.isArray(raw.magicalSecretsIds) ? stringList(raw.magicalSecretsIds) : undefined
-  const wizardFoundSpellIds = Array.isArray(raw.wizardFoundSpellIds) ? stringList(raw.wizardFoundSpellIds) : undefined
-  const spellbookIds = Array.isArray(raw.spellbookIds) ? stringList(raw.spellbookIds) : undefined
+  let preparedSpellIds = canonicalSpellIds(stringList(raw.preparedSpellIds).filter(keepOrdinaryPrepared))
+  let knownCantripIds = canonicalSpellIds(stringList(raw.knownCantripIds))
+  const knownSpellIds = Array.isArray(raw.knownSpellIds) ? canonicalSpellIds(stringList(raw.knownSpellIds)) : undefined
+  const magicalSecretsIds = Array.isArray(raw.magicalSecretsIds) ? canonicalSpellIds(stringList(raw.magicalSecretsIds)) : undefined
+  const wizardFoundSpellIds = Array.isArray(raw.wizardFoundSpellIds) ? canonicalSpellIds(stringList(raw.wizardFoundSpellIds)) : undefined
+  const spellbookIds = Array.isArray(raw.spellbookIds) ? canonicalSpellIds(stringList(raw.spellbookIds)) : undefined
   const bookOfAncientSecretsIds = Array.isArray(raw.bookOfAncientSecretsIds)
-    ? stringList(raw.bookOfAncientSecretsIds)
+    ? canonicalSpellIds(stringList(raw.bookOfAncientSecretsIds))
     : undefined
   const slotRecoveryWindow =
     raw.slotRecoveryWindow === 'during-short-rest' || raw.slotRecoveryWindow === 'after-short-rest'
@@ -849,13 +849,13 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
       }
     : undefined
   const racialGrantedCantripIds = Array.isArray(raw.racialGrantedCantripIds)
-    ? [...new Set(raw.racialGrantedCantripIds.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim()))]
+    ? canonicalSpellIds(raw.racialGrantedCantripIds.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim()))
     : undefined
   const racialSpellGrants = Array.isArray(raw.racialSpellGrants)
     ? raw.racialSpellGrants.filter(isRecord).flatMap((grant) => {
         if (typeof grant.spellId !== 'string' || !grant.spellId.trim()) return []
         return [{
-          spellId: grant.spellId.trim().toLowerCase(),
+          spellId: canonicalSpellId(grant.spellId.trim().toLowerCase()),
           spellLevel: Math.max(0, Math.floor(asNumber(grant.spellLevel, 1))),
           minimumLevel: Math.max(1, Math.floor(asNumber(grant.minimumLevel, 1))),
           usesPerLongRest: Math.max(1, Math.floor(asNumber(grant.usesPerLongRest, 1))),
@@ -906,12 +906,12 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
   if (!Array.isArray(raw.preparedSpellIds)) {
     preparedSpellIds = spells
       .filter((s) => s.kind === 'prepared' && s.prepared && s.level > 0)
-      .map((s) => matchLibraryIdByName(s.name) ?? s.id)
+      .map((s) => canonicalSpellId(matchLibraryIdByName(s.name) ?? s.id))
       .filter(keepOrdinaryPrepared)
   }
   if (!Array.isArray(raw.knownCantripIds)) {
-    const fromSheet = spells.filter((s) => s.kind === 'cantrip').map((s) => matchLibraryIdByName(s.name) ?? s.id)
-    knownCantripIds = fromSheet.length ? fromSheet : fallback.knownCantripIds
+    const fromSheet = spells.filter((s) => s.kind === 'cantrip').map((s) => canonicalSpellId(matchLibraryIdByName(s.name) ?? s.id))
+    knownCantripIds = fromSheet.length ? canonicalSpellIds(fromSheet) : canonicalSpellIds(fallback.knownCantripIds)
   }
 
   const customLibrarySpells: LibrarySpell[] = Array.isArray(raw.customLibrarySpells)
@@ -1118,7 +1118,7 @@ export function parseCharacter(raw: unknown, errors: string[], ruleset: RulesetI
     conditionNotes: asString(raw.conditionNotes),
     concentration: {
       active: asBool(concentrationRaw.active, false),
-      spellId: typeof concentrationRaw.spellId === 'string' ? concentrationRaw.spellId : null,
+      spellId: typeof concentrationRaw.spellId === 'string' ? canonicalSpellId(concentrationRaw.spellId) : null,
       spellName: asString(concentrationRaw.spellName),
       notes: asString(concentrationRaw.notes),
     },

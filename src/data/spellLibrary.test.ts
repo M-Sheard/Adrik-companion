@@ -5,7 +5,9 @@ import {
   emptyLibrarySpell,
   SRD_ALL_SPELLS,
   isSpellOnList,
+  matchLibraryIdByName,
   resolveSpell,
+  spellsOnList,
   SRD_CLERIC_SPELLS,
   PHB_2014_NON_SRD_SPELLS,
   PHB_2014_SPELL_NAMES,
@@ -13,6 +15,7 @@ import {
   SRD_DRUID_SPELLS,
   SRD_PALADIN_SPELLS,
 } from './spellLibrary.ts'
+import { parseCharacter } from '../logic/validate.ts'
 import { RULESET_2014_5E } from '../types.ts'
 
 describe('class spell lists', () => {
@@ -127,6 +130,45 @@ describe('class spell lists', () => {
     expect(resolveSpell(sheet, 'sanctuary')?.name).toBe('Sanctuary')
     expect(resolveSpell(sheet, 'misty-step')?.name).toBe('Misty Step')
     expect(resolveSpell(sheet, 'cone-of-cold')?.name).toBe('Cone of Cold')
+  })
+
+  it('shows one player-facing record for each SRD spell that also has a PHB name', () => {
+    const wizard = spellsOnList('wizard')
+    const bard = spellsOnList('bard')
+    expect(wizard.filter((spell) => spell.id === 'tiny-hut' || spell.id === 'leomunds-tiny-hut')).toHaveLength(1)
+    expect(wizard.find((spell) => spell.id === 'tiny-hut')?.name).toBe("Leomund's Tiny Hut")
+    expect(bard.find((spell) => spell.id === 'tiny-hut')?.name).toBe("Leomund's Tiny Hut")
+    expect(wizard.some((spell) => spell.name === 'Tiny Hut')).toBe(false)
+    expect(wizard.some((spell) => spell.name === "Melf's Acid Arrow")).toBe(true)
+    expect(wizard.some((spell) => spell.id === 'melfs-acid-arrow')).toBe(false)
+    expect(new Set(wizard.map((spell) => spell.name.toLowerCase())).size).toBe(wizard.length)
+    expect(resolveSpell(createBlankCharacter({
+      name: 'Alias',
+      race: 'Human',
+      className: 'Wizard',
+      subclass: 'School of Evocation',
+      level: 1,
+      ruleset: RULESET_2014_5E,
+    }), 'leomunds-tiny-hut')?.id).toBe('tiny-hut')
+    expect(matchLibraryIdByName("Leomund's Tiny Hut")).toBe('tiny-hut')
+    expect(matchLibraryIdByName('Tiny Hut')).toBe('tiny-hut')
+    expect(isSpellOnList('wizard', 'leomunds-tiny-hut')).toBe(true)
+
+    const saved = createBlankCharacter({
+      name: 'Saved Alias',
+      race: 'Human',
+      className: 'Wizard',
+      subclass: 'School of Evocation',
+      level: 5,
+      ruleset: RULESET_2014_5E,
+    })
+    saved.spellbookIds = ['leomunds-tiny-hut', 'tiny-hut', 'magic-missile']
+    saved.preparedSpellIds = ['leomunds-tiny-hut']
+    const errors: string[] = []
+    const parsed = parseCharacter(saved, errors, RULESET_2014_5E)
+    expect(errors).toEqual([])
+    expect(parsed?.spellbookIds).toEqual(['tiny-hut', 'magic-missile'])
+    expect(parsed?.preparedSpellIds).toEqual(['tiny-hut'])
   })
 
   it('keeps custom spells available on every class list', () => {

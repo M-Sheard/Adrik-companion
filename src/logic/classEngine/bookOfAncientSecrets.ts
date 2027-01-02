@@ -14,7 +14,7 @@
  * knownSpellIds.
  */
 
-import { allClassListSpells, isCustomSpellId, resolveSpell } from '../../data/spellLibrary.ts'
+import { allClassListSpells, canonicalSpellId, isCustomSpellId, resolveSpell, spellIdListIncludes } from '../../data/spellLibrary.ts'
 import type { CharacterState, LibrarySpell } from '../../types.ts'
 import { classLevelNumber } from './definition.ts'
 
@@ -85,7 +85,8 @@ export function inscribeBookOfAncientSecretsRitual(
   if (!hasBookOfAncientSecrets(state)) {
     return { ok: false, errors: ['Book of Ancient Secrets requires Pact of the Tome and the Book of Ancient Secrets invocation.'] }
   }
-  const spell = resolveSpell(state, spellId)
+  const canonicalId = canonicalSpellId(spellId)
+  const spell = resolveSpell(state, canonicalId)
   if (!spell) return { ok: false, errors: [`Unknown spell "${spellId}".`] }
   if (!spell.ritual) return { ok: false, errors: ['Only spells with the ritual tag can be inscribed into the Book of Shadows.'] }
   if (spell.level < 1) return { ok: false, errors: ['Cantrips cannot be inscribed as Book of Ancient Secrets rituals.'] }
@@ -96,14 +97,14 @@ export function inscribeBookOfAncientSecretsRitual(
       errors: [`At Warlock level ${classLevelNumber(state)}, Book of Ancient Secrets rituals can be at most level ${maxLevel}.`],
     }
   }
-  if (!isCustomSpellId(state, spellId) && !allClassListSpells().some((row) => row.id === spellId)) {
+  if (!isCustomSpellId(state, canonicalId) && !allClassListSpells().some((row) => row.id === canonicalId)) {
     return { ok: false, errors: ['Choose a ritual spell from a class list or your custom spell library.'] }
   }
   const current = state.bookOfAncientSecretsIds ?? []
-  if (current.includes(spellId)) return { ok: true, state }
+  if (spellIdListIncludes(current, canonicalId)) return { ok: true, state }
   return {
     ok: true,
-    state: { ...state, bookOfAncientSecretsIds: [...current, spellId] },
+    state: { ...state, bookOfAncientSecretsIds: [...current, canonicalId] },
   }
 }
 

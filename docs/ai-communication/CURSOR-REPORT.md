@@ -6,6 +6,7 @@
 | --- | --- |
 | Task | Make the later builder and browser work acceptable on the authorised branch |
 | Branch | `feature/complete-2014-class-system` |
+| Acceptance commit | `23f6967` |
 | Backup format, identifiers, storage | Unchanged |
 | `main`, merge, release, deploy | Not done |
 

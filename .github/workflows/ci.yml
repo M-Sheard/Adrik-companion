@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches:
+      - feature/complete-2014-class-system
       - feature/character-builder-foundations-audit
   pull_request:
     branches:

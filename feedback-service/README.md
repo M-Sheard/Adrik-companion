@@ -11,6 +11,8 @@ The app's feedback form is separate from character storage. It sends only the re
 
 The database tables have RLS enabled and direct access revoked. The public app key can invoke only the Edge Function; the function uses a server-side key for private inserts. JWT verification is disabled because testers do not sign in; the function validates input, checks exact allowed origins, uses a honeypot and applies a five-report-per-24-hour IP limit using a keyed HMAC hash. Raw IP addresses are not stored.
 
+The app sends `content-type`, `apikey`, and `authorization`. The checked-in `feedback-service/worker.js` is the repository request contract: it fails closed when `IP_HASH_SECRET` or `FEEDBACK_DB` is missing, hashes the client IP with HMAC-SHA-256, and allows those request headers. That file stores reports through a `FEEDBACK_DB.prepare` binding and does not use a Supabase client, so it is not a copy of the deployed Edge Function. `schema.sql` is the table shape. A later check could not open `fzqtjjmjdttyiyhtyaqe.supabase.co` from the review environment, so the live function still needs a dashboard comparison before tester submissions.
+
 ## Required function secrets
 
 In Supabase Dashboard → Edge Functions → Secrets, configure:

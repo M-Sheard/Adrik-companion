@@ -134,6 +134,58 @@ async function chooseVisibleOriginOptions(page: import('@playwright/test').Page)
   }
 }
 
+async function spellbookProgress(section: import('@playwright/test').Locator) {
+  const detail = await section.locator('p').nth(1).innerText()
+  const progress = detail.match(/(\d+) of (\d+)/)
+  expect(progress, 'Spellbook should show how many spells are chosen').not.toBeNull()
+  return { chosen: Number(progress?.[1]), required: Number(progress?.[2]) }
+}
+
+async function ensureSpellbookLevel(page: import('@playwright/test').Page, section: import('@playwright/test').Locator, level: number, count: number) {
+  const held = section.getByRole('button').filter({ hasText: new RegExp(`· Level ${level} · In book$`) })
+  let have = await held.count()
+  while (have < count) {
+    const progress = await spellbookProgress(section)
+    expect(progress.chosen, `Spellbook needs room for a level ${level} spell`).toBeLessThan(progress.required)
+    const option = section.getByRole('button').filter({ hasText: new RegExp(`· Level ${level} · Add$`) }).first()
+    await expect(option, `Expected a level ${level} spellbook choice`).toBeVisible()
+    await option.click()
+    have += 1
+  }
+}
+
+async function fillCreationSpells(page: import('@playwright/test').Page) {
+  const groups = [
+    { title: 'Cantrips', action: /· Choose$/ },
+    { title: 'Spellbook', action: /· Add$/ },
+    { title: 'Known spells', action: /· Learn$/ },
+  ]
+  for (const group of groups) {
+    const heading = page.getByText(group.title, { exact: true })
+    if ((await heading.count()) === 0) continue
+    const section = heading.locator('xpath=..')
+    // A level 18+ Wizard needs 1st- and 2nd-level book spells for Spell Mastery
+    // and two 3rd-level book spells for Signature Spells. The list is ordered by
+    // level, so filling the count from the top can stop before any 3rd-level spell.
+    if (group.title === 'Spellbook' && await section.getByRole('button').filter({ hasText: /· Level 3 · / }).count() > 0) {
+      await ensureSpellbookLevel(page, section, 1, 1)
+      await ensureSpellbookLevel(page, section, 2, 1)
+      await ensureSpellbookLevel(page, section, 3, 2)
+    }
+    const detail = await section.locator('p').nth(1).innerText()
+    const progress = detail.match(/(\d+) of (\d+)/)
+    expect(progress, `${group.title} should show how many spells are chosen`).not.toBeNull()
+    let chosen = Number(progress?.[1])
+    const required = Number(progress?.[2])
+    while (chosen < required) {
+      const option = section.getByRole('button').filter({ hasText: group.action }).first()
+      await expect(option, `Expected another available ${group.title} choice`).toBeVisible()
+      await option.click()
+      chosen += 1
+    }
+  }
+}
+
 async function completeRequiredChoiceRows(page: import('@playwright/test').Page) {
   for (let pass = 0; pass < 100; pass += 1) {
     const row = page.locator('li[id^="choice-"]').filter({ hasText: /Required — not yet chosen|Invalid selection/ }).first()
@@ -1020,6 +1072,7 @@ test('long-running 2014 configuration matrix stress test across races, backgroun
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Configuration Matrix')
   await page.getByRole('button', { name: 'Create character', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Character creation choices' })).toBeVisible()
+  await fillCreationSpells(page)
   await completeRequiredChoiceRows(page)
 
   const background = page.getByRole('combobox', { name: 'Background', exact: true })

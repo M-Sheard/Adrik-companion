@@ -399,6 +399,57 @@ describe('blank 2014 character in a library backup', () => {
 })
 
 
+describe('older saved sheet values', () => {
+  it('keeps stored hit points, armour class, speed, and ability scores when newer builder fields are absent', () => {
+    const character = createBlankCharacter({
+      name: 'Saved Before Builder',
+      race: 'Wood Elf',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    character.abilities = { str: 16, dex: 14, con: 13, int: 10, wis: 12, cha: 8 }
+    character.maxHp = 28
+    character.currentHp = 19
+    character.ac = 16
+    character.speed = 40
+    delete character.originSelections
+    delete character.originChoiceSelections
+    delete character.skillProficiencySources
+    delete character.toolProficiencySources
+    delete character.languageProficiencySources
+    delete character.startingImprovementSelections
+    delete character.customRaceProfile
+
+    const library = emptyLibrary()
+    const created = createCharacter(library, {
+      name: 'Saved Before Builder',
+      race: 'Wood Elf',
+      className: 'Fighter',
+      subclass: '',
+      level: 3,
+      ruleset: RULESET_2014_5E,
+      classId: 'fighter',
+    })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    created.library.characters[0]!.state = character
+    created.library.characters[0]!.ruleset = RULESET_2014_5E
+
+    const inspected = inspectBackupText(exportLibraryBackup(created.library, '2026-12-20T00:00:00.000Z'))
+    expect(inspected.kind).toBe('library')
+    if (inspected.kind !== 'library') return
+    const restored = inspected.backup.characters[0]?.state
+    expect(restored?.maxHp).toBe(28)
+    expect(restored?.currentHp).toBe(19)
+    expect(restored?.ac).toBe(16)
+    expect(restored?.speed).toBe(40)
+    expect(restored?.abilities).toEqual({ str: 16, dex: 14, con: 13, int: 10, wis: 12, cha: 8 })
+  })
+})
+
 describe('structured character data backup round-trip', () => {
   it('preserves creation choices, source-attributed proficiencies, feats, progression, journal, and spell records', () => {
     const state = createBlankCharacter({

@@ -1,6 +1,7 @@
 const MAX_BODY_BYTES = 12_000
 const MAX_DESCRIPTION = 5_000
 const MAX_STEPS = 5_000
+const ALLOWED_HEADERS = 'content-type, apikey, authorization'
 
 function json(data, status = 200, origin = '*') {
   return new Response(JSON.stringify(data), {
@@ -9,16 +10,22 @@ function json(data, status = 200, origin = '*') {
       'content-type': 'application/json; charset=utf-8',
       'access-control-allow-origin': origin,
       'access-control-allow-methods': 'POST, OPTIONS',
-      'access-control-allow-headers': 'content-type',
+      'access-control-allow-headers': ALLOWED_HEADERS,
       'vary': 'Origin',
     },
   })
 }
 
-async function hashIp(ip) {
-  const bytes = new TextEncoder().encode(ip)
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('')
+async function hashIp(ip, secret) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip))
+  return [...new Uint8Array(signature)].map((value) => value.toString(16).padStart(2, '0')).join('')
 }
 
 export default {
@@ -32,7 +39,7 @@ export default {
         headers: {
           'access-control-allow-origin': origin,
           'access-control-allow-methods': 'POST, OPTIONS',
-          'access-control-allow-headers': 'content-type',
+          'access-control-allow-headers': ALLOWED_HEADERS,
           'access-control-max-age': '86400',
           vary: 'Origin',
         },
@@ -40,6 +47,9 @@ export default {
     }
     if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
     if (!allowed.includes(origin)) return json({ error: 'Origin not allowed' }, 403)
+    if (!env.IP_HASH_SECRET || !env.FEEDBACK_DB) {
+      return json({ error: 'Feedback service is unavailable.' }, 503, origin)
+    }
     if (!request.headers.get('content-type')?.includes('application/json')) {
       return json({ error: 'Expected JSON' }, 415, origin)
     }
@@ -63,8 +73,10 @@ export default {
       return json({ error: 'Please enter a valid email address or leave it blank.' }, 400, origin)
     }
 
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-    const ipHash = await hashIp(ip)
+    const ip = request.headers.get('CF-Connecting-IP')
+      ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+      ?? 'unknown'
+    const ipHash = await hashIp(ip, env.IP_HASH_SECRET)
     const day = new Date().toISOString().slice(0, 10)
     const rate = await env.FEEDBACK_DB.prepare(
       'INSERT INTO rate_limits (ip_hash, day, submissions) VALUES (?, ?, 1) ON CONFLICT(ip_hash, day) DO UPDATE SET submissions = submissions + 1 RETURNING submissions',
@@ -96,7 +108,7 @@ export default {
         steps || 'Not provided',
         '',
         `User agent: ${userAgent || 'Not provided'}`,
-      ].join('\\n')
+      ].join('\n')
       try {
         const notification = await fetch('https://api.resend.com/emails', {
           method: 'POST',
@@ -108,9 +120,9 @@ export default {
             text: message,
           }),
         })
-        if (!notification.ok) console.warn('Feedback email notification failed; report remains stored in D1.')
+        if (!notification.ok) console.warn('Feedback email notification failed; report remains stored.')
       } catch {
-        console.warn('Feedback email notification failed; report remains stored in D1.')
+        console.warn('Feedback email notification failed; report remains stored.')
       }
     }
 

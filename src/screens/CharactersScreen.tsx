@@ -711,6 +711,15 @@ export function CharactersScreen({
                 }}
               />
             ) : null}
+            <CreationSpellChoices
+              state={creationSheet}
+              ruleset={creationRuleset}
+              onChange={(next) => {
+                setCreationSheet(next)
+                setCreationGateError(null)
+              }}
+              onMessage={setCreationMessage}
+            />
             <ChoiceList
               choices={creationChoicesFor(creationSheet, creationRuleset)}
               message={creationMessage}
@@ -739,15 +748,6 @@ export function CharactersScreen({
                   setCreationGateError(null)
                 }
                 return result
-              }}
-              onMessage={setCreationMessage}
-            />
-            <CreationSpellChoices
-              state={creationSheet}
-              ruleset={creationRuleset}
-              onChange={(next) => {
-                setCreationSheet(next)
-                setCreationGateError(null)
               }}
               onMessage={setCreationMessage}
             />

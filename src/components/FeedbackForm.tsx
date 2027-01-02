@@ -28,7 +28,11 @@ export function FeedbackForm() {
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', apikey: publishableKey },
+        headers: {
+          'content-type': 'application/json',
+          apikey: publishableKey,
+          authorization: `Bearer ${publishableKey}`,
+        },
         body: JSON.stringify({
           type,
           description: description.trim(),
